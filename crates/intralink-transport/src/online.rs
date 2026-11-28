@@ -257,6 +257,7 @@ async fn route(
 ) -> Result<()> {
     let deadline = Instant::now() + ACCEPT;
     let mut attempts = 0;
+    let mut admissions = tokio::task::JoinSet::new();
     while attempts < ATTEMPTS {
         if screen.as_ref().is_some_and(oneshot::Sender::is_closed) {
             screen = None;
@@ -265,7 +266,7 @@ async fn route(
             input = None;
         }
         if screen.is_none() && input.is_none() {
-            return Ok(());
+            break;
         }
         let remaining = deadline.saturating_duration_since(Instant::now());
         ensure!(!remaining.is_zero(), "Online approval expired");
@@ -276,6 +277,7 @@ async fn route(
             biased;
             _=receiver_closed(&mut screen)=>{screen=None;continue;}
             _=receiver_closed(&mut input)=>{input=None;continue;}
+            result=admissions.join_next(), if !admissions.is_empty()=>{result.context("Missing admission worker")??;continue;}
             result=timeout(remaining,endpoint.accept())=>result.context("No approved online connection before deadline")?.context("Online endpoint closed")?,
         };
         attempts += 1;
@@ -292,22 +294,10 @@ async fn route(
             INPUT_ALPN => input.take(),
             _ => None,
         };
-        if let Some(mut tx) = destination {
+        if let Some(tx) = destination {
             if native {
-                let admitted = tokio::select! {
-                    biased;
-                    _=tx.closed()=>false,
-                    result=crate::native_peer::admit(&connection)=>result.is_ok(),
-                };
-                if !admitted {
-                    connection.close(
-                        2u32.into(),
-                        b"direct path unavailable or local scope stopped",
-                    );
-                    continue;
-                }
-            }
-            if let Err(connection) = tx.send(connection) {
+                admissions.spawn(deliver_direct(connection, tx, deadline));
+            } else if let Err(connection) = tx.send(connection) {
                 connection.close(2u32.into(), b"local scope stopped");
             }
         } else {
@@ -318,7 +308,32 @@ async fn route(
         screen.is_none() && input.is_none(),
         "Online acceptance attempt budget exhausted"
     );
+    while let Some(result) = admissions.join_next().await {
+        result?;
+    }
     Ok(())
+}
+
+/// Each consumed scope owns one cancellable admission, without delaying
+/// the other scope. No new scope can be created from a failed admission.
+async fn deliver_direct(
+    connection: Connection,
+    mut tx: oneshot::Sender<Connection>,
+    deadline: Instant,
+) {
+    let admitted = tokio::select! {
+        biased;
+        _=tx.closed()=>false,
+        result=tokio::time::timeout_at(deadline,crate::native_peer::admit(&connection))=>matches!(result,Ok(Ok(()))),
+    };
+    if !admitted {
+        connection.close(
+            2u32.into(),
+            b"direct path unavailable or local scope stopped",
+        );
+    } else if let Err(connection) = tx.send(connection) {
+        connection.close(2u32.into(), b"local scope stopped");
+    }
 }
 
 async fn receiver_closed(sender: &mut Option<oneshot::Sender<Connection>>) {
@@ -421,6 +436,88 @@ mod tests {
         host.close().await;
         Ok(())
     }
+    #[tokio::test]
+    async fn native_router_dispatches_independent_direct_scopes_and_never_restores_revoked_scope()
+    -> Result<()> {
+        let host = Endpoint::builder(presets::Minimal)
+            .relay_mode(RelayMode::Disabled)
+            .clear_relay_transports()
+            .clear_address_lookup()
+            .clear_ip_transports()
+            .secret_key(SecretKey::generate())
+            .alpns(
+                Scopes {
+                    screen: true,
+                    input: true,
+                }
+                .alpns(),
+            )
+            .bind_addr("127.0.0.1:0")?
+            .bind()
+            .await?;
+        let base = crate::bind(SecretKey::generate(), "127.0.0.1:0".parse()?, false).await?;
+        let target = EndpointAddr::new(host.id()).with_ip_addr(host.bound_sockets()[0]);
+        let (mut receivers, routing) = dispatch_with_policy(
+            host.clone(),
+            base.id(),
+            Scopes {
+                screen: true,
+                input: true,
+            },
+            true,
+        );
+        let router = tokio::spawn(routing);
+        let (view, input) = tokio::try_join!(
+            base.connect(target.clone(), VIEW_ALPN),
+            base.connect(target.clone(), INPUT_ALPN)
+        )?;
+        let (screen, keys) = tokio::try_join!(
+            timeout(HANDSHAKE_LIMIT, receivers.screen.take().unwrap()),
+            timeout(HANDSHAKE_LIMIT, receivers.input.take().unwrap())
+        )?;
+        let (screen, keys) = (screen?, keys?);
+        assert_eq!(screen.remote_id(), base.id());
+        assert_eq!(keys.remote_id(), base.id());
+        assert!(
+            crate::native_peer::selected_direct(&screen)
+                && crate::native_peer::selected_direct(&keys)
+        );
+        timeout(HANDSHAKE_LIMIT, router).await???;
+        view.close(0u32.into(), b"fixture screen stopped");
+        // The other admitted connection is independent and still direct.
+        let (mut tx, mut rx) = input.open_bi().await?;
+        tx.write_all(b"x").await?;
+        tx.finish()?;
+        let (mut reply, mut incoming) = timeout(HANDSHAKE_LIMIT, keys.accept_bi()).await??;
+        assert_eq!(incoming.read_to_end(1).await?, b"x");
+        reply.write_all(b"y").await?;
+        reply.finish()?;
+        assert_eq!(rx.read_to_end(1).await?, b"y");
+        input.close(0u32.into(), b"fixture done");
+        // A fresh local approval is required, not automatic revival.
+        let (mut receivers, routing) = dispatch_with_policy(
+            host.clone(),
+            base.id(),
+            Scopes {
+                screen: true,
+                input: true,
+            },
+            true,
+        );
+        drop(receivers.screen.take());
+        let router = tokio::spawn(routing);
+        let wrong = base.connect(target.clone(), VIEW_ALPN).await?;
+        timeout(HANDSHAKE_LIMIT, wrong.closed()).await?;
+        let live = base.connect(target, INPUT_ALPN).await?;
+        let admitted = timeout(HANDSHAKE_LIMIT, receivers.input.take().unwrap()).await??;
+        assert_eq!(admitted.remote_id(), base.id());
+        timeout(HANDSHAKE_LIMIT, router).await???;
+        live.close(0u32.into(), b"fixture complete");
+        base.close().await;
+        host.close().await;
+        Ok(())
+    }
+
     #[tokio::test]
     async fn router_rejects_unpinned_and_dispatches_each_scope_once() -> Result<()> {
         let host = Endpoint::builder(presets::Minimal)

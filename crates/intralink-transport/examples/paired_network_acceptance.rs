@@ -669,8 +669,10 @@ async fn main() -> Result<()> {
     let spatial = if second_path.is_some() {
         match args.next().as_deref() {
             None => false,
-            Some("spatial") if mode == "tailnet" => true,
-            _ => anyhow::bail!("Spatial fixture requires BASE_MULTI tailnet and explicit spatial"),
+            Some("spatial") if matches!(mode.as_str(), "tailnet" | "native") => true,
+            _ => anyhow::bail!(
+                "Spatial fixture requires BASE_MULTI tailnet or native and explicit spatial"
+            ),
         }
     } else {
         false
@@ -685,8 +687,9 @@ async fn main() -> Result<()> {
         "Use BASE_MULTI for cohort"
     );
     ensure!(
-        !matches!(scenario, Scenario::SpatialRight | Scenario::SpatialLeft) || mode == "tailnet",
-        "Spatial client fixture requires Tailnet"
+        !matches!(scenario, Scenario::SpatialRight | Scenario::SpatialLeft)
+            || matches!(mode.as_str(), "tailnet" | "native"),
+        "Spatial client fixture requires Tailnet or native direct mode"
     );
     ensure!(
         args.next().is_none() && !peer_path.exists(),

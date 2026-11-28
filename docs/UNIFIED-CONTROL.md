@@ -204,3 +204,12 @@ Only `--tailnet --tailnet-edges --bound-display` with at least two selected
 paired CLIENTs allows the remote physical review path. Ordinary remote cards
 and explicit Iroh relay stay unchanged. See HEADSCALE.md for current ACK
 admission, local layout and fresh ARM rules. No physical WAN certification.
+
+## Native direct peer physical preview
+
+BASE can opt in with --native-peer --native-edges --bound-display and the
+same explicit --online-relay HTTPS origin as CLIENT. Select 2-8 reviewed
+paired clients. Native routes require direct IP before application streams;
+ordinary relay-only and native cards remain unchanged. The remote KVM
+preview uses the same fresh ACK admission, local review and visible ARM
+as the Tailnet preview. See NATIVE-PEER.md for constraints.

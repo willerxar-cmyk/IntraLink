@@ -8,7 +8,7 @@ use tokio_stream::StreamExt;
 
 const DIRECT_WAIT: Duration = Duration::from_secs(8);
 
-fn selected_direct(connection: &Connection) -> bool {
+pub(crate) fn selected_direct(connection: &Connection) -> bool {
     connection
         .paths()
         .iter()
@@ -57,8 +57,9 @@ pub(crate) async fn admit(connection: &Connection) -> Result<()> {
                 break;
             };
             let explicitly_relayed =
-                matches!(event, PathEvent::Selected { remote_addr, .. } if !remote_addr.is_ip());
-            if explicitly_relayed || !selected_direct(&connection) {
+                matches!(&event, PathEvent::Selected { remote_addr, .. } if !remote_addr.is_ip());
+            let missed_path_history = matches!(event, PathEvent::Lagged { .. });
+            if explicitly_relayed || missed_path_history || !selected_direct(&connection) {
                 eprintln!("NATIVE_PEER_DIRECT_LOST lane={lane}; closing lane");
                 connection.close(2u32.into(), b"direct path lost");
                 break;

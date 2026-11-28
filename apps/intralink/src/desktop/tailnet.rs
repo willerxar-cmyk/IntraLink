@@ -21,10 +21,14 @@ pub(crate) enum Mode {
     Disabled,
     Cards,
     Edges,
+    NativeEdges,
 }
 #[cfg(target_os = "windows")]
 impl Mode {
-    pub(crate) fn new(enabled: bool, edges: bool) -> Self {
+    pub(crate) fn new(enabled: bool, edges: bool, native_edges: bool) -> Self {
+        if native_edges {
+            return Self::NativeEdges;
+        }
         match (enabled, edges) {
             (true, true) => Self::Edges,
             (true, false) => Self::Cards,
@@ -32,10 +36,10 @@ impl Mode {
         }
     }
     pub(super) fn enabled(self) -> bool {
-        !matches!(self, Self::Disabled)
+        matches!(self, Self::Cards | Self::Edges)
     }
     pub(super) fn edges(self) -> bool {
-        matches!(self, Self::Edges)
+        matches!(self, Self::Edges | Self::NativeEdges)
     }
 }
 

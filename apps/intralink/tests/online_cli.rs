@@ -465,3 +465,86 @@ fn native_peer_requires_explicit_https_bootstrap_bound_lanes_and_local_review() 
         assert_eq!(std::fs::read_dir(dir.path()).unwrap().count(), 0);
     }
 }
+
+#[test]
+fn native_spatial_preview_requires_native_route_and_multiple_clients() {
+    let dir = tempfile::tempdir().unwrap();
+    let vault = dir.path().join("profile.vault");
+    for (args, expected) in [
+        (
+            vec![
+                "control-desktop",
+                "--choose",
+                "--native-edges",
+                "--bound-display",
+                "--online-relay",
+                "https://relay.example.org",
+            ],
+            "--native-peer",
+        ),
+        (
+            vec![
+                "control-desktop",
+                "--choose",
+                "--tailnet",
+                "--native-edges",
+                "--bound-display",
+            ],
+            "cannot be used with",
+        ),
+        (
+            vec![
+                "control-desktop",
+                "--device",
+                "one",
+                "--native-peer",
+                "--native-edges",
+                "--bound-display",
+                "--online-relay",
+                "https://relay.example.org",
+            ],
+            "at least two selected CLIENTs",
+        ),
+        (
+            vec![
+                "control-desktop",
+                "--choose",
+                "--native-peer",
+                "--native-edges",
+                "--bound-display",
+                "--online-relay",
+                "https://relay.example.org",
+            ],
+            "interactive graphical terminal",
+        ),
+        (
+            vec![
+                "control-desktop",
+                "--device",
+                "one",
+                "--device",
+                "two",
+                "--native-peer",
+                "--native-edges",
+                "--bound-display",
+                "--online-relay",
+                "https://relay.example.org",
+            ],
+            "interactive graphical terminal",
+        ),
+    ] {
+        let output = Command::new(env!("CARGO_BIN_EXE_intralink"))
+            .arg("--vault")
+            .arg(&vault)
+            .args(&args)
+            .output()
+            .unwrap();
+        assert!(!output.status.success(), "{args:?}");
+        assert!(
+            String::from_utf8_lossy(&output.stderr).contains(expected),
+            "{args:?}: {}",
+            String::from_utf8_lossy(&output.stderr)
+        );
+        assert_eq!(std::fs::read_dir(dir.path()).unwrap().count(), 0);
+    }
+}

@@ -553,6 +553,10 @@ pub(crate) async fn run(
     let tailnet = tailnet_mode.enabled();
     let edges = tailnet_mode.edges();
     ensure!(
+        !edges || tailnet || relay.as_ref().is_some_and(|r| r.is_native()),
+        "Remote KVM needs Tailnet or native direct mode"
+    );
+    ensure!(
         (choose && device.is_empty())
             || (!choose && (1..=intralink_core::workspace::MAX_DEVICES).contains(&device.len())),
         "Select 1-8 paired CLIENTs"
@@ -563,7 +567,7 @@ pub(crate) async fn run(
     );
     ensure!(
         !edges || choose || device.len() >= 2,
-        "Tailnet edge preview requires at least two selected CLIENTs"
+        "Remote edge preview requires at least two selected CLIENTs"
     );
     super::require_graphical_terminal()?;
     ensure!(
@@ -590,7 +594,13 @@ pub(crate) async fn run(
             edges,
         })
     } else {
-        relay.map(super::shared_route::SharedRoute::Relay)
+        relay.map(|r| {
+            if edges {
+                super::shared_route::SharedRoute::NativeEdges(r)
+            } else {
+                super::shared_route::SharedRoute::Relay(r)
+            }
+        })
     };
     // Fixed nonblocking order. These leases also serialize the legacy
     // separate desktop commands and forbid any profile mutation.
@@ -615,7 +625,7 @@ pub(crate) async fn run(
     );
     ensure!(
         !edges || names.len() >= 2,
-        "Tailnet edge preview requires at least two selected CLIENTs"
+        "Remote edge preview requires at least two selected CLIENTs"
     );
     let mut targets = Vec::new();
     let mut identities = BTreeSet::new();

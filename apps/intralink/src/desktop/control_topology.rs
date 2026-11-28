@@ -294,11 +294,11 @@ impl Panel {
         }
         let caption = self.notice.unwrap_or(
             if entries.iter().any(|e| !e.viewer.input.permits_spatial()) {
-                "REMOTE CARDS / TAILNET EDGES NEED EXPLICIT OPT-IN"
+                "REMOTE CARDS / REMOTE EDGES NEED EXPLICIT OPT-IN"
             } else if !state.ready {
                 "START BOUND INPUT ON ALL CLIENTS TO REVIEW LAYOUT"
             } else if state.reviewed && !state.physical_ready {
-                "TAILNET KVM WAITING FOR RECENT ACK <= 200MS"
+                "REMOTE KVM WAITING FOR RECENT ACK <= 200MS"
             } else if state.reviewed {
                 "LAYOUT REVIEWED / KVM IS INPUT ONLY / SAFE"
             } else {
@@ -365,7 +365,7 @@ impl Panel {
             .context("Review physical topology first")?;
         let current = bindings(entries).context("Current input sessions unavailable")?;
         if !entries.iter().all(|e| e.viewer.input.spatial_entry_ready()) {
-            self.notice = Some("TAILNET KVM NEEDS RECENT ACK <= 200MS / RETRY");
+            self.notice = Some("REMOTE KVM NEEDS RECENT ACK <= 200MS / RETRY");
             return Ok(());
         }
         ensure!(
@@ -417,7 +417,7 @@ impl Panel {
         for entry in entries.iter() {
             entry.priority(ViewPriority::Background);
         }
-        let tailnet_preview = entries.iter().any(|e| e.viewer.input.online.is_some());
+        let remote_preview = entries.iter().any(|e| e.viewer.input.online.is_some());
         let slots: Vec<Slot> = entries
             .iter_mut()
             .map(|e| {
@@ -434,7 +434,7 @@ impl Panel {
             &slots,
             SourceMode::CompactRaw,
             Some(window),
-            tailnet_preview,
+            remote_preview,
         )
         .await;
         // Restore ownership of the workers before returning either result.

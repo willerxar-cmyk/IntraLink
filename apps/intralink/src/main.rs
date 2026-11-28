@@ -715,6 +715,7 @@ fn main() -> Result<()> {
             native_peer,
             tailnet,
             tailnet_edges,
+            native_edges,
             bound_display,
             adaptive_resolution,
             negotiate_codec,
@@ -735,7 +736,7 @@ fn main() -> Result<()> {
                     input_port,
                     mode,
                     online_relay.map(|r| if native_peer { r.native_peer() } else { r }),
-                    desktop::tailnet::Mode::new(tailnet, tailnet_edges),
+                    desktop::tailnet::Mode::new(tailnet, tailnet_edges, native_edges),
                 )
             })
         }

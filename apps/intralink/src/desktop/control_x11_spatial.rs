@@ -357,7 +357,7 @@ impl Panel {
                 canvas,
                 (12, 45),
                 if entries.iter().any(|e| !e.input.permits_spatial()) {
-                    "REMOTE CARDS / TAILNET EDGES NEED OPT-IN"
+                    "REMOTE CARDS / REMOTE EDGES NEED OPT-IN"
                 } else {
                     "START EVERY INPUT/3 LANE TO ARRANGE"
                 },
@@ -368,7 +368,7 @@ impl Panel {
             label(
                 canvas,
                 (12, 45),
-                "TAILNET KVM WAITING FOR ACK <= 200MS",
+                "REMOTE KVM WAITING FOR ACK <= 200MS",
                 1,
                 0xffbd70,
             );

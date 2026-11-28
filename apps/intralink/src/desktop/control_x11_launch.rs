@@ -28,9 +28,10 @@ impl Args {
             self.device.iter().collect::<BTreeSet<_>>().len() == self.device.len(),
             "Duplicate CLIENT selection"
         );
+        let edges = self.tailnet_edges || self.native_edges;
         ensure!(
-            !self.tailnet_edges || self.choose || self.device.len() >= 2,
-            "Tailnet edge preview requires at least two selected CLIENTs"
+            !edges || self.choose || self.device.len() >= 2,
+            "Remote edge preview requires at least two selected CLIENTs"
         );
         require_graphical_terminal()?;
         ensure!(
@@ -57,7 +58,13 @@ impl Args {
         } else {
             self.online_relay
                 .map(|r| if self.native_peer { r.native_peer() } else { r })
-                .map(crate::desktop::shared_route::SharedRoute::Relay)
+                .map(|r| {
+                    if self.native_edges {
+                        crate::desktop::shared_route::SharedRoute::NativeEdges(r)
+                    } else {
+                        crate::desktop::shared_route::SharedRoute::Relay(r)
+                    }
+                })
         };
         let limits = ReceiverLimits::new(self.max_height, self.max_fps)
             .context("Receiver limits require 540/720/1080 and 1-60 FPS")?;
@@ -85,8 +92,8 @@ impl Args {
             "Select 1-8 paired CLIENTs"
         );
         ensure!(
-            !self.tailnet_edges || names.len() >= 2,
-            "Tailnet edge preview requires at least two selected CLIENTs"
+            !edges || names.len() >= 2,
+            "Remote edge preview requires at least two selected CLIENTs"
         );
         let mut entries = Vec::with_capacity(names.len());
         let mut identities = BTreeSet::new();

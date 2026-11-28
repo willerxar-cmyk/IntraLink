@@ -490,7 +490,7 @@ pub(crate) async fn run(
     slots: &[Slot],
     source: SourceMode,
     mut parent: Option<&mut Window>,
-    tailnet_preview: bool,
+    remote_preview: bool,
 ) -> Result<()> {
     let screen = physical_primary()?;
     ensure!(
@@ -655,7 +655,7 @@ pub(crate) async fn run(
                 Some(Action::Close) => break,
                 Some(Action::Start)
                     if neutral(&indicator)
-                        && (!tailnet_preview || slots.iter().all(Slot::recent_spatial_ack)) =>
+                        && (!remote_preview || slots.iter().all(Slot::recent_spatial_ack)) =>
                 {
                     check_geometry(&config, observed, screen, slots)?;
                     detector.reset();
@@ -669,7 +669,7 @@ pub(crate) async fn run(
                     detector.sample(screen, observed.display, &topology, point, start.elapsed())
                 {
                     if neutral_for_handoff() {
-                        if tailnet_preview && !slots.iter().all(Slot::recent_spatial_ack) {
+                        if remote_preview && !slots.iter().all(Slot::recent_spatial_ack) {
                             // No owner exists yet. A changed path needs a new
                             // explicit arm instead of a delayed activation.
                             armed = None;

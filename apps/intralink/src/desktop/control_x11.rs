@@ -74,6 +74,9 @@ pub(crate) struct Args {
     /// Opt-in Tailnet physical KVM preview; requires local layout review and fresh ARM.
     #[arg(long, requires_all=["tailnet","bound_display"], conflicts_with_all=["online_relay","input_port"])]
     tailnet_edges: bool,
+    /// Opt-in physical KVM with native direct peer transport; fresh review and ARM required.
+    #[arg(long, requires_all=["native_peer","bound_display"], conflicts_with_all=["tailnet","tailnet_edges","input_port"])]
+    native_edges: bool,
     /// Require v13/input/3; no fallback or manual source verification.
     #[arg(long)]
     bound_display: bool,

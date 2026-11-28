@@ -127,3 +127,7 @@ and memory input; native graphical acceptance remains separate. Do not
 enable unattended control, bypass the visible local consent, or relax the
 latency and release guards to make a test pass. The Iroh relay path has no
 physical edge preview.
+
+For a separately selected VPN-free Rust P2P route, including its explicit
+physical edge preview, see NATIVE-PEER.md. No Tailscale daemon is required
+for that route; it does not implement Headscale compatibility.

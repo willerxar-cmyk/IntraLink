@@ -290,6 +290,7 @@ pub struct InputConnection {
     state: State,
     deadline: Instant,
     closed: bool,
+    native: bool,
     display: Option<Display>,
     binding: Option<DisplayBinding>,
 }
@@ -424,6 +425,7 @@ impl InputConnection {
             state: State::default(),
             deadline: Instant::now() + Duration::from_secs(u64::from(seconds)),
             closed: false,
+            native,
             display,
             binding,
         })
@@ -453,6 +455,12 @@ impl InputConnection {
     pub async fn send_with_budget(&mut self, event: Event, budget: Duration) -> Result<()> {
         ensure!(!self.closed, "Input connection closed");
         ensure!(!budget.is_zero(), "Input send budget expired");
+        if self.native && !crate::native_peer::selected_direct(&self.connection) {
+            self.closed = true;
+            self.connection
+                .close(2u32.into(), b"native input direct path lost");
+            anyhow::bail!("Native input direct path unavailable");
+        }
         let record = self.state.next_record(event)?;
         let bytes = record.encode()?;
         let limit = remaining(self.deadline)?.min(budget);
@@ -470,6 +478,14 @@ impl InputConnection {
         .await;
         match result {
             Ok(Ok(())) => {
+                if self.native
+                    && event != Event::End
+                    && !crate::native_peer::selected_direct(&self.connection)
+                {
+                    self.connection
+                        .close(2u32.into(), b"native input direct ACK path lost");
+                    anyhow::bail!("Native input acknowledgment path unavailable");
+                }
                 self.state.commit(record)?;
                 if event == Event::End {
                     self.tx.finish()?;

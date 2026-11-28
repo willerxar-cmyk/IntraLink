@@ -73,12 +73,15 @@ impl ScreenLane {
         if let Some(online) = &self.online {
             ensure!(target.mode.bound_display, "Online screen requires v13");
             self.worker = Some(match &online.route {
-                crate::desktop::shared_route::SharedRoute::Relay(relay) => workspace::start_online(
-                    target,
-                    online.endpoint.clone(),
-                    ViewPriority::Foreground,
-                    relay.clone(),
-                ),
+                crate::desktop::shared_route::SharedRoute::Relay(relay)
+                | crate::desktop::shared_route::SharedRoute::NativeEdges(relay) => {
+                    workspace::start_online(
+                        target,
+                        online.endpoint.clone(),
+                        ViewPriority::Foreground,
+                        relay.clone(),
+                    )
+                }
                 crate::desktop::shared_route::SharedRoute::Tailnet { .. } => {
                     workspace::start_tailnet(
                         target,
@@ -202,7 +205,8 @@ impl InputLane {
         if let Some(online) = &self.online {
             ensure!(target.mode.bound_display, "Online input requires input/3");
             self.slot = Some(match &online.route {
-                crate::desktop::shared_route::SharedRoute::Relay(relay) => {
+                crate::desktop::shared_route::SharedRoute::Relay(relay)
+                | crate::desktop::shared_route::SharedRoute::NativeEdges(relay) => {
                     crate::input_slots::start_bound_slot_online(
                         &online.endpoint,
                         target.name.clone(),

@@ -92,7 +92,7 @@ function Read-Relay {
     return $value
 }
 function Start-Acceptance {
-    param([ValidateSet('lan','relay','tailnet','native')][string]$Network)
+    param([ValidateSet('lan','relay','tailnet','native','native-edges')][string]$Network)
     Require-Vault
     if ($Network -eq 'tailnet') {
         Check-Tailnet
@@ -103,11 +103,16 @@ function Start-Acceptance {
             $route += @('--bind',"$($address):$port")
         }
         Write-Host 'Only Tailscale routes; no automatic LAN or Iroh relay fallback.'
-    } elseif ($Network -in @('relay','native')) {
+    } elseif ($Network -in @('relay','native','native-edges')) {
         $relay = Read-Relay
         $route = @('--online-relay',$relay)
-        if ($Network -eq 'native') {
+        if ($Network -in @('native','native-edges')) {
             $route += @('--native-peer')
+            if ($Network -eq 'native-edges') {
+                if ($Role -ne 'base') { throw 'Only BASE selects physical edges.' }
+                $route += @('--native-edges')
+                Write-Host 'Select 2-8 paired CLIENTs; review layout, then separately ARM EDGES.'
+            }
             Write-Host 'Native P2P uses ephemeral UDP sockets and requires a direct IP path before screen/input. No Tailscale installation.'
         }
     } else {
@@ -150,6 +155,7 @@ while ($true) {
     Write-Host '9  Start Tailscale / Headscale screen and input session'
     Write-Host '10 Check local Tailscale membership (no vault or listener)'
     Write-Host '11 Start native P2P (direct IP required, explicit bootstrap)'
+    if ($Role -eq 'base') { Write-Host '12 Native P2P spatial KVM preview (2-8 CLIENTs)' }
     Write-Host '0  Exit'
     try {
         switch ((Read-Host 'Select').Trim()) {
@@ -199,6 +205,7 @@ while ($true) {
             '9' { Start-Acceptance 'tailnet' }
             '10' { Check-Tailnet }
             '11' { Start-Acceptance 'native' }
+            '12' { Start-Acceptance 'native-edges' }
             default { Write-Warning 'Unknown choice.' }
         }
     } catch { Write-Warning $_.Exception.Message }

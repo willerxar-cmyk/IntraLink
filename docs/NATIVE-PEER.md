@@ -47,9 +47,10 @@ can be shut down for every possible NAT and subsequent address change.
 The direct path does not require a system VPN. Different LAN/WAN addresses
 are route hints, never identity. Existing signed pairing, v13/input/3
 binding, watchdog, visible consent, local stop and ownership rules remain.
-Native mode is card selection only; physical spatial mode is still the
-separate explicit Tailnet preview. Windows owner menu option 11 selects the
-native route without checking/installing Tailscale.
+Ordinary native mode remains card selection only. The separate explicit
+native spatial preview below and the existing Tailnet preview share the
+reviewed geometry and ownership safeguards. Windows owner menu option 11
+selects the native route without checking/installing Tailscale.
 
 ## Private bootstrap service
 
@@ -87,3 +88,35 @@ service definition before starting. The generator does not install, change
 firewall, issue certificates, or start anything. Its conservative relay rate
 limits target rendezvous rather than relaying sustained video. Relay-only
 production fallback requires a separately reviewed capacity policy.
+
+## Native physical edge preview
+
+On BASE, use the same independently verified bootstrap HTTPS origin as the
+CLIENTs, and select at least two paired CLIENTs:
+
+    intralink control-desktop --choose --bound-display --online-relay https://YOUR_IROH_RELAY --native-peer --native-edges
+
+CLIENT continues to use --native-peer without --native-edges. The Windows
+owner menu offers option 12 only for BASE. Ordinary native P2P and relay-only
+card selection are unchanged. The preview requires a fresh authenticated
+input/3 binding for each peer, local topology review, and an explicit visible
+ARM EDGES action. Recent successful input ACKs at most 200 ms old in RTT
+and at most 1.5 s old in observation age gate admission, arm and the first
+crossing from BASE. The existing 500 ms event budget and release-before-
+activate checks remain authoritative. There are no extra network probes.
+No transfer of a held chord. F12/Escape, local stop, and a change of approved
+display invalidate or end the session. No automatic re-arming or replay.
+
+Each admitted native lane monitors actual selected IP paths. Direct-path
+admissions run concurrently for screen and input; a stalled or revoked
+scope no longer blocks admission of its sibling. A dropped router cancels
+pending admissions. The native controller also verifies the direct path
+before sending input and before committing a successful nonterminal input
+ACK. A missed path-event history is treated as uncertain and closes the
+lane. No automatic fallback or reuse of an ambiguous input acknowledgement.
+Path changes and checks are not atomic; this is not a zero-relay-byte claim.
+
+Qualification separates real cross-machine generated media and logical
+topology from local native GUI tests and physical WAN acceptance. The
+preview is not production-certified. Do not change the host firewall,
+network or display settings just to make a test pass.
