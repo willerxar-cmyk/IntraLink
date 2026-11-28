@@ -1,5 +1,5 @@
-//! Local-only invitation review and QR rendering. No listener, clipboard,
-//! camera, keyboard hook, vault write, or capture is owned by these windows.
+//! Local-only invitation review and QR rendering. The wizard adds explicit
+//! clipboard copy of public/signed codes; no capture, listener or vault write.
 use super::overview::text;
 use anyhow::{Result, ensure};
 use intralink_core::overview::{self, HEIGHT, Rect, WIDTH};
@@ -44,6 +44,7 @@ enum Action {
     Verify,
     Approve,
     Cancel,
+    Copy,
 }
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -111,7 +112,7 @@ impl ReviewInput {
                     match clicked {
                         Action::Verify => self.verified = !self.verified,
                         Action::Approve if self.verified => action = Some(clicked),
-                        Action::Cancel => action = Some(clicked),
+                        Action::Cancel | Action::Copy => action = Some(clicked),
                         _ => {}
                     }
                 }
@@ -301,6 +302,11 @@ pub(crate) fn check_available() -> Result<()> {
 
 pub(crate) fn approve(review: &Review<'_>) -> Result<()> {
     check_available()?;
+    approve_window(review)
+}
+
+pub(super) fn approve_window(review: &Review<'_>) -> Result<()> {
+    super::require_graphical_environment()?;
     let mut window = window("IntraLink | Review secure pairing")?;
     let mut canvas = vec![0; WIDTH * HEIGHT];
     let start = Instant::now();
@@ -426,10 +432,39 @@ impl CodePanel {
 
     pub(crate) fn show(&self, heading: &str, detail: &str, expires: Option<u64>) -> Result<()> {
         check_available()?;
+        self.show_inner(heading, detail, expires, None)
+    }
+
+    pub(super) fn show_copy(
+        &self,
+        value: &str,
+        heading: &str,
+        detail: &str,
+        expires: Option<u64>,
+        clipboard: &mut Option<arboard::Clipboard>,
+    ) -> Result<()> {
+        super::require_graphical_environment()?;
+        self.show_inner(heading, detail, expires, Some((value, clipboard)))
+    }
+
+    fn show_inner(
+        &self,
+        heading: &str,
+        detail: &str,
+        expires: Option<u64>,
+        mut copy: Option<(&str, &mut Option<arboard::Clipboard>)>,
+    ) -> Result<()> {
+        const COPY: Rect = Rect {
+            x: 518,
+            y: 405,
+            w: 394,
+            h: 38,
+        };
         let mut window = window("IntraLink | Connection code")?;
         let mut canvas = vec![0; WIDTH * HEIGHT];
         let start = Instant::now();
         let mut last = None;
+        let mut feedback = "";
         let mut click = ReviewInput::default();
         while window.is_open() && !window.is_key_down(Key::Escape) {
             let remaining = 300u64.saturating_sub(start.elapsed().as_secs());
@@ -442,21 +477,80 @@ impl CodePanel {
             }
             if last != Some(remaining) {
                 self.render(&mut canvas, heading, detail, remaining);
+                if copy.is_some() {
+                    overview::fill(
+                        &mut canvas,
+                        Rect {
+                            x: 518,
+                            y: 203,
+                            w: 430,
+                            h: 23,
+                        },
+                        BG,
+                    );
+                    label(
+                        &mut canvas,
+                        518,
+                        208,
+                        "OR COPY THE EXACT CODE BELOW",
+                        2,
+                        MUTED,
+                    );
+                    overview::fill(
+                        &mut canvas,
+                        Rect {
+                            x: 518,
+                            y: 388,
+                            w: 430,
+                            h: 17,
+                        },
+                        BG,
+                    );
+                    label(&mut canvas, 518, 390, feedback, 1, ACCENT);
+                    button(&mut canvas, COPY, "COPY CODE", 0x08685c);
+                }
                 last = Some(remaining);
             }
             present(&mut window, &canvas)?;
-            let at = position(&window)
-                .filter(|&(x, y)| CLOSE.contains(x, y))
-                .map(|_| Action::Cancel);
-            if click.step(
+            if !window.is_open() || window.is_key_down(Key::Escape) {
+                break;
+            }
+            let at = position(&window).and_then(|(x, y)| {
+                if CLOSE.contains(x, y) {
+                    Some(Action::Cancel)
+                } else if copy.is_some() && COPY.contains(x, y) {
+                    Some(Action::Copy)
+                } else {
+                    None
+                }
+            });
+            match click.step(
                 window.is_active(),
                 window.get_mouse_down(MouseButton::Left),
                 at,
                 false,
                 false,
-            ) == Some(Action::Cancel)
-            {
-                break;
+            ) {
+                Some(Action::Cancel) => break,
+                Some(Action::Copy) => {
+                    if start.elapsed().as_secs() >= 300
+                        || match expires {
+                            Some(end) => now()? >= end,
+                            None => false,
+                        }
+                    {
+                        break;
+                    }
+                    if let Some((value, clipboard)) = copy.as_mut() {
+                        feedback = if super::pairing_form::copy_code(clipboard, value).is_ok() {
+                            "COPIED / TRANSFER ONLY TO THE INTENDED OWNER"
+                        } else {
+                            "COPY FAILED / USE THE QR"
+                        };
+                        last = None;
+                    }
+                }
+                _ => {}
             }
         }
         Ok(())

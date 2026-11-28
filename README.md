@@ -303,3 +303,15 @@ a separately selected trusted Iroh HTTPS rendezvous, matching identities
 and independent local capability approvals. Legacy address invitations and
 vaults remain compatible. Android preview.16 source supports v2 enrollment and a separate foreground native diagnostic; Android screen/input remain LAN-only. See
 [offline enrollment](docs/ENROLLMENT.md) and [native peers](docs/NATIVE-PEER.md).
+
+## Graphical setup and secure pairing
+
+In desktop-preview Windows/X11 builds, open Start-IntraLink.cmd in the
+extracted Windows candidate or run ./start-intralink.sh in X11 Linux.
+The equivalent command is intralink pairing-wizard. Create or unlock
+the local identity in a graphical form, choose the role-specific action,
+then copy/paste a public BASE card or signed invitation/reply. The QR
+display includes a Copy Code action; compare full identities locally
+and explicitly confirm. No terminal credential or code entry is required
+for this wizard. Existing CLI and graphical session commands remain
+available; the wizard does not automatically start screen or input access.

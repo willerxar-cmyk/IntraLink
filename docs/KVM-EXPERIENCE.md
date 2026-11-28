@@ -248,3 +248,15 @@ until an actual session is approved; no automatic route switch.
 Role-guided QR pairing reduces manual identity entry and shows the
 next action and code validity. Existing manual, LAN, native and
 combined capabilities remain. Android input remains app-local.
+
+## Desktop connection-first wizard (2026-11-29)
+
+Windows/X11 now has graphical local setup, unlock, role-specific
+signed enrollment and QR copy/typed paste, with the same public BASE
+card and signed messages as Android Preview.25. The extracted
+candidate includes launchers. Choose local network or direct P2P
+explicitly; the wizard never silently switches routes or grants input.
+The next UI integration is a graphical device/session home that
+selects actual capabilities and an explicitly trusted rendezvous,
+without terminal credentials. Real bilateral GUI and clipboard
+qualification remain separate from generated-window and vault tests.

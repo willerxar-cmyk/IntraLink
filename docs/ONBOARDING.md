@@ -23,3 +23,18 @@ The optional UTF-8 device_name field is stored inside the existing authenticated
 ## Qualification
 
 The vault tests verify wrong password, stale impact, compatible and revoked grants, pending invite invalidation, replay after role roundtrip, identity, name persistence, no-op and ordinary save rejection. CLI smoke tests reject noninteractive setup without creating a vault. The desktop render test checks role card hit geometry and distinct selection colors. Native interactive use and accessibility of the chooser are not yet physically qualified.
+
+## Guided desktop setup and pairing (2026-11-29)
+
+Windows/X11 desktop-preview builds now provide the explicit
+pairing-wizard command, also invoked by the extracted candidate's
+Start-IntraLink.cmd or start-intralink.sh launcher. The existing
+terminal setup and CLI remain unchanged. First run selects BASE/CLIENT,
+local name, masked passphrase and confirmation, then an explicit
+creation action. Existing vaults are opened only after local password
+entry. No password paste, global input hook, remote listener, discovery
+or unattended grant. GUI device names use the supported ASCII subset;
+the original CLI remains available for other supported names or input
+methods. One action per unlock; credentials and decrypted profile are
+dropped before QR display. A local form has a five-minute deadline,
+and losing focus clears a password field.

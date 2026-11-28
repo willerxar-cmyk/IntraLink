@@ -1,0 +1,35 @@
+# Desktop guided secure pairing - 2026-11-29
+
+Starting revision 2c7428c672680f72335b8a7593cebcc314133333.
+Preview.25 hosted Rust 46198925968 and Android 46199005773 both success.
+New graphical pairing-wizard on desktop-preview Windows/X11: local
+first-run and masked unlock, role menu, BASE QR, typed card/offer/reply
+explicit paste, signed LAN/native invites, full-identity review and
+QR copy. Existing CLI and session paths preserved. No listener,
+screen capture, OS input, automatic enrollment or wire change.
+Launchers Start-IntraLink.cmd and start-intralink.sh are source-bound
+candidate files; Linux archive executable mode required.
+
+PID 28496 exit0: desktop-preview check. Cargo locked exactly six new
+packages: arboard 3.6.1, clipboard-win 5.4.3, error-code 3.4.0,
+gethostname 1.1.0, x11rb 0.13.2, x11rb-protocol 0.13.2.
+No existing versions changed. Existing objc2-app-kit lock entry gains
+an optional dependency edge; runtime app target is Windows/Linux only.
+Both Android target graphs checked no added package. Text-only feature.
+PID 28856 exit0: strict desktop Clippy and tests 69 unit/13 CLI passed,
+3 ignored explicit native tests; new role and field policy, click,
+private route and actual encrypted temporary vault exchange passed.
+PID 26516 exit0: actual Windows generated review and QR window
+presentation, 8+8 frames; no actual human pairing or clipboard action.
+PID 35660: full Windows WGC/input/resource-monitor strict Clippy passed;
+optimized release build started, final status not yet observed.
+PID 31824 exit0: original Windows notice inventory 326 dependencies,
+599 notice files, dist/desktop-guided-pairing-windows-notices-20261129.zip.
+arboard MIT OR Apache-2.0; error-code/clipboard-win BSL-1.0;
+clipboard-win original LICENSE from pinned upstream commit
+ed27008ae5d1f10cfbb266de039f0fb35fd05a56. Existing enum-assoc 1.4.2
+review required. Linux new packages gethostname Apache-2.0, x11rb
+and x11rb-protocol MIT OR Apache-2.0, local license files present.
+No production signing or publication. X11 runtime, actual clipboard and
+bilateral human pairing, graphical session launch and trusted rendezvous
+configuration are not yet qualified. Android Preview.25 unchanged.

@@ -80,3 +80,24 @@ and Rust signed issue/accept/confirm remain mandatory. Signed QR pages
 show remaining display time and next role-specific action. No new
 protocol, permission or network session. The local fixture verifies
 the real v2 signed exchange on physical Android with isolated vaults.
+
+## Desktop guided signed wizard (2026-11-29)
+
+Run intralink pairing-wizard (or the graphical package launcher).
+BASE chooses Show my BASE connection QR, transfers the canonical
+ILC1:BASE card to the intended CLIENT, then reopens the wizard to
+accept the signed offer. CLIENT chooses a direct P2P invitation
+(identity-only v2, no address) or local-network invitation (private
+IPv4, default port 45100 or explicit port), pastes the BASE card,
+reviews the full identities and transfers the signed offer. BASE
+pastes the exact offer, names the CLIENT, reviews and signs a reply.
+CLIENT pastes the reply, names the BASE and confirms. The same
+Profile/Vault and Invitation operations enforce signature, identity,
+role, freshness, canonical routes, nonce and replay rules. QR/code
+display construction precedes writes. The final code display expires
+and permits explicit Copy Code only; no automatic clipboard read.
+Windows requests exclusion from clipboard history/cloud monitoring;
+X11 clipboard ownership may require keeping the QR window open until
+paste. A copied code is not encrypted and may remain in the clipboard;
+transfer only to the intended owner. A local grant alone is not proof
+that the other device confirmed it. The wizard does not open a session.

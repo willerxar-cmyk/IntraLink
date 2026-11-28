@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased - Guided desktop pairing wizard
+
+- Add a graphical first-run identity and role-specific signed pairing wizard on Windows/X11, with hidden local password entry and explicit typed card/offer/reply paste.
+- Reuse full-identity review, canonical QR and encrypted signed v1/v2 vault operations; copy public/signed codes explicitly and exclude Windows clipboard monitoring where supported.
+- Add package launchers and executable-mode validation; preserve all previous CLI and session actions.
+- Pin text-only arboard 3.6.1 for desktop-preview; six new lock packages, no existing version updates or Android dependency changes.
+
 ## Unreleased - Android preview.25 guided connection and pairing
 
 - Make secure signed pairing the primary connect action and guide BASE and CLIENT separately.

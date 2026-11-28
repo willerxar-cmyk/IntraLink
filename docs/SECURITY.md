@@ -446,3 +446,24 @@ starts on import, and full identity comparison and authenticated Rust
 commit remain mandatory. The local UX fixture uses disposable profiles
 and tests wrong-kind rejection and signed v2 replay rejection. No new
 permissions, wire/dependency change, camera or automatic connection.
+
+## Desktop guided local enrollment and clipboard (2026-11-29)
+
+The explicit desktop-preview pairing-wizard owns only local focused
+forms. Password fields do not offer paste or copy; bounded text
+entry is masked, cleared on observed focus loss, and held in
+Zeroizing buffers. No password is placed in command arguments or
+clipboard. The process owns one exclusive local vault during each
+action and drops the decrypted profile/password before displaying
+public/signed transfer codes. The existing full-identity review
+requires distinct verification and confirmation; cancel/expiry
+does not authorize a grant. Reuse existing signed mutation and
+time checks. Public cards, signed offers and signed replies have
+separate expected field kinds. No automatic clipboard polling or
+network session. The text-only desktop arboard integration reads
+the OS clipboard only on an explicit Paste action; the returned
+text is size/format checked before use. OS/library clipboard retrieval
+may allocate before the application-level bound. Copy is explicit,
+subject to display expiry, requests Windows monitoring exclusion,
+and never claims protection from other apps on X11 or deletion of
+previously transferred copies. No system-wide input changes.

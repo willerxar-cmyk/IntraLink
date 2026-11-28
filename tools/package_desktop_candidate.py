@@ -15,6 +15,7 @@ TARGETS = {
 }
 DOCS = (
     "README.md", "CHANGELOG.md", "LICENSE", "docs/SECURITY.md",
+    "Start-IntraLink.cmd", "start-intralink.sh",
     "docs/PLATFORMS.md", "docs/INPUT-SHARING.md", "docs/INPUT-QUEUE.md",
     "docs/DESKTOP.md", "docs/ENROLLMENT.md", "docs/WORKSPACE.md",
     "docs/RELEASE-PREVIEW.md", "docs/ONBOARDING.md",
@@ -82,6 +83,7 @@ def contents(args, revision):
         note.append("Original notice provenance requires independent review: " + ", ".join(review))
     if args.platform == "linux":
         note.extend([
+            "Run ./start-intralink.sh for graphical setup and pairing.",
             "Run ./intralink --help in an X11 session with the required system",
             "libraries installed.",
             ("Opt-in X11 host and focused controller; physical KVM is not qualified."
@@ -93,7 +95,8 @@ def contents(args, revision):
             raise ValueError("Missing Linux runtime library")
     else:
         note.extend([
-            "Run .\\intralink.exe --help. This is unsigned.",
+            "Open Start-IntraLink.cmd for graphical setup and pairing.",
+            "Run .\\intralink.exe --help for session commands. This is unsigned.",
             "The input preview is foreground-only and requires local consent.",
         ])
     files["CANDIDATE.txt"] = ("\n".join(note) + "\n").encode()
@@ -119,7 +122,7 @@ def write_archive(path, platform, files, binary):
             for name, data in sorted(files.items()):
                 info = tarfile.TarInfo(name)
                 info.size = len(data)
-                info.mode = 0o755 if name == binary else 0o644
+                info.mode = 0o755 if name in (binary, "start-intralink.sh") else 0o644
                 archive.addfile(info, io.BytesIO(data))
         with tarfile.open(path, "r:gz") as archive:
             if set(archive.getnames()) != files.keys():

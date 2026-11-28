@@ -1436,3 +1436,27 @@ input, signing or public release. Next prioritize graphical bilateral
 desktop/Android pairing and simplified route setup, actual native
 combined session with trusted rendezvous, and real stop/rotation/lock.
 See benchmarks/android-guided-connection-preview25-20261128.txt.
+
+## 2026-11-29 - Desktop guided signed pairing wizard
+
+Starting clean main 2c7428c672680f72335b8a7593cebcc314133333.
+Preview.25 Android hosted Rust 46198925968 and Android 46199005773
+succeeded. New desktop-preview pairing-wizard provides graphical
+create/unlock, BASE/CLIENT role actions, hidden local passphrases,
+typed public BASE card/offer/reply paste, signed native or LAN
+invites, full identity review and QR with explicit copy. Existing
+CLI/session capabilities preserved; no automatic connection.
+Windows/X11 extracted-package launchers added, with Linux executable
+mode verification. Text-only arboard 3.6.1 pinned; only six added
+lock packages, no version updates, both Android graphs unaffected.
+Strict Clippy desktop and full Windows WGC/input passed; 69 unit
+and 13 CLI tests passed (3 explicit graphical/discovery tests ignored).
+Actual Windows generated review/QR presentation passed separately.
+Windows notices generated (326 dependencies, 599 notice files),
+clipboard-win exact upstream license retained; enum-assoc review
+remains. Full optimized Windows build PID 35660 still in progress
+at this checkpoint. See benchmarks/desktop-guided-pairing-20261129.txt.
+Next: finish exact Windows candidate and Linux qualification; real
+bilateral GUI clipboard/QR pairing with owner, then graphical session
+home and simplified trusted rendezvous. No new Android runtime or
+OS-wide input; actual Preview.25 projection consent remains open.

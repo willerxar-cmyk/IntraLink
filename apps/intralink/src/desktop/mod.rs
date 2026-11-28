@@ -43,6 +43,8 @@ pub(crate) mod device_picker;
 pub mod media_check;
 mod overview;
 pub(crate) mod pairing;
+mod pairing_form;
+pub(crate) mod pairing_wizard;
 #[cfg(all(target_os = "windows", feature = "input-preview"))]
 pub(crate) use overview::text as draw_label;
 mod setup;

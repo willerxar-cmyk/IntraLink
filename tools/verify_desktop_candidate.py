@@ -100,7 +100,7 @@ def check_archive(archive, platform, revision, x11):
         else:
             name, size = item.name, item.size
             require(item.isfile(), f"Non-regular TAR entry: {name}")
-            if name == binary:
+            if name == binary or name == "start-intralink.sh":
                 require(item.mode == 0o755, "Linux executable mode missing")
         require(valid_name(name) and name not in members,
                 f"Unsafe or duplicate archive path: {name}")

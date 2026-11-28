@@ -164,6 +164,8 @@ pub(super) enum DesktopDiagnostics {
 
 #[derive(Subcommand)]
 pub(super) enum DesktopCommand {
+    /// Open local graphical setup and signed pairing; no session or listener.
+    PairingWizard,
     /// Share one locally selected display with one paired controller (read-only).
     #[cfg(all(
         feature = "desktop-preview",

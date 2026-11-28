@@ -415,3 +415,19 @@ APK/AAB, native hash, signature, notice and lint checks. Repeat actual
 LAN input/capture and real owner-operated signed desktop/Android pairing
 separately. Do not infer optical camera/image-provider or WAN coverage
 from the generated-image local fixture.
+
+## Desktop guided pairing wizard (2026-11-29)
+
+Run strict Clippy with desktop-preview and full platform feature
+sets, actual workspace/desktop tests and graphical generated-window
+presentation. New local tests cover role actions, typed paste
+policy, hidden password, bounded private route, focus/click gate and
+signed v2 exchange persisted through two temporary encrypted vaults.
+Run Python package-verification tests after commit; verify executable
+mode for the Linux launcher, source-bound launcher contents and
+notice inventories. Text-only arboard 3.6.1 adds six locked packages;
+verify Android graphs exclude all six. Windows notice inventory
+must retain clipboard-win original upstream license provenance.
+Physical clipboard use, end-to-end bilateral graphical pairing and
+X11 execution remain separate gates. Do not qualify these merely
+from a native QR presentation or host test.

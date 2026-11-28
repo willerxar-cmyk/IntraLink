@@ -499,6 +499,11 @@ fn main() -> Result<()> {
             any(target_os = "windows", target_os = "linux")
         ))]
         Command::DesktopDiagnostics(DesktopDiagnostics::DesktopProfileCheck(args)) => args.run(),
+        #[cfg(all(
+            feature = "desktop-preview",
+            any(target_os = "windows", target_os = "linux")
+        ))]
+        Command::Desktop(DesktopCommand::PairingWizard) => desktop::pairing_wizard::run(&path),
         Command::Setup { role, name } => local::setup(&path, role.map(Into::into), name.as_deref()),
         Command::SetRole { role } => local::set_role(&path, role.into()),
         Command::RenameDevice { name } => local::rename_device(&path, &name),

@@ -11,7 +11,7 @@ default = ["jpeg-simd"]
 jpeg-simd = ["jpeg-encoder?/simd"]
 # Optional local MCU-row worker path; no native or wire dependency.
 jpeg-parallel = []
-desktop-preview = ["dep:xcap", "dep:image", "dep:minifb", "dep:fast_image_resize", "dep:jpeg-encoder"]
+desktop-preview = ["dep:arboard", "dep:xcap", "dep:image", "dep:minifb", "dep:fast_image_resize", "dep:jpeg-encoder"]
 wgc-preview = ["desktop-preview", "dep:windows-capture", "dep:intralink-d3d11"]
 nvenc-preview = ["wgc-preview", "intralink-d3d11/nvenc-preview"]
 # Opt-in foreground Windows input sharing, independent of WGC and CUDA.
@@ -41,6 +41,7 @@ serde = { workspace = true, optional = true }
 serde_json = { workspace = true, optional = true }
 
 [target.'cfg(any(target_os = "windows", target_os = "linux"))'.dependencies]
+arboard = { version = "=3.6.1", default-features = false, optional = true }
 xcap = { workspace = true, optional = true }
 image = { workspace = true, optional = true }
 jpeg-encoder = { workspace = true, optional = true }
