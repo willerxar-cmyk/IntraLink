@@ -38,3 +38,33 @@ archives all verified; see native-screen-preview17-20261128.txt.
 No physical Android attached, owner-controlled public origin not supplied.
 No physical Android input/screen, WAN, Wayland, system input, signing,
 license clearance or sustained 1080p60 claimed. No network settings changed.
+
+Functional revision dc5ae4f2f990fa6efb4e49e4d7808a53059a0645 pushed and
+remote main confirmed (PID 30884 exit 0); clean tree.
+Android final build PID 21708 exit 0 (322.42s): both ABI strict Clippy
+and Release, Gradle Debug/instrumentation/Release APK/AAB, lintDebug
+and compiled host JVM policy passed.
+Candidate validation PID 27916 exit 0 (6.70s), source clean at
+validation, exact revision dc5ae4f, all 10 checksums independently
+verified. Retained dist/android-native-canvas-preview18-final-20261128.
+Exact 16KiB-aligned runtime libraries (generated then stripped):
+ARM64 6adbd66f5c0178644e6c0e45f78b8d0f6fa1a04113581cc72c29faa60e3714ae
+      e01867a609662d9543e7f42a954ecaf017d9073e11b31ff1808a2ae19784e646
+x86_64 e798a8078aa951c472dba0b57599b7589ea79904965ce0c693597e22d2f76d40
+       ed7325b2f6a3bb7189a03619e87ad22c1564e4cb68391b8f685e469c036a1beb
+Debug APK 4d191f22e61e7e0698bfd1b8ae39736ea4fb9d794fe3dcee2f748efc2d671760
+Instrumentation 630be4d97a1481f741b5f5968cc25ca053eba7891a5727db0438a16da07155c1
+Unsigned Release APK cc0427c0d25a8234232bdcaef7ca6c4b9f7e8255923fdc63fd0c159a436ed890
+Unsigned Release AAB 42779d460ecbbf848adbc19491a898f9fd3f0fc581bdc4d7a54825199bb218c7
+All three runtime archives contain matching stripped libraries.
+Five permissions unchanged, same pre-existing AndroidGradlePluginVersion
+lint advisory; no production signing or physical runtime qualification.
+
+Windows notice inventory PID 32412 exit 0: 320 dependencies, 589 notices,
+dist/native-canvas-preview18-windows-notices.zip. Production binary
+PID 30204 and Linux isolated real HTTPS relay lab PID 218626 still
+compiling at observation; check actual results before claiming pass.
+Exact dc5ae4f hosted workflow IDs (queued at observation):
+Rust 46186639836, Android 46186653953, portable 46186656851,
+Linux X11 46186659918, paired network 46186663238.
+No new desktop package or public release promotion claimed.

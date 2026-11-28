@@ -2,22 +2,22 @@
 
 ## Latest checkpoint - 28 November 2026 - Android Preview.18
 
-Read the newest HANDOFF and benchmarks/native-canvas-preview18-20261128.txt;
-they supersede the historical checkpoints below. Preview.17 all five
-exact CI workflows passed; local and hosted Windows/Linux/Android
-candidate archives verified. Preview.18 adds direct native app-only
-canvas input on Windows/X11 BASE and Android CLIENT through a separate
-ALPN and explicit pinned-peer local authorization, no screen binding or
-system-wide input. Windows 250 tests and strict Clippy profiles passed;
-Linux exact-source 231 Release tests and strict Clippy passed. At
-observation check Windows PID 30204 (production Release), Android PID
-21708 (both ABI Clippy/Release passed, remaining Gradle/JVM/package),
-Linux PID 218626 (real isolated HTTPS lab), exact revision CI and
-candidate archive validation. Never substitute previous candidates.
-No Android attached, owner public HTTPS origin, production signing,
-physical WAN, Wayland or sustained 1080p60 proof. Preserve consent,
-exclusive Android session ownership, independent scopes and strict
-direct-route fencing. Do not change network settings.
+Functional revision dc5ae4f2f990fa6efb4e49e4d7808a53059a0645 is published
+on main. Read newest HANDOFF and benchmarks/native-canvas-preview18-20261128.txt.
+Preview.17 five exact CI workflows and local/hosted candidates verified.
+Preview.18 implements direct native app-only canvas input, separate ALPN,
+explicit pinned-peer local consent, no physical display binding or
+system-wide input. Windows 250 tests/three strict Clippy profiles and
+Linux 231 optimized tests/strict Clippy passed. Android both ABI strict
+Clippy/Release, Gradle/lint/host JVM and all ten candidate checksums
+passed. Candidate dist/android-native-canvas-preview18-final-20261128,
+unsigned Release; existing AGP advisory. Windows inventory verified.
+Check actual Windows production PID 30204, Linux HTTPS lab PID 218626,
+and exact-source CI (five run IDs in benchmark); complete production
+desktop packages. No public release promoted. No physical Android,
+owner public HTTPS origin, production signing, Wayland or sustained
+1080p60 proof. Preserve consent and direct-route fencing. Do not change
+network settings.
 
 ## Latest checkpoint - 28 November 2026 - Android preview.17
 

@@ -1111,3 +1111,16 @@ Isolated real HTTPS relay lab PID 218626 building; inspect result, do not
 assume success. Read benchmarks/native-canvas-preview18-20261128.txt.
 No public release promotion; continue exact candidate qualification and
 owner-approved physical Android/native LAN and WAN when available.
+
+Preview.18 functional dc5ae4f2f990fa6efb4e49e4d7808a53059a0645
+published and remote main confirmed. Android final PID 21708 exit 0
+and validation PID 27916 exit 0: exact-source clean candidate,
+both ABIs, Gradle/lint/JVM and all ten checksums passed, retained
+dist/android-native-canvas-preview18-final-20261128. Release unsigned;
+existing AGP advisory remains. Windows notice inventory PID 32412
+exit 0, 320 dependencies and 589 notices. Five exact-source workflows
+queued; IDs recorded in benchmarks/native-canvas-preview18-20261128.txt.
+Recheck Windows optimized production build PID 30204 and Linux HTTPS
+lab PID 218626; package only successful exact-source production binaries.
+Linux production portable/X11 candidate qualification for Preview.18
+still pending; Preview.17 candidates remain preserved and qualified.
