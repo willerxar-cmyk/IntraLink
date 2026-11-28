@@ -60,11 +60,14 @@ pub(crate) struct Args {
     #[arg(long)]
     choose: bool,
     /// Independent input/3 listener port; saved screen route unchanged.
-    #[arg(long,required_unless_present="online_relay",conflicts_with="online_relay",value_parser=clap::value_parser!(u16).range(1..=65535))]
+    #[arg(long,required_unless_present_any=["online_relay","tailnet"],conflicts_with_all=["online_relay","tailnet"],value_parser=clap::value_parser!(u16).range(1..=65535))]
     input_port: Option<u16>,
     /// Explicit HTTPS relay origin for paired bound CLIENTs; no LAN fallback.
     #[arg(long, requires = "bound_display")]
     online_relay: Option<intralink_transport::online::RelayRoute>,
+    /// Use local enrolled Tailscale/Headscale networking; saved literal IPv4 routes only.
+    #[arg(long, requires = "bound_display", conflicts_with = "online_relay")]
+    tailnet: bool,
     /// Require v13/input/3; no fallback or manual source verification.
     #[arg(long)]
     bound_display: bool,

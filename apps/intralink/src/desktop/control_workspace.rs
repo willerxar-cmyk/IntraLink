@@ -196,7 +196,7 @@ pub(super) async fn run(
     path: &Path,
     targets: Vec<(Target, Route)>,
     secret: &SecretKey,
-    relay: Option<intralink_transport::online::RelayRoute>,
+    relay: Option<crate::desktop::shared_route::SharedRoute>,
 ) -> Result<()> {
     let mut selection = Selection::new(targets.len()).context("Invalid workspace size")?;
     let mut overview = Overview::new(targets.len()).context("Invalid overview layout")?;

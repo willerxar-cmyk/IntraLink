@@ -129,6 +129,39 @@ pub async fn bind_fixture_lan(
         .await?)
 }
 
+/// Bind one explicit overlay socket. The app verifies Tailscale state,
+/// paired identity and independent local approval before calling this.
+pub async fn bind_tailnet(
+    secret: SecretKey,
+    address: std::net::SocketAddrV4,
+    scopes: Scopes,
+) -> Result<Endpoint> {
+    ensure!(
+        intralink_core::network::is_tailnet_v4(*address.ip())
+            && (address.port() != 0 || scopes == Scopes::default()),
+        "Tailnet requires a non-reserved overlay IPv4 and a nonzero listener port"
+    );
+    let endpoint = Endpoint::builder(presets::Minimal)
+        .relay_mode(RelayMode::Disabled)
+        .clear_relay_transports()
+        .clear_address_lookup()
+        .clear_ip_transports()
+        .secret_key(secret)
+        .alpns(scopes.alpns())
+        .bind_addr(std::net::SocketAddr::V4(address))?
+        .bind()
+        .await?;
+    let sockets = endpoint.bound_sockets();
+    if sockets.len() != 1
+        || !matches!(sockets[0], std::net::SocketAddr::V4(actual)
+        if actual.ip() == address.ip() && actual.port() != 0 && (address.port() == 0 || actual.port() == address.port()))
+    {
+        endpoint.close().await;
+        anyhow::bail!("Tailnet endpoint did not bind only the approved address");
+    }
+    Ok(endpoint)
+}
+
 pub struct Receivers {
     pub screen: Option<oneshot::Receiver<Connection>>,
     pub input: Option<oneshot::Receiver<Connection>>,
@@ -262,6 +295,28 @@ mod tests {
             .alpns(),
             vec![VIEW_ALPN.to_vec(), INPUT_ALPN.to_vec()]
         );
+    }
+    #[tokio::test]
+    async fn tailnet_bind_rejects_other_interfaces_and_zero_listener_port() {
+        let scopes = Scopes {
+            screen: true,
+            input: true,
+        };
+        for addr in [
+            "127.0.0.1:45100",
+            "192.168.1.1:45100",
+            "0.0.0.0:45100",
+            "100.100.100.100:45100",
+            "100.64.0.1:0",
+        ] {
+            let err = bind_tailnet(SecretKey::generate(), addr.parse().unwrap(), scopes)
+                .await
+                .unwrap_err();
+            assert!(
+                err.to_string().contains("Tailnet requires"),
+                "{addr}: {err}"
+            );
+        }
     }
     #[tokio::test]
     async fn revoked_pending_scopes_wake_router_without_peer_or_timeout() -> Result<()> {

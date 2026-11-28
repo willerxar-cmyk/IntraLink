@@ -121,3 +121,10 @@ optional Windows owner acceptance menu accepts a distinct local CLIENT alias and
 opens the graphical selection on BASE. Local terminal and password are still
 required. Use the exact verified package/menu revision. See the latest HANDOFF
 and benchmark for actual tests, failures and release qualification.
+
+## Tailscale/Headscale alternative
+
+The distinct explicit `--tailnet` route supports the same bound multi-CLIENT
+workspace without an Iroh relay when enrolled on a private overlay.
+See [HEADSCALE.md](HEADSCALE.md). The saved literal tailnet address/port is used
+only in the overlay mode. Network membership never grants screen/input.

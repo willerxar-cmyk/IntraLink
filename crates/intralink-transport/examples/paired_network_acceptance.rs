@@ -10,7 +10,7 @@ use intralink_core::{
 use intralink_transport::{
     input::{Delivery, InputConnection, serve_bound_connection},
     media_fixture::{self, FixtureRoute},
-    online::{RelayRoute, Scopes, bind_fixture_lan, dispatch},
+    online::{RelayRoute, Scopes, bind_fixture_lan, bind_tailnet, dispatch},
 };
 use iroh::{Endpoint, EndpointId, SecretKey};
 use std::{
@@ -35,6 +35,10 @@ enum Route {
         local: SocketAddr,
         remote: SocketAddr,
     },
+    Tailnet {
+        local: std::net::SocketAddrV4,
+        remote: std::net::SocketAddrV4,
+    },
     Relay(RelayRoute),
 }
 impl Route {
@@ -45,6 +49,7 @@ impl Route {
         };
         match self {
             Self::Lan { local, .. } => bind_fixture_lan(secret, *local, scopes).await,
+            Self::Tailnet { local, .. } => bind_tailnet(secret, *local, scopes).await,
             Self::Relay(relay) => relay.bind(secret, scopes).await,
         }
     }
@@ -52,6 +57,9 @@ impl Route {
         match self {
             Self::Lan { remote, .. } => {
                 InputConnection::connect_bound(endpoint, peer, &[*remote]).await
+            }
+            Self::Tailnet { remote, .. } => {
+                InputConnection::connect_bound(endpoint, peer, &[SocketAddr::V4(*remote)]).await
             }
             Self::Relay(relay) => {
                 InputConnection::connect_bound_online(endpoint, peer, relay).await
@@ -61,6 +69,7 @@ impl Route {
     fn view(&self) -> FixtureRoute<'_> {
         match self {
             Self::Lan { remote, .. } => FixtureRoute::Direct(*remote),
+            Self::Tailnet { remote, .. } => FixtureRoute::Direct(SocketAddr::V4(*remote)),
             Self::Relay(relay) => FixtureRoute::Relay(relay),
         }
     }
@@ -515,7 +524,7 @@ async fn base_multi(endpoint: &Endpoint, peers: [EndpointId; 2], route: &Route) 
 #[tokio::main]
 async fn main() -> Result<()> {
     let mut args = std::env::args().skip(1);
-    let role=args.next().context("Usage: paired_network_acceptance BASE|CLIENT lan LOCAL REMOTE PEER_FILE | relay HTTPS_ORIGIN PEER_FILE; BASE_MULTI relay HTTPS_ORIGIN PEER_FILE PEER_FILE")?;
+    let role=args.next().context("Usage: paired_network_acceptance BASE|CLIENT lan|tailnet LOCAL REMOTE PEER_FILE | relay HTTPS_ORIGIN PEER_FILE; BASE_MULTI relay HTTPS_ORIGIN PEER_FILE PEER_FILE")?;
     ensure!(
         matches!(role.as_str(), "BASE" | "CLIENT" | "BASE_MULTI"),
         "Invalid fixture role"
@@ -531,6 +540,21 @@ async fn main() -> Result<()> {
                 "Only private or loopback fixture addresses"
             );
             Route::Lan { local, remote }
+        }
+        "tailnet" => {
+            let local: std::net::SocketAddrV4 =
+                args.next().context("Local overlay socket")?.parse()?;
+            let remote: std::net::SocketAddrV4 =
+                args.next().context("Remote overlay socket")?.parse()?;
+            ensure!(
+                intralink_core::network::is_tailnet_v4(*local.ip())
+                    && intralink_core::network::is_tailnet_v4(*remote.ip())
+                    && local.ip() != remote.ip()
+                    && remote.port() != 0
+                    && (!is_client || local.port() != 0),
+                "Explicit distinct overlay IPv4 and nonzero peer port required"
+            );
+            Route::Tailnet { local, remote }
         }
         "relay" => Route::Relay(args.next().context("Explicit relay origin")?.parse()?),
         _ => anyhow::bail!("No automatic fallback"),

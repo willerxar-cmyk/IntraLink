@@ -245,6 +245,26 @@ pub(crate) fn start_bound_slot_online(
     })
 }
 
+#[cfg(any(
+    all(target_os = "windows", feature = "input-preview"),
+    all(
+        target_os = "linux",
+        feature = "input-x11-preview",
+        feature = "desktop-preview"
+    )
+))]
+pub(crate) fn start_bound_slot_tailnet(
+    endpoint: &Endpoint,
+    name: String,
+    identity: EndpointId,
+    address: SocketAddr,
+) -> Slot {
+    let endpoint = endpoint.clone();
+    spawn_slot(name, async move {
+        InputConnection::connect_bound(&endpoint, identity, &[address]).await
+    })
+}
+
 fn spawn_slot(
     name: String,
     connect: impl std::future::Future<Output = Result<InputConnection>> + Send + 'static,

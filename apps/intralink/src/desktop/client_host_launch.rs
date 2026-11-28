@@ -1,0 +1,291 @@
+//! Local Windows CLIENT launch and approval.
+use super::*;
+
+impl Args {
+    pub(crate) async fn run(self, path: &Path) -> Result<()> {
+        super::super::require_graphical_terminal()?;
+        let tailnet = if self.tailnet {
+            Some(
+                super::super::tailnet::Status::read()
+                    .await?
+                    .require_local(self.bind.context("Missing Tailscale bind")?)?,
+            )
+        } else {
+            None
+        };
+        let shared_route = tailnet
+            .map(super::super::shared_route::SharedRoute::Tailnet)
+            .or_else(|| {
+                self.online_relay
+                    .clone()
+                    .map(super::super::shared_route::SharedRoute::Relay)
+            });
+        let (screen_address, input_address) = match (&self.online_relay, self.bind, self.input_port)
+        {
+            (Some(_), None, None) if self.bound_display => (None, None),
+            (None, Some(_), None) if tailnet.is_some() => (None, None),
+            (None, Some(screen), Some(port)) => (Some(screen), Some(addresses(screen, port)?)),
+            _ => anyhow::bail!("Select explicit private LAN ports or bound online relay"),
+        };
+        self.capture.validate()?;
+        ensure!(
+            self.capture != CaptureBackend::Auto,
+            "Choose a concrete capture backend; use the separate calibration command for Auto"
+        );
+        let config = VideoConfig::new(self.height, self.fps, self.quality, u64::from(self.seconds))
+            .context("Invalid approved video profile (height 540/720/1080)")?
+            .with_mode(self.codec.into());
+        let protocol = super::super::view_protocol(
+            self.adaptive_resolution,
+            self.negotiate_codec,
+            self.negotiate_profile || self.bound_display,
+        );
+        // One unlock, same exact inbound grant. Retain both capability lanes
+        // through all workers and cleanup. No duplicate listener per profile.
+        let screen_vault = SessionVault::lock(path, SessionKind::Screen)?;
+        let _input_vault = SessionVault::lock(path, SessionKind::Input)?;
+        let password = prompt_password()?;
+        let profile = screen_vault.load(password.as_bytes())?;
+        drop(password);
+        ensure!(
+            profile.role().can_receive(),
+            "Profile cannot receive sessions"
+        );
+        let peer = profile
+            .peer(&self.controller, Direction::Inbound)?
+            .identity()?;
+        let secret = profile.secret_key();
+        drop(profile);
+        // Intentionally one physical primary display for this initial
+        // combined host. The legacy independent screen listener remains.
+        let observed: Observed = observe_base()?;
+        let physical = physical_primary()?;
+        ensure!(
+            physical.size() == (observed.display.width, observed.display.height),
+            "Primary geometry mismatch"
+        );
+        let host_display = HostDisplay::select(observed.monitor)?;
+        ensure!(
+            host_display.size()
+                == (
+                    u32::from(observed.display.width),
+                    u32::from(observed.display.height)
+                ),
+            "Primary capture geometry mismatch"
+        );
+        host_display.verify()?;
+        let identity = host_display.identity();
+        drop(host_display);
+        let mut approved = Approved {
+            media: ApprovedMedia {
+                observed,
+                binding: None,
+                identity,
+                config,
+                backend: self.capture,
+                protocol,
+            },
+            physical,
+            screen_address,
+            input_address,
+            peer,
+            portal: self.entry_portal.map(Into::into),
+        };
+        let identity = peer.to_string();
+        let (screen_route, input_route) = if let Some(address) = tailnet {
+            println!(
+                "TAILNET: {address}; both independently approved lanes share this explicit UDP socket. No LAN or Iroh relay fallback. Review SCREEN and INPUT locally."
+            );
+            (format!("TAILNET {address}"), "SAME TAILNET SOCKET".into())
+        } else if let Some(relay) = &self.online_relay {
+            println!(
+                "ONLINE RELAY: {relay} / no LAN fallback. The relay sees endpoint identity and connection metadata; end-to-end QUIC is still pinned and encrypted. Review local SCREEN and INPUT independently."
+            );
+            (format!("ONLINE {relay}"), format!("ONLINE {relay}"))
+        } else {
+            (
+                screen_address.context("Missing screen route")?.to_string(),
+                input_address.context("Missing input route")?.to_string(),
+            )
+        };
+        let description = format!(
+            "{}P / {} FPS / {} SEC / {:?} / {:?} / {:?}{}",
+            config.height(),
+            config.fps(),
+            config.seconds(),
+            config.mode(),
+            protocol,
+            self.capture,
+            if self.bound_display {
+                " / BOUND V13 + INPUT3"
+            } else {
+                ""
+            }
+        );
+        let details = Details {
+            name: &self.controller,
+            identity: &identity,
+            display: observed.display,
+            screen_route: &screen_route,
+            input_route: &input_route,
+            profile: &description,
+        };
+        let mut dashboard = Dashboard::open()?;
+        println!(
+            "BASE: {} ({peer})\nPrimary monitor: {} / {}x{}\nReview the separate permissions in the visible dashboard. No listener is open.",
+            self.controller, observed.monitor, observed.display.width, observed.display.height
+        );
+        let Some(selection) = review(&mut dashboard, &details).await? else {
+            return Ok(());
+        };
+        approved.verify_primary()?;
+        if self.bound_display {
+            // Generate a fresh public random group identifier only after
+            // explicit local approval. No key or binding is persisted.
+            let nonce = *SecretKey::generate().public().as_bytes();
+            approved.media.binding = Some(
+                DisplayBinding::new(nonce, observed.monitor, observed.display)
+                    .context("Invalid approved display binding")?,
+            );
+        }
+        // Show the locked, stop-only phase BEFORE any listener opens.
+        dashboard.paint(
+            &details,
+            Phase::Live {
+                screen: if selection.screen {
+                    Status::Waiting
+                } else {
+                    Status::Off
+                },
+                input: if selection.input {
+                    Status::Waiting
+                } else {
+                    Status::Off
+                },
+            },
+        )?;
+        ensure!(
+            !dashboard.closed(),
+            "Local dashboard closed before starting"
+        );
+        let mut live = Live {
+            screen: None,
+            input: None,
+            input_cleanup: None,
+            screen_end: Status::Off,
+            input_end: Status::Off,
+        };
+        let mut relay_endpoint = None;
+        let mut router = None;
+        let result = async {
+            if let Some(route) = &shared_route {
+                let scopes = intralink_transport::online::Scopes {
+                    screen: selection.screen,
+                    input: selection.input,
+                };
+                let registration = route.bind(secret.clone(), scopes);
+                tokio::pin!(registration);
+                let phase = Phase::Live {
+                    screen: if selection.screen {
+                        Status::Waiting
+                    } else {
+                        Status::Off
+                    },
+                    input: if selection.input {
+                        Status::Waiting
+                    } else {
+                        Status::Off
+                    },
+                };
+                let endpoint = loop {
+                    tokio::select! {
+                        result=&mut registration=>break result?,
+                        _=sleep(TICK)=>{
+                            dashboard.paint(&details,phase)?;
+                            if dashboard.closed()||dashboard.action(phase).is_some(){return Ok(());}
+                        }
+                    }
+                };
+                relay_endpoint = Some(endpoint.clone());
+                dashboard.window.update();
+                ensure!(
+                    !dashboard.closed() && dashboard.visible(),
+                    "Local CLIENT approval ended during registration"
+                );
+                approved.verify_primary()?;
+                let (mut incoming, routing) =
+                    intralink_transport::online::dispatch(endpoint, peer, scopes);
+                router = Some(tokio::spawn(routing));
+                if let Some(connection) = incoming.screen.take() {
+                    match ScreenLane::start_routed(
+                        connection,
+                        peer,
+                        approved.media.clone(),
+                        dashboard.handle(),
+                    ) {
+                        Ok(screen) => live.screen = Some(screen),
+                        Err(error) => {
+                            eprintln!("Online screen: {error:#}");
+                            live.screen_end = Status::Failed;
+                        }
+                    }
+                }
+                if let Some(connection) = incoming.input.take() {
+                    match InputLane::start_routed(connection, &approved) {
+                        Ok(input) => live.input = Some(input),
+                        Err(error) => {
+                            eprintln!("Online input: {error:#}");
+                            live.input_end = Status::Failed;
+                        }
+                    }
+                }
+                return live.run(&mut dashboard, &details, &approved, true).await;
+            }
+            if selection.screen {
+                match ScreenLane::start(
+                    secret.clone(),
+                    approved
+                        .screen_address
+                        .context("Missing LAN screen route")?,
+                    peer,
+                    approved.media.clone(),
+                    dashboard.handle(),
+                )
+                .await
+                {
+                    Ok(screen) => live.screen = Some(screen),
+                    Err(e) => {
+                        eprintln!("Screen listener: {e:#}");
+                        live.screen_end = Status::Failed;
+                    }
+                }
+            }
+            dashboard.window.update();
+            if dashboard.closed() {
+                return Ok(());
+            }
+            approved.verify_primary()?;
+            if selection.input {
+                match InputLane::start(secret, &approved).await {
+                    Ok(input) => live.input = Some(input),
+                    Err(e) => {
+                        eprintln!("Input listener: {e:#}");
+                        live.input_end = Status::Failed;
+                    }
+                }
+            }
+            live.run(&mut dashboard, &details, &approved, false).await
+        }
+        .await;
+        if let Some(task) = router.take() {
+            task.abort();
+            let _ = task.await;
+        }
+        let closed = live.close().await;
+        if let Some(endpoint) = relay_endpoint {
+            endpoint.close().await;
+        }
+        result?;
+        closed
+    }
+}

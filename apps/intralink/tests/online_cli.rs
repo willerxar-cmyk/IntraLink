@@ -155,3 +155,125 @@ fn online_cohort_selection_is_bounded_and_never_mutates_unattended() {
         assert_eq!(std::fs::read_dir(directory.path()).unwrap().count(), 0);
     }
 }
+
+#[test]
+fn explicit_tailnet_requires_bound_mode_and_excludes_other_routes() {
+    let directory = tempfile::tempdir().unwrap();
+    let vault = directory.path().join("profile.vault");
+    let relay = "https://relay.example.org";
+    for (args, expected) in [
+        (
+            vec![
+                "control-desktop",
+                "--choose",
+                "--tailnet",
+                "--bound-display",
+            ],
+            "interactive graphical terminal",
+        ),
+        (
+            vec![
+                "client-desktop",
+                "--controller",
+                "base",
+                "--tailnet",
+                "--bound-display",
+                "--bind",
+                "100.64.0.2:45100",
+            ],
+            "interactive graphical terminal",
+        ),
+        (
+            vec!["control-desktop", "--choose", "--tailnet"],
+            "--bound-display",
+        ),
+        (
+            vec![
+                "client-desktop",
+                "--controller",
+                "base",
+                "--tailnet",
+                "--bind",
+                "100.64.0.2:45100",
+            ],
+            "--bound-display",
+        ),
+        (
+            vec![
+                "client-desktop",
+                "--controller",
+                "base",
+                "--tailnet",
+                "--bound-display",
+            ],
+            "--bind",
+        ),
+        (
+            vec![
+                "control-desktop",
+                "--choose",
+                "--tailnet",
+                "--bound-display",
+                "--online-relay",
+                relay,
+            ],
+            "cannot be used with",
+        ),
+        (
+            vec![
+                "control-desktop",
+                "--choose",
+                "--tailnet",
+                "--bound-display",
+                "--input-port",
+                "45101",
+            ],
+            "cannot be used with",
+        ),
+        (
+            vec![
+                "client-desktop",
+                "--controller",
+                "base",
+                "--tailnet",
+                "--bound-display",
+                "--bind",
+                "100.64.0.2:45100",
+                "--input-port",
+                "45101",
+            ],
+            "cannot be used with",
+        ),
+        (
+            vec![
+                "client-desktop",
+                "--controller",
+                "base",
+                "--tailnet",
+                "--bound-display",
+                "--online-relay",
+                relay,
+            ],
+            "cannot be used with",
+        ),
+    ] {
+        let result = Command::new(env!("CARGO_BIN_EXE_intralink"))
+            .arg("--vault")
+            .arg(&vault)
+            .args(&args)
+            .output()
+            .unwrap();
+        assert!(!result.status.success(), "{args:?}");
+        assert!(
+            String::from_utf8_lossy(&result.stderr).contains(expected),
+            "{args:?}: {}",
+            String::from_utf8_lossy(&result.stderr)
+        );
+        assert_eq!(std::fs::read_dir(directory.path()).unwrap().count(), 0);
+    }
+    let result = Command::new(env!("CARGO_BIN_EXE_intralink"))
+        .args(["tailnet-check", "--help"])
+        .output()
+        .unwrap();
+    assert!(result.status.success());
+}

@@ -519,6 +519,17 @@ fn main() -> Result<()> {
             any(target_os = "windows", target_os = "linux")
         ))]
         Command::DesktopDiagnostics(DesktopDiagnostics::Displays) => desktop::list_displays(),
+        #[cfg(any(
+            all(target_os = "windows", feature = "input-preview"),
+            all(
+                target_os = "linux",
+                feature = "desktop-preview",
+                feature = "input-x11-preview"
+            )
+        ))]
+        Command::DesktopDiagnostics(DesktopDiagnostics::TailnetCheck) => {
+            run_async(desktop::tailnet::check)
+        }
         #[cfg(all(
             feature = "desktop-preview",
             any(target_os = "windows", target_os = "linux")
@@ -701,6 +712,7 @@ fn main() -> Result<()> {
             choose,
             input_port,
             online_relay,
+            tailnet,
             bound_display,
             adaptive_resolution,
             negotiate_codec,
@@ -714,7 +726,15 @@ fn main() -> Result<()> {
                 mode
             };
             run_async(|| {
-                desktop::control::run(&path, device, choose, input_port, mode, online_relay)
+                desktop::control::run(
+                    &path,
+                    device,
+                    choose,
+                    input_port,
+                    mode,
+                    online_relay,
+                    tailnet,
+                )
             })
         }
         #[cfg(all(

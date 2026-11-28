@@ -19,6 +19,15 @@ pub fn is_shared_v4(ip: Ipv4Addr) -> bool {
     a == 100 && (64..=127).contains(&b)
 }
 
+/// Default Tailscale IPv4 pool, excluding internal service ranges.
+/// The address alone is not evidence of membership.
+pub fn is_tailnet_v4(ip: Ipv4Addr) -> bool {
+    let [a, b, c, n] = ip.octets();
+    is_shared_v4(ip)
+        && !matches!((b, c), (100, 0 | 100) | (115, 92 | 93))
+        && !matches!((a, b, c, n), (100, 64, 0, 0) | (100, 127, 255, 255))
+}
+
 pub fn address_class(ip: IpAddr) -> &'static str {
     let ip = normalize_ip(ip);
     if ip.is_unspecified() {
@@ -125,6 +134,28 @@ mod tests {
 
     fn addr(s: &str) -> SocketAddr {
         s.parse().unwrap()
+    }
+
+    #[test]
+    fn tailnet_pool_excludes_reserved_services_and_other_networks() {
+        for addr in ["100.64.0.1", "100.99.2.3", "100.127.255.254"] {
+            assert!(is_tailnet_v4(addr.parse().unwrap()));
+        }
+        for addr in [
+            "100.64.0.0",
+            "100.127.255.255",
+            "100.63.1.2",
+            "100.128.0.1",
+            "100.100.100.100",
+            "100.100.0.1",
+            "100.115.92.4",
+            "100.115.93.1",
+            "192.168.1.1",
+            "127.0.0.1",
+            "0.0.0.0",
+        ] {
+            assert!(!is_tailnet_v4(addr.parse().unwrap()), "{addr}");
+        }
     }
 
     #[test]

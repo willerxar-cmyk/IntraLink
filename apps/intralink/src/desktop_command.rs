@@ -6,6 +6,12 @@ use std::net::SocketAddr;
 
 #[derive(Subcommand)]
 pub(super) enum DesktopDiagnostics {
+    /// Inspect local Tailscale membership without opening a vault or socket.
+    #[cfg(any(
+        all(target_os = "windows", feature = "input-preview"),
+        all(target_os = "linux", feature = "input-x11-preview")
+    ))]
+    TailnetCheck,
     /// Measure software decoding and optionally inventory local Windows video adapters.
     #[cfg(all(
         feature = "desktop-preview",
@@ -239,11 +245,14 @@ pub(super) enum DesktopCommand {
         #[arg(long)]
         choose: bool,
         /// Independently approved private-LAN input listener port.
-        #[arg(long,required_unless_present="online_relay",conflicts_with="online_relay",value_parser=clap::value_parser!(u16).range(1..=65535))]
+        #[arg(long,required_unless_present_any=["online_relay","tailnet"],conflicts_with_all=["online_relay","tailnet"],value_parser=clap::value_parser!(u16).range(1..=65535))]
         input_port: Option<u16>,
         /// Explicit HTTPS relay origin for paired bound CLIENTs; no LAN fallback.
         #[arg(long, requires = "bound_display")]
         online_relay: Option<intralink_transport::online::RelayRoute>,
+        /// Use local enrolled Tailscale/Headscale networking; saved literal IPv4 routes only.
+        #[arg(long, requires = "bound_display", conflicts_with = "online_relay")]
+        tailnet: bool,
         /// Require matching v13 video and input/3 bindings; never downgrade.
         #[arg(long,conflicts_with_all=["adaptive_resolution","negotiate_codec"])]
         bound_display: bool,

@@ -88,7 +88,7 @@ impl Session {
 #[path = "workspace_worker.rs"]
 mod worker;
 pub(super) fn start(target: &Target, endpoint: Endpoint, priority: ViewPriority) -> Session {
-    worker::start(target, endpoint, priority, None)
+    worker::start(target, endpoint, priority, None, None)
 }
 #[cfg(any(
     all(target_os = "windows", feature = "input-preview"),
@@ -100,7 +100,20 @@ pub(super) fn start_online(
     priority: ViewPriority,
     relay: intralink_transport::online::RelayRoute,
 ) -> Session {
-    worker::start(target, endpoint, priority, Some(relay))
+    worker::start(target, endpoint, priority, Some(relay), None)
+}
+
+#[cfg(any(
+    all(target_os = "windows", feature = "input-preview"),
+    all(target_os = "linux", feature = "input-x11-preview")
+))]
+pub(super) fn start_tailnet(
+    target: &Target,
+    endpoint: Endpoint,
+    priority: ViewPriority,
+    address: std::net::SocketAddr,
+) -> Session {
+    worker::start(target, endpoint, priority, None, Some(address))
 }
 
 #[derive(Clone, Copy)]

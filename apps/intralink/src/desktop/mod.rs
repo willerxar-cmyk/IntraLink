@@ -112,6 +112,17 @@ fn require_graphical_environment() -> Result<()> {
     Ok(())
 }
 
+#[cfg(any(
+    all(target_os = "windows", feature = "input-preview"),
+    all(target_os = "linux", feature = "input-x11-preview")
+))]
+mod shared_route;
+#[cfg(any(
+    all(target_os = "windows", feature = "input-preview"),
+    all(target_os = "linux", feature = "input-x11-preview")
+))]
+pub(crate) mod tailnet;
+
 fn monitors() -> Result<Vec<Monitor>> {
     Monitor::all().map_err(|err| anyhow!("Cannot enumerate local displays: {err}"))
 }

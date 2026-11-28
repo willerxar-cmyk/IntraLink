@@ -548,6 +548,7 @@ pub(crate) async fn run(
     input_port: Option<u16>,
     mode: ViewMode,
     relay: Option<intralink_transport::online::RelayRoute>,
+    tailnet: bool,
 ) -> Result<()> {
     ensure!(
         (choose && device.is_empty())
@@ -560,17 +561,30 @@ pub(crate) async fn run(
     );
     super::require_graphical_terminal()?;
     ensure!(
-        relay.is_some() != input_port.is_some(),
-        "Select exactly one online or LAN route"
+        usize::from(relay.is_some()) + usize::from(input_port.is_some()) + usize::from(tailnet)
+            == 1,
+        "Select exactly one LAN, relay or Tailnet route"
     );
     ensure!(
-        relay.is_none() || mode.bound_display,
+        relay.is_none() && !tailnet || mode.bound_display,
         "Online preview requires bound display"
     );
     ensure!(
         input_port.is_none_or(|p| p != 0),
         "Input port must be nonzero"
     );
+    let tailnet_status = if tailnet {
+        Some(super::tailnet::Status::read().await?)
+    } else {
+        None
+    };
+    let shared_route = if let Some(status) = &tailnet_status {
+        Some(super::shared_route::SharedRoute::Tailnet(
+            std::net::SocketAddrV4::new(status.local, 0),
+        ))
+    } else {
+        relay.map(super::shared_route::SharedRoute::Relay)
+    };
     // Fixed nonblocking order. These leases also serialize the legacy
     // separate desktop commands and forbid any profile mutation.
     let screen_vault = SessionVault::lock(path, SessionKind::Screen)?;
@@ -597,6 +611,9 @@ pub(crate) async fn run(
     for name in names {
         let peer = profile.peer(&name, Direction::Outbound)?;
         let route = peer.route().context("Missing saved screen route")?.clone();
+        if let Some(status) = &tailnet_status {
+            status.peer(&route)?;
+        }
         ensure!(
             input_port.is_none_or(|p| route.port() != p),
             "Use a distinct input listener port"
@@ -616,20 +633,26 @@ pub(crate) async fn run(
     }
     let secret = profile.secret_key();
     drop(profile);
-    if let Some(relay) = &relay {
+    if let Some(shared) = &shared_route {
         for (target, _) in &targets {
-            println!("ONLINE CLIENT: {} ({})", target.name, target.identity);
+            println!(
+                "ONLINE CLIENT: {} ({}) / saved {}:{}",
+                target.name,
+                target.identity,
+                target.route.host(),
+                target.route.port()
+            );
         }
         crate::local::approve(&format!(
-            "ONLINE BASE: {} selected CLIENT(s) via {relay}. The selected relay sees endpoint identity and connection metadata; QUIC peer authentication and encryption remain end-to-end. No LAN fallback. Each CLIENT must approve its capabilities locally. F12 releases; Escape closes.",
+            "ONLINE BASE: {} selected CLIENT(s) via {shared}. The network operator may see connection metadata; QUIC peer authentication and encryption remain end-to-end. No alternate route or LAN fallback. Each CLIENT must approve its capabilities locally. F12 releases; Escape closes.",
             targets.len()
         ))?;
     }
     if targets.len() > 1 {
-        return multi::run(path, targets, &secret, relay).await;
+        return multi::run(path, targets, &secret, shared_route).await;
     }
     let (target, input_route) = targets.pop().context("Missing selected CLIENT")?;
-    if relay.is_none() {
+    if shared_route.is_none() {
         println!(
             "CLIENT: {} ({})\nScreen route: {}:{}\nInput route: {}:{}\nStarts SAFE; click each capability separately. CLIENT must approve both. F12 releases; Escape closes.",
             target.name,
@@ -641,7 +664,7 @@ pub(crate) async fn run(
         );
     }
     let mut window = Window::new(
-        if relay.is_some() {
+        if shared_route.is_some() {
             "IntraLink | ONLINE / Screen + Input / SAFE"
         } else {
             "IntraLink | Screen + Input / SAFE"
@@ -668,8 +691,8 @@ pub(crate) async fn run(
     viewer.last_chrome = Some(chrome);
     // The shared relay registration is owner-approved and outbound only.
     // Keep the visible BASE responsive while registering.
-    let online = if let Some(relay) = relay {
-        let Some(online) = OnlineBase::register(relay, &secret, || {
+    let online = if let Some(route) = shared_route {
+        let Some(online) = OnlineBase::register(route, &secret, || {
             window.update();
             Ok(window.is_open()
                 && intralink_input_win::indicator_visible(window.get_window_handle() as usize)

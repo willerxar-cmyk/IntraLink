@@ -41,11 +41,14 @@ pub(crate) struct Args {
     )]
     bind: Option<SocketAddr>,
     /// Independently approved input/3 UDP port.
-    #[arg(long,required_unless_present="online_relay",conflicts_with="online_relay",value_parser=clap::value_parser!(u16).range(1..=65535))]
+    #[arg(long,required_unless_present_any=["online_relay","tailnet"],conflicts_with_all=["online_relay","tailnet"],value_parser=clap::value_parser!(u16).range(1..=65535))]
     input_port: Option<u16>,
     /// Explicit HTTPS relay origin, no LAN fallback.
     #[arg(long, requires = "bound_display")]
     online_relay: Option<RelayRoute>,
+    /// Use an enrolled Tailscale/Headscale IPv4 socket for both bound lanes.
+    #[arg(long, requires_all=["bound_display","bind"], conflicts_with="online_relay")]
+    tailnet: bool,
     /// Linux combined mode requires v13/input/3; no legacy downgrade.
     #[arg(long)]
     bound_display: bool,
@@ -374,9 +377,26 @@ impl Args {
             self.bound_display,
             "Linux client-desktop requires explicit --bound-display"
         );
+        let tailnet = if self.tailnet {
+            Some(
+                super::tailnet::Status::read()
+                    .await?
+                    .require_local(self.bind.context("Missing Tailscale bind")?)?,
+            )
+        } else {
+            None
+        };
+        let shared_route = tailnet
+            .map(super::shared_route::SharedRoute::Tailnet)
+            .or_else(|| {
+                self.online_relay
+                    .clone()
+                    .map(super::shared_route::SharedRoute::Relay)
+            });
         let (screen_address, input_address) = match (&self.online_relay, self.bind, self.input_port)
         {
             (Some(_), None, None) => (None, None),
+            (None, Some(_), None) if tailnet.is_some() => (None, None),
             (None, Some(screen), Some(port)) => (Some(screen), Some(addresses(screen, port)?)),
             _ => anyhow::bail!("Select explicit private LAN ports or bound online relay"),
         };
@@ -412,7 +432,12 @@ impl Args {
             self.controller,
             observed.describe()
         );
-        let (screen_route, input_route) = if let Some(relay) = &self.online_relay {
+        let (screen_route, input_route) = if let Some(address) = tailnet {
+            println!(
+                "TAILNET: {address}; both independently approved lanes share this explicit UDP socket. No LAN or Iroh relay fallback. Review SCREEN and INPUT locally."
+            );
+            (format!("TAILNET {address}"), "SAME TAILNET SOCKET".into())
+        } else if let Some(relay) = &self.online_relay {
             println!(
                 "ONLINE RELAY: {relay} / no LAN fallback. The relay sees endpoint identity and connection metadata; QUIC peer authentication and encryption remain end-to-end. Review SCREEN and INPUT independently."
             );
@@ -475,11 +500,11 @@ impl Args {
         let mut relay_endpoint = None;
         let mut router = None;
         let run = async {
-            if let Some(relay) = &self.online_relay {
+            if let Some(route) = &shared_route {
                 let scopes = Scopes { screen: selection.screen, input: selection.input };
                 // Keep the visible grant alive while registration is pending.
                 // Stop both before registration completes -> cancel immediately.
-                let registration = relay.bind(secret.clone(), scopes);
+                let registration = route.bind(secret.clone(), scopes);
                 tokio::pin!(registration);
                 let endpoint = loop {
                     tokio::select! {

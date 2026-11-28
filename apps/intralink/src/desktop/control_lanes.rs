@@ -4,14 +4,14 @@ use super::*;
 #[derive(Clone)]
 pub(super) struct OnlineBase {
     pub(super) endpoint: Endpoint,
-    pub(super) relay: intralink_transport::online::RelayRoute,
+    pub(super) route: crate::desktop::shared_route::SharedRoute,
 }
 
 impl OnlineBase {
     /// One registration for the entire selected cohort. Only the outer
     /// workspace owns the endpoint lifetime; neither lane closes it.
     pub(super) async fn register(
-        relay: intralink_transport::online::RelayRoute,
+        route: crate::desktop::shared_route::SharedRoute,
         secret: &SecretKey,
         mut keep_running: impl FnMut() -> Result<bool>,
     ) -> Result<Option<Self>> {
@@ -19,7 +19,7 @@ impl OnlineBase {
             return Ok(None);
         }
         let endpoint = {
-            let registration = relay.bind(
+            let registration = route.bind(
                 secret.clone(),
                 intralink_transport::online::Scopes::default(),
             );
@@ -36,7 +36,7 @@ impl OnlineBase {
         };
         // Close even if a stop/visibility failure races registration.
         match keep_running() {
-            Ok(true) => Ok(Some(Self { endpoint, relay })),
+            Ok(true) => Ok(Some(Self { endpoint, route })),
             result => {
                 endpoint.close().await;
                 result.map(|_| None)
@@ -72,12 +72,20 @@ impl ScreenLane {
         );
         if let Some(online) = &self.online {
             ensure!(target.mode.bound_display, "Online screen requires v13");
-            self.worker = Some(workspace::start_online(
-                target,
-                online.endpoint.clone(),
-                ViewPriority::Foreground,
-                online.relay.clone(),
-            ));
+            self.worker = Some(match &online.route {
+                crate::desktop::shared_route::SharedRoute::Relay(relay) => workspace::start_online(
+                    target,
+                    online.endpoint.clone(),
+                    ViewPriority::Foreground,
+                    relay.clone(),
+                ),
+                crate::desktop::shared_route::SharedRoute::Tailnet(_) => workspace::start_tailnet(
+                    target,
+                    online.endpoint.clone(),
+                    ViewPriority::Foreground,
+                    crate::desktop::tailnet::saved_address(&target.route)?,
+                ),
+            });
             self.status = Lane::Connecting;
             return Ok(());
         }
@@ -191,12 +199,24 @@ impl InputLane {
         );
         if let Some(online) = &self.online {
             ensure!(target.mode.bound_display, "Online input requires input/3");
-            self.slot = Some(crate::input_slots::start_bound_slot_online(
-                &online.endpoint,
-                target.name.clone(),
-                target.identity,
-                online.relay.clone(),
-            ));
+            self.slot = Some(match &online.route {
+                crate::desktop::shared_route::SharedRoute::Relay(relay) => {
+                    crate::input_slots::start_bound_slot_online(
+                        &online.endpoint,
+                        target.name.clone(),
+                        target.identity,
+                        relay.clone(),
+                    )
+                }
+                crate::desktop::shared_route::SharedRoute::Tailnet(_) => {
+                    crate::input_slots::start_bound_slot_tailnet(
+                        &online.endpoint,
+                        target.name.clone(),
+                        target.identity,
+                        crate::desktop::tailnet::saved_address(&target.route)?,
+                    )
+                }
+            });
             self.status = Lane::Connecting;
             return Ok(());
         }

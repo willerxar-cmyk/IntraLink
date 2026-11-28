@@ -50,6 +50,28 @@ function Read-PrivateIPv4 {
         ($bytes[0] -eq 192 -and $bytes[1] -eq 168))) { throw 'Private IPv4 only.' }
     return $value
 }
+function Read-TailnetIPv4 {
+    param([string]$Prompt)
+    $value = (Read-Host $Prompt).Trim()
+    $address = $null
+    if (![Net.IPAddress]::TryParse($value, [ref]$address) -or
+        $address.AddressFamily -ne [Net.Sockets.AddressFamily]::InterNetwork -or
+        $address.ToString() -cne $value) { throw 'Use a canonical Tailscale IPv4 address.' }
+    $b = $address.GetAddressBytes()
+    if ($b[0] -ne 100 -or $b[1] -lt 64 -or $b[1] -gt 127 -or
+        ($b[1] -eq 100 -and $b[2] -in @(0,100)) -or
+        ($b[1] -eq 115 -and $b[2] -in @(92,93)) -or
+        ($b[1] -eq 64 -and $b[2] -eq 0 -and $b[3] -eq 0) -or
+        ($b[1] -eq 127 -and $b[2] -eq 255 -and $b[3] -eq 255)) {
+        throw 'Use a non-reserved default-pool Tailscale IPv4.'
+    }
+    return $value
+}
+function Check-Tailnet {
+    Assert-Binary
+    & $binary tailnet-check
+    if ($LASTEXITCODE -ne 0) { throw 'Join the intended Headscale network using the installed Tailscale client first.' }
+}
 function Read-Port {
     param([string]$Prompt, [int]$Default)
     $text = (Read-Host "$Prompt [$Default]").Trim()
@@ -70,9 +92,18 @@ function Read-Relay {
     return $value
 }
 function Start-Acceptance {
-    param([bool]$Online)
+    param([ValidateSet('lan','relay','tailnet')][string]$Network)
     Require-Vault
-    if ($Online) {
+    if ($Network -eq 'tailnet') {
+        Check-Tailnet
+        $route = @('--tailnet')
+        if ($Role -eq 'client') {
+            $address = Read-TailnetIPv4 'This CLIENT Tailscale IPv4 (from the check above)'
+            $port = Read-Port 'Shared UDP port (must match the paired route)' 45100
+            $route += @('--bind',"$($address):$port")
+        }
+        Write-Host 'Only Tailscale routes; no automatic LAN or Iroh relay fallback.'
+    } elseif ($Network -eq 'relay') {
         $relay = Read-Relay
         $route = @('--online-relay',$relay)
     } else {
@@ -112,6 +143,8 @@ while ($true) {
     Write-Host '6  Start LAN screen/input session'
     Write-Host '7  Start online screen/input session'
     Write-Host '8  Native 20-second owned-window WGC check (no remote connection)'
+    Write-Host '9  Start Tailscale / Headscale screen and input session'
+    Write-Host '10 Check local Tailscale membership (no vault or listener)'
     Write-Host '0  Exit'
     try {
         switch ((Read-Host 'Select').Trim()) {
@@ -127,7 +160,14 @@ while ($true) {
                 if ($Role -eq 'client') {
                     $id = (Read-Host 'Independently verified full BASE public identity').Trim()
                     if ($id -cnotmatch '^[0-9a-f]{64}$') { throw 'Enter the complete lowercase public identity.' }
-                    $address = Read-PrivateIPv4 'CLIENT private IPv4 for the saved LAN route'
+                    $kind = (Read-Host 'Saved connection route: lan or tailnet [lan]').Trim()
+                    if (!$kind) { $kind = 'lan' }
+                    if ($kind -eq 'tailnet') {
+                        Check-Tailnet
+                        $address = Read-TailnetIPv4 'CLIENT Tailscale IPv4'
+                    } elseif ($kind -eq 'lan') {
+                        $address = Read-PrivateIPv4 'CLIENT private IPv4 for the saved LAN route'
+                    } else { throw 'Unknown route type.' }
                     $port = Read-Port 'Screen UDP port' 45100
                     Invoke-IntraLink @('invite','--controller-id',$id,'--host',$address,'--port',"$port",'--ttl','900','--gui')
                     Write-Host 'Transfer the exact signed IL1I offer to BASE over a trusted channel.'
@@ -148,9 +188,11 @@ while ($true) {
                 Invoke-IntraLink @('confirm-invite','--name','base','--gui')
             }
             '5' { Require-Vault; Invoke-IntraLink @('devices') }
-            '6' { Start-Acceptance $false }
-            '7' { Start-Acceptance $true }
+            '6' { Start-Acceptance 'lan' }
+            '7' { Start-Acceptance 'relay' }
             '8' { Invoke-IntraLink @('desktop-media-check','--wgc','--height','1080','--seconds','20','--codec','compact') }
+            '9' { Start-Acceptance 'tailnet' }
+            '10' { Check-Tailnet }
             default { Write-Warning 'Unknown choice.' }
         }
     } catch { Write-Warning $_.Exception.Message }

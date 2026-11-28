@@ -46,3 +46,11 @@ explicit relay using repeated --device or --choose. One outbound-only
 registration and distinct per-peer QUIC lanes/bindings; no direct candidate
 resolution, automatic discovery/fallback or authority for unselected peers.
 Owner-approved scopes and route remain independent. See ONLINE-REMOTE-PREVIEW.md.
+
+## Explicit Headscale/Tailscale overlay
+
+See [HEADSCALE.md](HEADSCALE.md). The opt-in bound combined desktop mode uses
+one explicitly bound IPv4 UDP socket per endpoint, verified local Tailscale
+state and visible literal saved peer addresses. No DNS resolution or Iroh
+relay fallback in this route. Native WireGuard routing remains the installed
+client's responsibility; no automatic enrollment, OS modification or grants.

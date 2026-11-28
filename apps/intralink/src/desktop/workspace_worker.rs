@@ -15,6 +15,7 @@ pub(super) fn start(
     endpoint: Endpoint,
     priority: ViewPriority,
     relay: Option<RelayRoute>,
+    explicit: Option<std::net::SocketAddr>,
 ) -> Session {
     let mode = target.mode;
     let identity = target.identity;
@@ -53,6 +54,8 @@ pub(super) fn start(
     let task = tokio::spawn(async move {
         let candidates = if relay.is_some() {
             Vec::new()
+        } else if let Some(address) = explicit {
+            vec![address]
         } else {
             tokio::select! {
                 biased;

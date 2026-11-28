@@ -34,9 +34,25 @@ impl Args {
             "Linux control-desktop requires explicit --bound-display"
         );
         ensure!(
-            self.online_relay.is_some() != self.input_port.is_some(),
-            "Select exactly one online or LAN route"
+            usize::from(self.online_relay.is_some())
+                + usize::from(self.input_port.is_some())
+                + usize::from(self.tailnet)
+                == 1,
+            "Select exactly one LAN, relay or Tailnet route"
         );
+        let tailnet_status = if self.tailnet {
+            Some(crate::desktop::tailnet::Status::read().await?)
+        } else {
+            None
+        };
+        let shared_route = if let Some(status) = &tailnet_status {
+            Some(crate::desktop::shared_route::SharedRoute::Tailnet(
+                std::net::SocketAddrV4::new(status.local, 0),
+            ))
+        } else {
+            self.online_relay
+                .map(crate::desktop::shared_route::SharedRoute::Relay)
+        };
         let limits = ReceiverLimits::new(self.max_height, self.max_fps)
             .context("Receiver limits require 540/720/1080 and 1-60 FPS")?;
         let mode = ViewMode::new(self.codec.into(), ViewProtocol::Bounded)
@@ -69,13 +85,20 @@ impl Args {
             let identity = peer.identity()?;
             ensure!(identities.insert(identity), "Duplicate CLIENT identity");
             let route = peer.route().context("Missing saved screen route")?.clone();
+            if let Some(status) = &tailnet_status {
+                status.peer(&route)?;
+            }
             ensure!(
                 self.input_port.is_none_or(|p| route.port() != p),
                 "Use a distinct input listener port"
             );
             let input = input_route(&route, self.input_port)?;
-            if self.online_relay.is_some() {
-                println!("ONLINE CLIENT: {name} ({identity})");
+            if shared_route.is_some() {
+                println!(
+                    "ONLINE CLIENT: {name} ({identity}) / saved {}:{}",
+                    route.host(),
+                    route.port()
+                );
             } else {
                 println!(
                     "CLIENT: {name} ({identity}) / screen {}:{} / input {}:{}",
@@ -97,9 +120,9 @@ impl Args {
         }
         let secret = profile.secret_key();
         drop(profile);
-        if let Some(relay) = &self.online_relay {
+        if let Some(shared) = &shared_route {
             crate::local::approve(&format!(
-                "ONLINE BASE: {} selected CLIENT(s) via {relay}. The selected relay sees endpoint identity and connection metadata; QUIC authentication and encryption remain end-to-end. No LAN fallback. Each CLIENT must approve its capabilities locally. F12 releases; Escape closes.",
+                "ONLINE BASE: {} selected CLIENT(s) via {shared}. The network operator may see connection metadata; QUIC authentication and encryption remain end-to-end. No alternate route or LAN fallback. Each CLIENT must approve its capabilities locally. F12 releases; Escape closes.",
                 entries.len()
             ))?;
         }
@@ -110,7 +133,7 @@ impl Args {
         let mut control = Control::new(entries)?;
         control.spatial.set_path(path);
         control.present(&mut window).await?;
-        let online = if let Some(relay) = self.online_relay {
+        let online = if let Some(relay) = shared_route {
             window.set_title("IntraLink | ONLINE / Screen + Input / SAFE")?;
             let Some(online) = OnlineBase::register(relay, &secret, || {
                 let poll = window.poll()?;

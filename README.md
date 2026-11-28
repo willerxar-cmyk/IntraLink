@@ -239,3 +239,12 @@ See [latest validation](docs/APP-VALIDATION.md), [performance](docs/PERFORMANCE.
 Project source: [MPL-2.0](LICENSE). IntraLink is an independent implementation. Third-party components retain their respective licenses and original notices; review the release dependency/license inventory before distribution.
 
 Please report security concerns responsibly without publishing credentials, peer IDs, enrollment codes, or private screen content. Do not use IntraLink on devices you do not own or administer with explicit authorization.
+
+### Self-hosted remote networking
+
+The combined Windows and native X11 input-enabled previews support explicit
+`--tailnet` over a locally enrolled Tailscale/Headscale network, preserving
+signed peer pinning and independent local approvals. See
+[Headscale/Tailscale setup](docs/HEADSCALE.md) for the dedicated policy generator,
+operator workflow and qualification boundaries. Existing LAN and explicit
+relay modes remain independent.
