@@ -1,5 +1,23 @@
 # SUPER PROMPT — INTRALINK: CONTINUIDADE, KVM UNIVERSAL E QUALIFICAÇÃO PARA PRODUÇÃO
 
+## Latest checkpoint - 28 November 2026 - Android Preview.19
+
+Read latest HANDOFF and benchmarks/canvas-lifecycle-preview19-20261128.txt.
+Preview.18 Windows production package and real isolated HTTPS relay lab
+passed; 24 canvas records and 20 post-rendezvous-stop heartbeat ACKs.
+Linux X11 production binary passed; inspect PID 224779 portable and
+PID 228494 X11 archive, then hosted Preview.18 CI. Preview.19 Kotlin-only
+per-approval JNI callback, canonical app state, stale/expired fencing,
+horizontal/vertical scrolling and adaptive local review UI. Both native
+ABI strict lint/build passed; final Gradle APK/AAB, instrumentation,
+lint, compiled host JVM and javap passed (PID 30972). No connected
+Android or dedicated AVD, so execute canvasLifecycle=true on authorized
+test device when available, plus prior native screen/canvas real network
+qualification. Package and exact Android CI are pending at observation.
+Rust/desktop unchanged from dc5ae4f, keep desktop packages provenance.
+No new permission, OS input, simultaneous Android sessions or relay
+fallback. No public release, physical WAN, signing or 1080p60 claim.
+
 ## Latest checkpoint - 28 November 2026 - Android Preview.18
 
 Functional revision dc5ae4f2f990fa6efb4e49e4d7808a53059a0645 is published

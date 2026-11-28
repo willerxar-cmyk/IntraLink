@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased - Android preview.19 app canvas local delivery fencing
+
+- Bind each JNI input callback to a unique revocable local approval; reject stale or expired queued delivery and isolate cleanup across sessions.
+- Extract the pure Kotlin canonical input reducer, separate vertical/horizontal scroll and avoid redraw for heartbeats.
+- Use shared native UI tokens and scrollable consent review; collapse setup during control and preserve local Stop.
+- Add compiled host JVM regression coverage and an explicit no-network real View lifecycle instrumentation fixture; preserve the existing LAN fixture and native protocol.
+
 ## Unreleased - Android preview.18 native app canvas
 
 - Add a separate native-canvas/1 input-only ALPN and handshake, pinned direct-path admission, bounded acceptance and exact 60-second scope without physical display binding.

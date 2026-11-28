@@ -2,7 +2,6 @@ package org.intralink.android
 
 import android.app.Activity
 import android.os.Bundle
-import android.graphics.Color
 import android.text.InputFilter
 import android.text.InputType
 import android.view.View
@@ -11,6 +10,7 @@ import android.view.WindowManager
 import android.widget.Button
 import android.widget.EditText
 import android.widget.LinearLayout
+import android.widget.ScrollView
 import android.widget.TextView
 import org.json.JSONObject
 import java.io.File
@@ -20,6 +20,7 @@ import java.nio.charset.StandardCharsets
 /** A separate, explicitly approved input-only app canvas, never a system service. */
 class InputPreviewActivity : Activity() {
     private lateinit var canvas: InputCanvas
+    private lateinit var review: ScrollView
     private lateinit var form: LinearLayout
     private lateinit var address: EditText
     private lateinit var port: EditText
@@ -46,14 +47,28 @@ class InputPreviewActivity : Activity() {
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(16),dp(16),dp(16),dp(16))
-            setBackgroundColor(Color.WHITE)
+            setBackgroundColor(InterfaceStyle.background)
         }
         root.addView(TextView(this).apply {
             textSize = 22f
+            setTextColor(InterfaceStyle.ink)
             setText(if (nativeMode) R.string.native_canvas_preview else R.string.input_preview)
         })
-        root.addView(TextView(this).apply { text = getString(R.string.input_review, name, identity) })
-        if (nativeMode) root.addView(TextView(this).apply { setText(R.string.native_canvas_review) })
+        // Keep all review fields scrollable on short displays or with the
+        // keyboard open; the local Stop button is outside the remote canvas.
+        review = ScrollView(this).apply { isFillViewport = false }
+        val reviewBody = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+        }
+        reviewBody.addView(TextView(this).apply {
+            text = getString(R.string.input_review, name, identity)
+            setTextColor(InterfaceStyle.ink)
+            setTextIsSelectable(true)
+        })
+        if (nativeMode) reviewBody.addView(TextView(this).apply {
+            setText(R.string.native_canvas_review)
+            setTextColor(InterfaceStyle.muted)
+        })
         form = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         address = field(R.string.local_ip,15).apply {
             if (!nativeMode) setText(ConnectionCard.localAddress(this@InputPreviewActivity).orEmpty())
@@ -68,20 +83,22 @@ class InputPreviewActivity : Activity() {
         }
         for (field in if (nativeMode) listOf(relay,password) else listOf(address,port,password))
             form.addView(field)
-        root.addView(form)
-        status = TextView(this).apply { setText(R.string.input_inactive) }
+        reviewBody.addView(form)
+        review.addView(reviewBody)
+        root.addView(review, LinearLayout.LayoutParams(-1, 0, 2f))
+        status = TextView(this).apply { setText(R.string.input_inactive); setTextColor(InterfaceStyle.ink); accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE }
         root.addView(status)
         canvas = InputCanvas(this)
         root.addView(canvas, LinearLayout.LayoutParams(-1,0,1f))
         start = Button(this).apply {
             setText(R.string.input_approve)
-            isAllCaps=false
+            InterfaceStyle.button(this, InterfaceStyle.Action.PRIMARY)
             setOnClickListener { approve() }
         }
         root.addView(start)
         root.addView(Button(this).apply {
             setText(R.string.capture_stop)
-            isAllCaps=false
+            InterfaceStyle.button(this, InterfaceStyle.Action.DESTRUCTIVE)
             setOnClickListener { stop(); finish() }
         })
         setContentView(root)
@@ -101,6 +118,7 @@ class InputPreviewActivity : Activity() {
         setSingleLine(true)
         isSaveEnabled=false
         filters=arrayOf(InputFilter.LengthFilter(length))
+        InterfaceStyle.field(this)
     }
 
     private fun approve() {
@@ -130,11 +148,12 @@ class InputPreviewActivity : Activity() {
             secret.fill(0); status.setText(R.string.probe_busy); return
         }
         session=id
-        canvas.begin()
-        form.visibility=View.GONE
+        val approvedTarget = canvas.begin()
+        review.visibility = View.GONE
         getSystemService(android.view.inputmethod.InputMethodManager::class.java)
             .hideSoftInputFromWindow(password.windowToken, 0)
-        start.isEnabled=false
+        start.isEnabled = false
+        start.visibility = View.GONE
         status.setText(R.string.input_waiting)
         val payload=JSONObject().put("name",name).put("peer_id",identity).apply {
             if (nativeMode) put("online_relay",origin)
@@ -146,7 +165,7 @@ class InputPreviewActivity : Activity() {
                 var success=false
                 try {
                     check(NativeBridge.initializeNetwork(applicationContext))
-                    success=JSONObject(NativeBridge.runInput(path,payload,id,secret,canvas)).optBoolean("ok")
+                    success=JSONObject(NativeBridge.runInput(path,payload,id,secret,approvedTarget)).optBoolean("ok")
                 } catch (_: Exception) {} catch (_: LinkageError) {}
                 finally {
                     secret.fill(0)
@@ -156,9 +175,10 @@ class InputPreviewActivity : Activity() {
                             session=0
                             canvas.stop()
                             if (!isFinishing && !isDestroyed) {
-                                status.setText(if (success) R.string.input_complete else R.string.input_stopped)
-                                form.visibility=View.VISIBLE
-                                start.isEnabled=true
+                                status.setText(if (success) R.string.input_complete else if (nativeMode) R.string.native_canvas_failed else R.string.input_stopped)
+                                review.visibility = View.VISIBLE
+                                start.visibility = View.VISIBLE
+                                start.isEnabled = true
                             }
                         }
                     }

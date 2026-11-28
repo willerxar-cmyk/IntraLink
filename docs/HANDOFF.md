@@ -1124,3 +1124,25 @@ Recheck Windows optimized production build PID 30204 and Linux HTTPS
 lab PID 218626; package only successful exact-source production binaries.
 Linux production portable/X11 candidate qualification for Preview.18
 still pending; Preview.17 candidates remain preserved and qualified.
+
+## 28 November 2026 - Preview.19 Android local app canvas delivery
+
+Preview.18 Windows production ZIP verified, 618 payloads. Isolated HTTPS
+lab passed, including 24 exact native canvas records and 20 heartbeats
+after real rendezvous process stop; no physical Android or geographic WAN.
+Linux X11 executable compiled; portable build PID 224779 and X11 archive
+PID 228494 pending at observation. Five Preview.18 hosted CI workflows
+still running. See benchmarks/native-canvas-preview18-20261128.txt.
+
+Preview.19 Kotlin-only: per-approval JNI target and revocable ticket,
+deadline checked before and after application, stale cleanup isolated,
+pure canonical state reducer, independent wheel axes, no heartbeat redraw.
+Scrollable shared-style approval and expanded active canvas; local Stop
+retained. Existing Rust protocol, direct fencing, vault and permission
+scope unchanged. Build PID 13704 exit0 both ABI strict Clippy/Release;
+final PID 30972 exit0 Gradle, instrumentation compile, lint, JVM policy
+and javap method signature. New explicit canvasLifecycle=true device test
+compiled but not run: no Android connected or dedicated AVD found.
+Package validation and exact-source hosted Android CI still pending at
+observation. See benchmarks/canvas-lifecycle-preview19-20261128.txt.
+Do not promote public release or claim OS input/physical qualification.

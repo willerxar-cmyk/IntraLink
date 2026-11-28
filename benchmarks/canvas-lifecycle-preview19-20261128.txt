@@ -1,0 +1,27 @@
+IntraLink Android Preview.19 local canvas delivery - 28 November 2026
+Base bd9124d2d30417d985f70dcba96b5211041ed2ea; Rust/desktop/Cargo.lock
+unchanged from functional dc5ae4f. Version 0.22.0-preview.19 (220019).
+Per-approval JNI target, revocable ticket, canonical pure Kotlin state,
+separate wheel axes, heartbeat no-redraw, shared UI tokens and scrollable
+review with active canvas/Stop. No new dependency, permission, wire protocol,
+native export or system input. Local expiry 220ms and 250ms await preserved;
+recheck after apply; no rollback or physical latency claim.
+
+PID 13704 exit 0: both cached native ABI strict Clippy/Release, Gradle
+APK/AAB/instrumentation/lint and compiled host JVM passed (29.62s).
+PID 24792 exit 0 (13.23s): additional lifecycle instrumentation compiled,
+JVM passed and javap confirmed actual public boolean
+InputCanvas$ApprovedTarget.acceptRecord(int,int,int,int,int).
+Final layout build PID 30972 exit 0 (19.84s): Gradle Debug and Release
+APK/AAB, instrumentation APK and lint, JVM app-canvas policy and exact
+JNI target signature all passed. No connected Android or dedicated AVD
+found; new real View fixture compiled but not executed. Initial edit
+script hit Windows console encoding for the middle-dot resource;
+corrected via explicit Unicode escapes, XML compiled successfully.
+No public release. Final package validation pending at observation.
+
+Preview.18 local Windows package verified and isolated HTTPS lab passed;
+exact details in native-canvas-preview18-20261128.txt. Linux X11 build
+passed, portable and X11 package gates pending at observation. All five
+Preview.18 CI workflows still running. No physical Android, system-level
+input, public WAN, signing or 1080p60 claim.

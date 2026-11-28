@@ -68,3 +68,31 @@ Exact dc5ae4f hosted workflow IDs (queued at observation):
 Rust 46186639836, Android 46186653953, portable 46186656851,
 Linux X11 46186659918, paired network 46186663238.
 No new desktop package or public release promotion claimed.
+
+Final follow-up (28 November 2026):
+Windows production Release PID 30204 exit 0 (486.23s). Version and
+native-canvas CLI help passed. Package PID 27792 exit 0; revision
+bd9124d2d30417d985f70dcba96b5211041ed2ea (same functional source dc5ae4f).
+Retained dist/windows-native-canvas-preview18-final-20261128.
+EXE 17496576 bytes, SHA256 b74b74b840ac64d2d7c7e703985b4af7f75335441927ba0687a7d24579ca8a38.
+ZIP 8121595 bytes, SHA256 a447ac631336af745fa228f917284eeea93ff27eb93b3ddf45b098eaeb8a0993.
+618 content entries verified, 619 total, 320 dependency packages.
+License review flag enum-assoc 1.4.2 retained.
+
+Isolated HTTPS Iroh relay laboratory PID 218626 exit 0 (486.76s).
+Test binary SHA256 bc342dffe3163aa68086e9fd3e0e9c55e254987fa20ef3cf427d074a82391dae.
+Test runtime 14.58s. Relay-only admission rejected. Diagnostic screen,
+physical-input and legacy-probe ALPNs rejected. Native canvas admitted
+and completed 24 exact ordered records, 20 heartbeat ACKs after actual
+relay child shutdown. Separate raw direct lane exchanged 20480 bytes
+and 20 acknowledgments after relay stop; separate bound input lane
+received 23 records and had two owned releases following endpoint loss.
+Failure return after shutdown 0.005ms, 500ms event budget; not physical
+network-loss-to-release latency. Test-only memory sink and disposable
+namespace/CA, not Android hardware, system input or geographic WAN.
+
+Linux X11 optimized executable built under PID 224779, help passed,
+SHA256 9ce39fae3472e3846d0284deb6a4bbe412ff1a0299a6042812a77c76b521c632.
+Separate portable production build still running in same process at
+observation; X11 packaging PID 228494 pending. All five exact Preview.18
+hosted workflows still running at last observation. No public release.

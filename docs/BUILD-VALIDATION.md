@@ -317,3 +317,17 @@ identities, exact records and direct continuity across a stopped rendezvous.
 Run only in the established authorized disposable network namespace, with
 temporary CA and no changes to host firewall or trust store. Host tests do
 not certify the real Android canvas, system input or a physical WAN.
+
+## Preview.19 app canvas policy and device fixture
+
+Run tools/check_android_capture_host.py after compiling the exact Kotlin
+Debug classes. It includes CanvasDeliveryGate and CanvasInputState policy
+regressions (exclusive deadline, stale revoke, order, canonical fields,
+independent wheel axes, modifiers, held state release and terminal End).
+Check compiled InputCanvas$ApprovedTarget.acceptRecord(int,int,int,int,int)
+boolean signature against the existing JNI caller. Build the ordinary
+instrumentation APK. The optional canvasLifecycle=true argument is an
+explicit generated-record real View test without network or vault access;
+execute only on a dedicated emulator or authorized test device. Require
+CANVAS_LIFECYCLE_PASSED; compile success alone is not runtime acceptance.
+Retain exact APK/AAB, native strip hashes and notice verification.

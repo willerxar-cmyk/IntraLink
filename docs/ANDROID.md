@@ -191,3 +191,32 @@ JNI symbol, dependency, accessibility service, IME or OS input injection.
 The native screen display binding is never reused for the canvas. Host
 QUIC tests and an isolated HTTPS lab are distinct from physical Android
 runtime qualification; see the latest HANDOFF and benchmark evidence.
+
+## Preview.19 session-owned app-canvas delivery
+
+Each explicit local input approval now creates its own ApprovedTarget JNI
+callback object and revocable CanvasDeliveryGate ticket. Queued records
+check the exact ticket, foreground/attachment/focus and the monotonic
+220ms local dispatch deadline before applying and check the ticket and
+deadline again before acceptance. A failed or expired callback revokes
+only its own ticket and releases that canvas if still current. A delayed
+old callback or cleanup cannot release or mutate a new canvas. An event
+already executing at cancellation cannot be rolled back; rejection prevents
+successful local acceptance and releases held app state as the UI runs.
+The existing Rust cancellation and direct-path policy is unchanged.
+
+CanvasInputState is the main-thread-owned pure Kotlin reducer. It checks
+canonical record fields, ordered sequences, duplicate transitions, activation
+and terminal End, distinguishes signed vertical/horizontal wheel counts,
+and retains only bounded test text. Heartbeat advances sequence without
+invalidating the canvas. Local stop, window focus loss and detachment release
+held state. No Android OS input, permission, native export or wire change.
+The approval form uses shared visual tokens and scrolls on short displays;
+once approved it collapses to leave the canvas and local Stop visible.
+
+Host JVM exercises actual compiled reducer and ticket policy. The explicit
+device instrumentation argument canvasLifecycle=true exercises the real
+app View with generated records, stale callback objects and a deliberately
+delayed UI queue, without a vault or network. Run only on a dedicated test
+device/emulator; require CANVAS_LIFECYCLE_PASSED. The existing LAN fixture
+now supplies the per-approval callback and checks both wheel axes.

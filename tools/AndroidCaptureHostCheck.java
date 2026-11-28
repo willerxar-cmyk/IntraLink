@@ -4,6 +4,8 @@ import org.intralink.android.CaptureProfiles;
 import org.intralink.android.CaptureRun;
 import org.intralink.android.CaptureSize;
 import org.intralink.android.NativeDisplayObservation;
+import org.intralink.android.CanvasDeliveryGate;
+import org.intralink.android.CanvasInputState;
 
 /** Tests the actual compiled pure Kotlin capture policy; no Android API calls. */
 class AndroidCaptureHostCheck {
@@ -11,7 +13,69 @@ class AndroidCaptureHostCheck {
         if (!value) throw new AssertionError(label);
     }
 
+    private static boolean input(CanvasInputState state, int seq, int tag, int flag, int a, int b) {
+        // Deterministic character resolution tests the actual production
+        // reducer; the real Android KeyCharacterMap remains a device gate.
+        return state.apply(seq, tag, flag, a, b,
+            (usage, shifted) -> usage == 4 ? (shifted ? 65 : 97) : 0);
+    }
+
+    private static void canvasPolicy() {
+        var gate = new CanvasDeliveryGate();
+        var old = gate.begin();
+        check(gate.permits(old, 99, 100), "canvas live before deadline");
+        check(!gate.permits(old, 100, 100), "canvas deadline is exclusive");
+        var next = gate.begin();
+        check(!gate.active(old) && gate.active(next), "canvas new approval invalidates old");
+        gate.revoke(old);
+        check(gate.active(next) && !gate.isCurrent(old), "stale canvas stop isolation");
+        gate.stop();
+        check(!gate.permits(next, 1, 2), "canvas local stop");
+        var fresh = gate.begin();
+        check(gate.active(fresh) && !gate.active(next), "canvas reapproval needs fresh ticket");
+
+        var canvas = new CanvasInputState();
+        check(!input(canvas, 1, 5, 0, 1, 2), "inactive movement rejected");
+        check(!input(canvas, 1, 1, 0, 1, 0), "noncanonical activation rejected");
+        check(input(canvas, 1, 1, 0, 0, 0), "activate");
+        check(!input(canvas, 2, 1, 0, 0, 0), "duplicate activation");
+        check(!input(canvas, 2, 5, 1, 1, 2), "noncanonical move");
+        check(!input(canvas, 3, 5, 0, 1, 2), "sequence gap");
+        check(input(canvas, 2, 5, 0, 65535, 0), "exact edge coordinates");
+        check(!input(canvas, 2, 3, 0, 0, 0), "replay rejected");
+        check(!input(canvas, 3, 6, 1, 50, 0), "unsupported HID usage");
+        check(!input(canvas, 3, 6, 1, 4, 1), "noncanonical key field");
+        check(input(canvas, 3, 6, 1, 225, 0), "shift down");
+        check(input(canvas, 4, 6, 1, 4, 0), "shifted test character");
+        check(!input(canvas, 5, 6, 1, 4, 0), "duplicate key down");
+        check(input(canvas, 5, 6, 0, 4, 0), "key up");
+        check(input(canvas, 6, 7, 1, 1, 0), "button down");
+        check(input(canvas, 7, 8, 0, 3, 0), "vertical wheel");
+        check(input(canvas, 8, 8, 1, 65534, 0), "horizontal wheel");
+        check(!input(canvas, 9, 8, 1, 0, 0), "zero wheel rejected");
+        var snapshot = canvas.snapshot();
+        check(snapshot.getSequence() == 8 && snapshot.getX() == 65535 && snapshot.getY() == 0 &&
+            snapshot.getMoves() == 1 && snapshot.getClicks() == 1 && snapshot.getText().equals("A") &&
+            snapshot.getScroll() == 3 && snapshot.getHorizontalScroll() == -2 && snapshot.getHeld(),
+            "canvas exact ordered app-only state");
+        check(input(canvas, 9, 2, 0, 0, 0), "deactivate releases held state");
+        check(!canvas.snapshot().getHeld() && !canvas.snapshot().getActive(), "release exact held state");
+        check(input(canvas, 10, 3, 0, 0, 0), "inactive heartbeat");
+        check(input(canvas, 11, 4, 0, 0, 0), "terminal End");
+        check(!input(canvas, 12, 1, 0, 0, 0), "End cannot be rearmed");
+        canvas.reset();
+        check(canvas.snapshot().getSequence() == 0 && canvas.snapshot().getText().isEmpty() &&
+            canvas.snapshot().getHorizontalScroll() == 0, "fresh approval resets canvas");
+        check(input(canvas, 1, 1, 0, 0, 0), "fresh activate");
+        check(input(canvas, 2, 6, 1, 224, 0) && input(canvas, 3, 6, 1, 4, 0),
+            "local modifier chord processed");
+        check(canvas.snapshot().getText().isEmpty(), "modifier chord never becomes text");
+        canvas.release();
+        check(!canvas.snapshot().getActive() && !canvas.snapshot().getHeld(), "local failure release");
+    }
+
     public static void main(String[] args) {
+        canvasPolicy();
         var profiles = CaptureProfiles.INSTANCE;
         check(new CaptureSize(1920, 1080).equals(profiles.fit(3840, 2160, 1080, 1920, 2, 2)), "landscape");
         check(new CaptureSize(864, 1920).equals(profiles.fit(1080, 2400, 1080, 1920, 16, 16)), "portrait aligned");
@@ -92,6 +156,6 @@ class AndroidCaptureHostCheck {
         expired.requested(3, true);
         expired.observe(32, true, 3, 2003);
         check(expired.snapshot().getPhase() == KeyframeProbe.Phase.EXPIRED, "deadline cannot be revived");
-        System.out.println("Capture policy: geometry, native display review, lifecycle, AVC and sync-frame observation checks PASSED (host JVM).");
+        System.out.println("Capture policy: geometry, native display review, lifecycle, app canvas, AVC and sync-frame observation checks PASSED (host JVM).");
     }
 }

@@ -65,7 +65,8 @@ internal object InputLanFixture {
                 if (!visible) Thread.sleep(50)
             }
             check(visible) { "App canvas not visible" }
-            instrumentation.runOnMainSync { target.begin() }
+            lateinit var approvedTarget: InputCanvas.ApprovedTarget
+            instrumentation.runOnMainSync { approvedTarget = target.begin() }
             val id=NativeBridge.reserveProbe()
             check(id>0)
             reservation=id
@@ -74,7 +75,7 @@ internal object InputLanFixture {
             val response=AtomicReference<String>()
             val password=secret.copyOf()
             worker=Thread({
-                try { response.set(NativeBridge.runInput(path,request,id,password,target)) }
+                try { response.set(NativeBridge.runInput(path,request,id,password,approvedTarget)) }
                 finally { password.fill(0) }
             },"IntraLink-input-fixture")
             instrumentation.sendStatus(1,Bundle().apply {
@@ -105,10 +106,10 @@ internal object InputLanFixture {
             }
             check(!worker.isAlive) { "Input fixture deadline" }
             val ack=success(response.get())
-            var state: InputCanvas.Snapshot?=null
+            var state: CanvasInputState.Snapshot?=null
             instrumentation.runOnMainSync { state=target.snapshot(); target.stop() }
             val observed=requireNotNull(state)
-            check(cursorObserved && observed.moves==2 && observed.clicks==1 && observed.scroll==3 &&
+            check(cursorObserved && observed.moves==2 && observed.clicks==1 && observed.scroll==3 && observed.horizontalScroll==0 &&
                 observed.x==48000 && observed.y==41000 && observed.text=="Ab" &&
                 !observed.active && !observed.held && observed.sequence==ack.getInt("input_records")) {
                 "Input canvas verification failed: cursor=$cursorObserved, moves=${observed.moves}, clicks=${observed.clicks}, scroll=${observed.scroll}, sequence=${observed.sequence}"

@@ -214,3 +214,14 @@ binding. Android's visible cursor and app-local state remain; screen sharing
 and canvas input cannot run concurrently. The Windows owner acceptance menu
 includes separate screen-only and native canvas actions. Physical Android
 and WAN qualification remain mandatory.
+
+## Preview.19 app canvas usability
+
+Android input review uses the shared native color, button and field tokens
+and a scrollable review area. Active sessions collapse setup controls,
+leaving more canvas space and an independent local Stop. The native route
+failure message identifies rendezvous, direct path and paired BASE as checks.
+The canvas shows vertical and horizontal scroll separately. Each approval
+owns its callback and local state; old queued callbacks cannot affect a new
+approval. Heartbeats no longer trigger redraw. The physical layout and
+accessibility behavior require actual device testing.

@@ -347,3 +347,19 @@ binding, relay fallback, or automatic reconnection. Android retains its
 single-session reservation; desktop's manual focused pad is distinct
 from its physical KVM UI. Tests exercise actual QUIC and a memory sink,
 not Android system input or physical WAN.
+
+## App canvas local delivery fencing (preview.19)
+
+JNI targets are per approval, not reusable View objects. A stale target
+cannot revoke a newer ticket or apply an old queued record. Main-thread
+delivery requires the current ticket, attached/visible/focused canvas and
+a fresh monotonic deadline; the callback rechecks after applying before
+returning successful acceptance. Failures revoke immediately and schedule
+release only for the still-current canvas; stop, detachment and focus loss
+also release locally. UI cleanup is subject to main-thread scheduling and
+an already executing local app mutation is not atomically retractable.
+The pure Kotlin reducer additionally rejects noncanonical payload fields,
+unsupported HID usages, invalid sequences, duplicate transitions and events
+after End; scroll axes remain independent. Native transport ACK, pinning,
+ownership and routing are unchanged. Host policy tests do not certify
+physical Android timing or OS-level input.
