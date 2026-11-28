@@ -787,3 +787,74 @@ async fn expired_client_budget_cancels_pending_host_acceptance() -> Result<()> {
     listener.close().await;
     Ok(())
 }
+
+#[tokio::test]
+async fn canceled_send_closes_wire_even_when_controller_is_retained() -> Result<()> {
+    let listener = bind_input(SecretKey::generate(), "127.0.0.1:0".parse()?).await?;
+    let controller = crate::bind_workspace_controller(SecretKey::generate()).await?;
+    let address = listener
+        .bound_sockets()
+        .into_iter()
+        .find(SocketAddr::is_ipv4)
+        .context("No loopback")?;
+    let (tx, mut rx) = mpsc::channel::<Delivery>(1);
+    let host = listener.clone();
+    let approved = controller.id();
+    let served = tokio::spawn(async move { serve_input(&host, approved, 20, tx).await });
+    let mut session = InputConnection::connect(&controller, listener.id(), &[address]).await?;
+    let key = Key::new(225).context("Invalid fixture key")?;
+    let mut state = State::default();
+    for event in [Event::Activate, Event::Key { key, down: true }] {
+        let (sent, delivered) = tokio::join!(session.send(event), async {
+            let delivery = rx.recv().await.context("Missing initial event")?;
+            assert_eq!(delivery.record.event, event);
+            state.commit(delivery.record)?;
+            delivery
+                .accepted
+                .send(Ok(()))
+                .map_err(|_| anyhow::anyhow!("Acceptance canceled"))?;
+            Ok::<_, anyhow::Error>(())
+        });
+        sent?;
+        delivered?;
+    }
+    assert!(session.active());
+    let button = Event::Button {
+        button: Button::Left,
+        down: true,
+    };
+    let (canceled, consumed) = tokio::join!(
+        timeout(Duration::from_millis(150), session.send(button)),
+        async {
+            let mut delivery = rx.recv().await.context("Missing pending button")?;
+            assert_eq!(delivery.record.event, button);
+            state.commit(delivery.record)?;
+            // Do not ACK. The caller, not the internal 3s I/O deadline,
+            // cancels the future. The controller object remains alive.
+            timeout(Duration::from_secs(2), delivery.accepted.closed()).await?;
+            assert!(delivery.accepted.is_closed());
+            Ok::<_, anyhow::Error>(())
+        }
+    );
+    assert!(canceled.is_err());
+    consumed?;
+    assert!(!session.active());
+    assert!(session.send(Event::Heartbeat).await.is_err());
+    assert!(session.send(Event::Activate).await.is_err());
+    assert!(timeout(Duration::from_secs(2), served).await??.is_err());
+    assert!(rx.recv().await.is_none());
+    assert_eq!(
+        state.releases(),
+        vec![
+            Event::Key { key, down: false },
+            Event::Button {
+                button: Button::Left,
+                down: false
+            },
+        ]
+    );
+    drop(session);
+    controller.close().await;
+    listener.close().await;
+    Ok(())
+}

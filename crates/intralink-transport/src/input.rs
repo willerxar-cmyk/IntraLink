@@ -290,6 +290,26 @@ async fn receive(
     }
 }
 
+/// A pending wire command is not retryable. Dropping its future, including
+/// external cancellation, fences the lane and closes the transport promptly.
+struct PendingSend<'a> {
+    connection: &'a Connection,
+    admission: Option<&'a crate::native_peer::DirectAdmission>,
+    complete: bool,
+}
+
+impl Drop for PendingSend<'_> {
+    fn drop(&mut self) {
+        if !self.complete {
+            if let Some(admission) = self.admission {
+                admission.invalidate();
+            }
+            self.connection
+                .close(2u32.into(), b"input command unconfirmed");
+        }
+    }
+}
+
 pub struct InputConnection {
     connection: Connection,
     tx: SendStream,
@@ -456,12 +476,14 @@ impl InputConnection {
         self.binding
     }
 
+    /// Locally acknowledged ownership only. A failed or canceled send
+    /// permanently fences this controller; it cannot report active again.
     pub fn active(&self) -> bool {
-        self.state.active()
+        !self.closed && self.state.active()
     }
 
-    /// A canceled future may leave bytes in flight. A caller must close the
-    /// connection rather than retry a send whose acknowledgment was not read.
+    /// A canceled future may leave bytes in flight. The pending send guard
+    /// closes the connection; an unconfirmed event can never be retried.
     pub async fn send(&mut self, event: Event) -> Result<()> {
         self.send_with_budget(event, IO_LIMIT).await
     }
@@ -479,6 +501,11 @@ impl InputConnection {
         let bytes = record.encode()?;
         let limit = remaining(self.deadline)?.min(budget);
         self.closed = true;
+        let mut pending = PendingSend {
+            connection: &self.connection,
+            admission: self.admission.as_ref(),
+            complete: false,
+        };
         let result = timeout(limit, async {
             self.tx.write_all(&bytes).await?;
             let mut acknowledgment = [0; 4];
@@ -502,16 +529,11 @@ impl InputConnection {
                 } else {
                     self.closed = false;
                 }
+                pending.complete = true;
                 Ok(())
             }
-            Ok(Err(error)) => {
-                self.connection.close(2u32.into(), b"input send failed");
-                Err(error)
-            }
-            Err(error) => {
-                self.connection.close(2u32.into(), b"input send timed out");
-                Err(error.into())
-            }
+            Ok(Err(error)) => Err(error),
+            Err(error) => Err(error.into()),
         }
     }
 }

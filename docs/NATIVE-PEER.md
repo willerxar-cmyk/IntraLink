@@ -169,3 +169,30 @@ fixture also exercises notification of a possible network change and
 actual endpoint shutdown. Neither synthetic invalidation nor a stable
 network-change notification certifies actual WAN IP migration or forced
 UDP loss; those need an authorized isolated impairment setup.
+
+## Canceling an unconfirmed input command
+
+A pending input send owns a drop guard. If the command future is canceled
+or returns an error after starting its wire exchange, the guard closes
+that connection and invalidates its native admission. Retaining the
+controller object cannot keep the uncertain wire lane live or permit
+another command. A successfully acknowledged command disarms the guard.
+This also protects the existing LAN and explicit relay input transports,
+without changing their routing policies.
+
+Controller active() describes local usable acknowledged ownership only;
+false after failure is not a remote release acknowledgment. The existing
+ownership-switch barrier, local emergency stop, host watchdog, and owned
+release plan are still required. No command or activation is replayed.
+The 500 ms interactive budget is unchanged.
+
+The isolated laboratory now also establishes an actual input/3 lane
+through the native router before shutting down the bootstrap relay.
+It exercises Activate, held key/button, 20 heartbeat ACKs, endpoint
+shutdown and rejection of the next command, checking exactly the two
+owned releases in a memory consumer. A remote raw QUIC idle connection
+may not receive a close notification within an arbitrary five seconds.
+The relevant bound is the application input deadline; the lab checks
+that actual API, rather than relying on an idle transport notification.
+The measured failure-return time after endpoint close is not the time
+from network loss to physical input release.

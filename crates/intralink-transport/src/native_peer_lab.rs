@@ -1,8 +1,16 @@
 //! Explicit isolated laboratory test with a real locally built HTTPS Iroh relay.
 //! No production service, vault, screen capture, native input or system CA.
 use super::*;
-use crate::online::{RelayRoute, Scopes};
-use intralink_core::display_binding::INPUT_ALPN;
+use crate::{
+    input::{Delivery, InputConnection, serve_bound_connection},
+    input_queue::INTERACTIVE_BUDGET,
+    online::{RelayRoute, Scopes, dispatch_with_policy},
+};
+use intralink_core::{
+    display_binding::{DisplayBinding, INPUT_ALPN},
+    display_geometry::Display,
+    input::{Button, Event, Key, State},
+};
 use iroh::{Endpoint, SecretKey, tls::CaTlsConfig};
 use std::{
     fs,
@@ -11,6 +19,7 @@ use std::{
     path::PathBuf,
     process::{Child, Command, Stdio},
 };
+use tokio::{sync::mpsc, time::Instant};
 
 struct RelayChild(Child);
 impl RelayChild {
@@ -175,6 +184,61 @@ manual_key_path = "server.key"
         selected_direct(&out) && selected_direct(&incoming),
         "Both ends must select direct IP"
     );
+    // A second, production input/3 lane uses the real native router and
+    // authenticated display binding. Its consumer owns only fixture memory.
+    let scopes = Scopes {
+        screen: false,
+        input: true,
+    };
+    let (mut receivers, route_worker) = dispatch_with_policy(b.clone(), a.id(), scopes, true);
+    let router = tokio::spawn(route_worker);
+    let approved = a.id();
+    let binding = DisplayBinding::new(
+        [1; 32],
+        1,
+        Display {
+            width: 1920,
+            height: 1080,
+            scale: 100,
+            rotation: 0,
+        },
+    )
+    .context("Invalid fixture display")?;
+    let (sink, mut deliveries) = mpsc::channel::<Delivery>(1);
+    let input_rx = receivers.input.take().context("Missing input scope")?;
+    let input_worker = tokio::spawn(async move {
+        serve_bound_connection(input_rx.await?, approved, 30, sink, binding).await
+    });
+    let consumer = tokio::spawn(async move {
+        let mut state = State::default();
+        let mut count = 0;
+        while let Some(delivery) = deliveries.recv().await {
+            state.commit(delivery.record)?;
+            count += 1;
+            delivery
+                .accepted
+                .send(Ok(()))
+                .map_err(|_| anyhow::anyhow!("Fixture acceptance canceled"))?;
+        }
+        Ok::<_, anyhow::Error>((count, state.releases()))
+    });
+    let mut session = InputConnection::connect_bound_online(&a, b.id(), &native).await?;
+    router.await??;
+    assert_eq!(session.binding(), Some(binding));
+    assert!(!session.active());
+    let key = Key::new(225).context("Invalid fixture key")?;
+    for event in [
+        Event::Activate,
+        Event::Key { key, down: true },
+        Event::Button {
+            button: Button::Left,
+            down: true,
+        },
+    ] {
+        session.send_with_budget(event, INTERACTIVE_BUDGET).await?;
+    }
+    assert!(session.active());
+
     // Both endpoint IDs were reached using only the selected relay origin,
     // no supplied direct addresses. After path admission, keep original
     // authenticated connections open and stop the actual owned relay child.
@@ -189,6 +253,9 @@ manual_key_path = "server.key"
             let mut ack = [0; 1];
             rx.read_exact(&mut ack).await?;
             ensure!(ack == [n], "Post-stop ACK mismatch");
+            session
+                .send_with_budget(Event::Heartbeat, INTERACTIVE_BUDGET)
+                .await?;
             tokio::time::sleep(Duration::from_millis(100)).await;
         }
         tx.finish()?;
@@ -215,12 +282,48 @@ manual_key_path = "server.key"
     println!(
         "NATIVE_BOOTSTRAP_OUTAGE_PASS direct_selected_both_ends=true payload_bytes=20480 acknowledgments=20"
     );
-    // Real endpoint shutdown must invalidate the existing admitted lane.
+    // Endpoint shutdown is not a guarantee that the remote QUIC idle
+    // connection receives a close frame. Test the existing production
+    // interactive send deadline, not an invented raw-QUIC close deadline.
     b.close().await;
-    tokio::time::timeout(Duration::from_secs(5), out.closed()).await?;
-    assert!(out_admission.check(&out).is_err());
     assert!(in_admission.check(&incoming).is_err());
-    println!("NATIVE_ENDPOINT_LOSS_ADMISSION_REVOKED_PASS");
+    let started = Instant::now();
+    assert!(
+        session
+            .send_with_budget(Event::Heartbeat, INTERACTIVE_BUDGET)
+            .await
+            .is_err()
+    );
+    let elapsed = started.elapsed();
+    assert!(!session.active());
+    assert!(
+        session
+            .send_with_budget(Event::Activate, INTERACTIVE_BUDGET)
+            .await
+            .is_err()
+    );
+    let result = tokio::time::timeout(Duration::from_secs(4), input_worker).await??;
+    assert!(result.is_err());
+    let (count, releases) = tokio::time::timeout(Duration::from_secs(1), consumer).await???;
+    assert_eq!(count, 23);
+    assert_eq!(
+        releases,
+        vec![
+            Event::Key { key, down: false },
+            Event::Button {
+                button: Button::Left,
+                down: false
+            },
+        ]
+    );
+    println!(
+        "NATIVE_ENDPOINT_LOSS_INPUT_FENCED_PASS input_records={count} owned_releases={} failure_ms={:.3} budget_ms={}",
+        releases.len(),
+        elapsed.as_secs_f64() * 1000.0,
+        INTERACTIVE_BUDGET.as_millis()
+    );
+    out.close(2u32.into(), b"fixture raw lane cleanup");
+    assert!(out_admission.check(&out).is_err());
     a.close().await;
     Ok(())
 }

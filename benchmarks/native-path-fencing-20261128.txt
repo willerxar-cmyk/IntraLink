@@ -1,0 +1,64 @@
+IntraLink native direct-lane admission and cancellation qualification - 2026-11-28
+Initial functional commit 9d547b02e9244111ce469e993d4e5e589c1b3a42.
+Previous 0f561cc CI Rust checks 46178700790, paired network fixture
+46178730687, portable candidates 46178725011 and X11 candidate 46178727573
+all completed success. Independently verified and extracted the exact
+previous CI packages on both Windows machines and Linux. Windows archive
+SHA256 beb796aa28d346fb7a96ccfd646c5569cbda7b9ef6b00767678f399db546ffaa
+8071184 bytes, 618 verified payloads, exe 17350656 bytes SHA256
+fd14164b46a27066930e75071b10e457f3a93eb3e1db4d0b69357b0f785303a0.
+Linux X11 archive SHA256
+dd7ca5a77333e1c772698f448a41bb7303fb10ef540258bd43f082f73b4c2ef6
+8580106 bytes, 704 verified payloads, exe 20320944 bytes SHA256
+17a6d4c66ed7ec9e2a3e70f435ec9f0349ea96b44df8d976b176628616b360d6.
+These previous packages expose --native-peer for identity-only invite;
+they do not include the new admission and cancellation changes.
+Prior local Linux identity pairing Release gate PID 155734 exit0:
+100+13+6+4 = 123 app tests, 10 ignored.
+Previous repeat actual relay outage PID 160003 exit0: 20480 bytes, 20 ACKs
+after relay stopped, direct path both ends.
+
+9d547b0: Windows strict all-target Clippy + full tests PID 13576 exit0,
+113+22+1+6=142 app, 80+7+2+3=92 transport, 17 total ignored, 234 passed.
+Optimized Windows build PID 25052 exit0 391.96s. Linux exact functional
+patch SHA256 3d4cf1e7af0fb69a2892d5bba683b8dd3e6cbe32a6230fe0fb9f1d1fc7ff7bff,
+pinned Rust 1.96 strict Clippy 21.99s, Release app 123+transport 92
+=215 passed, 11 ignored (PID 169614 exit0 335.30s).
+The first amended isolated lab PID 169673 passed relay-only denial,
+network-change notification, native direct bootstrap outage and all
+20480 bytes/20 ACKs, but failed an assumed 5s raw QUIC remote idle close
+deadline after endpoint shutdown. This was not an input API deadline.
+Investigated the upstream QUIC close behavior without altering network
+or firewall policy. Replace the unsupported assumption with real input/3
+worker plus interactive send budget and exact session-owned release plan.
+Correction patch SHA256
+763b772d307ece64486100e192a27ecd47e8ad78b10530f0168c22a3cc5f3d8d.
+Corrected isolated lab PID 181794 exit0 117.42s, test 10.88s; executable
+SHA256 6aba698c84cfec5825a67377b6d31619dbad45837fb3655bbd6c2bdaaba6107b.
+NATIVE_RELAY_ONLY_DENIED_PASS
+NATIVE_NETWORK_CHANGE_NOTIFICATION_PASS
+NATIVE_BOOTSTRAP_OUTAGE_PASS direct_selected_both_ends=true payload_bytes=20480 acknowledgments=20
+NATIVE_ENDPOINT_LOSS_INPUT_FENCED_PASS input_records=23 owned_releases=2 failure_ms=0.003 budget_ms=500
+0.003ms is return time of the next command after completed shutdown,
+not a WAN disconnect-to-release measurement. Test uses real private TLS
+Iroh relay, unprivileged disposable network namespace and memory input.
+The fixture checks an actual endpoint shutdown and notification of
+possible network change, not forced UDP packet loss or actual IP migration.
+No system networking changes, no personal desktop input or screen capture.
+Firewall impairment tooling was blocked in the prior cycle; do not
+circumvent that restriction.
+
+Follow-up production PendingSend drop guard closes the wire when an
+in-progress command future is canceled even when the controller survives.
+Local active() reports false when fenced; not a remote release ACK.
+Windows exact updated strict Clippy and ordinary tests PID 8536:
+142 app + 93 transport = 235 passed, 17 ignored; canceled_send_closes_wire_even_when_controller_is_retained passed. Release build status to be recorded.
+Linux exact updated input.rs normalized SHA256
+ab311d92b89c0a43908fd8e06f21b381458008f95b21888c5ced1a22010a1876
+and input_tests.rs SHA256
+18500ed65e4e770d7b021d3341f01224057ffac4b694685b03a8e6f84aa99fd1
+transferred into independent verified worktree; pinned strict Clippy passed
+15.71s; exact Release tests PID 182922 in progress at this observation.
+Android remains LAN-only for foreground diagnostics and rejects v2 signed
+enrollment until an actual native route is supported. No new dependencies,
+protocol revision or authorization scope in this change.

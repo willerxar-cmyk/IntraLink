@@ -962,3 +962,37 @@ public Iroh rendezvous with allowlist, qualify actual locally consented
 physical Windows/X11 KVM and sustained video across WAN; native Android
 transport/enrollment, Wayland, terminal-free UX, license review and
 release signing remain pending. No silent fallback or OS network changes.
+
+## 2026-11-28 - Native path fencing and cancellation
+
+Functional 9d547b02e9244111ce469e993d4e5e589c1b3a42 adds an irreversible
+native admission token for the exact routed screen/input connection.
+The observer invalidates it on path loss/uncertainty; host and controller
+check at input delivery/ACK, capture/transmit and view/presentation
+boundaries. No wire protocol or dependency changes. Follow-up closes an
+in-progress input send on future cancellation even if the controller
+object is retained. Local active() is false when fenced; it must never
+be interpreted as acknowledged remote release.
+
+Prior 0f561cc exact CI checks all passed and verified Windows/X11 candidates
+were extracted on the three devices. Initial 9d547b0 Windows full suite
+234 passed, optimized Release built; Linux pinned Release 215 passed.
+The extended raw-QUIC idle close assumption failed in the isolated lab:
+peer close notification is not guaranteed within five seconds. Corrected
+the test to exercise the actual input/3 API and existing 500ms budget.
+Real HTTPS bootstrap shutdown and possible network-change notification,
+20480 raw bytes/20 ACKs, 23 input records, exact two memory-owned releases,
+and fencing after actual endpoint shutdown passed (PID 181794). The
+0.003ms observed next-command return after shutdown is not physical
+disconnect-to-release latency. No actual WAN IP change or UDP loss tested.
+
+Follow-up Windows strict lint and full tests 235 passed, Linux strict
+lint passed. Updated Release/build results must be verified separately.
+See benchmarks/native-path-fencing-20261128.txt for exact counts,
+candidate hashes, prior failed gate and process outcomes. Android v2
+remains explicitly unsupported until a real native route is integrated;
+start with a distinct owner-approved native diagnostic capability before
+enabling signed identity-only Android enrollment. Remaining: fresh
+rendezvous registration and actual isolated path migration/loss test,
+public owner-controlled Iroh origin, physical KVM/WAN and 1080p60,
+Android, Wayland, terminal-free UX, legal flags and signed releases.

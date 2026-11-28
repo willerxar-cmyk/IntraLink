@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased - input cancellation fencing and native outage qualification
+
+- Close a pending input command's wire connection on external cancellation or failure; permanently fence locally usable ownership and invalidate its native admission without replaying events.
+- Test real QUIC cancellation while retaining the controller and withholding an input acceptance. Extend the isolated HTTPS rendezvous outage fixture with the production input/3 API, held key/button state, heartbeat acknowledgments and endpoint shutdown under the existing interactive budget.
+- Preserve the distinction between local fencing, acknowledged remote release and raw QUIC idle close timing.
+
 ## Unreleased - irreversible native direct-lane admission
 
 - Carry a sticky per-connection native path authorization through routed screen and input workers; invalidation or observer loss cannot be reversed by a later direct snapshot.

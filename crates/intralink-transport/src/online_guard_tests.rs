@@ -75,7 +75,9 @@ async fn admission_loss_during_input_acceptance_blocks_ack_and_preserves_sibling
                 .await
                 .is_err()
         );
+        assert!(!session.active());
         assert!(session.send(Event::Heartbeat).await.is_err());
+        assert!(session.send(Event::Activate).await.is_err());
         let _ = done.send(());
         Ok::<(), anyhow::Error>(())
     };

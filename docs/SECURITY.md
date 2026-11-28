@@ -298,3 +298,14 @@ applied event or queued transport data. Existing session-owned release
 logic, visibility and watchdog requirements remain in force. No local
 scope is recreated after a failed path, and there is no silent relay
 fallback. See NATIVE-PEER.md for evidence and remaining network tests.
+
+## Input cancellation fencing
+
+A command whose send future has been polled and then canceled cannot be
+reused: a pending-send drop guard closes its wire connection and
+invalidates its native path admission even if the controller object is
+retained. Errors and unconfirmed sends leave the local controller fenced.
+Successful ACKs disarm the guard. A locally inactive/closed flag is not
+proof of remote release; the acknowledged deactivation barrier and the
+host-owned cleanup remain mandatory. This cannot retract an event already
+applied by the remote sink.
