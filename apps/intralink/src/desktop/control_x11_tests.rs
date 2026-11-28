@@ -279,63 +279,63 @@ async fn scenario(fail_release: bool, second_matches: bool) -> Result<()> {
         })
         .await?;
         {
-            {
-                let h = history.lock().unwrap();
-                let down = h
-                    .iter()
-                    .position(|e| *e == (0, Event::Key { key, down: true }))
-                    .context("Missing ordered down")?;
-                let up = h
-                    .iter()
-                    .position(|e| *e == (0, Event::Key { key, down: false }))
-                    .context("Missing ordered up")?;
-                assert!(down < up);
-            }
-            let region = c.painted.context("Missing active region")?;
-            // Leave the content and return before the next native event pump.
-            mouse(&window, (20, 30))?;
-            mouse(&window, (region.rect.x + 10, region.rect.y + 10))?;
-            xdo(&["key", "b"])?;
-            let tick = c.tick(&mut w, &base).await;
-            if fail_release {
-                assert!(tick.is_err(), "Lost release ACK should fail closed");
-                assert!(c.shutdown(&mut w, true).await.is_err());
-                assert!(
-                    !history
-                        .lock()
-                        .unwrap()
-                        .iter()
-                        .any(|(i, e)| *i == 1 && *e == Event::Activate)
-                );
-                return Ok::<(), anyhow::Error>(());
-            }
-            ensure!(tick?, "Fixture stopped");
-            assert_eq!(c.gate.state(), InputState::Safe);
+            let h = history.lock().unwrap();
+            let down = h
+                .iter()
+                .position(|e| *e == (0, Event::Key { key, down: true }))
+                .context("Missing ordered down")?;
+            let up = h
+                .iter()
+                .position(|e| *e == (0, Event::Key { key, down: false }))
+                .context("Missing ordered up")?;
+            assert!(down < up);
+        }
+        let region = c.painted.context("Missing active region")?;
+        // Leave the content and return before the next native event pump.
+        mouse(&window, (20, 30))?;
+        mouse(&window, (region.rect.x + 10, region.rect.y + 10))?;
+        xdo(&["key", "b"])?;
+        let tick = c.tick(&mut w, &base).await;
+        if fail_release {
+            assert!(tick.is_err(), "Lost release ACK should fail closed");
+            assert!(c.shutdown(&mut w, true).await.is_err());
             assert!(
                 !history
                     .lock()
                     .unwrap()
                     .iter()
-                    .any(|(_, e)| matches!(e,Event::Key{key,..} if key.usage()==5))
+                    .any(|(i, e)| *i == 1 && *e == Event::Activate)
             );
-            click(&mut c, &mut w, &base, &window, (865, 525)).await?;
-            until(&mut c, &mut w, &base, |c| c.in_overview).await?;
-            let card = c.overview.layout.card(1).unwrap().preview;
-            click(&mut c, &mut w, &base, &window, (card.x + 10, card.y + 10)).await?;
-            until(&mut c, &mut w, &base, |c| {
-                !c.in_overview && c.selected == 1 && c.current().frame.is_some()
-            })
-            .await?;
-            assert_color(&c, 0x471d0d)?;
-            if !second_matches {
-                assert!(c.painted.is_none() && !c.current().matched());
-                click(&mut c, &mut w, &base, &window, (700, 72)).await?;
-                assert_eq!(c.gate.state(), InputState::Safe);
-            } else {
-                arm(&mut c, &mut w, &base, &window).await?;
-                xdo(&["key", "F12"])?;
-                ensure!(c.tick(&mut w, &base).await?, "F12 should release only");
-                assert_eq!(c.gate.state(), InputState::Safe);
+            return Ok::<(), anyhow::Error>(());
+        }
+        ensure!(tick?, "Fixture stopped");
+        assert_eq!(c.gate.state(), InputState::Safe);
+        assert!(
+            !history
+                .lock()
+                .unwrap()
+                .iter()
+                .any(|(_, e)| matches!(e,Event::Key{key,..} if key.usage()==5))
+        );
+        click(&mut c, &mut w, &base, &window, (865, 525)).await?;
+        until(&mut c, &mut w, &base, |c| c.in_overview).await?;
+        let card = c.overview.layout.card(1).unwrap().preview;
+        click(&mut c, &mut w, &base, &window, (card.x + 10, card.y + 10)).await?;
+        until(&mut c, &mut w, &base, |c| {
+            !c.in_overview && c.selected == 1 && c.current().frame.is_some()
+        })
+        .await?;
+        assert_color(&c, 0x471d0d)?;
+        if !second_matches {
+            assert!(c.painted.is_none() && !c.current().matched());
+            click(&mut c, &mut w, &base, &window, (700, 72)).await?;
+            assert_eq!(c.gate.state(), InputState::Safe);
+        } else {
+            arm(&mut c, &mut w, &base, &window).await?;
+            xdo(&["key", "F12"])?;
+            ensure!(c.tick(&mut w, &base).await?, "F12 should release only");
+            assert_eq!(c.gate.state(), InputState::Safe);
+            {
                 let h = history.lock().unwrap();
                 let release = h
                     .iter()
