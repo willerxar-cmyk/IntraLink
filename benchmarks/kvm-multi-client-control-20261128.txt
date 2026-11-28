@@ -1,0 +1,74 @@
+IntraLink multi-CLIENT control and bound-protocol regression, 2026-11-28
+Repository: main; initial HEAD 7227cc6c02a6a2b31304b824be87107c40930e04
+Protocol negative test commit: 5c16ef139e7839ec99fc18909d3486d107ee6370
+Multi-CLIENT source commit: 06217b57f42ce6bdddf54e98549767d0d19a1997
+Both commits pushed and origin/main checked. Cargo.lock unchanged.
+
+Local Windows:
+CARGO_TARGET_DIR=D:\IntraLink-validation-v020\target
+PID 6524: 7 bound display integration tests and transport strict clippy pass.
+PID 17748: exit 0 (104.59 s). Locked full portable Windows config
+(wgc-preview,jpeg-simd,jpeg-parallel,resource-monitor,input-preview),
+desktop-preview-only and no-default strict clippy --all-targets -- -D warnings.
+fmt check pass. 98 app tests passed, 14 ignored by default; 22 CLI passed;
+143 core, 16 vault, 72 transport unit, 7 binding + 2 dual capability + 3
+multi-host integration tests passed. Four explicit native fixtures pass:
+NATIVE_UNIFIED_WORKERS_PASS, NATIVE_BOUND_VIEWER_PASS,
+NATIVE_CLIENT_WORKERS_PASS, NATIVE_MULTI_CLIENT_PASS.
+Native generated local window and real pinned loopback QUIC, memory-only input;
+no actual screen capture, physical keyboard/mouse injection, or physical KVM.
+Re-arm after stopping video and separate input-only mode checked.
+Two distinct generated CLIENTs and lost release ACK tested; no next activation
+on failure. Eight-slot selection tested; not eight simultaneous physical hosts.
+No new FPS or physical latency claim.
+
+Prior source 79c324f31a3484bf7a6bb16a31d50d36d39bf3de:
+Rust checks 46142171507 SUCCESS, portable 46142172498 SUCCESS,
+Linux X11 46142174561 SUCCESS. Prior optimized EXE hash rechecked:
+dist/windows-bound-display-local-20261128/intralink.exe
+16668160 bytes SHA256 65a495d50c5360cd1ff0eb7677c152554ce9e083071344aed7a8e057e43ffbf4.
+Archive verification PIDs 23308 and 4688 exit 0. Exact revision verified by
+tools/verify_desktop_candidate.py, internal/outer manifests and provenance:
+dist/bound-display-ci-46142172498/windows/intralink-0.22.0-windows-x64-79c324f31a34-candidate.zip
+7770846 bytes SHA256 666dca516612e228c9ba1d26e98b6dc1be2343aea08ef0ea5556580bfb3bba3a
+605 payloads; binary 16670720 bytes SHA256 d6a7deb777ef62d3eb8d438a773089f576ac6f7059601ecd0fd4593445e604bf.
+dist/bound-display-ci-46142172498/linux/intralink-0.22.0-linux-x64-79c324f31a34-candidate.tar.gz
+7996656 bytes SHA256 d4e11dd993b11229626124b7bcd72b774e57a6f5b559501e0e544e505fac81d0
+687 payloads; binary 19047440 bytes SHA256 a9516c97578d43ea4fad9e327cb2a391c4950973d0340eed2bcefb249d4c19e5.
+dist/bound-display-x11-ci-46142174561/intralink-0.22.0-linux-x64-x11-input-79c324f31a34-candidate.tar.gz
+8127954 bytes SHA256 4020216865e106ca2cfe9f27c46f4c60e8e51137376e9f804a89583d42c35517
+687 payloads; binary 19380344 bytes SHA256 c91a5637cd00e3cbcf11bdacbea8f1ea820bffe381c29366cb5b82c3319d8500.
+These three archives do NOT contain the new multi-CLIENT control implementation.
+Review markers remain: enum-assoc 1.4.2 (MIT OR Apache-2.0; original attribution,
+selected Apache text), Linux drm-fourcc 2.2.0 (original MIT declaration, original
+manifest/README, pinned later MIT blob 31aa79387f27e730e33d871925e152e35e428031).
+Preserve all materials; no independent legal/provenance certification.
+
+Android unchanged: existing Preview.15 candidate
+dist/android-signed-preview15-final-20261128, arm64-v8a/x86_64. PID 12184
+exit 0, all 10 entries of SHA256SUMS.txt matched independently.
+Debug APK 22992325 bytes SHA256 5c0e197974d7d20502d1c62a8213a6d93f81ce319ec7684da47801e8bcb4ae92.
+Unsigned release APK 22559249 bytes SHA256 ff808847072cfe4929dc3559c597e9d1cc45393c32bbe7da7c6782ce82262446.
+Unsigned release AAB 10312410 bytes SHA256 6d50195323e2ff0060685e221e8b913bde5f21a29124ac35166bda6df9af2854.
+Existing emulator qualification only; AGP version lint warning in previous
+candidate, no new build, signing or system-wide input qualification.
+
+New source 06217b57f42ce6bdddf54e98549767d0d19a1997:
+Rust checks 46143583055; portable 46143632075; Linux X11 46143634421.
+All dispatched against exact commit; pending at observation. No public release.
+
+Exact new local optimized candidate 06217b57f42ce6bdddf54e98549767d0d19a1997:
+PID 21408 exit 0 (169.50s); locked Windows full portable Release. Version
+0.22.0 and control-desktop help (eight paired CLIENTs) verified.
+No mini-cuda or mini-nvcodec in the selected normal dependency graph (PID 19876).
+dist/windows-multi-client-control-local-20261128-06217b57f42c/intralink.exe
+16704000 bytes SHA256 50cdc20e3f5d1baa0614bf094f59b087e44d2f7a80bd68b2944f0e41e274d1f8.
+Native Windows notice inventory PID 2704 exit 0 (9.44s): 320 dependencies,
+589 notice files, dist/windows-multi-client-notices-local-20261128-06217b57f42c/windows-notices.zip
+1255598 bytes SHA256 e3455d6f23ac8d85aad2f23584464e76b98329a7e1d0ed1f22fb999a8bfa239a.
+Local packaging and independent verify exit 0:
+dist/windows-multi-client-zip-local-20261128-06217b57f42c/intralink-0.22.0-windows-x64-06217b57f42c-candidate.zip
+7783648 bytes SHA256 2ee3e8471a1ebabb80a13b348ebc4c7b8ea6f00e4def923c200040a45633c29a.
+605 verified payloads (606 total), 320 dependencies, exact embedded binary
+and source revision matched, enum-assoc 1.4.2 provenance review remains.
+Unsigned local candidate, not a public release or physical acceptance.
