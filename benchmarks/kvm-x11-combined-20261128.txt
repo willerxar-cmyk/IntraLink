@@ -1,0 +1,34 @@
+IntraLink — native Linux combined CLIENT and explicit vault lock release
+Date: 2026-11-28
+Initial clean main: 2fa695ec73bb042530bdcf364aa212fd577be7d5
+Functional commits pushed and verified:
+896a7de81dbbfb243dd924602b470737680e8dbc feat(x11): unify native CLIENT screen and input approval
+8b949cb1ff6ddf01a6565d9ad71357a3ad199f88 fix(vault): explicitly release acquired profile and capability locks
+
+Implemented:
+- Native XCB one-shot review/stop panel with complete pinned identity and approved RandR root/output. Separate SCREEN/INPUT approval, initially off; no listener/capture before confirmation. Local stop-only live phase, independent grants, hide/obscure/unmap/geometry invalidation and bounded UI leases.
+- Explicit Linux client-desktop --bound-display (desktop-preview + input-x11-preview). Same fresh public nonce for approved v13 and input/3 lanes, private distinct ports, shared encrypted-profile read lease and independent exclusive capabilities. No downgrade, fallback to Wayland or unrelated video matching. Existing Windows/legacy standalone modes preserved.
+- Persistent direct XCB root capture only on authenticated demand; exact native geometry and actual TrueColor visual/byte order/disjoint 8-bit masks, 32bpp/padding and payload size checks; reuses RGBA memory and shared encoder/QUIC worker; rejects revoked samples. Input sink uses local combined grant, preserves checked XTEST/state/cleanup. No new product dependencies.
+- Prior general Rust runs 46147877085 (Linux) and 46148187344 (macOS) failed the same existing invalid-capability-path test (transient shared profile admission failure). Explicit RAII unlock before close mitigates possible duplicated/inherited Unix open-file-description lifetime; this is a plausible cause, not independently established. Never unlock failed acquisitions. New deterministic Unix duplicate-descriptor regression; preserve cross-process exclusivity.
+
+Local evidence:
+PID 19620 early adapter check exposed unused grant methods while integration incomplete; fixed during implementation. PIDs 6568, 10348, 17480, 17884, 24328 Linux-target strict adapter Clippy succeeded. PID 11392 exit 0 (40.72s): final shared media source strict Windows portable + Linux-target adapter Clippy, 102 Windows app + 22 CLI tests, 0 failures. PID 17524 exit 0: explicit native Windows combined fixture both stop orders, generated pixels/memory input, desktop-only/no-default strict Clippy. PID 14908 exit 0 (41.31s): vault strict Clippy and 16/16 Windows vault tests after lock fix. Unix duplicate-descriptor test awaits native CI. Formatting and code file line limits checked. Cargo.lock unchanged.
+896a7de X11 run 46149466947 at 14:28 local: strict native adapter lint/tests SUCCESS, isolated Xvfb actual XTEST + new combined panel/capture independent-grant tests SUCCESS, CPU-only app SUCCESS, native input/3 QUIC sink SUCCESS. Combined portable desktop/X11 app tests (including actual root capture + v13/input/3 and both stop orders) and build/package still in progress at observation. Rust 46149466043 in progress.
+Final 8b949cb Rust 46149639613, portable 46149640422, X11 46149768212 initiated. Check exact final results, no promotion while pending.
+
+Previous candidates independently retrieved and verified:
+fc367a5 X11 CI 46147877932 SUCCESS; PID 23636 exit 0:
+dist/x11-bound-ci-46147877932/intralink-0.22.0-linux-x64-x11-input-fc367a5f1e10-candidate.tar.gz
+8170188 bytes; SHA256 c1c4c45c5cc6e4e448c046f651d7058178867972640e0bf625abc9868d17c37f; 693 verified payloads; binary 19435552 bytes SHA256 86d4f87da826bb05603e856553014dd0930dc980d7d207bbb60193884c282321.
+4752462 X11 CI 46148188608 SUCCESS; PID 17740 exit 0:
+dist/x11-roster-ci-46148188608/intralink-0.22.0-linux-x64-x11-input-475246247428-candidate.tar.gz
+8176190 bytes; SHA256 2d9eabe64bfb11950c8b86123e4f3267f3bdbd4535559d54ea967c7657e5ddb3; 693 payloads; binary 19445536 bytes SHA256 714434adca6fd1d24ce24219e245f3d063119faa63bd5b1430e15f3b4faecbf6.
+4752462 Linux portable job 46148211589 SUCCESS (Windows still running at observation); PID 24380 exit 0:
+dist/x11-roster-portable-ci-46148211589/linux/intralink-0.22.0-linux-x64-475246247428-candidate.tar.gz
+8023612 bytes; SHA256 8afacfd6807aed59786858588c2e8f854b1cfc7451e9ac4aa2b21a128d54b773; 693 payloads; binary 19047376 bytes SHA256 50e5fbf59b7ad9486931acad5b8573fb8ca5fbab9db77602935f22fa23d640dc.
+These archives are prior source, NOT combined X11 CLIENT or explicit unlock revision. Independent notice provenance markers enum-assoc 1.4.2/drm-fourcc 2.2.0 still open.
+No physical desktop capture/injection or cross-OS hardware acceptance. Xvfb only. Android unchanged. Real multi-monitor, Linux unified BASE control, spatial/physical KVM, Wayland, Android permissions, terminal-free setup, performance and public release remain open.
+
+### Windows x64 local candidate, exact functional revision 8b949cb1ff6ddf01a6565d9ad71357a3ad199f88
+- PID 9304 release build/package exited 0 (143.89s); version/client-desktop help checked. `dist/windows-x11-combined-shared-local-20261128-8b949cb1ff6d/intralink.exe`: 16,765,952 bytes; SHA-256 `c084d6047bdec03ae82cb5f5af533d1a806c65b2ffac924936871a98a468d446`.
+- `dist/windows-x11-combined-shared-zip-20261128-8b949cb1ff6d/intralink-0.22.0-windows-x64-8b949cb1ff6d-candidate.zip`: 7,844,388 bytes; SHA-256 `b98fdacd4e53a235de6452c4df568eb7572e1c156b2995de0a701eccb0615857`; 611 verified payloads; 320 dependencies and 589 notice files. Native notice inventory under `dist/windows-x11-combined-shared-notices-20261128-8b949cb1ff6d/`. Independent enum-assoc review open. Candidate only; no public release or physical qualification.
