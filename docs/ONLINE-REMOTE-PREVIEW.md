@@ -131,7 +131,7 @@ only in the overlay mode. Network membership never grants screen/input.
 
 ## Tailnet physical preview (explicit, separate from relay)
 
-Only \`--tailnet --tailnet-edges --bound-display\` with at least two selected
+Only `--tailnet --tailnet-edges --bound-display` with at least two selected
 paired CLIENTs allows the remote physical review path. Ordinary remote cards
 and explicit Iroh relay stay unchanged. See HEADSCALE.md for current ACK
 admission, local layout and fresh ARM rules. No physical WAN certification.
