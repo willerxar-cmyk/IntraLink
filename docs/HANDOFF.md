@@ -986,8 +986,9 @@ and fencing after actual endpoint shutdown passed (PID 181794). The
 0.003ms observed next-command return after shutdown is not physical
 disconnect-to-release latency. No actual WAN IP change or UDP loss tested.
 
-Follow-up Windows strict lint and full tests 235 passed, Linux strict
-lint passed. Updated Release/build results must be verified separately.
+Follow-up Windows strict lint, 235 tests and optimized Release passed.
+Linux pinned strict lint and 216 Release tests passed. Exact Windows
+candidate independently verified (618 payloads).
 See benchmarks/native-path-fencing-20261128.txt for exact counts,
 candidate hashes, prior failed gate and process outcomes. Android v2
 remains explicitly unsupported until a real native route is integrated;

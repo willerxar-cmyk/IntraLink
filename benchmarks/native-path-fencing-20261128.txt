@@ -62,3 +62,12 @@ transferred into independent verified worktree; pinned strict Clippy passed
 Android remains LAN-only for foreground diagnostics and rejects v2 signed
 enrollment until an actual native route is supported. No new dependencies,
 protocol revision or authorization scope in this change.
+
+Final d8be0e0 Release Windows PID 8536 exit0 345.84s, 235 tests.
+Linux PID 182922 exit0 289.16s, 123 app + 93 transport = 216 passed,
+11 ignored. Source parity confirmed across all 13 changed Rust files.
+Verified Windows candidate PID 24904 exit0, 618 payloads, 320 dependencies.
+Archive 8075336 bytes SHA256 c67afe60d648fc89ccfe3dc5ad65b1468b8f894ab754f09b54facd54670c7643.
+EXE 17350656 bytes SHA256 adcba6a7f8407cc3f2a9ef78e1d49569dd9121c95f8ecb32fc2cfe6092b337c2.
+Path: dist/windows-native-fencing-zip-20261128-d8be0e0663c9/.
+Unsigned candidate; existing legal review flags retained.
