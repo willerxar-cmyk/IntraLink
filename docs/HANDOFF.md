@@ -1063,3 +1063,18 @@ two machines. No physical Android native capture or WAN certification,
 public owner-controlled HTTPS Iroh origin, system input, signing, Wayland
 or sustained 1080p60 proof. Do not use a prior candidate as the new one.
 See benchmarks/native-screen-preview17-20261128.txt for observed gates.
+
+Preview.17 functional fc90c52048c38ea310de54093dab879e9a1cdb43 pushed
+and remote hash verified. Final Android package PID 24440 exit0,
+retained dist/android-native-screen-preview17-final-20261128; both ABIs
+match exact NDK-stripped build, all 10 candidate checksums independently
+verified. Clean source at validation, unchanged five permissions,
+unsigned Release, existing AGP advisory. Exact hashes and five hosted
+workflow IDs in benchmarks/native-screen-preview17-20261128.txt.
+At observation Windows optimized build PID 30280, inventory PID 26660
+and Linux production builds PID 209932 still running. Do not treat the
+Linux host-test executable (lan-fixture enabled) as a release candidate.
+Recheck their actual exit codes, package only exact functional revision,
+validate fresh hosted candidates and preserve earlier ones.
+
+Follow-up: Windows PID 30280 completed exit 0, optimized Release binary SHA256 0add41f85bf1c0741b08152e763fce6e60074782fe9d7f8a2c923eed7e948e7d; version and native-workspace help passed. Windows notice PID 26660 exit 0: 320 dependencies, 589 notice files. Linux PID 209932 X11 production executable built, version/help passed; SHA256 9c558b12486e848c5a790239aa7c586fb0d3ed658ecfef7f396c780a6256e51c. Portable Linux build and desktop archive verification remain pending at observation.

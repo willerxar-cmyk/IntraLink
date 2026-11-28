@@ -36,3 +36,33 @@ Automated negative package policy tests PID 29924: 2 passed, exit0.
 ADB on BASE returned no device; other two hosts lack ADB.
 No real Android screen capture, input injection, WAN migration,
 relay deployment or physical 60 FPS claim. No new permission or dependency.
+
+Functional source fc90c52048c38ea310de54093dab879e9a1cdb43, Git tree
+8edf1edab19361c198ab86778ac840f68e93c916, main pushed and exact remote
+hash confirmed by PID 27212. Android candidate PID 24440 exit0 7.76s,
+clean source at validation; exact 16KiB ELF alignment, JNI exports,
+five permissions, nonexported components, debug/test signatures,
+both ABI notice graphs and all 3 JVM artifacts verified. Generated and
+packaged native hashes:
+ARM64 generated a16c27e4c3c9ff57a111484e8d8694351281855ab64c61162c7734a83a4c891f
+ARM64 stripped  ab05c489debdff609febf104f6cf48714791277c804ef6a2ac7accc6cc4d9458
+x86_64 generated 60fe9d24b595d9f30ec5fb8a295dfe17f278e28b698233774f585ebcef8ad64a
+x86_64 stripped  ee632c345edd372e6f267e13638440a4de867dc43ce6c07af9c64ced580a1bfa
+All three APK/AAB runtime packages match the corresponding stripped
+binary. Retained dist/android-native-screen-preview17-final-20261128.
+Debug APK 8902bfa6e8da38d616fb3286dd4c6689e205ed2420cd00abfc824681c44a8839
+Instrumentation 630be4d97a1481f741b5f5968cc25ca053eba7891a5727db0438a16da07155c1
+Release unsigned APK 360fa934cfcee19c4dbb727e6b1bed6c81df63817570f86916aeb574fa0470a6
+Release unsigned AAB b8287e550cbaffabcad2b8895aaac80d8337a21efb26fde77377e6f622d48710
+All ten candidate SHA256SUMS entries independently rechecked. Only
+pre-existing AndroidGradlePluginVersion advisory; no production
+signing or physical runtime qualification.
+
+Exact fc90c52 hosted workflows dispatched: Rust 46185137395,
+Android 46185139013, portable desktop 46185141999, Linux X11 46185152915,
+paired network fixture 46185155795. All queued/in-progress at observation,
+not passed yet. Windows strict Release build PID 30280, Windows notice
+inventory PID 26660 and Linux production builds PID 209932 still need
+final process results and package verification. No public release promoted.
+
+Follow-up: Windows PID 30280 completed exit 0, optimized Release binary SHA256 0add41f85bf1c0741b08152e763fce6e60074782fe9d7f8a2c923eed7e948e7d; version and native-workspace help passed. Windows notice PID 26660 exit 0: 320 dependencies, 589 notice files. Linux PID 209932 X11 production executable built, version/help passed; SHA256 9c558b12486e848c5a790239aa7c586fb0d3ed658ecfef7f396c780a6256e51c. Portable Linux build and desktop archive verification remain pending at observation.
