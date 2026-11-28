@@ -165,7 +165,12 @@ manual_key_path = "server.key"
     let native = route.native_peer();
     let (a, b) = bind_pair(&native, &ca, &base, &host).await?;
     let (out, incoming) = pair_connections(&native, &a, &b).await?;
-    tokio::try_join!(admit(&out), admit(&incoming))?;
+    let (out_admission, in_admission) = tokio::try_join!(admit(&out), admit(&incoming))?;
+    // An OS network-change notification alone does not revoke a healthy path.
+    tokio::join!(a.network_change(), b.network_change());
+    out_admission.check(&out)?;
+    in_admission.check(&incoming)?;
+    println!("NATIVE_NETWORK_CHANGE_NOTIFICATION_PASS");
     ensure!(
         selected_direct(&out) && selected_direct(&incoming),
         "Both ends must select direct IP"
@@ -179,7 +184,7 @@ manual_key_path = "server.key"
     let exchange = async {
         let (mut tx, mut rx) = out.open_bi().await?;
         for n in 0..20u8 {
-            ensure!(selected_direct(&out), "Direct path lost after relay stop");
+            out_admission.check(&out)?;
             tx.write_all(&[n; 1024]).await?;
             let mut ack = [0; 1];
             rx.read_exact(&mut ack).await?;
@@ -193,10 +198,7 @@ manual_key_path = "server.key"
     let receive = async {
         let (mut tx, mut rx) = incoming.accept_bi().await?;
         for n in 0..20u8 {
-            ensure!(
-                selected_direct(&incoming),
-                "Receiver path lost after relay stop"
-            );
+            in_admission.check(&incoming)?;
             let mut data = [0; 1024];
             rx.read_exact(&mut data).await?;
             ensure!(data == [n; 1024], "Post-stop payload mismatch");
@@ -213,9 +215,12 @@ manual_key_path = "server.key"
     println!(
         "NATIVE_BOOTSTRAP_OUTAGE_PASS direct_selected_both_ends=true payload_bytes=20480 acknowledgments=20"
     );
-    out.close(0u32.into(), b"fixture complete");
-    incoming.close(0u32.into(), b"fixture complete");
-    a.close().await;
+    // Real endpoint shutdown must invalidate the existing admitted lane.
     b.close().await;
+    tokio::time::timeout(Duration::from_secs(5), out.closed()).await?;
+    assert!(out_admission.check(&out).is_err());
+    assert!(in_admission.check(&incoming).is_err());
+    println!("NATIVE_ENDPOINT_LOSS_ADMISSION_REVOKED_PASS");
+    a.close().await;
     Ok(())
 }

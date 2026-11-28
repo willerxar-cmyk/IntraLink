@@ -286,3 +286,15 @@ explicit native sessions. Identity-only selection is not authorization:
 CLIENT local capability/route approval, authenticated QUIC peer pins, direct
 IP admission, binding, watchdog and local stop are unchanged. No session,
 listener, relay selection or new connection follows from enrolling a peer.
+
+## Native lane path authorization
+
+A native routed connection now carries an irreversible direct-path token
+through the transport API to its screen/input worker. The observer marks
+uncertainty or loss permanently before closing; input acceptance and ACK,
+capture/transmit and display/receipt boundaries consult that token and
+current path state. The guard cannot retroactively retract an already
+applied event or queued transport data. Existing session-owned release
+logic, visibility and watchdog requirements remain in force. No local
+scope is recreated after a failed path, and there is no silent relay
+fallback. See NATIVE-PEER.md for evidence and remaining network tests.

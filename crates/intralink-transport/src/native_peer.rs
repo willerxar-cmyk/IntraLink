@@ -3,7 +3,13 @@
 //! make an authentication or consent decision from a network address.
 use anyhow::{Context, Result, ensure};
 use iroh::endpoint::{Connection, PathEvent};
-use std::time::Duration;
+use std::{
+    sync::{
+        Arc,
+        atomic::{AtomicBool, Ordering},
+    },
+    time::Duration,
+};
 use tokio_stream::StreamExt;
 
 const DIRECT_WAIT: Duration = Duration::from_secs(8);
@@ -15,12 +21,49 @@ pub(crate) fn selected_direct(connection: &Connection) -> bool {
         .any(|p| p.is_selected() && p.is_ip())
 }
 
+/// Per-lane irreversible admission. A new selected IP cannot restore a
+/// lane that observed loss or an incomplete history; only fresh consent
+/// and an independently admitted connection can create another token.
+#[derive(Clone)]
+pub(crate) struct DirectAdmission(Arc<AtomicBool>);
+
+impl DirectAdmission {
+    fn new() -> Self {
+        Self(Arc::new(AtomicBool::new(true)))
+    }
+
+    pub(crate) fn invalidate(&self) {
+        self.0.store(false, Ordering::Release);
+    }
+
+    pub(crate) fn check(&self, connection: &Connection) -> Result<()> {
+        if !self.0.load(Ordering::Acquire)
+            || connection.close_reason().is_some()
+            || !selected_direct(connection)
+            || !self.0.load(Ordering::Acquire)
+        {
+            self.invalidate();
+            connection.close(2u32.into(), b"native direct admission lost");
+            anyhow::bail!("Native direct admission lost; start a new locally approved session");
+        }
+        Ok(())
+    }
+}
+
+/// Legacy/explicit relay and overlay lanes do not use the native guard.
+pub(crate) fn check(admission: Option<&DirectAdmission>, connection: &Connection) -> Result<()> {
+    if let Some(admission) = admission {
+        admission.check(connection)?;
+    }
+    Ok(())
+}
+
 /// Wait before application negotiation, then monitor path changes without
 /// owning the connection. An observed loss of direct selection closes the
 /// lane; there is no application retry over the relay. Transport migration
 /// and observer notification are not atomic, so already queued encrypted
 /// datagrams may briefly traverse the relay before closure.
-pub(crate) async fn admit(connection: &Connection) -> Result<()> {
+pub(crate) async fn admit(connection: &Connection) -> Result<DirectAdmission> {
     {
         let mut paths = connection.paths_stream();
         let direct = tokio::time::timeout(DIRECT_WAIT, paths.wait_any(|p| p.is_selected() && p.is_ip()))
@@ -40,6 +83,8 @@ pub(crate) async fn admit(connection: &Connection) -> Result<()> {
         "peer"
     };
     println!("NATIVE_PEER_DIRECT_READY lane={lane}");
+    let admission = DirectAdmission::new();
+    let monitor = admission.clone();
     let weak = connection.weak_handle();
     let closed = weak.closed();
     tokio::spawn(async move {
@@ -47,10 +92,16 @@ pub(crate) async fn admit(connection: &Connection) -> Result<()> {
         loop {
             let event = tokio::select! {
                 biased;
-                _=&mut closed=>break,
+                _=&mut closed=>{monitor.invalidate();break;},
                 event=events.next()=>event,
             };
             let Some(event) = event else {
+                // The producer can disappear before the close notification.
+                // Missing observation is never evidence of a healthy route.
+                monitor.invalidate();
+                if let Some(connection) = weak.upgrade() {
+                    connection.close(2u32.into(), b"native path observer ended");
+                }
                 break;
             };
             let Some(connection) = weak.upgrade() else {
@@ -60,13 +111,14 @@ pub(crate) async fn admit(connection: &Connection) -> Result<()> {
                 matches!(&event, PathEvent::Selected { remote_addr, .. } if !remote_addr.is_ip());
             let missed_path_history = matches!(event, PathEvent::Lagged { .. });
             if explicitly_relayed || missed_path_history || !selected_direct(&connection) {
+                monitor.invalidate();
                 eprintln!("NATIVE_PEER_DIRECT_LOST lane={lane}; closing lane");
                 connection.close(2u32.into(), b"direct path lost");
                 break;
             }
         }
     });
-    Ok(())
+    Ok(admission)
 }
 
 #[cfg(test)]
@@ -86,12 +138,17 @@ mod tests {
         let exchange = async {
             let c = base.connect(target, b"native-peer-fixture").await?;
             ensure!(c.remote_id() == host.id(), "Host pin mismatch");
-            admit(&c).await?;
+            let admission = admit(&c).await?;
+            admission.check(&c)?;
             let (mut tx, mut rx) = c.open_bi().await?;
             tx.write_all(b"direct").await?;
             tx.finish()?;
             ensure!(rx.read_to_end(16).await? == b"ack", "Direct reply mismatch");
-            c.close(0u32.into(), b"done");
+            // Sticky invalidation is independent of the current path snapshot.
+            assert!(selected_direct(&c));
+            admission.invalidate();
+            assert!(admission.check(&c).is_err());
+            assert!(admission.check(&c).is_err());
             Ok::<(), anyhow::Error>(())
         };
         let receive = async {

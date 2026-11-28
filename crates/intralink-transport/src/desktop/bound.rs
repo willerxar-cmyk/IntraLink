@@ -27,14 +27,14 @@ pub async fn serve_bound_view(
 /// Only use an independently approved bound screen lane on a routed
 /// connection. Pin and ALPN are checked again by the common host.
 pub async fn serve_bound_connection(
-    connection: Connection,
+    connection: crate::online::RoutedConnection,
     approved: EndpointId,
     config: VideoConfig,
     source: mpsc::Sender<CaptureRequest>,
     binding: DisplayBinding,
 ) -> Result<Stats> {
     Box::pin(serve_media_connection(
-        connection,
+        connection.into_parts(),
         approved,
         SessionProfile::Desktop(config, ViewProtocol::Bounded),
         source,

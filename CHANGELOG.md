@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased - irreversible native direct-lane admission
+
+- Carry a sticky per-connection native path authorization through routed screen and input workers; invalidation or observer loss cannot be reversed by a later direct snapshot.
+- Recheck the local authorization at input acceptance/ACK and media capture/transmit/presentation boundaries, without extra network probes or automatically rearming input.
+- Add pinned QUIC regressions for admission loss during input acceptance and after capture, independent sibling completion, and isolated rendezvous/network-change/endpoint-loss coverage. Preserve existing legacy and explicitly selected relay policies.
+
 ## Unreleased - native identity-only pairing
 
 - Add signed v2 native peer invitation and acceptance with explicit route intent, no address or port, and separate signature domains. Preserve original v1 signature bytes and existing encrypted schema-1 vault records.

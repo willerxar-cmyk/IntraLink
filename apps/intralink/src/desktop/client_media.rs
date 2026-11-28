@@ -103,7 +103,7 @@ impl Permit {
 
 enum Listener {
     Direct(iroh::Endpoint),
-    Routed(oneshot::Receiver<iroh::endpoint::Connection>),
+    Routed(oneshot::Receiver<intralink_transport::online::RoutedConnection>),
 }
 
 pub(super) struct ScreenLane {
@@ -180,7 +180,7 @@ impl ScreenLane {
     }
 
     pub(super) fn start_routed(
-        connection: oneshot::Receiver<iroh::endpoint::Connection>,
+        connection: oneshot::Receiver<intralink_transport::online::RoutedConnection>,
         peer: EndpointId,
         approved: ApprovedMedia,
         indicator: Indicator,

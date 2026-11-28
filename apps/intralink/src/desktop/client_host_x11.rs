@@ -125,7 +125,7 @@ impl InputLane {
         Ok(native)
     }
     fn start_routed(
-        connection: oneshot::Receiver<iroh::endpoint::Connection>,
+        connection: oneshot::Receiver<intralink_transport::online::RoutedConnection>,
         peer: EndpointId,
         seconds: u16,
         approved: (DisplayObservation, DisplayBinding),

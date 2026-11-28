@@ -142,17 +142,17 @@ async fn serve(
         .await?
         .context("Input listener closed")?;
     let connection = timeout(HANDSHAKE_LIMIT, async { incoming.await }).await??;
-    serve_connection(connection, approved, seconds, sink, metadata).await
+    serve_connection((connection, None), approved, seconds, sink, metadata).await
 }
 pub async fn serve_bound_connection(
-    connection: Connection,
+    connection: crate::online::RoutedConnection,
     approved: EndpointId,
     seconds: u16,
     sink: mpsc::Sender<Delivery>,
     binding: DisplayBinding,
 ) -> Result<u32> {
     serve_connection(
-        connection,
+        connection.into_parts(),
         approved,
         seconds,
         sink,
@@ -161,12 +161,13 @@ pub async fn serve_bound_connection(
     .await
 }
 async fn serve_connection(
-    connection: Connection,
+    routed: (Connection, Option<crate::native_peer::DirectAdmission>),
     approved: EndpointId,
     seconds: u16,
     sink: mpsc::Sender<Delivery>,
     metadata: Metadata,
 ) -> Result<u32> {
+    let (connection, admission) = routed;
     struct Guard<'a>(&'a Connection);
     impl Drop for Guard<'_> {
         fn drop(&mut self) {
@@ -187,7 +188,7 @@ async fn serve_connection(
             connection.alpn() == metadata.version().wire().0,
             "Unexpected input ALPN"
         );
-        receive(&connection, seconds, sink, metadata).await
+        receive(&connection, admission.as_ref(), seconds, sink, metadata).await
     }
     .await;
     if result.is_err() {
@@ -198,14 +199,17 @@ async fn serve_connection(
 
 async fn receive(
     connection: &Connection,
+    admission: Option<&crate::native_peer::DirectAdmission>,
     seconds: u16,
     sink: mpsc::Sender<Delivery>,
     metadata: Metadata,
 ) -> Result<u32> {
+    crate::native_peer::check(admission, connection)?;
     let (mut tx, mut rx) = timeout(IO_LIMIT, connection.accept_bi()).await??;
     timeout(IO_LIMIT, async {
         let mut hello = [0; HELLO.len()];
         rx.read_exact(&mut hello).await?;
+        crate::native_peer::check(admission, connection)?;
         let (_, expected, ready) = metadata.version().wire();
         ensure!(&hello == expected, "Invalid input handshake");
         tx.write_all(ready).await?;
@@ -240,6 +244,7 @@ async fn receive(
         timeout(remaining(deadline)?, rx.read_exact(&mut bytes))
             .await
             .context("Input idle/session deadline exceeded")??;
+        crate::native_peer::check(admission, connection)?;
         let record = Record::decode(bytes)?;
         state.validate(record)?;
         if rate_start.elapsed() >= Duration::from_secs(1) {
@@ -262,10 +267,12 @@ async fn receive(
                 biased;
                 _ = connection.closed() => bail!("Controller disconnected during input acceptance"),
                 result = async {
+                    crate::native_peer::check(admission, connection)?;
                     sink.send(Delivery { record, accepted }).await
                         .map_err(|_| anyhow::anyhow!("Local input sink closed"))?;
                     result.await.context("Local input acceptance dropped")?
                         .context("Local input rejected")?;
+                    crate::native_peer::check(admission, connection)?;
                     state.commit(record)?;
                     tx.write_all(&record.sequence.to_be_bytes()).await?;
                     Ok::<(), anyhow::Error>(())
@@ -290,7 +297,7 @@ pub struct InputConnection {
     state: State,
     deadline: Instant,
     closed: bool,
-    native: bool,
+    admission: Option<crate::native_peer::DirectAdmission>,
     display: Option<Display>,
     binding: Option<DisplayBinding>,
 }
@@ -365,11 +372,19 @@ impl InputConnection {
             connection.remote_id() == expected,
             "Input host identity mismatch"
         );
-        if native && let Err(error) = crate::native_peer::admit(&connection).await {
-            connection.close(2u32.into(), b"direct input unavailable");
-            return Err(error);
-        }
+        let admission = if native {
+            match crate::native_peer::admit(&connection).await {
+                Ok(admission) => Some(admission),
+                Err(error) => {
+                    connection.close(2u32.into(), b"direct input unavailable");
+                    return Err(error);
+                }
+            }
+        } else {
+            None
+        };
         let handshake = timeout(IO_LIMIT, async {
+            crate::native_peer::check(admission.as_ref(), &connection)?;
             let (mut tx, mut rx) = connection.open_bi().await?;
             tx.write_all(hello).await?;
             let mut response = [0; READY.len()];
@@ -404,6 +419,7 @@ impl InputConnection {
                     (Some(binding.display()), Some(binding))
                 }
             };
+            crate::native_peer::check(admission.as_ref(), &connection)?;
             Ok::<_, anyhow::Error>((tx, rx, seconds, display, binding))
         })
         .await;
@@ -425,7 +441,7 @@ impl InputConnection {
             state: State::default(),
             deadline: Instant::now() + Duration::from_secs(u64::from(seconds)),
             closed: false,
-            native,
+            admission,
             display,
             binding,
         })
@@ -455,11 +471,9 @@ impl InputConnection {
     pub async fn send_with_budget(&mut self, event: Event, budget: Duration) -> Result<()> {
         ensure!(!self.closed, "Input connection closed");
         ensure!(!budget.is_zero(), "Input send budget expired");
-        if self.native && !crate::native_peer::selected_direct(&self.connection) {
+        if let Err(error) = crate::native_peer::check(self.admission.as_ref(), &self.connection) {
             self.closed = true;
-            self.connection
-                .close(2u32.into(), b"native input direct path lost");
-            anyhow::bail!("Native input direct path unavailable");
+            return Err(error);
         }
         let record = self.state.next_record(event)?;
         let bytes = record.encode()?;
@@ -478,13 +492,8 @@ impl InputConnection {
         .await;
         match result {
             Ok(Ok(())) => {
-                if self.native
-                    && event != Event::End
-                    && !crate::native_peer::selected_direct(&self.connection)
-                {
-                    self.connection
-                        .close(2u32.into(), b"native input direct ACK path lost");
-                    anyhow::bail!("Native input acknowledgment path unavailable");
+                if event != Event::End {
+                    crate::native_peer::check(self.admission.as_ref(), &self.connection)?;
                 }
                 self.state.commit(record)?;
                 if event == Event::End {

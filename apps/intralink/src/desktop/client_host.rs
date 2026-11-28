@@ -154,7 +154,7 @@ impl InputLane {
         Ok(Self::attach(endpoint, approved, native))
     }
     fn start_routed(
-        connection: tokio::sync::oneshot::Receiver<iroh::endpoint::Connection>,
+        connection: tokio::sync::oneshot::Receiver<intralink_transport::online::RoutedConnection>,
         approved: &Approved,
     ) -> Result<Self> {
         approved.verify_primary()?;

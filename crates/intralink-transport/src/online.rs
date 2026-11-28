@@ -198,9 +198,27 @@ pub async fn bind_tailnet(
     Ok(endpoint)
 }
 
+/// A routed connection owns the admission issued for this exact lane.
+/// No public constructor permits accidentally dropping a native policy
+/// when forwarding the connection into the screen/input worker.
+pub struct RoutedConnection {
+    connection: Connection,
+    admission: Option<crate::native_peer::DirectAdmission>,
+}
+
+impl RoutedConnection {
+    pub fn remote_id(&self) -> EndpointId {
+        self.connection.remote_id()
+    }
+
+    pub(crate) fn into_parts(self) -> (Connection, Option<crate::native_peer::DirectAdmission>) {
+        (self.connection, self.admission)
+    }
+}
+
 pub struct Receivers {
-    pub screen: Option<oneshot::Receiver<Connection>>,
-    pub input: Option<oneshot::Receiver<Connection>>,
+    pub screen: Option<oneshot::Receiver<RoutedConnection>>,
+    pub input: Option<oneshot::Receiver<RoutedConnection>>,
 }
 
 /// Route at most one connection to each independently approved capability.
@@ -251,8 +269,8 @@ pub fn dispatch_with_policy(
 async fn route(
     endpoint: Endpoint,
     approved: EndpointId,
-    mut screen: Option<oneshot::Sender<Connection>>,
-    mut input: Option<oneshot::Sender<Connection>>,
+    mut screen: Option<oneshot::Sender<RoutedConnection>>,
+    mut input: Option<oneshot::Sender<RoutedConnection>>,
     native: bool,
 ) -> Result<()> {
     let deadline = Instant::now() + ACCEPT;
@@ -297,8 +315,11 @@ async fn route(
         if let Some(tx) = destination {
             if native {
                 admissions.spawn(deliver_direct(connection, tx, deadline));
-            } else if let Err(connection) = tx.send(connection) {
-                connection.close(2u32.into(), b"local scope stopped");
+            } else if let Err(routed) = tx.send(RoutedConnection {
+                connection,
+                admission: None,
+            }) {
+                routed.connection.close(2u32.into(), b"local scope stopped");
             }
         } else {
             connection.close(1u32.into(), b"scope unavailable");
@@ -318,25 +339,33 @@ async fn route(
 /// the other scope. No new scope can be created from a failed admission.
 async fn deliver_direct(
     connection: Connection,
-    mut tx: oneshot::Sender<Connection>,
+    mut tx: oneshot::Sender<RoutedConnection>,
     deadline: Instant,
 ) {
-    let admitted = tokio::select! {
+    let admission = tokio::select! {
         biased;
-        _=tx.closed()=>false,
-        result=tokio::time::timeout_at(deadline,crate::native_peer::admit(&connection))=>matches!(result,Ok(Ok(()))),
+        _=tx.closed()=>None,
+        result=tokio::time::timeout_at(deadline,crate::native_peer::admit(&connection))=>result.ok().and_then(Result::ok),
     };
-    if !admitted {
+    let Some(admission) = admission else {
         connection.close(
             2u32.into(),
             b"direct path unavailable or local scope stopped",
         );
-    } else if let Err(connection) = tx.send(connection) {
-        connection.close(2u32.into(), b"local scope stopped");
+        return;
+    };
+    if admission.check(&connection).is_err() {
+        return;
+    }
+    if let Err(routed) = tx.send(RoutedConnection {
+        connection,
+        admission: Some(admission),
+    }) {
+        routed.connection.close(2u32.into(), b"local scope stopped");
     }
 }
 
-async fn receiver_closed(sender: &mut Option<oneshot::Sender<Connection>>) {
+async fn receiver_closed(sender: &mut Option<oneshot::Sender<RoutedConnection>>) {
     match sender {
         Some(sender) => sender.closed().await,
         None => std::future::pending::<()>().await,
@@ -479,16 +508,18 @@ mod tests {
         assert_eq!(screen.remote_id(), base.id());
         assert_eq!(keys.remote_id(), base.id());
         assert!(
-            crate::native_peer::selected_direct(&screen)
-                && crate::native_peer::selected_direct(&keys)
+            crate::native_peer::selected_direct(&screen.connection)
+                && crate::native_peer::selected_direct(&keys.connection)
         );
+        assert!(screen.admission.is_some() && keys.admission.is_some());
         timeout(HANDSHAKE_LIMIT, router).await???;
         view.close(0u32.into(), b"fixture screen stopped");
         // The other admitted connection is independent and still direct.
         let (mut tx, mut rx) = input.open_bi().await?;
         tx.write_all(b"x").await?;
         tx.finish()?;
-        let (mut reply, mut incoming) = timeout(HANDSHAKE_LIMIT, keys.accept_bi()).await??;
+        let (mut reply, mut incoming) =
+            timeout(HANDSHAKE_LIMIT, keys.connection.accept_bi()).await??;
         assert_eq!(incoming.read_to_end(1).await?, b"x");
         reply.write_all(b"y").await?;
         reply.finish()?;
@@ -554,6 +585,7 @@ mod tests {
         let view = base.connect(target.clone(), VIEW_ALPN).await?;
         let accepted = timeout(HANDSHAKE_LIMIT, receivers.screen.take().unwrap()).await??;
         assert_eq!(accepted.remote_id(), base.id());
+        assert!(accepted.admission.is_none());
         let duplicate = base.connect(target.clone(), VIEW_ALPN).await?;
         timeout(HANDSHAKE_LIMIT, duplicate.closed()).await?;
         let input = base.connect(target, INPUT_ALPN).await?;
@@ -568,3 +600,7 @@ mod tests {
         Ok(())
     }
 }
+
+#[cfg(test)]
+#[path = "online_guard_tests.rs"]
+mod guard_tests;

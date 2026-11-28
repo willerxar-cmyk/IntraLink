@@ -58,7 +58,7 @@ pub async fn serve(endpoint: &Endpoint, approved: EndpointId) -> Result<Stats> {
     produce(|source| serve_view_with_protocol(endpoint, approved, config(), source, PROTOCOL)).await
 }
 pub async fn serve_bound(
-    connection: iroh::endpoint::Connection,
+    connection: crate::online::RoutedConnection,
     approved: EndpointId,
     binding: intralink_core::display_binding::DisplayBinding,
 ) -> Result<Stats> {

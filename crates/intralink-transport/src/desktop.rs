@@ -271,13 +271,19 @@ async fn serve_media<W: PacerWait>(
         .context("View endpoint closed")?;
     let connection = timeout(HANDSHAKE_LIMIT, async { incoming.await }).await??;
     serve_media_connection(
-        connection, approved, config, source, waiter, pipelined, binding,
+        (connection, None),
+        approved,
+        config,
+        source,
+        waiter,
+        pipelined,
+        binding,
     )
     .await
 }
 
 async fn serve_media_connection<W: PacerWait>(
-    connection: Connection,
+    routed: (Connection, Option<crate::native_peer::DirectAdmission>),
     approved: EndpointId,
     config: SessionProfile,
     source: mpsc::Sender<CaptureRequest>,
@@ -285,6 +291,8 @@ async fn serve_media_connection<W: PacerWait>(
     pipelined: bool,
     binding: Option<DisplayBinding>,
 ) -> Result<Stats> {
+    let (connection, admission) = routed;
+    let admission = admission.as_ref();
     // A canceled shared-endpoint lane must close only its own connection.
     let guard = ViewConnectionGuard(Some(&connection));
     if connection.remote_id() != approved {
@@ -302,8 +310,10 @@ async fn serve_media_connection<W: PacerWait>(
                 },
             "Unexpected media ALPN"
         );
+        crate::native_peer::check(admission, &connection)?;
         let (mut tx, mut rx) = timeout(REQUEST_LIMIT, connection.accept_bi()).await??;
         let config = handshake::host(&mut tx, &mut rx, config).await?;
+        crate::native_peer::check(admission, &connection)?;
         if let Some(binding) = binding {
             handshake::send_binding(&mut tx, &mut rx, binding).await?;
         }
@@ -320,6 +330,7 @@ async fn serve_media_connection<W: PacerWait>(
             }
         };
         let stream = async {
+            crate::native_peer::check(admission, &connection)?;
             let deadline = Instant::now() + Duration::from_secs(config.seconds());
             let (stats, mut credit) = if pipelined {
                 let SessionProfile::Desktop(profile, ViewProtocol::Fixed) = config else {
@@ -333,6 +344,7 @@ async fn serve_media_connection<W: PacerWait>(
                 let mut buffer = Vec::new();
                 let mut credit = CreditWindow::default();
                 while stats.records() < config.max_frames() && Instant::now() < deadline {
+                    crate::native_peer::check(admission, &connection)?;
                     while let Ok(received) = receipt_rx.try_recv() {
                         ensure!(credit.acknowledge(received), "Invalid frame acknowledgment");
                     }
@@ -356,6 +368,7 @@ async fn serve_media_connection<W: PacerWait>(
                     if remaining.is_zero() {
                         break;
                     }
+                    crate::native_peer::check(admission, &connection)?;
                     let (reply, response) = oneshot::channel();
                     let frame = timeout(remaining.min(IO_LIMIT), async {
                         source
@@ -376,6 +389,7 @@ async fn serve_media_connection<W: PacerWait>(
                     if Instant::now() >= deadline {
                         break;
                     }
+                    crate::native_peer::check(admission, &connection)?;
                     let (header, data, height) = match frame {
                         Capture::End => break,
                         Capture::Repeat(data) => {
@@ -463,6 +477,7 @@ async fn serve_media_connection<W: PacerWait>(
             })
             .await
             .context("Desktop receipt drain timed out")??;
+            crate::native_peer::check(admission, &connection)?;
             timeout(IO_LIMIT, tx.write_all(&[0; 4])).await??;
             tx.finish()?;
             // All expected ACKs were consumed. Do not race the peer's QUIC close

@@ -133,3 +133,39 @@ Qualification separates real cross-machine generated media and logical
 topology from local native GUI tests and physical WAN acceptance. The
 preview is not production-certified. Do not change the host firewall,
 network or display settings just to make a test pass.
+
+## Irreversible direct-lane admission
+
+Each successfully admitted native connection carries its own direct-path
+admission token from the path observer to the actual screen/input worker.
+The observer invalidates it on a selected non-IP path, missing event
+history, unexpected end of observation, or connection close. A fresh
+direct IP snapshot cannot restore an invalidated token. Routed workers
+cannot accidentally discard native policy when receiving a connection.
+
+The native receiver checks its admission before metadata negotiation,
+before delivering an input record and again before committing and
+acknowledging local acceptance. The screen host checks before capture
+demand and before transmitting a completed frame. The viewer checks
+before presenting received content and acknowledging records. The
+controller retains its original per-event pre-send and post-ACK checks.
+A failure stops only the affected lane and does not restore a consumed
+local scope; existing owner cleanup releases held input. No event retry,
+automatic re-arm, route downgrade or extra server probe is introduced.
+
+The guard adds local observations and an atomic sticky flag per native
+lane, not another network protocol or recurring probe. Snapshot, event
+notification, application checks and QUIC transmission are not atomic;
+already queued encrypted packets or an event already delivered to a
+local sink cannot be recalled. No zero-relay-byte or instant-release
+claim is made. A new direct session still requires local approval.
+Legacy address/overlay and explicitly selected relay-only behavior remains
+unchanged.
+
+The regression tests exercise actual pinned QUIC with deterministic
+admission invalidation between local input acceptance and wire ACK, and
+between capture completion and frame publication. The isolated relay
+fixture also exercises notification of a possible network change and
+actual endpoint shutdown. Neither synthetic invalidation nor a stable
+network-change notification certifies actual WAN IP migration or forced
+UDP loss; those need an authorized isolated impairment setup.

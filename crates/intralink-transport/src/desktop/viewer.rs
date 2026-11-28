@@ -24,10 +24,14 @@ where
         connection.remote_id() == expected,
         "Remote identity mismatch"
     );
-    if native {
-        crate::native_peer::admit(&connection).await?;
-    }
+    let admission = if native {
+        Some(crate::native_peer::admit(&connection).await?)
+    } else {
+        None
+    };
+    let admission = admission.as_ref();
     let result = timeout(Duration::from_secs(MAX_SECONDS + 20), async {
+        crate::native_peer::check(admission, &connection)?;
         let (mut tx, mut rx) = timeout(REQUEST_LIMIT, connection.open_bi()).await??;
         let config = handshake::viewer(&mut tx, &mut rx, mode).await?;
         let binding = if matches!(mode,RequestedMode::Desktop(v) if v.bound_display) {
@@ -42,6 +46,9 @@ where
                 let mut header = [0; 4];
                 timeout(IO_LIMIT, rx.read_exact(&mut header)).await??;
                 let observation = parse_length(header).context("Oversized desktop record")?;
+                if observation != Record::End {
+                    crate::native_peer::check(admission, &connection)?;
+                }
                 match observation {
                     Record::End => {
                         timeout(IO_LIMIT, rx.read_to_end(0)).await??;
@@ -74,6 +81,7 @@ where
                         let mut data = take_buffer();
                         prepare_payload(&mut data, length)?;
                         timeout(IO_LIMIT, rx.read_exact(&mut data)).await??;
+                        crate::native_peer::check(admission, &connection)?;
                         let frame_profile = media_state.accept(height, &data)?;
                         stats.frames += 1;
                         stats.media_bytes += length as u64;
@@ -90,6 +98,7 @@ where
                         .context("Local media consumer stalled")??;
                     }
                 }
+                crate::native_peer::check(admission, &connection)?;
                 let sequence = ack_with_priority(stats.records(), observe(observation))
                     .context("Frame sequence exhausted")?;
                 timeout(IO_LIMIT, tx.write_all(&sequence)).await??;
