@@ -46,7 +46,7 @@ const KEYS: [Key; MAX_DEVICES] = [
 pub(super) struct Target {
     pub(super) name: String,
     pub(super) identity: EndpointId,
-    pub(super) route: Route,
+    pub(super) route: Option<Route>,
     pub(super) mode: ViewMode,
 }
 
@@ -357,7 +357,7 @@ pub async fn run(
         targets.push(Target {
             name: name.clone(),
             identity,
-            route: peer.route().context("Outbound route missing")?.clone(),
+            route: Some(peer.route().context("Address route required; use explicit native control-desktop for identity-only pairing")?.clone()),
             mode,
         });
     }

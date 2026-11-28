@@ -122,7 +122,7 @@ async fn scenario(window: &mut Window, input_first: bool, bound: Option<bool>) -
     let target = Target {
         name: "fixture".into(),
         identity: peer.identity()?,
-        route: peer.route().context("No fixture route")?.clone(),
+        route: Some(peer.route().context("No fixture route")?.clone()),
         mode: if bound.is_some() {
             ViewMode::new(CodecMode::Compact, ViewProtocol::Bounded).with_display_binding()
         } else {
@@ -210,10 +210,10 @@ async fn scenario(window: &mut Window, input_first: bool, bound: Option<bool>) -
         assert_eq!(viewer.matched(), bound == Some(true));
         // Calling the handler directly cannot manually bypass a mismatch.
         viewer
-            .handle(Action::Verify, window, &target, &route, &secret)
+            .handle(Action::Verify, window, &target, Some(&route), &secret)
             .await?;
         viewer
-            .handle(Action::Verify, window, &target, &route, &secret)
+            .handle(Action::Verify, window, &target, Some(&route), &secret)
             .await?;
         assert!(!viewer.verified);
     }
@@ -226,7 +226,7 @@ async fn scenario(window: &mut Window, input_first: bool, bound: Option<bool>) -
         assert!(viewer.region(window).is_none());
         assert!(!viewer.chrome(window).arm_allowed);
         viewer
-            .handle(Action::Arm, window, &target, &route, &secret)
+            .handle(Action::Arm, window, &target, Some(&route), &secret)
             .await?;
         assert_eq!(viewer.gate.state(), InputState::Safe);
         viewer.input.end(window).await;
@@ -256,7 +256,7 @@ async fn scenario(window: &mut Window, input_first: bool, bound: Option<bool>) -
     if input_first {
         assert!(
             viewer
-                .handle(Action::Input, window, &target, &route, &secret)
+                .handle(Action::Input, window, &target, Some(&route), &secret)
                 .await?
         );
         assert!(viewer.input.slot.is_none());
@@ -287,7 +287,7 @@ async fn scenario(window: &mut Window, input_first: bool, bound: Option<bool>) -
     } else {
         assert!(
             viewer
-                .handle(Action::Screen, window, &target, &route, &secret)
+                .handle(Action::Screen, window, &target, Some(&route), &secret)
                 .await?
         );
         assert!(viewer.frame.is_none());

@@ -6,7 +6,7 @@ use std::{
 };
 
 use anyhow::{Context, Result, ensure};
-use intralink_vault::{Direction, Invitation, MAX_CODE_BYTES, Peer, Route, Vault};
+use intralink_vault::{Direction, Invitation, MAX_CODE_BYTES, PairingRoute, Peer, Vault};
 use iroh::EndpointId;
 use qrcode::{QrCode, render::unicode::Dense1x2};
 
@@ -62,7 +62,7 @@ pub(crate) struct Review<'a> {
     pub stage: ReviewStage,
     pub host: EndpointId,
     pub controller: EndpointId,
-    pub route: &'a Route,
+    pub route: &'a PairingRoute,
     pub time: ReviewTime,
     pub name: Option<&'a str>,
 }
@@ -70,13 +70,12 @@ pub(crate) struct Review<'a> {
 impl Review<'_> {
     fn approve(&self, gui: bool) -> Result<()> {
         println!(
-            "{}\n{}\nCLIENT identity: {}\nBASE identity: {}\nRoute: {} port {}\nScope: diagnostic pairing only; no screen/input session",
+            "{}\n{}\nCLIENT identity: {}\nBASE identity: {}\nRoute: {}\nScope: diagnostic pairing only; no screen/input session",
             self.stage.title(),
             self.stage.description(),
             self.host,
             self.controller,
-            self.route.host(),
-            self.route.port()
+            self.route
         );
         match self.time {
             ReviewTime::New(ttl) => {
@@ -213,7 +212,7 @@ impl CodeDisplay {
 pub fn issue(
     path: &Path,
     controller: EndpointId,
-    route: Route,
+    route: PairingRoute,
     ttl: u64,
     qr: bool,
     gui: bool,
@@ -240,7 +239,7 @@ pub fn issue(
     }
     .approve(gui)?;
     let created = now()?;
-    let code = profile.create_invite(controller, route, created, ttl)?;
+    let code = profile.create_invite_with_route(controller, route, created, ttl)?;
     let offer = Invitation::inspect_offer(&code, created)?;
     let display = CodeDisplay::new(&code, qr, gui)?;
     vault.save(&profile, password.as_bytes())?;
@@ -273,7 +272,7 @@ pub fn accept(path: &Path, name: &str, qr: bool, gui: bool) -> Result<()> {
         invite.controller()? == profile.public_id(),
         "Offer targets a different controller"
     );
-    Peer::new(
+    Peer::new_with_route(
         name,
         invite.host()?,
         Direction::Outbound,

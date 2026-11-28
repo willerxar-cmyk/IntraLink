@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased - native identity-only pairing
+
+- Add signed v2 native peer invitation and acceptance with explicit route intent, no address or port, and separate signature domains. Preserve original v1 signature bytes and existing encrypted schema-1 vault records.
+- Integrate native-only grants into Windows and X11 combined and spatial KVM launch, worker routing, graphical approval and route-aware device selection. Keep native route admission explicit and reject address-mode reuse.
+- Preserve local bilateral approval, pinned identity, replay protection, direct-only media/input admission and independent capability revocation. Reject unsupported v2 enrollment on the current Android LAN-only implementation.
+- Add strict malformed-route, downgrade/version-confusion, QR/selector, CLI, encrypted persistence and replay regression tests; no dependency or lockfile changes.
+
 ## Unreleased - two-device online lane lifecycle
 
 - Wake the online router immediately when a pending local capability receiver is revoked, without consuming another connection attempt.

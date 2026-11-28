@@ -5,7 +5,6 @@ use crate::{
         device_picker::{self, Kind},
         require_graphical_terminal,
     },
-    input_slots::input_route,
     local::prompt_password,
 };
 use anyhow::{Context, Result, ensure};
@@ -83,7 +82,16 @@ impl Args {
             "Profile cannot initiate sessions"
         );
         let names = if self.choose {
-            device_picker::choose(&profile, Kind::Control).await?.0
+            device_picker::choose(
+                &profile,
+                Kind::Control {
+                    native: shared_route
+                        .as_ref()
+                        .is_some_and(crate::desktop::shared_route::SharedRoute::native_peer),
+                },
+            )
+            .await?
+            .0
         } else {
             self.device
         };
@@ -101,28 +109,25 @@ impl Args {
             let peer = profile.peer(&name, Direction::Outbound)?;
             let identity = peer.identity()?;
             ensure!(identities.insert(identity), "Duplicate CLIENT identity");
-            let route = peer.route().context("Missing saved screen route")?.clone();
+            let (route, input) = crate::desktop::shared_route::selected_routes(
+                peer,
+                shared_route.as_ref(),
+                self.input_port,
+            )?;
             if let Some(status) = &tailnet_status {
-                status.peer(&route)?;
+                status.peer(route.as_ref().context("Tailnet address route missing")?)?;
             }
-            ensure!(
-                self.input_port.is_none_or(|p| route.port() != p),
-                "Use a distinct input listener port"
-            );
-            let input = input_route(&route, self.input_port)?;
+            let address_label = crate::desktop::shared_route::address_label;
             if shared_route.is_some() {
                 println!(
-                    "ONLINE CLIENT: {name} ({identity}) / saved {}:{}",
-                    route.host(),
-                    route.port()
+                    "ONLINE CLIENT: {name} ({identity}) / {}",
+                    address_label(route.as_ref())
                 );
             } else {
                 println!(
-                    "CLIENT: {name} ({identity}) / screen {}:{} / input {}:{}",
-                    route.host(),
-                    route.port(),
-                    input.host(),
-                    input.port()
+                    "CLIENT: {name} ({identity}) / screen {} / input {}",
+                    address_label(route.as_ref()),
+                    address_label(input.as_ref())
                 );
             }
             entries.push(Entry::new(

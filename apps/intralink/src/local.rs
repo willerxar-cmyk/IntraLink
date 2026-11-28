@@ -231,8 +231,8 @@ pub fn devices(path: &Path) -> Result<()> {
             peer.direction(),
             peer.identity()?
         );
-        if let Some(route) = peer.route() {
-            println!("  {} port {}", route.host(), route.port());
+        if let Some(route) = peer.pairing_route() {
+            println!("  {route}");
         }
     }
     Ok(())

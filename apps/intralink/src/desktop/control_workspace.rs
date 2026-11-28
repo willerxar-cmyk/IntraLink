@@ -43,11 +43,11 @@ impl Selection {
 
 struct Entry {
     target: Target,
-    route: Route,
+    route: Option<Route>,
     viewer: Viewer,
 }
 impl Entry {
-    fn new(target: Target, route: Route, canvas: Canvas) -> Self {
+    fn new(target: Target, route: Option<Route>, canvas: Canvas) -> Self {
         let mut viewer = Viewer::with_canvas(canvas);
         viewer.bound_mode = target.mode.bound_display;
         viewer.workspace = true;
@@ -194,7 +194,7 @@ fn choose_slot(
 
 pub(super) async fn run(
     path: &Path,
-    targets: Vec<(Target, Route)>,
+    targets: Vec<(Target, Option<Route>)>,
     secret: &SecretKey,
     relay: Option<crate::desktop::shared_route::SharedRoute>,
 ) -> Result<()> {
@@ -218,13 +218,11 @@ pub(super) async fn run(
     if relay.is_none() {
         for e in &entries {
             println!(
-                "CLIENT: {} ({})\nScreen route: {}:{}\nInput route: {}:{}",
+                "CLIENT: {} ({})\nScreen route: {}\nInput route: {}",
                 e.target.name,
                 e.target.identity,
-                e.target.route.host(),
-                e.target.route.port(),
-                e.route.host(),
-                e.route.port()
+                super::super::shared_route::address_label(e.target.route.as_ref()),
+                super::super::shared_route::address_label(e.route.as_ref())
             );
         }
     }
@@ -354,7 +352,7 @@ pub(super) async fn run(
                 let entry = &mut entries[selected];
                 if !entry
                     .viewer
-                    .tick(&mut window, &entry.target, &entry.route, secret)
+                    .tick(&mut window, &entry.target, entry.route.as_ref(), secret)
                     .await?
                 {
                     break;

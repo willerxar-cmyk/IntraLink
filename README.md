@@ -256,3 +256,19 @@ NAT traversal on a selected HTTPS Iroh bootstrap service, without an external
 VPN. See [native peer connectivity](docs/NATIVE-PEER.md) for mode boundaries,
 direct admission and self-hosting requirements. Headscale/Tailscale remains a
 separate supported overlay.
+
+## Identity-only native pairing (desktop source)
+
+For a new native P2P pairing, the CLIENT can create a signed invitation
+without a local, public or virtual IP address:
+
+    intralink invite --controller-id BASE_PUBLIC_ID --native-peer --gui
+
+BASE accepts the signed IL2I code and returns IL2A; CLIENT confirms it
+with the existing accept/confirm flow. The graphical review shows both
+identities and native routing intent; the device selector exposes the
+pairing only for explicit native P2P control. The session still requires
+a separately selected trusted Iroh HTTPS rendezvous, matching identities
+and independent local capability approvals. Legacy address invitations and
+vaults remain compatible; Android v2 support is not yet available. See
+[offline enrollment](docs/ENROLLMENT.md) and [native peers](docs/NATIVE-PEER.md).

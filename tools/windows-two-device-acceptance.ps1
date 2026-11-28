@@ -171,8 +171,13 @@ while ($true) {
                 if ($Role -eq 'client') {
                     $id = (Read-Host 'Independently verified full BASE public identity').Trim()
                     if ($id -cnotmatch '^[0-9a-f]{64}$') { throw 'Enter the complete lowercase public identity.' }
-                    $kind = (Read-Host 'Saved connection route: lan or tailnet [lan]').Trim()
-                    if (!$kind) { $kind = 'lan' }
+                    $kind = (Read-Host 'Pairing route: native (no IP), lan or tailnet [native]').Trim()
+                    if (!$kind) { $kind = 'native' }
+                    if ($kind -eq 'native') {
+                        Invoke-IntraLink @('invite','--controller-id',$id,'--native-peer','--ttl','900','--gui')
+                        Write-Host 'Transfer the exact signed IL2I offer to BASE over a trusted channel.'
+                        continue
+                    }
                     if ($kind -eq 'tailnet') {
                         Check-Tailnet
                         $address = Read-TailnetIPv4 'CLIENT Tailscale IPv4'
@@ -183,14 +188,14 @@ while ($true) {
                     Invoke-IntraLink @('invite','--controller-id',$id,'--host',$address,'--port',"$port",'--ttl','900','--gui')
                     Write-Host 'Transfer the exact signed IL1I offer to BASE over a trusted channel.'
                 } else {
-                    Write-Host 'Paste the signed IL1I offer, verify both full identities and approve locally.'
+                    Write-Host 'Paste the signed IL1I or IL2I offer, verify both full identities and approve locally.'
                     $alias = (Read-Host 'Unique local CLIENT name [client]').Trim()
                     if (!$alias) { $alias = 'client' }
                     if ([Text.Encoding]::UTF8.GetByteCount($alias) -gt 64 -or $alias -match '[\p{Cc}\u202a-\u202e\u2066-\u2069]') {
                         throw 'Use a unique name of 1-64 UTF-8 bytes without control characters.'
                     }
                     Invoke-IntraLink @('accept-invite','--name',$alias,'--gui')
-                    Write-Host 'Return the exact signed IL1A acceptance to CLIENT.'
+                    Write-Host 'Return the exact signed IL1A or IL2A acceptance to CLIENT.'
                 }
             }
             '4' {

@@ -55,6 +55,7 @@ const START: Rect = Rect {
 struct Device {
     name: String,
     id: EndpointId,
+    native: bool,
 }
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -292,7 +293,9 @@ fn render(
             INK,
         );
         let status = if matches!(scan, Scan::SavedRoutes) {
-            if selection.control {
+            if device.native {
+                "NATIVE P2P / ID ONLY / APPROVAL REQUIRED"
+            } else if selection.control {
                 "SAVED ID / SEPARATE SESSION APPROVALS"
             } else {
                 "SAVED ROUTE / SCREEN APPROVAL REQUIRED"
@@ -355,12 +358,25 @@ pub(crate) enum Kind {
         all(target_os = "windows", feature = "input-preview"),
         all(target_os = "linux", feature = "input-x11-preview")
     ))]
-    Control,
+    Control {
+        native: bool,
+    },
     #[cfg(all(target_os = "windows", feature = "input-preview"))]
     Input(Protocol),
 }
 
 impl Kind {
+    fn allows_native(self) -> bool {
+        match self {
+            #[cfg(any(
+                all(target_os = "windows", feature = "input-preview"),
+                all(target_os = "linux", feature = "input-x11-preview")
+            ))]
+            Self::Control { native } => native,
+            _ => false,
+        }
+    }
+
     fn scan(self, _devices: &[Device]) -> Option<JoinHandle<Result<Hints>>> {
         match self {
             Self::Screen => None,
@@ -368,7 +384,7 @@ impl Kind {
                 all(target_os = "windows", feature = "input-preview"),
                 all(target_os = "linux", feature = "input-x11-preview")
             ))]
-            Self::Control => None,
+            Self::Control { .. } => None,
             #[cfg(all(target_os = "windows", feature = "input-preview"))]
             Self::Input(protocol) => {
                 let ids = _devices.iter().map(|device| device.id).collect::<Vec<_>>();
@@ -388,16 +404,18 @@ pub(crate) async fn choose(profile: &Profile, kind: Kind) -> Result<(Vec<String>
         .peers()
         .iter()
         .filter(|p| p.direction() == Direction::Outbound)
+        .filter(|p| p.route().is_some() || kind.allows_native())
         .map(|p| {
             Ok(Device {
                 name: p.name().to_owned(),
                 id: p.identity()?,
+                native: p.pairing_route().is_some_and(|route| route.is_native()),
             })
         })
         .collect::<Result<Vec<_>>>()?;
     ensure!(
         !devices.is_empty(),
-        "Pair a CLIENT before opening the workspace"
+        "No paired CLIENT supports the selected route; review pairing or choose native P2P"
     );
     let mut window = Window::new(
         "IntraLink | Select paired devices",
@@ -413,7 +431,7 @@ pub(crate) async fn choose(profile: &Profile, kind: Kind) -> Result<(Vec<String>
         all(target_os = "windows", feature = "input-preview"),
         all(target_os = "linux", feature = "input-x11-preview")
     ))]
-    if matches!(kind, Kind::Control) {
+    if matches!(kind, Kind::Control { .. }) {
         selection.control = true;
     }
     let mut hints = Hints::new();
@@ -551,6 +569,7 @@ mod tests {
             .map(|i| Device {
                 name: format!("test-client-{i}"),
                 id: SecretKey::from_bytes(&[i; 32]).public(),
+                native: i == 1,
             })
             .collect();
         let mut selection = Selection::new(devices.len());
@@ -606,10 +625,26 @@ mod tests {
     }
 
     #[test]
+    fn selector_admits_identity_only_grants_only_for_native_control() {
+        assert!(!Kind::Screen.allows_native());
+        #[cfg(all(target_os = "windows", feature = "input-preview"))]
+        assert!(!Kind::Input(Protocol::Input).allows_native());
+        #[cfg(any(
+            all(target_os = "windows", feature = "input-preview"),
+            all(target_os = "linux", feature = "input-x11-preview")
+        ))]
+        {
+            assert!(!Kind::Control { native: false }.allows_native());
+            assert!(Kind::Control { native: true }.allows_native());
+        }
+    }
+
+    #[test]
     fn screen_mode_never_starts_input_discovery_or_displays_refresh() {
         let devices = vec![Device {
             name: "screen".into(),
             id: SecretKey::from_bytes(&[9; 32]).public(),
+            native: false,
         }];
         assert!(Kind::Screen.scan(&devices).is_none());
         let mut canvas = vec![0; WIDTH * HEIGHT];
@@ -630,6 +665,7 @@ mod tests {
         let devices = vec![Device {
             name: "test-client".to_owned(),
             id,
+            native: false,
         }];
         let mut selection = Selection::new(1);
         let mut canvas = vec![0; WIDTH * HEIGHT];

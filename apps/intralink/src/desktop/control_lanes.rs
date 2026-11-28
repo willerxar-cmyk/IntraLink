@@ -87,7 +87,12 @@ impl ScreenLane {
                         target,
                         online.endpoint.clone(),
                         ViewPriority::Foreground,
-                        crate::desktop::tailnet::saved_address(&target.route)?,
+                        crate::desktop::tailnet::saved_address(
+                            target
+                                .route
+                                .as_ref()
+                                .context("Tailnet address route missing")?,
+                        )?,
                     )
                 }
             });
@@ -195,7 +200,7 @@ impl InputLane {
     pub(super) async fn start(
         &mut self,
         target: &Target,
-        route: &Route,
+        route: Option<&Route>,
         secret: &SecretKey,
     ) -> Result<()> {
         ensure!(
@@ -219,13 +224,19 @@ impl InputLane {
                         &online.endpoint,
                         target.name.clone(),
                         target.identity,
-                        crate::desktop::tailnet::saved_address(&target.route)?,
+                        crate::desktop::tailnet::saved_address(
+                            target
+                                .route
+                                .as_ref()
+                                .context("Tailnet address route missing")?,
+                        )?,
                     )
                 }
             });
             self.status = Lane::Connecting;
             return Ok(());
         }
+        let route = route.context("Direct input route missing")?;
         match bind_workspace_controller(secret.clone()).await {
             Ok(endpoint) => {
                 #[cfg(target_os = "windows")]

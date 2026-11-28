@@ -11,9 +11,22 @@ Headscale/Tailscale mode remains available independently.
 ## Owner workflow
 
 Use independently verified matching Windows/X11 combined candidates. Complete
-the existing bilateral signed invitation and acceptance with an independently
-verified full IntraLink identity. An existing saved route remains enrollment
-metadata, not a dial target in native mode. Select the same explicit trusted
+a bilateral signed invitation and acceptance with an independently verified
+full IntraLink identity. For new native-only pairings, use the explicit v2
+identity-only invitation; no IP address or UDP port is entered or saved:
+
+    intralink invite --controller-id BASE_PUBLIC_ID --native-peer --gui
+    intralink accept-invite --name client --gui
+    intralink confirm-invite --name base --gui
+
+Run the first and third commands on CLIENT, and the second on BASE. Exchange
+the exact signed codes over an independently trusted channel. The same
+identity, expiry, replay and local approvals apply. Legacy v1 addressed
+pairings remain readable and usable in native mode; their saved address is
+metadata, not a dial target. Identity-only outbound records are eligible only
+for explicit native peer mode (including native spatial preview), not LAN,
+Tailnet or relay-only; the graphical selector filters incompatible records.
+No fake address, DNS lookup of a peer name or automatic alternate route. Select the same explicit trusted
 HTTPS **Iroh relay** origin on BASE and CLIENT; this is not a Headscale/DERP
 URL (different protocols). No default relay, public key lookup service or
 DNS peer-address directory is configured. Only the chosen origin is resolved.

@@ -199,20 +199,32 @@ fn render_review(canvas: &mut [u32], review: &Review<'_>, remaining: u64, verifi
         MUTED,
     );
     label(canvas, 48, 188, &review.host.to_string(), 2, INK);
-    label(canvas, 48, 222, "CLIENT ROUTING HINT / FULL HOST", 1, MUTED);
-    // Route validates ASCII and the maximum length before this view is used.
-    for (index, row) in review.route.host().as_bytes().chunks(64).enumerate() {
-        let value = std::str::from_utf8(row).expect("validated ASCII route");
-        label(canvas, 48, 238 + index * 18, value, 2, INK);
+    if let Some(route) = review.route.address() {
+        label(canvas, 48, 222, "CLIENT ROUTING HINT / FULL HOST", 1, MUTED);
+        for (index, row) in route.host().as_bytes().chunks(64).enumerate() {
+            let value = std::str::from_utf8(row).expect("validated ASCII route");
+            label(canvas, 48, 238 + index * 18, value, 2, INK);
+        }
+        label(
+            canvas,
+            48,
+            315,
+            &format!("UDP PORT {}", route.port()),
+            2,
+            INK,
+        );
+    } else {
+        label(canvas, 48, 222, "NATIVE P2P / IDENTITY ONLY", 1, MUTED);
+        label(canvas, 48, 248, "NO IP OR PORT SAVED", 2, INK);
+        label(
+            canvas,
+            48,
+            285,
+            "SELECT TRUSTED RENDEZVOUS AT SESSION START",
+            1,
+            MUTED,
+        );
     }
-    label(
-        canvas,
-        48,
-        315,
-        &format!("UDP PORT {}", review.route.port()),
-        2,
-        INK,
-    );
     let lifetime = match review.time {
         ReviewTime::New(ttl) => format!("INVITE LIFETIME {ttl} S / REVIEW {remaining} S LEFT"),
         ReviewTime::Expires(expires) => {
@@ -456,7 +468,7 @@ mod tests {
     use super::*;
     use crate::enrollment::{ReviewStage, ReviewTime};
     use intralink_core::Role;
-    use intralink_vault::{Invitation, Profile, Route};
+    use intralink_vault::{Invitation, PairingRoute, Profile, Route};
 
     fn click(input: &mut ReviewInput, action: Action) -> Option<Action> {
         assert_eq!(input.step(true, true, Some(action), false, false), None);
@@ -545,7 +557,7 @@ mod tests {
             stage: ReviewStage::Issue,
             host: host.public_id(),
             controller: base.public_id(),
-            route: &route,
+            route: &route.clone().into(),
             time: ReviewTime::New(300),
             name: None,
         };
@@ -562,6 +574,38 @@ mod tests {
             assert!(window.is_open());
         }
         println!("PAIRING_NATIVE_PRESENT_PASS review=8 qr=8; generated identities only");
+        Ok(())
+    }
+
+    #[test]
+    fn native_pairing_review_and_qr_require_no_address() -> Result<()> {
+        let mut host = Profile::new(Role::Host);
+        let base = Profile::new(Role::Controller);
+        let offer = host.create_invite_with_route(
+            base.public_id(),
+            PairingRoute::native_peer(),
+            1000,
+            300,
+        )?;
+        let invite = Invitation::inspect_offer(&offer, 1001)?;
+        assert!(invite.route().address().is_none());
+        let review = Review {
+            stage: ReviewStage::Accept,
+            host: invite.host()?,
+            controller: invite.controller()?,
+            route: invite.route(),
+            time: ReviewTime::Expires(invite.expires()),
+            name: Some("client"),
+        };
+        let mut canvas = vec![0; WIDTH * HEIGHT];
+        render_review(&mut canvas, &review, 299, false);
+        assert!(canvas[238 * WIDTH..310 * WIDTH].contains(&INK));
+        CodePanel::new(&offer)?.render(
+            &mut canvas,
+            "SIGNED NATIVE OFFER",
+            "NO SESSION STARTED",
+            299,
+        );
         Ok(())
     }
 
@@ -584,7 +628,7 @@ mod tests {
             stage: ReviewStage::Accept,
             host: invite.host()?,
             controller: invite.controller()?,
-            route: &route,
+            route: &route.clone().into(),
             time: ReviewTime::Expires(invite.expires()),
             name: Some("client"),
         };

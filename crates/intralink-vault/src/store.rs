@@ -277,6 +277,72 @@ mod tests {
     }
 
     #[test]
+    fn native_pairing_persists_identity_without_addresses_and_rejects_replay() -> Result<()> {
+        use crate::PairingRoute;
+        let directory = tempfile::tempdir()?;
+        let password = b"temporary fixture passphrase";
+        let host_path = directory.path().join("host.vault");
+        let controller_path = directory.path().join("controller.vault");
+        let mut host = Profile::new(Role::Host);
+        let controller = Profile::new(Role::Controller);
+        let mut wrong_controller = Profile::new(Role::Controller);
+        let (host_id, controller_id) = (host.public_id(), controller.public_id());
+        let offer =
+            host.create_invite_with_route(controller_id, PairingRoute::native_peer(), 1000, 300)?;
+        assert!(
+            wrong_controller
+                .accept_invite("host", &offer, 1001)
+                .is_err()
+        );
+        Vault::lock(&host_path)?.initialize(&host, password)?;
+        Vault::lock(&controller_path)?.initialize(&controller, password)?;
+        drop((host, controller));
+        let reply = {
+            let vault = Vault::lock(&controller_path)?;
+            let mut profile = vault.load(password)?;
+            assert_eq!(profile.public_id(), controller_id);
+            let reply = profile.accept_invite("host", &offer, 1001)?;
+            vault.save(&profile, password)?;
+            reply
+        };
+        {
+            let vault = Vault::lock(&host_path)?;
+            let mut profile = vault.load(password)?;
+            assert_eq!(profile.public_id(), host_id);
+            assert!(profile.peers().is_empty());
+            profile.confirm_invite("base", &reply, 1002)?;
+            assert_eq!(
+                profile.peer("base", Direction::Inbound)?.identity()?,
+                controller_id
+            );
+            vault.save(&profile, password)?;
+        }
+        {
+            let vault = Vault::lock(&controller_path)?;
+            let mut profile = vault.load(password)?;
+            let peer = profile.peer("host", Direction::Outbound)?;
+            assert_eq!(peer.identity()?, host_id);
+            assert_eq!(peer.pairing_route(), Some(&PairingRoute::native_peer()));
+            assert!(peer.route().is_none());
+            profile.revoke("host")?;
+            vault.save(&profile, password)?;
+        }
+        assert!(
+            Vault::lock(&controller_path)?
+                .load(password)?
+                .accept_invite("host", &offer, 1003)
+                .is_err()
+        );
+        assert!(
+            Vault::lock(&host_path)?
+                .load(password)?
+                .confirm_invite("base", &reply, 1003)
+                .is_err()
+        );
+        Ok(())
+    }
+
+    #[test]
     fn pending_offer_and_replay_state_survive_vault_reopen() -> Result<()> {
         let directory = tempfile::tempdir()?;
         let password = b"local test passphrase";

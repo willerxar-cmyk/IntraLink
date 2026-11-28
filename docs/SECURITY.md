@@ -274,3 +274,15 @@ Current Windows unified BASE/CLIENT supports explicit `--bound-display` on both 
 ## 2026-11-28 - Two-device online acceptance
 
 An explicit HTTPS relay-only Windows combined preview is now available; no default relay or background registration. Local owner consent remains mandatory, with pinned peer authentication, exact display binding, independently approved lanes and bounded routing. The chosen relay observes endpoint identities and connection metadata, not decrypted QUIC payloads. See [ONLINE-REMOTE-PREVIEW.md](ONLINE-REMOTE-PREVIEW.md).
+
+## Native enrollment routing intent
+
+Native v2 signed invitations bind both complete identities to an explicit
+identity-only route, with separate v2 offer and acceptance signature domains.
+A native outbound grant never contains an address or UDP port and cannot
+select a LAN, Tailnet or relay-only BASE session. Legacy addressed grants
+remain compatible with their v1 signature representation and previously
+explicit native sessions. Identity-only selection is not authorization:
+CLIENT local capability/route approval, authenticated QUIC peer pins, direct
+IP admission, binding, watchdog and local stop are unchanged. No session,
+listener, relay selection or new connection follows from enrolling a peer.

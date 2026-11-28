@@ -30,3 +30,34 @@ Android now uses the exact existing Rust Ed25519 offline invitation protocol (IL
 The signed code is displayed using a native Rust-generated QR matrix with integer scaling and a four-module white quiet zone, expires with the invitation or a five-minute monotonic display cap, and can be copied explicitly as sensitive clipboard text. Closing or backgrounding the code page does not cancel an issued offer or saved grant; if the acceptance is lost, revoke the outbound grant and start again. No code or image is logged or retained as a new file. The QR reader uses an explicit system image chooser, not camera permission, storage permission, or a background clipboard reader. Only a selected content URI is opened, temporarily allowing the nonsecret import form to pause. Maximum 8 MiB encoded input, PNG/JPEG/WebP, source dimensions <=4096 per axis, sampled <=2048 per axis, at most 4 Mi pixels, one detected signed QR payload <=2048 ASCII bytes. Decoding is on the owned worker; cancel/close discards stale results, and native signature/identity/expiry review is still mandatory. Platform provider cancellation is cooperative. Import never automatically approves. Live camera scanning and physical optical capture remain pending.
 
 The pinned qrcode 0.14.1 crate was already present in Cargo.lock and is reused for Android encoding; one new dependency edge, no changed Rust versions. The Android-only QR reader uses com.google.zxing:core:3.5.3, no transitives, JAR and child/parent POM SHA256 pinned in tools/android_jvm_notices.py, inherited Apache-2.0 declaration verified, original LICENSE/NOTICE preserved from exact upstream Git blobs. The candidate validator compares the actual JVM artifact/POM digests and exact native locked graphs and checks the new non-exported activity plus JNI export allowlist. The existing five Android permissions are unchanged. No additional Maven runtime packages besides the QR decoder. Evidence: benchmarks/kvm-signed-pairing-screen-selector-20261128.txt. Preview.15 is an unsigned local distribution candidate; camera, physical bilateral pairing and production signing remain open.
+
+## Native identity-only enrollment v2 (desktop source)
+
+Windows and X11 desktop candidates support a separate signed routing intent:
+
+    intralink invite --controller-id BASE_PUBLIC_ID --native-peer --gui
+
+This command is run on CLIENT. BASE locally imports the exact offer with
+accept-invite --name client --gui; CLIENT verifies and confirms the signed
+acceptance with confirm-invite --name base --gui. The CLI rejects an
+invocation combining --native-peer with --host or --port. The
+ordinary address form and its signatures remain unchanged.
+
+V2 uses IL2I. and IL2A., version 2 in the signed body, and
+{"kind":"native_peer"} instead of the address/port object. Its signature
+domain is intralink/enrollment/v2/<prefix> followed by NUL and the canonical
+typed invitation serialization. Prefix, signed version, route shape,
+signature and kind must agree. Unknown, mixed or malformed route shapes
+are rejected. The BASE persists the typed native route and pinned CLIENT
+ID, not a network address. CLIENT continues to save a directional inbound
+identity grant without routing metadata; a listener always needs its own
+explicit local session/route approval. The same bounded pending invite,
+expiry, consumed nonce, revocation and local review flow applies.
+
+V1 retains the original field order, JSON route shape, signature domain and
+prefixes; old encrypted schema-1 vaults load without a rewrite or identity
+rotation. Old software cannot read a new native route/pending v2 invite:
+do not downgrade a vault that contains one. Android's current LAN-only
+pairing UI and JNI review intentionally reject v2 rather than create a
+grant it cannot use. Native Android transport and graphical import remain
+pending. See NATIVE-PEER.md for explicit rendezvous and route admission.

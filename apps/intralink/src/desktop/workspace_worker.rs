@@ -69,7 +69,7 @@ pub(super) fn start(
             tokio::select! {
                 biased;
                 _=&mut cancelled=>return Ok(None),
-                result=routing::resolve(&route)=>result?,
+                result=routing::resolve(route.as_ref().context("Direct screen route missing")?)=>result?,
             }
         };
         let (frames, mut pending) = mpsc::channel::<VideoFrame>(1);

@@ -155,7 +155,7 @@ async fn confirmed(
 
 struct Entry {
     target: Target,
-    route: Route,
+    route: Option<Route>,
     screen: ScreenLane,
     input: InputLane,
     frame: Option<(usize, usize)>,
@@ -163,7 +163,7 @@ struct Entry {
     sequence: usize,
 }
 impl Entry {
-    fn new(target: Target, route: Route) -> Self {
+    fn new(target: Target, route: Option<Route>) -> Self {
         Self {
             target,
             route,
@@ -441,7 +441,7 @@ impl Control {
                 if e.input.status.open() {
                     e.input.end(window).await;
                 } else if e.input.status.can_start() {
-                    e.input.start(&e.target, &e.route, secret).await?;
+                    e.input.start(&e.target, e.route.as_ref(), secret).await?;
                 }
                 self.reset_presentation();
             }

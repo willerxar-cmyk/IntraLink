@@ -55,7 +55,21 @@ fn graphical_pairing_is_explicit_and_rejects_unattended_mutation() {
     let directory = tempfile::tempdir().expect("Temporary pairing directory");
     let vault = directory.path().join("profile.vault");
     let id = iroh::SecretKey::from_bytes(&[7; 32]).public().to_string();
+    assert!(stdout(&["invite", "--help"]).contains("--native-peer"));
     for args in [
+        vec!["invite", "--controller-id", &id, "--native-peer", "--gui"],
+        vec![
+            "invite",
+            "--controller-id",
+            &id,
+            "--native-peer",
+            "--host",
+            "localhost",
+            "--port",
+            "45100",
+        ],
+        vec!["invite", "--controller-id", &id],
+        vec!["invite", "--controller-id", &id, "--host", "localhost"],
         vec!["connection-card", "--gui"],
         vec![
             "invite",

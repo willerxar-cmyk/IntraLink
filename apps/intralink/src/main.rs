@@ -86,7 +86,7 @@ use intralink_core::{
     Role,
     journal::{Operation, Outcome},
 };
-use intralink_vault::{Direction, Route};
+use intralink_vault::{Direction, PairingRoute, Route};
 use iroh::EndpointId;
 
 #[derive(Parser)]
@@ -257,10 +257,13 @@ enum Command {
     Invite {
         #[arg(long)]
         controller_id: EndpointId,
-        #[arg(long)]
-        host: String,
-        #[arg(long)]
-        port: u16,
+        #[arg(long, requires = "port", conflicts_with = "native_peer")]
+        host: Option<String>,
+        #[arg(long, requires = "host", conflicts_with = "native_peer")]
+        port: Option<u16>,
+        /// Create an identity-only invitation for explicitly selected native P2P.
+        #[arg(long, required_unless_present = "host")]
+        native_peer: bool,
         #[arg(long, default_value_t = 300, value_parser = clap::value_parser!(u64).range(60..=900))]
         ttl: u64,
         #[arg(long, conflicts_with = "gui")]
@@ -477,10 +480,18 @@ fn main() -> Result<()> {
             controller_id,
             host,
             port,
+            native_peer,
             ttl,
             qr,
             gui,
-        } => enrollment::issue(&path, controller_id, Route::new(&host, port)?, ttl, qr, gui),
+        } => {
+            let route = match (host, port, native_peer) {
+                (Some(host), Some(port), false) => Route::new(&host, port)?.into(),
+                (None, None, true) => PairingRoute::native_peer(),
+                _ => bail!("Choose --native-peer or --host and --port"),
+            };
+            enrollment::issue(&path, controller_id, route, ttl, qr, gui)
+        }
         Command::AcceptInvite { name, qr, gui } => enrollment::accept(&path, &name, qr, gui),
         Command::ConfirmInvite { name, gui } => enrollment::confirm(&path, &name, gui),
         Command::CancelInvite => enrollment::cancel(&path),

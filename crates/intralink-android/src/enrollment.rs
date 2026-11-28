@@ -153,7 +153,11 @@ fn review(request: &Request, at: u64) -> Result<Review> {
                 local == if accept { controller } else { host },
                 "Code targets a different device"
             );
-            let route = route(invitation.route().host(), invitation.route().port())?;
+            let address = invitation
+                .route()
+                .address()
+                .context("Native peer pairing is not supported by this Android preview")?;
+            let route = route(address.host(), address.port())?;
             if accept {
                 Peer::new(name, host, Direction::Outbound, Some(route.clone()))?;
             } else {

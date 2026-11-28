@@ -43,6 +43,73 @@ impl Route {
     }
 }
 
+/// The signed routing intent is distinct from the pinned peer identity.
+/// Legacy address routes retain their exact JSON representation.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(untagged)]
+pub enum PairingRoute {
+    Address(Route),
+    Native(NativeRoute),
+}
+
+// Use a strict object rather than an internally tagged unit variant:
+// serde can ignore additional fields on a unit variant.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct NativeRoute {
+    kind: NativeRouteKind,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+enum NativeRouteKind {
+    NativePeer,
+}
+
+impl PairingRoute {
+    pub fn native_peer() -> Self {
+        Self::Native(NativeRoute {
+            kind: NativeRouteKind::NativePeer,
+        })
+    }
+
+    pub fn address(&self) -> Option<&Route> {
+        match self {
+            Self::Address(route) => Some(route),
+            Self::Native(_) => None,
+        }
+    }
+
+    pub fn is_native(&self) -> bool {
+        matches!(self, Self::Native(_))
+    }
+
+    pub(crate) fn validate(&self) -> Result<()> {
+        if let Some(route) = self.address() {
+            ensure!(
+                Route::new(route.host(), route.port())? == *route,
+                "Noncanonical route"
+            );
+        }
+        Ok(())
+    }
+}
+
+impl From<Route> for PairingRoute {
+    fn from(route: Route) -> Self {
+        Self::Address(route)
+    }
+}
+
+impl std::fmt::Display for PairingRoute {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::Address(route) => write!(f, "{} port {}", route.host(), route.port()),
+            Self::Native(_) => f.write_str("Native P2P / identity only"),
+        }
+    }
+}
+
 fn valid_host(host: &str) -> bool {
     if let Ok(ip) = host.parse::<IpAddr>() {
         return !ip.is_unspecified() && !ip.is_multicast();
@@ -64,7 +131,7 @@ pub struct Peer {
     name: String,
     identity: String,
     direction: Direction,
-    route: Option<Route>,
+    route: Option<PairingRoute>,
 }
 
 impl Peer {
@@ -73,6 +140,15 @@ impl Peer {
         identity: EndpointId,
         direction: Direction,
         route: Option<Route>,
+    ) -> Result<Self> {
+        Self::new_with_route(name, identity, direction, route.map(Into::into))
+    }
+
+    pub fn new_with_route(
+        name: &str,
+        identity: EndpointId,
+        direction: Direction,
+        route: Option<PairingRoute>,
     ) -> Result<Self> {
         let peer = Self {
             name: name.to_owned(),
@@ -97,6 +173,10 @@ impl Peer {
     }
 
     pub fn route(&self) -> Option<&Route> {
+        self.route.as_ref().and_then(PairingRoute::address)
+    }
+
+    pub fn pairing_route(&self) -> Option<&PairingRoute> {
         self.route.as_ref()
     }
 
@@ -117,11 +197,7 @@ impl Peer {
         );
         match (&self.direction, &self.route) {
             (Direction::Inbound, None) => Ok(()),
-            (Direction::Outbound, Some(route)) => {
-                let normalized = Route::new(route.host(), route.port())?;
-                ensure!(normalized == *route, "Noncanonical route");
-                Ok(())
-            }
+            (Direction::Outbound, Some(route)) => route.validate(),
             _ => anyhow::bail!("Only outbound grants may contain a route"),
         }
     }
@@ -282,6 +358,16 @@ impl Profile {
         now: u64,
         ttl: u64,
     ) -> Result<String> {
+        self.create_invite_with_route(controller, route.into(), now, ttl)
+    }
+
+    pub fn create_invite_with_route(
+        &mut self,
+        controller: EndpointId,
+        route: PairingRoute,
+        now: u64,
+        ttl: u64,
+    ) -> Result<String> {
         ensure!(
             self.role.can_receive(),
             "Only host or hybrid profiles can issue offers"
@@ -322,7 +408,7 @@ impl Profile {
             self.used_invites.len() < MAX_USED_INVITES,
             "Recent invitation limit reached; wait for expiry"
         );
-        let peer = Peer::new(
+        let peer = Peer::new_with_route(
             name,
             invite.host()?,
             Direction::Outbound,

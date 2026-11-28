@@ -41,3 +41,17 @@ The next candidate accepts the optional device_name (1-64 UTF-8 bytes, no contro
 ## Current desktop session coexistence (2026-11-28)
 
 The original exclusive encrypted-profile lock remains mandatory for mutations and legacy/Android commands. Current Windows and Linux desktop commands may hold one shared read-only profile lease per independently approved capability, with exclusive screen/input lane locks. See [SESSION-COEXISTENCE.md](SESSION-COEXISTENCE.md) for exact operation, constraints and scope; this supersedes earlier desktop-only exclusive-session statements. Test evidence: benchmarks/kvm-session-coexistence-20261128.txt. Combined viewer-control UI and physical acceptance remain pending.
+
+## Native identity-only outbound grants
+
+Encrypted schema 1 retains the original address object for legacy grants,
+and adds the distinct native routing object {"kind":"native_peer"}.
+The new object contains no hostname, address, port, service URL or secret.
+A pending native invitation uses version 2. The inbound grant still pins
+the BASE identity without routing metadata. The encrypted envelope, KDF,
+locking, role and replay invariants are unchanged. Existing address grants
+and v1 pending offers require no migration or rewriting; strict older
+readers reject native route objects and v2 offers. Do not downgrade. The
+desktop BASE accepts native-only grants exclusively in the explicitly
+selected native transport. Legacy address consumers fail closed instead
+of synthesizing routing data. See ENROLLMENT.md.

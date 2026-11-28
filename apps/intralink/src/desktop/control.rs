@@ -14,7 +14,7 @@ use super::{
     workspace::{self, Session, Target},
 };
 use crate::{
-    input_slots::{Slot, input_route, start_bound_slot, start_slot},
+    input_slots::{Slot, start_bound_slot, start_slot},
     input_ui::{Snapshot, desktop_key, local_buttons},
     local::prompt_password,
 };
@@ -274,7 +274,7 @@ impl Viewer {
         action: Action,
         window: &mut Window,
         target: &Target,
-        route: &Route,
+        route: Option<&Route>,
         secret: &SecretKey,
     ) -> Result<bool> {
         if action != Action::Verify {
@@ -384,7 +384,7 @@ impl Viewer {
         &mut self,
         window: &mut Window,
         target: &Target,
-        route: &Route,
+        route: Option<&Route>,
         secret: &SecretKey,
     ) -> Result<bool> {
         if !window.is_open() {
@@ -614,7 +614,15 @@ pub(crate) async fn run(
         "Profile cannot initiate sessions"
     );
     let names = if choose {
-        let (names, _) = device_picker::choose(&profile, Kind::Control).await?;
+        let (names, _) = device_picker::choose(
+            &profile,
+            Kind::Control {
+                native: shared_route
+                    .as_ref()
+                    .is_some_and(crate::desktop::shared_route::SharedRoute::native_peer),
+            },
+        )
+        .await?;
         names
     } else {
         device
@@ -631,15 +639,11 @@ pub(crate) async fn run(
     let mut identities = BTreeSet::new();
     for name in names {
         let peer = profile.peer(&name, Direction::Outbound)?;
-        let route = peer.route().context("Missing saved screen route")?.clone();
+        let (route, input_route) =
+            super::shared_route::selected_routes(peer, shared_route.as_ref(), input_port)?;
         if let Some(status) = &tailnet_status {
-            status.peer(&route)?;
+            status.peer(route.as_ref().context("Tailnet address route missing")?)?;
         }
-        ensure!(
-            input_port.is_none_or(|p| route.port() != p),
-            "Use a distinct input listener port"
-        );
-        let input_route = input_route(&route, input_port)?;
         let identity = peer.identity()?;
         ensure!(identities.insert(identity), "Duplicate CLIENT identity");
         targets.push((
@@ -657,11 +661,10 @@ pub(crate) async fn run(
     if let Some(shared) = &shared_route {
         for (target, _) in &targets {
             println!(
-                "ONLINE CLIENT: {} ({}) / saved {}:{}",
+                "ONLINE CLIENT: {} ({}) / {}",
                 target.name,
                 target.identity,
-                target.route.host(),
-                target.route.port()
+                super::shared_route::address_label(target.route.as_ref())
             );
         }
         crate::local::approve(&format!(
@@ -675,13 +678,11 @@ pub(crate) async fn run(
     let (target, input_route) = targets.pop().context("Missing selected CLIENT")?;
     if shared_route.is_none() {
         println!(
-            "CLIENT: {} ({})\nScreen route: {}:{}\nInput route: {}:{}\nStarts SAFE; click each capability separately. CLIENT must approve both. F12 releases; Escape closes.",
+            "CLIENT: {} ({})\nScreen route: {}\nInput route: {}\nStarts SAFE; click each capability separately. CLIENT must approve both. F12 releases; Escape closes.",
             target.name,
             target.identity,
-            target.route.host(),
-            target.route.port(),
-            input_route.host(),
-            input_route.port()
+            super::shared_route::address_label(target.route.as_ref()),
+            super::shared_route::address_label(input_route.as_ref())
         );
     }
     let mut window = Window::new(
@@ -731,7 +732,7 @@ pub(crate) async fn run(
     let result = async {
         loop {
             if !viewer
-                .tick(&mut window, &target, &input_route, &secret)
+                .tick(&mut window, &target, input_route.as_ref(), &secret)
                 .await?
             {
                 break;

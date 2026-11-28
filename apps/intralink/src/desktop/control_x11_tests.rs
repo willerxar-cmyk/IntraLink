@@ -67,10 +67,10 @@ async fn fixture(
     let target = Target {
         name: format!("generated-{index}"),
         identity: screen.id(),
-        route: Route::new("127.0.0.1", sa.port())?,
+        route: Some(Route::new("127.0.0.1", sa.port())?),
         mode: ViewMode::new(CodecMode::Compact, ViewProtocol::Bounded).with_display_binding(),
     };
-    let mut entry = Entry::new(target, Route::new("127.0.0.1", ia.port())?);
+    let mut entry = Entry::new(target, Some(Route::new("127.0.0.1", ia.port())?));
     let (source, mut requests) = mpsc::channel::<CaptureRequest>(1);
     let listener = screen.clone();
     let screen_task = tokio::spawn(async move {

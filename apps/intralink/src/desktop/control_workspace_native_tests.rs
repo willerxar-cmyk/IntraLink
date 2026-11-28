@@ -62,13 +62,13 @@ async fn fixture(
     let target = Target {
         name: format!("generated-{index}"),
         identity: screen.id(),
-        route: Route::new("127.0.0.1", sa.port())?,
+        route: Some(Route::new("127.0.0.1", sa.port())?),
         mode: ViewMode::new(CodecMode::Compact, ViewProtocol::Bounded).with_display_binding(),
     };
     let route = Route::new("127.0.0.1", ia.port())?;
     let mut entry = Entry::new(
         target,
-        route,
+        Some(route),
         if index == 0 {
             Canvas::new()
         } else {

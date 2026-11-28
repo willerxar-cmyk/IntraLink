@@ -9,5 +9,5 @@ mod session_lease_tests;
 mod store;
 
 pub use invitation::{Invitation, MAX_CODE_BYTES, MAX_TTL_SECONDS};
-pub use profile::{Direction, Peer, Profile, RoleChange, Route};
+pub use profile::{Direction, NativeRoute, PairingRoute, Peer, Profile, RoleChange, Route};
 pub use store::{SessionKind, SessionVault, Vault};
