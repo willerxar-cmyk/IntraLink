@@ -1,0 +1,62 @@
+# Physical transition feedback qualification (2026-11-28)
+
+Initial HEAD 0e4a06bb8ec4048b0e47c1627a012e03e748748c, clean main/origin/main.
+Functional source 049bd03b342ecf69c69bdfa76ce643b1c1258374, pushed and verified.
+No new wire formats, OS permissions, dependencies or Cargo.lock changes.
+
+Windows native portal has explicit expanding Arrival and contracting Departure
+phases; all visible pixels clipped to approved physical monitor including negative
+origins and corners. Nonactivating click-through and transparent center preserved.
+Invalid next center clears old effect; expiry 220ms. CLIENT release cue only after
+native accepts Deactivate, using last accepted Move; not proof of another owner.
+End/new Activate/emergency cleanup clears state. Optional cue errors logged and
+disable visual only, never invalidate accepted input/release ACK.
+BASE physical phase now honors saved FULL/REDUCED/OFF in owned capture panel and
+native local return cue. Panel marker is last acknowledged normalized entry, not
+a live synthetic cursor. Bounded generated patch animation, 16ms frame interval,
+one event pump per iteration, exact restoration; no delay added to handoff.
+Native return cue only after old release ACK, Raw Input close, checked return and
+destruction of capture; hide before next capture. No active capture overlay.
+No actual desktop pixels sampled or distorted; no new cursor warp, global hook,
+cursor hiding, forced visibility or native capture/injection in fixtures.
+
+Local qualification:
+PID 21016 exit 0 (48.47s): strict portable app + Windows native adapter Clippy;
+6 adapter unit tests passed, 4 ignored by default; explicit native portal fixture
+NATIVE_ARRIVAL_PORTAL_PASS (arrival/departure, full/reduced, clipping, expiry,
+invalid new cue hides, unchanged foreground; generated overlay only).
+102 app tests and 22 CLI passed in intermediate source.
+PID 21600 final exit 0 (37.93s): strict portable Clippy including adapter,
+102 app tests (16 ignored by default), 22 CLI, four explicit safe native app
+fixtures passed: NATIVE_TRANSITION_PANEL_PASS, NATIVE_MULTI_CLIENT_PASS,
+NATIVE_SHUTDOWN_OWNER_FIRST_PASS, NATIVE_CLIENT_WORKERS_PASS.
+Desktop-only and no-default strict Clippy and fmt pass. Generated windows and
+pinned QUIC loopback with memory-only input do not qualify real physical KVM.
+An initial Clippy run found missing safety comments in added test assertions;
+corrected before final passing qualification.
+
+Previous functional source 4079033949bf60a95193e5d417255becb7dee5f5:
+Rust 46144916640 SUCCESS, portable 46144937270 SUCCESS,
+X11 46144939643 SUCCESS. PID 21928 exit 0 (13.65s), exact previous CI archives
+downloaded, checked against manifests and source documents:
+dist/unified-spatial-ci-46144937270/windows/intralink-0.22.0-windows-x64-4079033949bf-candidate.zip
+7833241 bytes SHA256 1f2063e02a43e63abca73310ec0562a39f01f0eb3a5109faf5f8efbb161c405c
+611 payloads; binary 16747520 bytes SHA256 4e9f3bd744ef83bbeea2eb77d5de8080df08489873e35dc28cb85b4d519595de.
+dist/unified-spatial-ci-46144937270/linux/intralink-0.22.0-linux-x64-4079033949bf-candidate.tar.gz
+8021222 bytes SHA256 9f82edd915d2fe49045ebf84db35dd83d950166d840daa99d67bb136d97802a7
+693 payloads; binary 19047376 bytes SHA256 50e5fbf59b7ad9486931acad5b8573fb8ca5fbab9db77602935f22fa23d640dc.
+dist/unified-spatial-x11-ci-46144939643/intralink-0.22.0-linux-x64-x11-input-4079033949bf-candidate.tar.gz
+8150882 bytes SHA256 152dc697397d09dc9ce36b558c5796e7652757a966d5ccda4129a2329f6a81e4
+693 payloads; binary 19380280 bytes SHA256 8e854701c2c564f7b6c5c55c6e95411a761975160ba4e99095e8b7b67255f469.
+These are prior source, not the transition cue revision.
+Independent notice review markers enum-assoc 1.4.2/drm-fourcc 2.2.0 remain.
+
+New exact source CI Rust 46146335757, portable 46146359714,
+Linux X11 46146362223 initiated; results not yet observed.
+Android Preview.15 unchanged; previous validated APK/AAB preserved, no signing.
+No new public release. Physical acceptance, hardware latency, Linux/Android
+integration and terminal-free UI remain open.
+
+### Windows x64 local candidate, exact revision 049bd03b342ecf69c69bdfa76ce643b1c1258374
+- Build/packaging PID 22132 exited 0 (141.59s); Release version and client-desktop help verified. `dist/windows-transition-cues-local-20261128-049bd03b342e/intralink.exe`: 16,754,176 bytes; SHA-256 `98ea6aeeef096781fced3628b2491949d13b292af5f372dc511d4aa026a7c086`.
+- `dist/windows-transition-cues-zip-local-20261128-049bd03b342e/intralink-0.22.0-windows-x64-049bd03b342e-candidate.zip`: 7,838,454 bytes; SHA-256 `8445bbc355e72bf1b95f659b9a8e476a34feaa2097bb2b424c61715ee607ee42`; 611 verified payloads, 320 dependency packages, 589 notice files. Native notice inventory under `dist/windows-transition-cues-notices-local-20261128-049bd03b342e/`. Independent enum-assoc review remains open. Candidate only, unsigned; no public release or physical qualification.
