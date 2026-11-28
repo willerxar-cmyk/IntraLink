@@ -33,3 +33,36 @@ Final test APK SHA256:
 15f7e659a668ad7037e5ba7516f3c3aee6ba5f2c6fc6e62fa935dcc6fdb7c150
 Full candidate packaging after clean commit remains to be verified.
 No production signing or distribution promotion.
+
+## Final exact local candidate and physical follow-up
+
+Functional revision 09e6ab31672527d98e944c0d375a5b1730e6ca13.
+PID 30404 exit0: complete clean-revision candidate validator, exact
+two native ABIs and JNI allowlist, 16KiB alignment, signatures, original
+five permissions, three unchanged and reverified notice graphs.
+Retained dist/android-guided-connection-preview25-final-20261128.
+All ten candidate checksums and installed debug/test hashes independently
+verified. Unsigned Release APK SHA256:
+b6bb47c0e3fe422506e2ac4265a2d9894bbf0ecb293df256fb6dab683012d2c4
+Unsigned AAB SHA256:
+4ba5e9b88a25a3015dd0f21fda4176d877bd25e05e0af32581125e62163d24dd.
+Exact physical candidate verifier: six fixture groups passed including
+connectionUx, sharedConsent, canvasLifecycle, screenLifecycle, default
+JNI/decoder, and generated AVC encoder. Encoder 120/120 pictures in
+2030ms, 32431 bytes, 3 IDRs, zero unparsed/non-increasing PTS, sync 13ms.
+Actual physical LAN app-input passed 17 ordered records, max ACK
+21105us, cursor, text, release and revocation. No controlled latency
+comparison, actual OS-wide input, or sustained FPS claim.
+
+Physical screen attempt PID 34088 exit1: actual manual UI pairing
+completed on the reorganized dashboard and reached the owner permission
+step. No owner-authorized foreground projection observed by the
+bounded deadline. No remote screen acceptance or frame count claimed.
+Temporary fixture cleanup requested by the tool. Preview.24 remains
+the prior qualified actual projection result; repeat on Preview.25
+with explicit owner permission.
+
+Exact previous Preview.24 hosted Rust 46197905026 and Android
+46198053597 completed successfully. Current Preview.25 Rust 46198925968
+and Android candidate 46199005773 running at observation.
+No public release or production signing, existing lint advisory remains.

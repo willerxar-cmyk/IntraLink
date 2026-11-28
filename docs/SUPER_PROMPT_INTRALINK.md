@@ -1,5 +1,25 @@
 # SUPER PROMPT — INTRALINK: CONTINUIDADE, KVM UNIVERSAL E QUALIFICAÇÃO PARA PRODUÇÃO
 
+## 2026-11-28 - Preview.25 exact candidate follow-up
+
+Functional revision 09e6ab31672527d98e944c0d375a5b1730e6ca13.
+Retain dist/android-guided-connection-preview25-final-20261128; complete
+candidate validator, both native ABIs and ten hashes passed. Exact
+Preview.25 debug/test installed on authorized TB373FU API36 ARM64.
+Six physical local fixture groups passed including complete disposable
+signed v2 QR exchange, plus actual LAN app input 17 records, max ACK
+21105us. Generated AVC 120/120 in 2030ms; no sustained 1080p60 claim.
+The actual owner-assisted screen test reached pairing and permission
+but no approved foreground projection was observed before timeout;
+repeat it, do not claim Preview.25 real projection acceptance.
+Previous Preview.24 exact hosted Rust/Android both succeeded; current
+Rust 46198925968 and Android 46199005773 in progress at observation.
+No desktop runtime change, live camera scanning, real WAN, OS-wide
+input, signing or public release. Next prioritize graphical bilateral
+desktop/Android pairing and simplified route setup, actual native
+combined session with trusted rendezvous, and real stop/rotation/lock.
+See benchmarks/android-guided-connection-preview25-20261128.txt.
+
 ## 2026-11-28 - Preview.25 guided connection UX
 
 Android versionCode 220025. Secure signed pairing is primary, BASE/CLIENT
