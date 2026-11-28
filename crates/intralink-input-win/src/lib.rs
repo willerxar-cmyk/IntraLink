@@ -6,7 +6,7 @@ mod foreground_capture;
 pub use foreground_capture::{ForegroundCapture, neutral_for_handoff};
 mod physical;
 mod raw_motion;
-pub use entry_portal::{EntryPortal, PortalStyle};
+pub use entry_portal::{EntryPortal, PortalPhase, PortalStyle};
 pub use physical::{indicator_visible, physical_cursor, physical_primary, with_physical_dpi};
 pub use raw_motion::{Batch as RawMotionBatch, RawMotion};
 

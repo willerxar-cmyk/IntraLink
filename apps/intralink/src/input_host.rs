@@ -10,7 +10,7 @@ use intralink_core::input::{Event, Record};
 #[cfg(target_os = "windows")]
 use intralink_core::physical_edge::PhysicalScreen;
 #[cfg(target_os = "windows")]
-use intralink_input_win::{EntryPortal, PortalStyle, physical_primary};
+use intralink_input_win::{EntryPortal, PortalPhase, PortalStyle, physical_primary};
 use intralink_transport::input::{Delivery, bind_input, serve_input};
 #[cfg(target_os = "windows")]
 use intralink_transport::input::{bind_input_geometry, serve_input_geometry};
@@ -52,6 +52,8 @@ struct ArrivalCue {
 #[derive(Default)]
 struct ArrivalGate {
     pending: bool,
+    active: bool,
+    last_position: Option<(u16, u16)>,
 }
 
 #[cfg(target_os = "windows")]
@@ -60,6 +62,7 @@ enum CueAction {
     None,
     Hide,
     Arrive(u16, u16),
+    Released(u16, u16),
 }
 
 #[cfg(target_os = "windows")]
@@ -69,15 +72,31 @@ impl ArrivalGate {
     fn accepted(&mut self, event: Event) -> CueAction {
         match event {
             Event::Activate => {
-                self.pending = true;
+                *self = Self {
+                    active: true,
+                    pending: true,
+                    last_position: None,
+                };
                 CueAction::Hide
             }
-            Event::Deactivate | Event::End => {
-                self.pending = false;
+            Event::Deactivate => {
+                let at = self.last_position.take().filter(|_| self.active);
+                *self = Self::default();
+                at.map_or(CueAction::Hide, |(x, y)| CueAction::Released(x, y))
+            }
+            Event::End => {
+                *self = Self::default();
                 CueAction::Hide
             }
             Event::Heartbeat => CueAction::None,
-            Event::Move { x, y } if std::mem::take(&mut self.pending) => CueAction::Arrive(x, y),
+            Event::Move { x, y } if self.active => {
+                self.last_position = Some((x, y));
+                if std::mem::take(&mut self.pending) {
+                    CueAction::Arrive(x, y)
+                } else {
+                    CueAction::None
+                }
+            }
             _ => {
                 self.pending = false;
                 CueAction::None
@@ -126,24 +145,30 @@ impl WindowsInput {
     pub(crate) fn new(portal: Option<(PortalStyle, PhysicalScreen)>) -> Result<Self> {
         Ok(Self {
             native: intralink_input_win::NativeInput::default(),
-            portal: portal
-                .map(|(style, screen)| -> Result<_> {
-                    Ok(ArrivalCue {
-                        surface: EntryPortal::new(style)?,
-                        screen,
-                        gate: ArrivalGate::default(),
-                    })
-                })
-                .transpose()?,
+            portal: portal.and_then(|(style, screen)| match EntryPortal::new(style) {
+                Ok(surface) => Some(ArrivalCue {
+                    surface,
+                    screen,
+                    gate: ArrivalGate::default(),
+                }),
+                Err(error) => {
+                    eprintln!("Optional transition cue unavailable: {error:#}");
+                    None
+                }
+            }),
         })
     }
 
     pub(crate) fn poll(&mut self, visible: bool) -> Result<()> {
         if let Some(cue) = self.portal.as_mut() {
             if visible {
-                cue.surface.poll(Instant::now())?;
+                if let Err(error) = cue.surface.poll(Instant::now()) {
+                    eprintln!("Optional transition cue disabled: {error:#}");
+                    self.portal = None;
+                }
             } else {
                 cue.surface.hide();
+                cue.gate = ArrivalGate::default();
             }
         }
         Ok(())
@@ -152,10 +177,29 @@ impl WindowsInput {
     pub(crate) fn apply(&mut self, record: Record) -> Result<()> {
         self.native.apply(record)?;
         if let Some(cue) = self.portal.as_mut() {
-            match cue.gate.accepted(record.event) {
-                CueAction::None => {}
-                CueAction::Hide => cue.surface.hide(),
-                CueAction::Arrive(x, y) => cue.surface.begin(cue.screen, x, y, Instant::now())?,
+            let result = match cue.gate.accepted(record.event) {
+                CueAction::None => Ok(()),
+                CueAction::Hide => {
+                    cue.surface.hide();
+                    Ok(())
+                }
+                CueAction::Arrive(x, y) => {
+                    cue.surface
+                        .begin_phase(cue.screen, x, y, PortalPhase::Arrival, Instant::now())
+                }
+                CueAction::Released(x, y) => cue.surface.begin_phase(
+                    cue.screen,
+                    x,
+                    y,
+                    PortalPhase::Departure,
+                    Instant::now(),
+                ),
+            };
+            // A visual failure must never turn an accepted native event,
+            // especially a release, into a failed ACK or new authority.
+            if let Err(error) = result {
+                eprintln!("Optional transition cue disabled: {error:#}");
+                self.portal = None;
             }
         }
         Ok(())
@@ -164,7 +208,7 @@ impl WindowsInput {
     pub(crate) fn release_all(&mut self) -> Result<()> {
         if let Some(cue) = self.portal.as_mut() {
             cue.surface.hide();
-            cue.gate.pending = false;
+            cue.gate = ArrivalGate::default();
         }
         self.native.release_all()
     }
@@ -370,10 +414,37 @@ mod tests {
         assert_eq!(gate.accepted(Event::Heartbeat), CueAction::None);
         assert_eq!(gate.accepted(motion), CueAction::Arrive(10, 20));
         assert_eq!(gate.accepted(motion), CueAction::None);
+        assert_eq!(
+            gate.accepted(Event::Deactivate),
+            CueAction::Released(10, 20)
+        );
         assert_eq!(gate.accepted(Event::Deactivate), CueAction::Hide);
         assert_eq!(gate.accepted(Event::Activate), CueAction::Hide);
         assert_eq!(gate.accepted(Event::End), CueAction::Hide);
         assert_eq!(gate.accepted(motion), CueAction::None);
+    }
+
+    #[cfg(target_os = "windows")]
+    #[test]
+    fn release_cue_uses_only_last_accepted_move_and_never_survives_end() {
+        let mut gate = ArrivalGate::default();
+        assert_eq!(gate.accepted(Event::Activate), CueAction::Hide);
+        assert_eq!(gate.accepted(Event::Deactivate), CueAction::Hide);
+        assert_eq!(gate.accepted(Event::Activate), CueAction::Hide);
+        assert_eq!(
+            gate.accepted(Event::Move { x: 1, y: 2 }),
+            CueAction::Arrive(1, 2)
+        );
+        assert_eq!(gate.accepted(Event::Move { x: 3, y: 4 }), CueAction::None);
+        assert_eq!(gate.accepted(Event::Deactivate), CueAction::Released(3, 4));
+        assert_eq!(gate.accepted(Event::Activate), CueAction::Hide);
+        assert_eq!(
+            gate.accepted(Event::Move { x: 5, y: 6 }),
+            CueAction::Arrive(5, 6)
+        );
+        assert_eq!(gate.accepted(Event::End), CueAction::Hide);
+        assert_eq!(gate.accepted(Event::Deactivate), CueAction::Hide);
+        assert_eq!(gate.accepted(Event::Move { x: 7, y: 8 }), CueAction::None);
     }
 
     #[test]

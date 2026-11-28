@@ -1,4 +1,4 @@
-//! Tiny native, click-through destination cue. The premultiplied ARGB
+//! Tiny native, click-through transition cue. The premultiplied ARGB
 //! surface is generated locally; no capture, hooks, cursor movement or focus.
 use crate::physical::PhysicalDpi;
 use anyhow::{Result, ensure};
@@ -48,9 +48,17 @@ impl PortalStyle {
     }
 }
 
+/// Arrival expands; an acknowledged departure/release contracts. Neither
+/// phase carries input authority or proves a new owner was activated.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum PortalPhase {
+    Arrival,
+    Departure,
+}
+
 /// Draw an independent fading swirl/ring, not a screenshot distortion.
 /// Transparent center leaves the system pointer unobstructed.
-fn raster(pixels: &mut [u32], style: PortalStyle, progress: f32) {
+fn raster(pixels: &mut [u32], style: PortalStyle, phase: PortalPhase, progress: f32) {
     let radius = style.radius();
     let side = radius * 2 + 1;
     assert_eq!(pixels.len(), side * side);
@@ -59,7 +67,11 @@ fn raster(pixels: &mut [u32], style: PortalStyle, progress: f32) {
         return;
     }
     let fade = (std::f32::consts::PI * progress).sin() * style.intensity();
-    let r0 = 0.44 + 0.23 * progress;
+    let travel = match phase {
+        PortalPhase::Arrival => progress,
+        PortalPhase::Departure => 1.0 - progress,
+    };
+    let r0 = 0.32 + 0.40 * travel;
     for y in 0..side {
         for x in 0..side {
             let dx = (x as f32 - radius as f32) / radius as f32;
@@ -69,7 +81,7 @@ fn raster(pixels: &mut [u32], style: PortalStyle, progress: f32) {
                 continue;
             }
             let a = dy.atan2(dx);
-            let ripple = (a * 2.0 - r * 13.0 + progress * 7.0).sin();
+            let ripple = (a * 2.0 - r * 13.0 + travel * 7.0).sin();
             let ring = (1.0 - ((r - r0 - ripple * 0.055) / 0.13).abs()).max(0.0);
             let halo = (1.0 - ((r - r0) / 0.30).abs()).max(0.0) * 0.25;
             let alpha = ((ring * 0.75 + halo) * fade * 220.0).clamp(0.0, 220.0) as u32;
@@ -81,6 +93,42 @@ fn raster(pixels: &mut [u32], style: PortalStyle, progress: f32) {
                 (alpha << 24) | (channel(red) << 16) | (channel(green) << 8) | channel(blue);
         }
     }
+}
+
+/// Mask pixels beyond the reviewed physical display. The small popup may
+/// straddle an edge, but no visible pixels may spill onto a neighbor.
+fn clip_to_screen(pixels: &mut [u32], radius: usize, screen: PhysicalScreen, center: (i32, i32)) {
+    let side = radius * 2 + 1;
+    let (x, y) = screen.origin();
+    let (w, h) = screen.size();
+    let left = i64::from(center.0.saturating_sub(radius as i32));
+    let top = i64::from(center.1.saturating_sub(radius as i32));
+    let span = |origin: i64, start: i32, extent: u16| {
+        let lo = (i64::from(start) - origin).clamp(0, side as i64) as usize;
+        let hi = (i64::from(start) + i64::from(extent) - origin).clamp(0, side as i64) as usize;
+        lo..hi
+    };
+    let xs = span(left, x, w);
+    let ys = span(top, y, h);
+    if xs.len() == side && ys.len() == side {
+        return;
+    }
+    for (row, line) in pixels.chunks_exact_mut(side).enumerate() {
+        if ys.contains(&row) {
+            line[..xs.start].fill(0);
+            line[xs.end..].fill(0);
+        } else {
+            line.fill(0);
+        }
+    }
+}
+
+#[derive(Clone, Copy)]
+struct Cue {
+    started: Instant,
+    screen: PhysicalScreen,
+    center: (i32, i32),
+    phase: PortalPhase,
 }
 
 struct Surface {
@@ -168,7 +216,7 @@ pub struct EntryPortal {
     hwnd: HWND,
     surface: Surface,
     style: PortalStyle,
-    start: Option<(Instant, (i32, i32))>,
+    start: Option<Cue>,
     last_frame: Option<Instant>,
 }
 impl EntryPortal {
@@ -185,7 +233,7 @@ impl EntryPortal {
                     | WS_EX_TOOLWINDOW
                     | WS_EX_TOPMOST,
                 w!("STATIC"),
-                w!("IntraLink arrival cue"),
+                w!("IntraLink transition cue"),
                 WS_POPUP,
                 0,
                 0,
@@ -209,7 +257,18 @@ impl EntryPortal {
     /// Coordinates are the approved destination move projected into physical
     /// pixels. Never warp or hide the actual Windows cursor.
     pub fn begin(&mut self, screen: PhysicalScreen, x: u16, y: u16, now: Instant) -> Result<()> {
-        self.begin_at(screen, screen.from_normalized(x, y), now)
+        self.begin_phase(screen, x, y, PortalPhase::Arrival, now)
+    }
+
+    pub fn begin_phase(
+        &mut self,
+        screen: PhysicalScreen,
+        x: u16,
+        y: u16,
+        phase: PortalPhase,
+        now: Instant,
+    ) -> Result<()> {
+        self.begin_at_phase(screen, screen.from_normalized(x, y), phase, now)
     }
 
     pub fn begin_at(
@@ -218,21 +277,36 @@ impl EntryPortal {
         center: (i32, i32),
         now: Instant,
     ) -> Result<()> {
+        self.begin_at_phase(screen, center, PortalPhase::Arrival, now)
+    }
+
+    pub fn begin_at_phase(
+        &mut self,
+        screen: PhysicalScreen,
+        center: (i32, i32),
+        phase: PortalPhase,
+        now: Instant,
+    ) -> Result<()> {
+        self.hide();
         ensure!(
             screen.offset(center).is_some(),
             "Portal center outside approved physical monitor"
         );
-        self.hide();
-        self.start = Some((now, center));
+        self.start = Some(Cue {
+            started: now,
+            screen,
+            center,
+            phase,
+        });
         self.last_frame = None;
         Ok(())
     }
 
     pub fn poll(&mut self, now: Instant) -> Result<()> {
-        let Some((start, center)) = self.start else {
+        let Some(cue) = self.start else {
             return Ok(());
         };
-        let elapsed = now.saturating_duration_since(start);
+        let elapsed = now.saturating_duration_since(cue.started);
         if elapsed >= DURATION {
             self.hide();
             return Ok(());
@@ -246,8 +320,11 @@ impl EntryPortal {
         let show = self.last_frame.is_none();
         let _dpi = PhysicalDpi::enter()?;
         let progress = elapsed.as_secs_f32() / DURATION.as_secs_f32();
-        raster(self.surface.pixels(), self.style, progress);
+        let pixels = self.surface.pixels();
+        raster(pixels, self.style, cue.phase, progress);
+        clip_to_screen(pixels, self.style.radius(), cue.screen, cue.center);
         let radius = self.style.radius() as i32;
+        let center = cue.center;
         let position = POINT {
             x: center.0.saturating_sub(radius),
             y: center.1.saturating_sub(radius),
@@ -324,7 +401,7 @@ mod tests {
             let side = style.radius() * 2 + 1;
             let mut pixels = vec![0; side * side];
             for p in [0.0, 0.25, 0.5, 0.75, 1.0] {
-                raster(&mut pixels, style, p);
+                raster(&mut pixels, style, PortalPhase::Arrival, p);
                 assert_eq!(pixels[0], 0);
                 assert_eq!(pixels[side * style.radius() + style.radius()], 0);
                 assert!(pixels.iter().all(|v| {
@@ -337,6 +414,45 @@ mod tests {
             }
         }
     }
+    #[test]
+    fn departure_contracts_and_monitor_edges_are_clipped() {
+        let screen = PhysicalScreen::new(-1920, -240, 1920, 1080).unwrap();
+        for style in [PortalStyle::Full, PortalStyle::Reduced] {
+            let radius = style.radius();
+            let side = radius * 2 + 1;
+            let mut arrival = vec![0; side * side];
+            let mut departure = arrival.clone();
+            raster(&mut arrival, style, PortalPhase::Arrival, 0.25);
+            raster(&mut departure, style, PortalPhase::Departure, 0.25);
+            assert_ne!(arrival, departure);
+            assert_eq!(arrival[radius * side + radius], 0);
+            assert_eq!(departure[radius * side + radius], 0);
+            let before = departure.clone();
+            for center in [
+                (-1920, -240),
+                (-1, 839),
+                (-1920, 300),
+                (-1, 300),
+                (-960, 300),
+            ] {
+                departure.copy_from_slice(&before);
+                clip_to_screen(&mut departure, radius, screen, center);
+                assert!(departure.iter().any(|v| *v != 0));
+                for (i, pixel) in departure.iter().copied().enumerate() {
+                    let pt = (
+                        center.0 - radius as i32 + (i % side) as i32,
+                        center.1 - radius as i32 + (i / side) as i32,
+                    );
+                    if screen.offset(pt).is_none() {
+                        assert_eq!(pixel, 0);
+                    } else {
+                        assert_eq!(pixel, before[i]);
+                    }
+                }
+            }
+        }
+    }
+
     #[test]
     #[ignore = "requires local graphical Windows desktop; generated cue only"]
     fn native_portal_updates_without_activation_and_hides_at_expiry() -> Result<()> {
@@ -365,11 +481,29 @@ mod tests {
             portal.poll(now + DURATION)?;
             // SAFETY: query visibility of the live owned popup.
             assert!(!unsafe { IsWindowVisible(hwnd) }.as_bool());
+            portal.begin_phase(screen, 0, 32768, PortalPhase::Departure, now)?;
+            portal.poll(now + Duration::from_millis(50))?;
+            // SAFETY: query the visibility of our own live popup.
+            assert!(unsafe { IsWindowVisible(hwnd) }.as_bool());
+            // SAFETY: read the current foreground window without changing it.
+            assert_eq!(unsafe { GetForegroundWindow() }, foreground);
+            // Invalid new cue cancels rather than retaining the old overlay.
+            let (x, y) = screen.origin();
+            let outside = (x.checked_sub(1).expect("desktop origin"), y);
+            assert!(
+                portal
+                    .begin_at_phase(screen, outside, PortalPhase::Arrival, now)
+                    .is_err()
+            );
+            // SAFETY: query the still-owned popup after invalidation.
+            assert!(!unsafe { IsWindowVisible(hwnd) }.as_bool());
             drop(portal);
             // SAFETY: IsWindow accepts stale handle values and reports validity.
             assert!(!unsafe { IsWindow(Some(hwnd)) }.as_bool());
         }
-        println!("NATIVE_ARRIVAL_PORTAL_PASS full/reduced; no focus or cursor changes");
+        println!(
+            "NATIVE_ARRIVAL_PORTAL_PASS arrival/departure full/reduced, clipped edge, invalidated and hidden; no focus or cursor changes"
+        );
         Ok(())
     }
 }

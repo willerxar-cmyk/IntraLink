@@ -148,3 +148,44 @@ Current Windows unified BASE/CLIENT supports explicit `--bound-display` on both 
 ## Unified spatial layout and physical KVM phase
 
 Current Windows source integrates the existing authenticated topology editor, persistent arrangement and compact foreground physical-edge KVM into the multi-CLIENT BASE workspace. See [MULTI-CLIENT-CONTROL.md](MULTI-CLIENT-CONTROL.md) for the precise new approval, map, stop and ownership flow. The physical mode is explicitly input-only and pauses visual interaction while keeping screen workers connected; no new OS authority or global hook. Physical acceptance and native portal refinement remain open.
+
+## Native transition cue refinement
+
+The physical-edge preview reuses the saved BASE portal preference (FULL,
+REDUCED, OFF) for the compact or fullscreen foreground capture and the local
+return cue. On confirmed activation and entry Move, the owned local capture
+panel displays the normalized ACKed entry in a small diagram and an optional
+220 ms generated swirl. The marker represents the **entry** coordinate, not
+a streamed live remote pointer. The animation is drawn only on local
+application pixels, at a bounded 16 ms frame interval, and the modified patch
+is restored exactly. The stop text stays visible. The active capture never
+has a separate native portal overlay above it.
+
+On a clean return to BASE, the old owner acknowledges Deactivate, Raw Input
+is closed, the pointer is placed by the existing checked return path, and the
+capture is destroyed; only then may a click-through, nonactivating native
+arrival ring appear at the exact normalized return point. It is hidden
+before any new capture and on stopping. No extra sleep or handoff dwell is
+added for animation. OFF creates no native return overlay and no animated
+panel; a static acknowledged-entry marker remains available.
+
+The CLIENT's locally selected `--entry-portal full|reduced` now gives
+distinct expansion on the first accepted Move after Activate and contraction
+on an accepted Deactivate at the last accepted Move. The latter indicates
+release, not proof that another host received control. End, emergency
+cleanup, failed/invalid events and a new activation clear the cue state.
+Repeated motion does not retrigger the arrival. The receiver's optional
+visual failure is logged and disables only its cue, never converts a
+successfully applied input/release into an error or creates authority.
+The sender never remotely configures the CLIENT's visual preference.
+
+Native pixels are premultiplied and clipped to the approved physical
+monitor, including negative desktop origins and corners; the transparent
+center and click-through/nonactivating flags remain. There is no reading or
+distorting of desktop pixels, no hiding or forcing the system cursor, no
+additional input injection, and no new wire format or permission. The
+operating system's cursor remains responsible for actual visibility;
+applications that intentionally hide it are not overridden. BASE departure
+feedback while the foreground capture owns input is in the panel, not an
+unqualified global desktop overlay. The physical bilateral UX and performance
+still require owner-authorized real-device tests.

@@ -26,6 +26,11 @@ use std::{
 };
 use tokio::time::sleep;
 
+#[path = "input_desktop_cues.rs"]
+mod cues;
+use super::portal::Mode;
+use cues::{BaseCue, PanelCue, paint_capture, paint_focus_confirmation};
+
 const POLL: Duration = Duration::from_millis(8);
 const SESSION_LIMIT: Duration = Duration::from_secs(300);
 const ARM_LIMIT: Duration = Duration::from_secs(60);
@@ -202,6 +207,7 @@ struct Surface {
     window: Window,
     native: ForegroundCapture,
     canvas: Vec<u32>,
+    cue: PanelCue,
     pointer: VirtualPointer,
     previous: Snapshot,
     sampled_at: Instant,
@@ -330,6 +336,7 @@ impl Surface {
             window,
             native,
             canvas,
+            cue: PanelCue::default(),
             pointer,
             previous: Snapshot::default(),
             sampled_at: Instant::now(),
@@ -375,105 +382,20 @@ impl Surface {
         Ok(())
     }
 
-    fn display(&mut self, name: &str) -> Result<()> {
+    fn display(&mut self, name: &str, next: Transfer, mode: Mode) -> Result<()> {
+        self.cue.clear(&mut self.canvas);
         paint_capture(&mut self.canvas, name, true);
+        self.cue
+            .begin(&mut self.canvas, (next.x, next.y), mode, Instant::now());
         self.window
             .update_with_buffer(&self.canvas, WIDTH, HEIGHT)
             .map_err(|e| anyhow::anyhow!("Desktop capture: {e}"))
     }
-}
 
-fn paint_focus_confirmation(canvas: &mut [u32], name: &str) {
-    canvas.fill(ui::BG);
-    ui::label(
-        canvas,
-        32,
-        32,
-        "INTRALINK / LOCAL CONFIRMATION",
-        3,
-        ui::ACCENT,
-    );
-    ui::label(
-        canvas,
-        32,
-        112,
-        "WINDOWS REQUIRES YOUR FOCUS CONFIRMATION",
-        2,
-        ui::INK,
-    );
-    ui::label(canvas, 32, 175, name, 3, ui::ACCENT);
-    ui::label(
-        canvas,
-        32,
-        250,
-        "CLICK CONFIRM TO HAND OFF / NO REMOTE INPUT YET",
-        2,
-        ui::MUTED,
-    );
-    ui::label(
-        canvas,
-        32,
-        320,
-        "8 SECOND LIMIT / ESC OR F12 CANCELS",
-        2,
-        0xffbd70,
-    );
-    ui::button(canvas, START, "CONFIRM", true);
-    ui::button(canvas, CLOSE, "CANCEL", true);
-}
-
-fn paint_capture(canvas: &mut [u32], name: &str, active: bool) {
-    canvas.fill(ui::BG);
-    ui::label(canvas, 32, 30, "INTRALINK / REMOTE INPUT", 3, ui::ACCENT);
-    ui::label(
-        canvas,
-        32,
-        110,
-        if active {
-            "CONTROL SURFACE ACTIVE"
-        } else {
-            "WAITING FOR CLIENT ACK"
-        },
-        3,
-        ui::INK,
-    );
-    ui::label(canvas, 32, 177, name, 3, ui::ACCENT);
-    ui::label(
-        canvas,
-        32,
-        260,
-        if active {
-            "YOUR MOUSE AND KEYBOARD CONTROL THE CLIENT"
-        } else {
-            "NO REMOTE INPUT UNTIL ACKNOWLEDGED"
-        },
-        2,
-        ui::INK,
-    );
-    ui::label(
-        canvas,
-        32,
-        306,
-        "MOVE THROUGH ITS SHARED EDGE TO RETURN",
-        2,
-        ui::MUTED,
-    );
-    ui::label(
-        canvas,
-        32,
-        410,
-        "F12 / ESC - STOP AND RETURN TO LOCAL",
-        3,
-        0xffbd70,
-    );
-    ui::label(
-        canvas,
-        32,
-        475,
-        "SYSTEM SHORTCUTS AND UNSUPPORTED KEYS STOP THE PREVIEW",
-        1,
-        ui::MUTED,
-    );
+    fn pump(&mut self) -> Result<()> {
+        self.cue
+            .pump(&mut self.window, &mut self.canvas, Instant::now())
+    }
 }
 
 fn check_geometry(
@@ -592,6 +514,7 @@ pub(crate) async fn run(
     let mut detector = EdgeDetector::default();
     let mut focus = Focus::default();
     let mut active: Option<Surface> = None;
+    let mut base_cue = BaseCue::new(config.portal);
     loop {
         if let Some(window) = parent.as_deref_mut() {
             window.update();
@@ -626,7 +549,7 @@ pub(crate) async fn run(
         if let Some(surface) = active.as_mut() {
             // The foreground capture pumps its own events; the indicator
             // remains independently visible to the OS and can be closed.
-            surface.window.update();
+            surface.pump()?;
             if stop_requested(&surface.window) {
                 break;
             }
@@ -687,6 +610,7 @@ pub(crate) async fn run(
                         // Release ACK precedes local pointer placement and
                         // destruction of the foreground surface.
                         drop(active.take());
+                        base_cue.arrive(screen, next.x, next.y, Instant::now());
                         detector.reset();
                         click = Click::default();
                         painted = None;
@@ -694,12 +618,17 @@ pub(crate) async fn run(
                         surface.pointer =
                             VirtualPointer::enter(&topology, next, armed.expect("armed").elapsed())
                                 .context("Invalid acknowledged arrival")?;
-                        surface.display(&slots[usize::from(next.target) - 1].name)?;
+                        surface.display(
+                            &slots[usize::from(next.target) - 1].name,
+                            next,
+                            config.portal,
+                        )?;
                         surface.sampled_at = Instant::now();
                     }
                 }
             }
         } else {
+            base_cue.poll(Instant::now());
             let remaining = SESSION_LIMIT.saturating_sub(elapsed).as_secs();
             let state = (armed.is_some(), remaining);
             if painted != Some(state) {
@@ -750,6 +679,8 @@ pub(crate) async fn run(
                             parent: parent_handle,
                             started: start,
                         };
+                        // Never place a native overlay above an active capture surface.
+                        base_cue.hide();
                         let mut surface = Surface::open(
                             screen,
                             pointer,
@@ -767,7 +698,7 @@ pub(crate) async fn run(
                         transfer(&mut focus, slots, &mut surface, next, permit).await?;
                         surface.pointer = VirtualPointer::enter(&topology, next, start.elapsed())
                             .context("Invalid acknowledged entry")?;
-                        surface.display(&slots[index].name)?;
+                        surface.display(&slots[index].name, next, config.portal)?;
                         surface.sampled_at = Instant::now();
                         active = Some(surface);
                     } else {
@@ -783,6 +714,7 @@ pub(crate) async fn run(
     // the approved lanes. Any failure is propagated to the owning workspace,
     // which cancels every input worker rather than guessing ownership.
     drop(active);
+    base_cue.hide();
     if let Some(index) = focus.active() {
         slots[index]
             .release_confirmed(&mut indicator, Event::Deactivate)

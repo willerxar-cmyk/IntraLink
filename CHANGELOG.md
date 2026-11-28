@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased - physical transition feedback
+
+- Apply saved FULL/REDUCED/OFF to the physical capture panel and native return-to-BASE cue. Show an ACKed entry marker, not a synthetic live cursor.
+- Add expanding arrival and contracting accepted-release phases to the optional Windows CLIENT cue, clip visible native pixels to the reviewed monitor and hide on invalidation/cleanup.
+- Keep optional native cue failures out of input ACKs; reuse bounded generated local patches and avoid any additional delay or overlay over an active capture window.
+- Qualify native no-focus-change/expiry fixtures, negative-origin clipping, normalized panel coordinates and restoration. Physical device handoff remains unqualified.
+
 ## Unreleased - integrated spatial layout and physical-edge phase
 
 - Reuse the identity-bound authenticated display editor and persisted topology in the unified Windows control workspace; provide proportional map/card navigation with inert gaps.

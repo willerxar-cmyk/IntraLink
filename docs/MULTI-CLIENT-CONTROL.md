@@ -118,3 +118,7 @@ hotplug. The CLIENT's existing optional native arrival portal remains
 unchanged; physical departure/arrival UX, Linux/Android adapters, full
 graphical setup and real-device performance are open. See
 `benchmarks/kvm-unified-spatial-20261128.txt`.
+
+### Transition feedback
+
+The saved BASE portal preference now applies to the physical phase. An acknowledged-entry diagram animates only local panel pixels; returning to BASE shows an optional native arrival cue after the capture is destroyed. The CLIENT may independently enable expanding arrival and contracting release cues with `--entry-portal full|reduced`. See [KVM experience](KVM-EXPERIENCE.md) for the exact semantics, clipping, cleanup and physical qualification limitations.
