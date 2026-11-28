@@ -1514,3 +1514,20 @@ Next: finish exact Windows and Linux/CI checks, complete graphical
 CLIENT share and combined input/KVM with fresh scope approval,
 owner-operated bilateral pairing and physical screen/WAN. Existing
 Android Preview.25 unchanged, no OS-wide input or 60 FPS claim.
+
+## 2026-11-29 - Guided home published and cross-platform check
+
+Functional revision 34b99ad821bc9a1cbe066a2ab864cca669b8e006 pushed
+to main. Windows full-feature 156 Rust tests, 33 Python, strict
+Clippy and two explicit native generated review/transport tests passed.
+Linux exact detached revision in IntraLink-guided-pairing-qualification-20261129
+passed pinned Rust 1.96.0 desktop-preview,input-x11-preview strict
+Clippy (PID 330018); focused Linux tests still compiling at this
+observation. Windows optimized full candidate build PID 22132
+still compiling. Hosted Rust 46203439759 started. Prior hosted
+46201413403 (07ac032) completed successfully.
+Preserve the prior verified Windows package 62e72e7; do not claim
+the new Release is packaged until the build and archive verifier
+complete. See benchmarks/desktop-guided-screen-home-20261129.txt.
+Next priorities: graphical CLIENT share, combined authorized KVM
+launch, actual bilateral device UX and trusted native WAN.
