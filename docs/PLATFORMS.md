@@ -18,3 +18,7 @@ Desktop packaging plan: signed MSI/MSIX or EXE, signed/notarized DMG, DEB/RPM/Ap
 
 
 Android preview.6 local consented AVC encoder diagnostic passed local compilation/package gates and host pure-policy tests. Remote video/input, physical runtime, hosted preview.6 result and release signing remain pending. Linux X11 receiving runtime passed isolated Xvfb, corrected source gate pending. See ANDROID.md and INPUT-SHARING.md.
+
+## X11 native-pixel binding source checkpoint
+
+The optional Linux X11 input adapter now has a read-only native RandR observation and an explicit input-only input/3 host and focused controller. Single verified one-to-one output only, no guessed DPI or cross-version fallback. Native Xvfb and physical qualification are distinct gates; see INPUT-SHARING.md and the latest benchmark for observed results. The portable desktop candidate remains independent of the opt-in X11 input feature. Combined visual control, multi-monitor and physical edge source on Linux remain open.

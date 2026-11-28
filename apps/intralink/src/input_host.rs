@@ -4,6 +4,8 @@ use crate::discovery::{Advertisement, Protocol};
 use crate::input_ui::topology_store;
 use crate::local::{approve, prompt_password};
 use anyhow::{Result, ensure};
+#[cfg(target_os = "linux")]
+use intralink_core::display_binding::DisplayBinding;
 use intralink_core::input::MAX_SECONDS;
 #[cfg(target_os = "windows")]
 use intralink_core::input::{Event, Record};
@@ -12,6 +14,8 @@ use intralink_core::physical_edge::PhysicalScreen;
 #[cfg(target_os = "windows")]
 use intralink_input_win::{EntryPortal, PortalPhase, PortalStyle, physical_primary};
 use intralink_transport::input::{Delivery, bind_input, serve_input};
+#[cfg(target_os = "linux")]
+use intralink_transport::input::{bind_input_bound, serve_input_bound};
 #[cfg(target_os = "windows")]
 use intralink_transport::input::{bind_input_geometry, serve_input_geometry};
 use intralink_vault::{Direction, SessionKind, SessionVault};
@@ -228,6 +232,7 @@ pub(super) async fn run(
     controller: &str,
     seconds: u16,
     advertise_lan: bool,
+    #[cfg(target_os = "linux")] bound_display: bool,
     #[cfg(target_os = "windows")] display_geometry: bool,
     #[cfg(target_os = "windows")] entry_portal: Option<PortalStyle>,
 ) -> Result<()> {
@@ -283,13 +288,31 @@ pub(super) async fn run(
     } else {
         None
     };
+    #[cfg(target_os = "linux")]
+    let approved_x11 = if bound_display {
+        ensure!(
+            !advertise_lan,
+            "Bound input uses the paired private route; no input/1 announcement"
+        );
+        let observation = intralink_input_x11::observe_primary()?;
+        println!(
+            "Input/3 will share this session-scoped native coordinate assertion only with {controller}.\n{}\nThis does not approve video or assert toolkit DPI. Display changes stop input.",
+            observation.describe()
+        );
+        Some(observation)
+    } else {
+        None
+    };
     approve(CONSENT)?;
     // Native initialization and the visible local stop control must succeed
     // before a listening endpoint can be opened.
     #[cfg(target_os = "windows")]
     let mut native = LocalInput::open(portal)?;
     #[cfg(target_os = "linux")]
-    let mut native = LocalInput::open()?;
+    let mut native = match approved_x11 {
+        Some(observation) => LocalInput::open_bound(observation)?,
+        None => LocalInput::open()?,
+    };
     ensure!(native.poll()?, "Local input indicator is not ready");
     #[cfg(target_os = "windows")]
     let endpoint = if let Some(observed) = observed {
@@ -302,7 +325,22 @@ pub(super) async fn run(
         bind_input(secret, address).await?
     };
     #[cfg(target_os = "linux")]
-    let endpoint = bind_input(secret, address).await?;
+    let binding = if let Some(observation) = approved_x11 {
+        native.verify_bound()?;
+        let nonce = *iroh::SecretKey::generate().public().as_bytes();
+        Some(
+            DisplayBinding::new(nonce, observation.monitor, observation.display)
+                .ok_or_else(|| anyhow::anyhow!("Invalid approved X11 binding"))?,
+        )
+    } else {
+        None
+    };
+    #[cfg(target_os = "linux")]
+    let endpoint = if binding.is_some() {
+        bind_input_bound(secret, address).await?
+    } else {
+        bind_input(secret, address).await?
+    };
     #[cfg(target_os = "windows")]
     let protocol = if display_geometry {
         Protocol::InputGeometry
@@ -328,6 +366,10 @@ pub(super) async fn run(
         #[cfg(target_os = "windows")]
         if let Some(observed) = observed {
             return serve_input_geometry(&listener, peer, seconds, sender, observed.display).await;
+        }
+        #[cfg(target_os = "linux")]
+        if let Some(binding) = binding {
+            return serve_input_bound(&listener, peer, seconds, sender, binding).await;
         }
         serve_input(&listener, peer, seconds, sender).await
     });
@@ -456,3 +498,7 @@ mod tests {
         assert!(!private_lan("192.168.1.20:0".parse().unwrap()));
     }
 }
+
+#[cfg(all(test, target_os = "linux"))]
+#[path = "input_x11_bound_tests.rs"]
+mod x11_bound_tests;

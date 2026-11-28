@@ -22,3 +22,7 @@ Core fixed format/matching tests, actual pinned QUIC tests (same approval, diffe
 ## Negative and geometry qualification extension
 
 The v13/input/3 integration suite rejects wrong and truncated echo/binding records, malformed receiver bindings, unapproved identities, and cross-version ALPNs in both directions. In the Windows combined viewer the decoder publishes a geometry epoch; input may only target a painted region carrying that current epoch. Changing the epoch invalidates a pending or active region, even if dimensions later return to their original values. This is a local mapping guard, not hardware attestation.
+
+## Linux X11 input-only extension
+
+The opt-in X11 build supports `input host --bound-display` and `input workspace --device NAME --bound-display` using the same existing input/3 ALPN and canonical binding. The local owner reviews an actual RandR output snapshot and exact one-to-one native pixel coordinate mapping. 100% is the verified native root-to-mode ratio, not toolkit DPI/scale. Nonidentity transform, panning, reflection, ambiguous/multiple active outputs or changed observations fail closed. Linux host nonce is fresh for the input-only approval, not shared with a video lane. Never infer a video match from this assertion. Legacy input/1 remains explicit. See [INPUT-SHARING.md](INPUT-SHARING.md) for commands, scope and tests.

@@ -172,3 +172,67 @@ Current Windows input-preview supports `client-desktop --controller BASE --bind 
 ## Authenticated display binding (2026-11-28)
 
 Current Windows unified BASE/CLIENT supports explicit `--bound-display` on both endpoints, requiring v13 bounded video and input/3 with one fresh pinned display assertion. Direct visual control no longer requires manual matching in this mode; independent local approval and explicit ARM INPUT remain mandatory. Previous modes unchanged. See [DISPLAY-BINDING.md](DISPLAY-BINDING.md) for exact wire, trust boundary, safety and evidence; physical acceptance and other platform/multi-device workflows remain open.
+
+## Linux X11 authenticated native-pixel input/3
+
+The opt-in `input-x11-preview` build now exposes explicit input-only display
+bindings on Linux. On a genuine local X11 login with one active output, inspect
+read-only metadata without opening any listener or loading a vault:
+
+    intralink input display-info
+
+On a paired Linux CLIENT, locally review the geometry and approve access:
+
+    intralink input host --bind CLIENT_PRIVATE_IPV4:45101 --controller base --bound-display
+
+On a Linux BASE with the opt-in X11 build:
+
+    intralink input workspace --device client --input-port 45101 --bound-display
+
+The existing focused pad prints each pinned binding's display metadata before a
+fresh F1-F8 selection can activate that host. Deactivate the old owner before
+activating the next one; the destination must also acknowledge the initial Move
+while the pad remains focused and neutral. F12 releases, Escape closes.
+A Windows BASE can use the existing `control-desktop --device NAME --input-port 45101 --bound-display`
+INPUT-only lane for this Linux CLIENT, with explicit local ARM INPUT. A Linux
+BASE can select an independently approved Windows bound INPUT lane as well.
+These are implementation paths, not physical cross-OS acceptance results.
+
+The bound Linux CLIENT reads actual RandR 1.5 root, active monitor, output XID,
+CRTC, active mode, current/pending Render transform, panning, rotation and
+primary status. It requires one active monitor/output/CRTC covering the entire
+root, no clone/group, no reflection, no panning, exact oriented mode dimensions
+and both transforms equal to the fixed-point identity. Other active CRTCs are
+rejected even if a manual monitor descriptor conceals them. If no explicit
+primary output is declared, the sole unambiguous active output is selected.
+It reports output millimeters only if provided by RandR; missing dimensions are
+not fabricated. Native root-to-mode pixel scale is 100% **only because the 1:1
+transform and oriented dimensions were verified**. This is not a toolkit UI
+scale, a physical PPI estimate, or an assertion of 96 DPI. The wire Display's
+coordinate scale represents that supported native coordinate domain. The
+operator must review mixed-DPI placement visually; scaled/panned/mirrored or
+multi-monitor X11 configurations are not admitted to this new mode. Wayland,
+XWayland, SSH and remote display routes remain unsupported; the local session
+policy also rejects the advertised XWAYLAND server extension.
+
+The output XID is a session-local identifier, not persistent hardware
+attestation. The complete snapshot is rechecked after local approval, before
+opening the listener, every 250 ms while running (plus native RandR notification
+stops) and before fresh activation. A read failure, changed primary/output,
+CRTC/mode, transform, dimensions or epoch invalidates the session; owned held
+input is released on cleanup. A fresh public random binding nonce is generated
+only after local approval; no persistence or peer-chosen monitor. The existing
+input/3 transport pins the approved identity and exact canonical echo before
+accepting input. No automatic downgrade; the bound options conflict with
+legacy `--advertise-lan`/`--lan`. Use paired private routes. Legacy input/1
+including its discovery and prior dimension restrictions remains available.
+
+No v13 video is advertised by this standalone Linux host. Its independently
+approved input-only assertion must never be treated as a matching video grant.
+Linux combined client-desktop/visual control, persistent spatial and physical
+edge source, global pointer visibility, multi-monitor, Wayland and Android
+system-wide input remain separate work. Isolated native Xvfb qualification
+checks actual RandR metadata, stale observation, primary changes, stop/release
+and pinned QUIC input/3 delivery to the disposable server; it does not qualify
+real monitor hotplug, physical handoff, compositor behavior or hardware latency.
+See `benchmarks/kvm-x11-bound-20261128.txt` for current results.

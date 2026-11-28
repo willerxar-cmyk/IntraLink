@@ -10,7 +10,9 @@ pub struct Display {
     /// Current oriented pixel dimensions, not the unrotated panel dimensions.
     pub width: u16,
     pub height: u16,
-    /// Effective OS scale in whole percent, not physical PPI.
+    /// Scale of the native coordinate domain in whole percent, not physical PPI.
+    /// Windows uses the OS DPI-aware scale; verified identity-transform X11
+    /// uses native root pixels (100%), not inferred toolkit UI scaling.
     pub scale: u16,
     /// Clockwise orientation of the already-oriented pixel dimensions.
     pub rotation: u16,

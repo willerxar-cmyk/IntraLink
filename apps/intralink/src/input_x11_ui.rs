@@ -1,6 +1,6 @@
 //! Foreground Linux BASE using ordered X11 window events and shared QUIC workers.
 use crate::{
-    input_slots::{Slot, load_targets, start_slot},
+    input_slots::{Slot, load_targets, start_bound_slot, start_slot},
     local::approve,
 };
 use anyhow::{Context, Result, ensure};
@@ -81,14 +81,13 @@ async fn switch(
         );
         confirmed(&slots[index], Event::Activate, pad).await?;
         ensure!(pad.neutral()?, "Local input changed during activation");
-    }
-    focus.activated(next)?;
-    if let Some(index) = next {
         let (x, y) = pad
             .position()
             .context("Pointer is outside the approved window")?;
-        slots[index].queue(Event::Move { x, y }, None)?;
+        confirmed(&slots[index], Event::Move { x, y }, pad).await?;
+        ensure!(pad.neutral()?, "Local input changed at initial Move ACK");
     }
+    focus.activated(next)?;
     Ok(())
 }
 
@@ -154,21 +153,38 @@ pub(super) async fn workspace(
     names: &[String],
     lan: bool,
     input_port: Option<u16>,
+    bound_display: bool,
 ) -> Result<()> {
+    ensure!(
+        !bound_display || !lan,
+        "Bound input uses paired private routes; no input/1 discovery"
+    );
     let (_vault, secret, targets) = load_targets(path, names, lan, input_port).await?;
     approve(
         "Open the focused local X11 input pad for these paired hosts? F1-F8 select on key release; F12 releases input; Escape closes. Leaving or obscuring the window disconnects an active host. No global hook or screen stream.",
     )?;
+    if bound_display {
+        println!(
+            "Bound input/3 only; review the authenticated display metadata before selecting a host. No video match or downgrade is implied."
+        );
+    }
     let mut pad = Pad::open()?;
     let endpoint = bind_workspace_controller(secret).await?;
     let mut slots: Vec<_> = targets
         .into_iter()
-        .map(|(name, identity, route, hints)| start_slot(&endpoint, name, identity, route, hints))
+        .map(|(name, identity, route, hints)| {
+            if bound_display {
+                start_bound_slot(&endpoint, name, identity, route)
+            } else {
+                start_slot(&endpoint, name, identity, route, hints)
+            }
+        })
         .collect();
     for (index, slot) in slots.iter().enumerate() {
         println!("F{}: {}", index + 1, slot.name);
     }
     let mut focus = Focus::default();
+    let mut reviewed = vec![None; slots.len()];
     let local = async {
         loop {
             let active = focus.active();
@@ -181,7 +197,8 @@ pub(super) async fn workspace(
                 Decision::Ignore => {}
                 Decision::Local => switch(&mut focus, None, &slots, &mut pad).await?,
                 Decision::Select(index) => {
-                    if slots.get(index).is_some_and(Slot::connected) && pad.neutral()? {
+                    let available = slots.get(index).is_some_and(|slot| slot.connected() && (!bound_display || reviewed[index].is_some() && slot.binding()==reviewed[index]));
+                    if available && pad.neutral()? {
                         switch(&mut focus, Some(index), &slots, &mut pad).await?;
                     } else if active.is_some() {
                         // A mixed or non-neutral switch must not leave a host
@@ -201,6 +218,18 @@ pub(super) async fn workspace(
             }
             if let Some(index) = focus.active() {
                 ensure!(slots[index].connected(), "Active input host disconnected");
+            }
+            if bound_display {
+                for (index, slot) in slots.iter().enumerate() {
+                    let current = slot.binding();
+                    if current != reviewed[index] {
+                        if let Some(binding) = current {
+                            let d = binding.display();
+                            println!("F{}: {} / authenticated output {}: {}x{}, {}% scale, {} degrees clockwise. Select on a fresh key release.", index+1,slot.name,binding.monitor(),d.width,d.height,d.scale,d.rotation);
+                        }
+                        reviewed[index] = current;
+                    }
+                }
             }
             let name = focus
                 .active()

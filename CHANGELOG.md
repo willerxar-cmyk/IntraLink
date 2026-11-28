@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased - Linux X11 native-pixel input/3
+
+- Add read-only RandR output observation (identity, root/mode geometry, rotation, current/pending transforms, panning, primary and optional physical millimeters). Reject ambiguous/changed or nonidentity display configurations; no fabricated toolkit DPI.
+- Enable explicit locally approved input-only input/3 host and focused X11 BASE with pinned current display metadata, no legacy discovery or downgrade. Preserve input/1. Require initial Move ACK before owner promotion.
+- Add isolated Xvfb actual native geometry/primary invalidation, stop/release and QUIC input/3 fixtures; document current scope and physical qualification boundary.
+
 ## Unreleased - physical transition feedback
 
 - Apply saved FULL/REDUCED/OFF to the physical capture panel and native return-to-BASE cue. Show an ACKed entry marker, not a synthetic live cursor.

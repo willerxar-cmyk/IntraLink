@@ -8,7 +8,11 @@ use anyhow::{Context, Result, ensure};
 use intralink_core::input::{Button, Event, Key, Record, State};
 use xcb::{Connection, Extension, randr, x, xkb, xtest};
 
-use crate::{indicator::Indicator, keyboard::Keyboard};
+use crate::{
+    geometry::{self, DisplayObservation},
+    indicator::Indicator,
+    keyboard::Keyboard,
+};
 
 const REFRESH: Duration = Duration::from_millis(250);
 
@@ -110,6 +114,7 @@ pub struct NativeInput {
     indicator: Indicator,
     keyboard: Keyboard,
     geometry: Geometry,
+    approved_display: Option<DisplayObservation>,
     state: State,
     keys: BTreeMap<Key, u8>,
     buttons: BTreeSet<u8>,
@@ -119,10 +124,16 @@ pub struct NativeInput {
 
 impl NativeInput {
     pub fn open() -> Result<Self> {
-        Self::open_display(&require_local_x11()?)
+        Self::open_display(&require_local_x11()?, None)
     }
 
-    fn open_display(display: &str) -> Result<Self> {
+    /// Recheck the exact read-only snapshot after local approval and before
+    /// creating the stop window. The caller never chooses an output remotely.
+    pub fn open_bound(approved: DisplayObservation) -> Result<Self> {
+        Self::open_display(&require_local_x11()?, Some(approved))
+    }
+
+    fn open_display(display: &str, approved_display: Option<DisplayObservation>) -> Result<Self> {
         let (conn, screen_num) = Connection::connect_with_extensions(
             Some(display),
             &[Extension::RandR, Extension::Xkb, Extension::Test],
@@ -160,6 +171,15 @@ impl NativeInput {
         }))?;
         ensure!(xkb.supported(), "XKB 1.0 required");
         let geometry = Geometry::read(&conn, root)?;
+        if let Some(approved) = approved_display {
+            geometry::reject_xwayland(&conn)?;
+            ensure!(
+                geometry::read(&conn, root)? == approved
+                    && (geometry.width, geometry.height)
+                        == (approved.display.width, approved.display.height),
+                "Approved X11 output changed; review again"
+            );
+        }
         let keyboard = Keyboard::read(&conn)?;
         let map = conn.wait_for_reply(conn.send_request(&x::GetPointerMapping {}))?;
         ensure!(
@@ -191,12 +211,33 @@ impl NativeInput {
             indicator,
             keyboard,
             geometry,
+            approved_display,
             state: State::default(),
             keys: BTreeMap::new(),
             buttons: BTreeSet::new(),
             last_check: Instant::now(),
             failed: false,
         })
+    }
+
+    /// Validate current native geometry without sending input. Forced by
+    /// the host before listening and before each fresh activation.
+    pub fn verify_bound(&mut self) -> Result<()> {
+        let result = (|| {
+            ensure!(!self.failed, "X11 input session already stopped");
+            let approved = self
+                .approved_display
+                .context("No locally approved X11 binding")?;
+            ensure!(
+                geometry::read(&self.conn, self.root)? == approved,
+                "Approved X11 output or geometry changed; stop session"
+            );
+            Ok(())
+        })();
+        if result.is_err() {
+            self.failed = true;
+        }
+        result
     }
 
     pub fn poll(&mut self) -> Result<bool> {
@@ -209,7 +250,13 @@ impl NativeInput {
             return Ok(false);
         }
         if self.indicator.take_mapping_notice() || self.last_check.elapsed() >= REFRESH {
-            let geometry = Geometry::read(&self.conn, self.root)?;
+            let geometry = if self.approved_display.is_some() {
+                self.verify_bound()?;
+                // The strict snapshot includes the exact oriented root size.
+                self.geometry
+            } else {
+                Geometry::read(&self.conn, self.root)?
+            };
             let keyboard = Keyboard::read(&self.conn)?;
             let map = self
                 .conn
@@ -318,6 +365,9 @@ impl NativeInput {
         let result = (|| {
             ensure!(self.poll()?, "Local X11 stop window or display changed");
             self.state.validate(record)?;
+            if self.approved_display.is_some() && record.event == Event::Activate {
+                self.verify_bound()?;
+            }
             self.apply_event(record.event)?;
             self.state.commit(record)?;
             Ok(())
@@ -393,7 +443,7 @@ mod tests {
             std::env::var("INTRALINK_X11_TEST_DISPLAY").as_deref() == Ok(display.as_str()),
             "Native test must run on a dedicated Xvfb display"
         );
-        let mut native = NativeInput::open_display(&display)?;
+        let mut native = NativeInput::open_display(&display, None)?;
         let key = Key::new(4).unwrap();
         let code = native.keyboard.code(key)?;
         native.conn.send_and_check_request(&x::SetInputFocus {
@@ -446,6 +496,121 @@ mod tests {
         assert!(apply(&mut native, 8, Event::Move { x: 0, y: 0 }).is_err());
         native.release_all()?;
         assert!(!native.key_down(code)?);
+        Ok(())
+    }
+    #[test]
+    #[ignore = "run only under a disposable authenticated Xvfb display"]
+    fn native_xvfb_bound_rechecks_approval_and_releases_on_invalidation() -> Result<()> {
+        let display = std::env::var("DISPLAY")?;
+        ensure!(
+            std::env::var("INTRALINK_X11_TEST_DISPLAY").as_deref() == Ok(display.as_str()),
+            "Native test must run on a dedicated Xvfb display"
+        );
+        let approved = geometry::observe_on(&display)?;
+        let mut stale = approved;
+        stale.monitor ^= 1;
+        assert!(NativeInput::open_display(&display, Some(stale)).is_err());
+        let mut native = NativeInput::open_display(&display, Some(approved))?;
+        native.verify_bound()?;
+        let key = Key::new(4).unwrap();
+        let code = native.keyboard.code(key)?;
+        native.conn.send_and_check_request(&x::SetInputFocus {
+            revert_to: x::InputFocus::PointerRoot,
+            focus: native.root,
+            time: x::CURRENT_TIME,
+        })?;
+        native.apply(Record {
+            sequence: 1,
+            event: Event::Activate,
+        })?;
+        native.apply(Record {
+            sequence: 2,
+            event: Event::Key { key, down: true },
+        })?;
+        assert!(native.key_down(code)?);
+        // A stop-window invalidation must still release the owned key in
+        // bound mode; no new payload is accepted after consent disappears.
+        native.conn.send_and_check_request(&x::UnmapWindow {
+            window: native.indicator.window,
+        })?;
+        assert!(!native.poll()?);
+        assert!(
+            native
+                .apply(Record {
+                    sequence: 3,
+                    event: Event::Move { x: 0, y: 0 }
+                })
+                .is_err()
+        );
+        native.release_all()?;
+        assert!(!native.key_down(code)?);
+        println!(
+            "NATIVE_X11_BOUND_APPROVAL_PASS stale observation rejected; approved key released on stop"
+        );
+        Ok(())
+    }
+    #[test]
+    #[ignore = "run only under a disposable authenticated Xvfb display"]
+    fn native_xvfb_primary_change_invalidates_bound_session() -> Result<()> {
+        use xcb::Xid;
+        let display = std::env::var("DISPLAY")?;
+        ensure!(
+            std::env::var("INTRALINK_X11_TEST_DISPLAY").as_deref() == Ok(display.as_str()),
+            "Native test must run on a dedicated Xvfb display"
+        );
+        let approved = geometry::observe_on(&display)?;
+        let mut native = NativeInput::open_display(&display, Some(approved))?;
+        let root = native.root;
+        let primary = native
+            .conn
+            .wait_for_reply(
+                native
+                    .conn
+                    .send_request(&randr::GetOutputPrimary { window: root }),
+            )?
+            .output();
+        let resources = native.conn.wait_for_reply(
+            native
+                .conn
+                .send_request(&randr::GetScreenResourcesCurrent { window: root }),
+        )?;
+        let output = *resources
+            .outputs()
+            .iter()
+            .find(|o| o.resource_id() == approved.monitor)
+            .context("Fixture output missing")?;
+        let changed = if primary == output {
+            randr::Output::none()
+        } else {
+            output
+        };
+        native
+            .conn
+            .send_and_check_request(&randr::SetOutputPrimary {
+                window: root,
+                output: changed,
+            })?;
+        let invalidated = native.verify_bound().is_err();
+        // Restore the fixture's configuration before any other test.
+        native
+            .conn
+            .send_and_check_request(&randr::SetOutputPrimary {
+                window: root,
+                output: primary,
+            })?;
+        assert!(invalidated);
+        assert!(!native.poll()?);
+        assert!(
+            native
+                .apply(Record {
+                    sequence: 1,
+                    event: Event::Activate
+                })
+                .is_err()
+        );
+        println!(
+            "NATIVE_X11_PRIMARY_INVALIDATION_PASS actual RandR primary changed; no input after invalidation"
+        );
         Ok(())
     }
 }

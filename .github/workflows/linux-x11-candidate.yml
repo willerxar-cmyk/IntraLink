@@ -23,11 +23,15 @@ jobs:
       - name: Exercise actual XTEST input and stop on a disposable X server
         run: |
           set -euo pipefail
-          xvfb-run -a -s "-screen 0 1024x768x24 -nolisten tcp" sh -c 'export INTRALINK_X11_TEST_DISPLAY="$DISPLAY"; cargo test --locked -p intralink-input-x11 native_xvfb_ -- --ignored --nocapture --test-threads=1'
+          xvfb-run -a -s "-screen 0 1024x768x24 -nolisten tcp -noreset" sh -c 'export INTRALINK_X11_TEST_DISPLAY="$DISPLAY"; cargo test --locked -p intralink-input-x11 native_xvfb_ -- --ignored --nocapture --test-threads=1'
       - name: Qualify CPU-only Linux input workspace and host
         run: |
           cargo clippy --locked -p intralink --no-default-features --features input-x11-preview --all-targets -- -D warnings
           cargo test --locked -p intralink --no-default-features --features input-x11-preview
+      - name: Exercise pinned input/3 with actual native sink on isolated Xvfb
+        run: |
+          set -euo pipefail
+          xvfb-run -a -s "-screen 0 1024x768x24 -nolisten tcp -noreset" sh -c 'unset WAYLAND_DISPLAY SSH_CONNECTION SSH_TTY; export XDG_SESSION_TYPE=x11 INTRALINK_X11_TEST_DISPLAY="$DISPLAY"; cargo test --locked -p intralink --no-default-features --features input-x11-preview native_xvfb_bound_input_quic -- --ignored --nocapture --test-threads=1'
       - name: Qualify combined portable desktop and X11 input
         run: |
           set -euo pipefail

@@ -19,6 +19,10 @@ pub enum Action {
         /// Advertise this separately approved input listener on the private LAN.
         #[arg(long)]
         advertise_lan: bool,
+        /// Explicit input/3 on a verified single X11 output using native pixel coordinates.
+        #[cfg(target_os = "linux")]
+        #[arg(long, conflicts_with = "advertise_lan")]
+        bound_display: bool,
         /// Use explicit input/2 with the current primary display metadata (Windows).
         #[cfg(target_os = "windows")]
         #[arg(long)]
@@ -28,6 +32,9 @@ pub enum Action {
         #[arg(long, requires = "display_geometry")]
         entry_portal: Option<EntryPortalMode>,
     },
+    /// Read current local RandR geometry without opening an input listener.
+    #[cfg(target_os = "linux")]
+    DisplayInfo,
     /// Calibrate physical BASE edges against a saved topology; read-only, no connections.
     #[cfg(target_os = "windows")]
     EdgeCheck {
@@ -56,6 +63,10 @@ pub enum Action {
         /// Session-only UDP input listener port for every selected peer (saved host and identity unchanged).
         #[arg(long, value_parser = clap::value_parser!(u16).range(1..=65535))]
         input_port: Option<u16>,
+        /// Require pinned input/3 display bindings on all selected X11 pad targets; no downgrade.
+        #[cfg(target_os = "linux")]
+        #[arg(long, conflicts_with = "lan")]
+        bound_display: bool,
         /// Choose paired CLIENTs graphically; includes one bounded LAN scan.
         #[cfg(target_os = "windows")]
         #[arg(long)]
@@ -116,6 +127,8 @@ impl Action {
                 controller,
                 seconds,
                 advertise_lan,
+                #[cfg(target_os = "linux")]
+                bound_display,
                 #[cfg(target_os = "windows")]
                 display_geometry,
                 #[cfg(target_os = "windows")]
@@ -127,12 +140,19 @@ impl Action {
                     &controller,
                     seconds,
                     advertise_lan,
+                    #[cfg(target_os = "linux")]
+                    bound_display,
                     #[cfg(target_os = "windows")]
                     display_geometry,
                     #[cfg(target_os = "windows")]
                     entry_portal.map(Into::into),
                 )
                 .await
+            }
+            #[cfg(target_os = "linux")]
+            Self::DisplayInfo => {
+                println!("{}", intralink_input_x11::observe_primary()?.describe());
+                Ok(())
             }
             #[cfg(target_os = "windows")]
             Self::EdgeCheck { device, seconds } => {
@@ -178,7 +198,10 @@ impl Action {
                 device,
                 lan,
                 input_port,
-            } => super::input_x11_ui::workspace(path, &device, lan, input_port).await,
+                bound_display,
+            } => {
+                super::input_x11_ui::workspace(path, &device, lan, input_port, bound_display).await
+            }
         }
     }
 }
