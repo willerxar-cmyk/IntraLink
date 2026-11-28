@@ -1,0 +1,36 @@
+IntraLink — authenticated X11 geometry and current device roster
+Date: 2026-11-28
+Starting clean main: c92b7a35a97457c8be7d2f4840464de6b561b45d
+Functional revisions pushed to origin/main:
+fc367a5f1e10be338c360e48c582033829a8c540 feat(x11): bind native input to verified RandR output geometry
+475246247428ffdd24713ac5bbcd2a9610c21f71 feat(x11): present current bound device roster before selection
+
+Implemented:
+- Read-only RandR native output/CRTC/mode/transform snapshot. Single unambiguous active output exactly covering root, no clone/group, reflection, panning, extra active CRTC, nonidentity current/pending transform, or inconsistent geometry.
+- Clockwise orientation conversion and actual native dimensions, optional reported mm. Scale 100 is the verified native root-to-pixel coordinate identity, NOT a universal toolkit UI scale or an assumed physical DPI.
+- Explicit Linux input display-info, input host --bound-display, input workspace --bound-display; fresh input/3 binding after local approval, exact current geometry recheck before listening/activation and periodically (250 ms); notification-driven invalidation. Legacy input/1 and existing Windows paths remain. Bound mode refuses legacy discovery flags; no silent downgrade or video authority.
+- Focused native XCB roster up to eight paired slots, current metadata only, READY/ACTIVE/CONNECTING/ENDED, no stale selection or click-based activation. Full binding in snapshot equality; observed held F-key during roster change cannot authorize activation on release. Redraw on change, preserve real identity, ASCII-safe display alias. Old Deactivate ACK before new Activate and initial Move ACK; abort on uncertainty.
+
+Observed qualification:
+- PID 18392 exit 0: Linux-target adapter cargo check and strict clippy.
+- PID 24532 exit 0: Linux-target adapter strict clippy, Windows full portable strict clippy and all 22 Windows CLI tests.
+- PID 21696 exit 0: final roster adapter Linux-target strict clippy. Formatting checked; Cargo.lock unchanged; no new dependencies.
+- PID 9224 full Linux app cross-check from Windows blocked by missing x86_64-linux-gnu-gcc required by ring. WSL inspection only; no toolchain/package installation. Native Linux CI is the relevant app qualification.
+- fc367a5 Linux X11 run 46147877932: strict lint/adapter tests SUCCESS, actual XTEST input and stop on disposable Xvfb SUCCESS, CPU-only Linux input workspace/host SUCCESS, pinned input/3 QUIC actual native sink on isolated Xvfb SUCCESS. Combined portable desktop and X11 input build/test step still in progress at observation; packaging not qualified.
+- fc367a5 Rust run 46147877085 started.
+- 4752462 Linux X11 run 46148188608: strict lint/adapter tests SUCCESS; actual XTEST input and stop on disposable Xvfb (including updated roster source fixture) SUCCESS; CPU-only app qualification in progress at 14:10 local; remaining steps pending at observation.
+- 4752462 Rust 46148187344, portable 46148211589 started. Check actual results against exact source before promoting. No new Windows local binary or Android rebuild.
+- Xvfb is a dedicated generated virtual X server; native operations there are not physical-device or cross-platform hardware qualification.
+
+Prior exact source 049bd03b342ecf69c69bdfa76ce643b1c1258374:
+Rust 46146335757, portable 46146359714 and Linux X11 46146362223 all SUCCESS.
+PID 20380 exit 0: exact downloaded archives independently verified (outer/inner SHA-256, manifest, source revision, notices), preserved:
+dist/transition-cues-ci-46146359714/windows/intralink-0.22.0-windows-x64-049bd03b342e-candidate.zip
+7840183 bytes; SHA256 6c269ec9251c0227f23f7329510c9599a055d3bb9e4aef0345bc85efffbd70ec; 611 payloads; EXE 16760832 bytes SHA256 91f8d85ffaeb3ba89491440ddb6e637fe82d015c93e8bcdd8816279355232b7b.
+dist/transition-cues-ci-46146359714/linux/intralink-0.22.0-linux-x64-049bd03b342e-candidate.tar.gz
+8021899 bytes; SHA256 0026b34379676f091b38e6d73bc97740443975f838a0c6c8a30d849503d578f3; 693 payloads; binary 19047376 bytes SHA256 50e5fbf59b7ad9486931acad5b8573fb8ca5fbab9db77602935f22fa23d640dc.
+dist/transition-cues-x11-ci-46146362223/intralink-0.22.0-linux-x64-x11-input-049bd03b342e-candidate.tar.gz
+8152150 bytes; SHA256 f95aa50f8484e505b43b581ac467e71e5949f5afd4f414b7cc0f71cd1f9db650; 693 payloads; binary 19380280 bytes SHA256 6738a404b7b1e23880b2a6a07a69ad5bbc283efd0d5dbad061bc9cac7303a75e.
+These are the previous physical-transition source, not the new X11 implementation.
+
+Open: native Linux combined v13+input/3 CLIENT with a common freshly approved binding; combined BASE visual control/topology/physical edge engine; monitor diversity, Wayland consented scope, Android permissioned system input, terminal-free setup; actual owner-approved physical tests, sustained changed-frame FPS/latency, independent enum-assoc/drm-fourcc notice review, Android release signing. Preserve prior candidates. No public release promotion.
