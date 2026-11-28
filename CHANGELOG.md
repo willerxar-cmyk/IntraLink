@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased - Android preview.21 combined app runtime
+
+- Add typed combined reservation, exact matching native peer/origin review, one exclusive vault/endpoint and independent screen/canvas cancellation.
+- Add separate attached JNI blocking workers, independent projection cleanup and fail-closed group cleanup on unexpected adapter failures.
+- Add Android combined consent UI with separate canvas approval and system screen permission, distinct Stop controls and no navigation/system injection.
+- Add optional separate read-only BASE viewer via native-canvas --with-screen for Windows and X11, retaining focused pad input and one endpoint; owner menu option 15.
+- Add combined runtime, CLI and compiled device consent regressions; preserve prior standalone capabilities and permission/locked dependency set.
+
 ## Unreleased - Android preview.20 shared native app transport
 
 - Introduce a separate native app capability family and shared endpoint routing for independent v13 read-only screen and native canvas; existing Android single-scope workers use it. No physical input registration or implicit combined approval.

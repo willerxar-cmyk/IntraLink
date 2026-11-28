@@ -388,7 +388,6 @@ pub extern "system" fn Java_org_intralink_android_NativeBridge_runInput<'local>(
     password: JByteArray<'local>,
     target: JObject<'local>,
 ) -> jstring {
-    use jni::objects::JValue;
     reply(&mut env, |env| {
         let lease = SESSIONS.claim(id)?;
         ensure!(
@@ -406,31 +405,181 @@ pub extern "system" fn Java_org_intralink_android_NativeBridge_runInput<'local>(
             Path::new(&path),
             secret,
             session::decode(&request)?,
-            |notice| {
-                let session::InputNotice::Record(record) = notice else {
-                    let ready = env.call_method(&target, "markListening", "()Z", &[])?.z()?;
-                    ensure!(ready, "Foreground input target canceled before listening");
-                    return Ok(());
-                };
-                let bytes = record.encode()?;
-                let accepted = env
-                    .call_method(
-                        &target,
-                        "acceptRecord",
-                        "(IIIII)Z",
-                        &[
-                            JValue::Int(record.sequence as i32),
-                            JValue::Int(i32::from(bytes[4])),
-                            JValue::Int(i32::from(bytes[5])),
-                            JValue::Int(i32::from(u16::from_be_bytes([bytes[6], bytes[7]]))),
-                            JValue::Int(i32::from(u16::from_be_bytes([bytes[8], bytes[9]]))),
-                        ],
-                    )?
-                    .z()?;
-                ensure!(accepted, "Foreground input target rejected event");
-                Ok(())
-            },
+            |notice| input_notice(env, &target, notice),
         )?;
         Ok(json!({"ok": true, "input_records": count}))
+    })
+}
+
+fn input_notice(
+    env: &mut JNIEnv<'_>,
+    target: &JObject<'_>,
+    notice: session::InputNotice,
+) -> Result<()> {
+    use jni::objects::JValue;
+    let result = (|| {
+        let session::InputNotice::Record(record) = notice else {
+            ensure!(
+                env.call_method(target, "markListening", "()Z", &[])?.z()?,
+                "Foreground input target canceled before listening"
+            );
+            return Ok(());
+        };
+        let bytes = record.encode()?;
+        let accepted = env
+            .call_method(
+                target,
+                "acceptRecord",
+                "(IIIII)Z",
+                &[
+                    JValue::Int(record.sequence as i32),
+                    JValue::Int(i32::from(bytes[4])),
+                    JValue::Int(i32::from(bytes[5])),
+                    JValue::Int(i32::from(u16::from_be_bytes([bytes[6], bytes[7]]))),
+                    JValue::Int(i32::from(u16::from_be_bytes([bytes[8], bytes[9]]))),
+                ],
+            )?
+            .z()?;
+        ensure!(accepted, "Foreground input target rejected event");
+        Ok(())
+    })();
+    if env.exception_check()? {
+        env.exception_clear()?;
+        bail!("Local input callback failed");
+    }
+    result
+}
+
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_org_intralink_android_NativeBridge_reserveSharedApp(
+    _env: JNIEnv,
+    _receiver: JObject,
+) -> jlong {
+    SESSIONS.reserve_shared().unwrap_or(0)
+}
+
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_org_intralink_android_NativeBridge_cancelSharedLane(
+    _env: JNIEnv,
+    _receiver: JObject,
+    id: jlong,
+    lane: jint,
+) {
+    match lane {
+        1 => SESSIONS.cancel_lane(id, session::AppLane::Screen),
+        2 => SESSIONS.cancel_lane(id, session::AppLane::Canvas),
+        _ => {}
+    }
+}
+
+/// A worker's normal lane failure is independent. Unexpected JNI setup,
+/// cleanup or panic must revoke the whole group so the outer Java owner
+/// can promptly release any resource whose callback could not run.
+fn owned_shared_callback<T>(id: jlong, operation: impl FnOnce() -> Result<Result<T>>) -> Result<T> {
+    match catch_unwind(AssertUnwindSafe(operation)) {
+        Ok(Ok(result)) => result,
+        Ok(Err(error)) => {
+            SESSIONS.cancel(id);
+            Err(error)
+        }
+        Err(_) => {
+            SESSIONS.cancel(id);
+            bail!("Local shared app owner aborted")
+        }
+    }
+}
+
+/// Explicit dual local approval only. Both callbacks have their own
+/// attached JNI thread and exclusive local lane ownership.
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_org_intralink_android_NativeBridge_runSharedApp<'local>(
+    mut env: JNIEnv<'local>,
+    _receiver: JObject<'local>,
+    path: JString<'local>,
+    request: JString<'local>,
+    id: jlong,
+    password: JByteArray<'local>,
+    source: JObject<'local>,
+    target: JObject<'local>,
+) -> jstring {
+    use jni::objects::JValue;
+    use std::sync::Arc;
+    reply(&mut env, |env| {
+        let lease = SESSIONS.claim_shared(id)?;
+        ensure!(
+            APPLICATION_CONTEXT
+                .lock()
+                .map_err(|_| anyhow::anyhow!("Network context unavailable"))?
+                .is_some(),
+            "Android network context was not initialized"
+        );
+        let (path, secret) = inputs(env, &path, &password)?;
+        env.set_byte_array_region(&password, 0, &vec![0i8; secret.len()])?;
+        let request: String = env.get_string(&request)?.into();
+        let vm = Arc::new(env.get_java_vm()?);
+        let screen_vm = vm.clone();
+        let source = env.new_global_ref(source)?;
+        let target = env.new_global_ref(target)?;
+        let outcome = session::run_shared(
+            lease,
+            Path::new(&path),
+            secret,
+            session::decode(&request)?,
+            move |lane| {
+                owned_shared_callback(id, || {
+                    let mut env = screen_vm.attach_current_thread()?;
+                    let object = env.new_local_ref(source.as_obj())?;
+                    let result = {
+                        let mut adapter = crate::portable_bridge::Source::new(&mut env, object);
+                        lane.run(|config, pressure, buffer| {
+                            adapter.capture(config, pressure, buffer)
+                        })
+                    };
+                    let stats = result.as_ref().ok();
+                    let finish = env.call_method(
+                        source.as_obj(),
+                        "finishSharedScreen",
+                        "(ZJJ)V",
+                        &[
+                            JValue::Bool(u8::from(result.is_ok())),
+                            JValue::Long(stats.map_or(0, |s| s.frames as i64)),
+                            JValue::Long(stats.map_or(0, |s| s.media_bytes as i64)),
+                        ],
+                    );
+                    if env.exception_check()? {
+                        env.exception_clear()?;
+                        bail!("Local screen cleanup failed");
+                    }
+                    finish?;
+                    Ok(result)
+                })
+            },
+            move |lane| {
+                owned_shared_callback(id, || {
+                    let mut env = vm.attach_current_thread()?;
+                    let result = lane.run(|notice| input_notice(&mut env, target.as_obj(), notice));
+                    let finish = env.call_method(
+                        target.as_obj(),
+                        "finishSharedCanvas",
+                        "(Z)V",
+                        &[JValue::Bool(u8::from(result.is_ok()))],
+                    );
+                    if env.exception_check()? {
+                        env.exception_clear()?;
+                        bail!("Local canvas cleanup failed");
+                    }
+                    finish?;
+                    Ok(result)
+                })
+            },
+        )?;
+        Ok(json!({
+            "ok": outcome.screen.is_ok() && outcome.canvas.is_ok(),
+            "screen_ok": outcome.screen.is_ok(),
+            "canvas_ok": outcome.canvas.is_ok(),
+            "frames": outcome.screen.as_ref().map_or(0, |s| s.frames),
+            "media_bytes": outcome.screen.as_ref().map_or(0, |s| s.media_bytes),
+            "input_records": outcome.canvas.unwrap_or(0),
+        }))
     })
 }

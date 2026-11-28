@@ -25,6 +25,7 @@ import android.widget.Button
 import android.widget.CheckBox
 import android.widget.EditText
 import android.widget.LinearLayout
+import android.widget.ScrollView
 import android.widget.TextView
 import org.json.JSONObject
 import java.io.File
@@ -34,12 +35,18 @@ import java.nio.charset.StandardCharsets
 /** One visible screen-only preview for a reviewed, previously paired BASE. */
 class ScreenShareActivity : Activity() {
     private val handler = Handler(Looper.getMainLooper())
+    private lateinit var review: ScrollView
     private lateinit var form: LinearLayout
     private lateinit var password: EditText
     private lateinit var address: EditText
     private lateinit var port: EditText
     private lateinit var relay: EditText
     private var nativeMode = false
+    private var combinedMode = false
+    private lateinit var canvasConsent: CheckBox
+    private lateinit var canvas: InputCanvas
+    private lateinit var canvasStatus: TextView
+    private lateinit var canvasStop: Button
     private var approvedDisplay: NativeDisplayObservation? = null
     private lateinit var status: TextView
     private lateinit var start: Button
@@ -64,6 +71,8 @@ class ScreenShareActivity : Activity() {
         name = intent.getStringExtra(EXTRA_NAME).orEmpty()
         identity = intent.getStringExtra(EXTRA_IDENTITY).orEmpty()
         nativeMode = intent.getBooleanExtra(EXTRA_NATIVE, false)
+        combinedMode = intent.getBooleanExtra(EXTRA_COMBINED, false)
+        if (combinedMode && !nativeMode) { finish(); return }
         if (!name.matches(Regex("[A-Za-z0-9_-]{1,48}")) || identity.length !in 1..128) {
             finish()
             return
@@ -72,14 +81,25 @@ class ScreenShareActivity : Activity() {
         val body = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(20), dp(20), dp(20), dp(20))
-            setBackgroundColor(Color.WHITE)
+            setBackgroundColor(InterfaceStyle.background)
         }
         body.addView(TextView(this).apply {
             textSize = 24f
-            setText(if (nativeMode) R.string.native_screen_share else R.string.screen_share_title)
+            setTextColor(InterfaceStyle.ink)
+            setText(if (combinedMode) R.string.native_combined_title
+                else if (nativeMode) R.string.native_screen_share else R.string.screen_share_title)
         })
-        body.addView(TextView(this).apply { text = getString(R.string.screen_share_review, name, identity) })
-        if (nativeMode) body.addView(TextView(this).apply { setText(R.string.native_screen_review) })
+        review = ScrollView(this).apply { isFillViewport = false }
+        val details = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        details.addView(TextView(this).apply {
+            text = getString(if (combinedMode) R.string.native_combined_review else R.string.screen_share_review, name, identity)
+            setTextColor(InterfaceStyle.ink)
+            setTextIsSelectable(true)
+        })
+        if (nativeMode) details.addView(TextView(this).apply {
+            setText(if (combinedMode) R.string.native_combined_route_review else R.string.native_screen_review)
+            setTextColor(InterfaceStyle.muted)
+        })
         form = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         address = field(R.string.local_ip, 15).apply {
             if (!nativeMode) setText(ConnectionCard.localAddress(this@ScreenShareActivity).orEmpty())
@@ -105,34 +125,71 @@ class ScreenShareActivity : Activity() {
             isChecked = false
             isSaveEnabled = false
         }
-        form.addView(navigation)
-        body.addView(form)
-        body.addView(PreviewFixture(this), LinearLayout.LayoutParams(-1, 0, 1f))
+        if (combinedMode) {
+            canvasConsent = CheckBox(this).apply {
+                setText(R.string.native_combined_canvas_consent)
+                isChecked = false
+                isSaveEnabled = false
+            }
+            form.addView(canvasConsent)
+        } else form.addView(navigation)
+        details.addView(form)
+        review.addView(details)
+        body.addView(review, LinearLayout.LayoutParams(-1, 0, 2f))
+        if (combinedMode) {
+            canvas = InputCanvas(this)
+            body.addView(canvas, LinearLayout.LayoutParams(-1, 0, 1f))
+            canvasStatus = TextView(this).apply {
+                setText(R.string.input_inactive)
+                setTextColor(InterfaceStyle.ink)
+                accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE
+            }
+            body.addView(canvasStatus)
+        } else body.addView(PreviewFixture(this), LinearLayout.LayoutParams(-1, 0, 1f))
         status = TextView(this).apply {
             setText(R.string.capture_idle)
+            setTextColor(InterfaceStyle.ink)
             accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE
         }
         body.addView(status)
         start = Button(this).apply {
-            isAllCaps = false
+            InterfaceStyle.button(this, InterfaceStyle.Action.PRIMARY)
             setText(R.string.screen_share_approve)
             setOnClickListener { requestConsent() }
         }
         stop = Button(this).apply {
-            isAllCaps = false
-            setText(R.string.capture_stop)
-            setOnClickListener { cancel() }
+            InterfaceStyle.button(this, InterfaceStyle.Action.DESTRUCTIVE)
+            setText(if (combinedMode) R.string.native_combined_stop_screen else R.string.capture_stop)
+            setOnClickListener {
+                if (combinedMode && session != 0L) {
+                    ScreenShareRun.cancelScreen(session)
+                    window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
+                    refresh()
+                } else cancel()
+            }
         }
         body.addView(start)
         body.addView(stop)
+        if (combinedMode) {
+            canvasStop = Button(this).apply {
+                InterfaceStyle.button(this, InterfaceStyle.Action.DESTRUCTIVE)
+                setText(R.string.native_combined_stop_canvas)
+                setOnClickListener {
+                    canvas.stop()
+                    if (session != 0L) ScreenShareRun.cancelCanvas(session)
+                    refresh()
+                }
+            }
+            body.addView(canvasStop)
+        }
         body.addView(Button(this).apply {
-            isAllCaps = false
+            InterfaceStyle.button(this)
             setText(R.string.cancel)
             setOnClickListener { cancel(); finish() }
         })
         setContentView(body)
         body.setOnApplyWindowInsetsListener { view, insets ->
-            val safe = insets.getInsets(WindowInsets.Type.systemBars() or WindowInsets.Type.displayCutout())
+            val safe = insets.getInsets(WindowInsets.Type.systemBars() or WindowInsets.Type.displayCutout() or WindowInsets.Type.ime())
             view.setPadding(dp(20) + safe.left, dp(20) + safe.top, dp(20) + safe.right, dp(20) + safe.bottom)
             insets
         }
@@ -146,6 +203,7 @@ class ScreenShareActivity : Activity() {
         setSingleLine(true)
         filters = arrayOf(InputFilter.LengthFilter(limit))
         isSaveEnabled = false
+        InterfaceStyle.field(this)
     }
 
     private fun takePassword(): ByteArray {
@@ -182,6 +240,10 @@ class ScreenShareActivity : Activity() {
     @Suppress("DEPRECATION")
     private fun requestConsent() {
         if (!foreground || !hasWindowFocus() || asking || pass != null || busy()) return
+        if (combinedMode && !canvasConsent.isChecked) {
+            status.setText(R.string.native_combined_consent_required)
+            return
+        }
         if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
             password.text.clear()
             status.setText(R.string.capture_notifications_required)
@@ -220,20 +282,22 @@ class ScreenShareActivity : Activity() {
             status.setText(R.string.passphrase_length)
             return
         }
-        approvedNavigation = navigation.isChecked
+        approvedNavigation = !combinedMode && navigation.isChecked
         val payload = JSONObject().put("name", name).put("peer_id", identity)
             .put("height", 1080).put("fps", 60)
             .put("seconds", if (approvedNavigation) 90 else 15)
         if (nativeMode) payload.put("online_relay", origin).put("display", requireNotNull(observed).json())
         else payload.put("host", ip).put("port", udp)
         approvedDisplay = observed
-        request = payload.toString()
+        request = if (combinedMode) JSONObject().put("screen", payload)
+            .put("canvas", JSONObject().put("name", name).put("peer_id", identity)
+                .put("online_relay", origin)).toString() else payload.toString()
         pass = secret
         session = 0
         approvedAt = SystemClock.elapsedRealtime()
         asking = true
         getSystemService(InputMethodManager::class.java).hideSoftInputFromWindow(password.windowToken, 0)
-        form.visibility = View.GONE
+        review.visibility = View.GONE
         refresh()
         try {
             val manager = getSystemService(MediaProjectionManager::class.java)
@@ -294,12 +358,20 @@ class ScreenShareActivity : Activity() {
                 return
             }
         }
+        var approvalId = 0L
+        val combined = if (combinedMode) ScreenShareRun.Combined(canvas.begin(
+            onSharedFinished = { success -> ScreenShareRun.finishCanvas(approvalId, success) },
+            onListening = {
+                if (session == approvalId && foreground) canvasStatus.setText(R.string.input_listening)
+            }
+        )) else null
         val id = try {
             ScreenShareRun.reserve(File(filesDir, "profile.vault").absolutePath,
                 payload, secret, bounds.width(), bounds.height(), resources.displayMetrics.densityDpi,
-                approvedNavigation, observed)
+                approvedNavigation, observed, combined)
         } catch (_: Exception) { 0L } catch (_: LinkageError) { 0L }
         if (id == 0L) {
+            if (combinedMode) canvas.stop()
             clearPending()
             status.setText(R.string.probe_busy)
             refresh()
@@ -307,7 +379,12 @@ class ScreenShareActivity : Activity() {
         }
         pass = null // ownership transferred to the process-local approval
         clearPending()
+        approvalId = id
         session = id
+        if (combinedMode) {
+            canvasConsent.isChecked = false
+            canvasStatus.setText(R.string.input_waiting)
+        }
         window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
         try {
             startForegroundService(Intent(this, ScreenShareService::class.java)
@@ -328,6 +405,7 @@ class ScreenShareActivity : Activity() {
     private fun cancel() {
         clearPending()
         if (session != 0L) ScreenShareRun.cancel(session)
+        if (::canvas.isInitialized) canvas.stop()
         window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
         refresh()
     }
@@ -372,17 +450,33 @@ class ScreenShareActivity : Activity() {
 
     private fun refresh() {
         if (!::start.isInitialized) return
-        val current = ScreenShareRun.snapshot()
-        val running = session != 0L && current.id == session && busy()
+        val group = ScreenShareRun.snapshot()
+        val current = ScreenShareRun.screenSnapshot()
+        val running = session != 0L && group.id == session && busy()
+        val screenRunning = running && ScreenShareRun.screenActive(session)
         start.isEnabled = !asking && pass == null && !busy()
-        stop.isEnabled = running || asking || pass != null
-        form.visibility = if (start.isEnabled) View.VISIBLE else View.GONE
+        stop.isEnabled = screenRunning || asking || pass != null
+        review.visibility = if (start.isEnabled) View.VISIBLE else View.GONE
+        start.visibility = if (running) View.GONE else View.VISIBLE
+        if (combinedMode) {
+            val input = ScreenShareRun.canvasSnapshot()
+            canvasStop.isEnabled = running && input.id == session &&
+                input.phase == ScreenShareRun.Phase.WAITING
+            if (session != 0L && input.id == session && input.phase != ScreenShareRun.Phase.WAITING) {
+                canvasStatus.setText(when (input.phase) {
+                    ScreenShareRun.Phase.COMPLETE -> R.string.input_complete
+                    ScreenShareRun.Phase.ERROR -> R.string.native_canvas_failed
+                    ScreenShareRun.Phase.STOPPING -> R.string.capture_stopping
+                    else -> R.string.input_stopped
+                })
+            }
+        }
         if (session == 0L || current.id != session) return
-        if (!running) window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
+        if (!screenRunning) window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
         when (current.phase) {
             ScreenShareRun.Phase.WAITING -> status.setText(
                 if (ScreenShareRun.mayNavigate(session)) R.string.screen_share_navigation_active
-                else R.string.screen_share_waiting)
+                else if (combinedMode) R.string.native_combined_screen_waiting else R.string.screen_share_waiting)
             ScreenShareRun.Phase.STOPPING -> status.setText(R.string.capture_stopping)
             ScreenShareRun.Phase.STOPPED -> status.setText(R.string.capture_stopped)
             ScreenShareRun.Phase.ERROR -> status.setText(
@@ -413,6 +507,7 @@ class ScreenShareActivity : Activity() {
         const val EXTRA_NAME = "screen_peer_name"
         const val EXTRA_IDENTITY = "screen_peer_identity"
         const val EXTRA_NATIVE = "screen_native_route"
+        const val EXTRA_COMBINED = "screen_native_combined"
         private const val PROJECTION = 2405
         private const val NOTIFICATIONS = 2406
     }

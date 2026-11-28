@@ -20,6 +20,10 @@ internal object NativeBridge {
     external fun inspectAvc(buffer: java.nio.ByteBuffer, size: Int, framing: Int): Int
     external fun inspectAvcSps(buffer: java.nio.ByteBuffer, size: Int, framing: Int): Long
     external fun reserveProbe(): Long
+    external fun reserveSharedApp(): Long
+    external fun cancelSharedLane(id: Long, lane: Int)
+    external fun runSharedApp(path: String, request: String, id: Long, password: ByteArray,
+        source: PortableFrameSource, target: InputCanvas.ApprovedTarget): String
     external fun cancelProbe(id: Long)
     external fun runProbe(path: String, request: String, id: Long, password: ByteArray): String
     external fun runInput(path: String, request: String, id: Long, password: ByteArray, target: InputCanvas.ApprovedTarget): String

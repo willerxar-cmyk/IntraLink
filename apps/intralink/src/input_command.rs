@@ -6,6 +6,11 @@ use std::{
     path::Path,
 };
 
+pub(super) struct NativeCanvasOptions {
+    pub origin: intralink_transport::online::RelayRoute,
+    pub with_screen: bool,
+}
+
 #[derive(clap::Subcommand)]
 pub enum Action {
     /// Accept one separately approved, private-LAN input session.
@@ -59,6 +64,10 @@ pub enum Action {
         device: String,
         #[arg(long)]
         online_relay: intralink_transport::online::RelayRoute,
+        /// Open a separate read-only v13 viewer on the same native endpoint.
+        #[cfg(feature = "desktop-preview")]
+        #[arg(long)]
+        with_screen: bool,
     },
     /// Open an input-only focused pad for up to eight paired hosts.
     Workspace {
@@ -184,9 +193,16 @@ impl Action {
             Self::NativeCanvas {
                 device,
                 online_relay,
+                #[cfg(feature = "desktop-preview")]
+                with_screen,
             } => {
+                #[cfg(not(feature = "desktop-preview"))]
+                let with_screen = false;
                 let names = [device];
-                let route = Some(online_relay.native_peer());
+                let route = Some(NativeCanvasOptions {
+                    origin: online_relay.native_peer(),
+                    with_screen,
+                });
                 #[cfg(target_os = "windows")]
                 return super::input_ui::workspace(
                     path,

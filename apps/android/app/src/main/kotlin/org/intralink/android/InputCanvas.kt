@@ -28,7 +28,8 @@ internal class InputCanvas(context: Context) : View(context) {
     /** The JNI callback object belongs to exactly one local approval. */
     inner class ApprovedTarget internal constructor(
         private val ticket: CanvasDeliveryGate.Ticket,
-        private val onListening: () -> Unit
+        private val onListening: () -> Unit,
+        private val onSharedFinished: (Boolean) -> Unit
     ) {
         private val listening = AtomicBoolean(false)
 
@@ -46,16 +47,28 @@ internal class InputCanvas(context: Context) : View(context) {
 
         fun isListening(): Boolean = listening.get() && approval.active(ticket)
 
+        /** Safe from the independent JNI worker or the local owner. */
+        fun revokeSharedCanvas() {
+            approval.revoke(ticket)
+            main.post { releaseIfCurrent(ticket) }
+        }
+
+        fun finishSharedCanvas(success: Boolean) {
+            revokeSharedCanvas()
+            onSharedFinished(success)
+        }
+
         fun acceptRecord(seq: Int, tag: Int, flag: Int, a: Int, b: Int): Boolean =
             deliver(ticket, seq, tag, flag, a, b)
     }
 
     /** Called on the Activity main thread after separate local approval. */
-    fun begin(onListening: () -> Unit = {}): ApprovedTarget {
+    fun begin(onSharedFinished: (Boolean) -> Unit = {},
+              onListening: () -> Unit = {}): ApprovedTarget {
         val ticket = approval.begin()
         state.reset()
         invalidate()
-        return ApprovedTarget(ticket, onListening)
+        return ApprovedTarget(ticket, onListening, onSharedFinished)
     }
 
     fun stop() {

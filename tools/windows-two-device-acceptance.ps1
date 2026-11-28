@@ -159,6 +159,7 @@ while ($true) {
         Write-Host '12 Native P2P spatial KVM preview (2-8 CLIENTs)'
         Write-Host '13 Native P2P screen-only workspace (including Android)'
         Write-Host '14 Native P2P app-only canvas (Android, no system control)'
+        Write-Host '15 Native P2P app canvas + separate read-only screen (Android)'
     }
     Write-Host '0  Exit'
     try {
@@ -222,7 +223,7 @@ while ($true) {
                 Write-Host 'Start the independently approved native screen action on CLIENT first.'
                 Invoke-IntraLink @('native-workspace','--choose','--online-relay',$relay)
             }
-            '14' {
+            {$_ -in @('14','15')} {
                 if ($Role -ne 'base') { throw 'Only BASE opens the app canvas pad.' }
                 Require-Vault
                 $alias = (Read-Host 'Signed native paired Android CLIENT name').Trim()
@@ -231,8 +232,16 @@ while ($true) {
                     throw 'Use the saved CLIENT name, 1-64 UTF-8 bytes without control characters.'
                 }
                 $relay = Read-Relay
-                Write-Host 'Approve Native P2P app canvas on the Android CLIENT. F1 activates, F12 releases, Escape closes.'
-                Invoke-IntraLink @('input','native-canvas','--device',$alias,'--online-relay',$relay)
+                $command = @('input','native-canvas','--device',$alias,'--online-relay',$relay)
+                if ($_ -eq '15') {
+                    Write-Host 'Approve Native screen + app canvas on Android, then the separate canvas checkbox and Android screen permission.'
+                    Write-Host 'Read-only viewer and focused canvas pad are separate; close either independently.'
+                    $command += '--with-screen'
+                } else {
+                    Write-Host 'Approve Native P2P app canvas on the Android CLIENT.'
+                }
+                Write-Host 'F1 activates the pad, F12 releases, Escape closes the focused window.'
+                Invoke-IntraLink $command
             }
             default { Write-Warning 'Unknown choice.' }
         }

@@ -88,3 +88,24 @@ archive SHA256 609c2dd51f6927279fe723d015942c0244aa450224f84bf3a41bb12944f3b404.
 License review enum-assoc 1.4.2 remains required. Linux retest PID 249836
 strict Clippy passed; release compilation still running at last observation.
 No physical Android, combined runtime or public release qualification.
+
+Final retest and production qualification:
+Linux isolated HTTPS lab PID 249836 exit 0 (276.69s), test 14.82s,
+binary SHA256 86c14d234b4620590d01b1adc6ed7935ef9b01146a893f14c683d9c1cb00b08f.
+NATIVE_APP_SHARED_SCREEN_CANVAS_ADMITTED_PASS,
+NATIVE_APP_SHARED_SCREEN_AFTER_CANVAS_END_AND_RELAY_STOP_PASS frames=3,
+NATIVE_CANVAS_BOOTSTRAP_OUTAGE_PASS records=24 post_outage_heartbeats=20.
+Raw 20480 bytes and 20 ACKs, input/3 endpoint-loss fencing/owned releases
+also passed. Continuous generated capture source fixed the prior test
+demand cancellation. No transport deadline changed.
+Linux production builds PID 255615 exit 0 (317.36s), packages PID 260562
+exit 0 (60.59s), revision 15a564fb3379c4a4c1a4a383a56af6ca81b4037e.
+X11: 704 verified entries, 705 total, 376 dependencies, 8623485 bytes,
+archive SHA256 21f3a4875c4b67d2ea58fdfacfe9bb526d0a46c59bcf32bb3e8e62f63b4b756f,
+binary SHA256 01b77b4c7c7e0f7b6d548e85b627f65b1148fa165a9037a68b84fe8807808e4b.
+Portable: 700 verified entries, 701 total, 374 dependencies, 8136822 bytes,
+archive SHA256 59279864aef432a2fe762356f612a6c8bee9e945ffd750b707d1c8c6812b2763,
+binary SHA256 d97510452622cacb469d2d9950dca8f1d16a7d7d4b8a1cbcd0950656159a5d05.
+Both retained ~/IntraLink-candidates/preview20-native-app-20261128.
+All five exact 8da57e6 hosted workflows completed successfully.
+Hosted download/verification PID 29568 pending at observation.

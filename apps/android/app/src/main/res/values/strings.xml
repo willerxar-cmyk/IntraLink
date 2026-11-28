@@ -62,6 +62,14 @@
     <string name="saved_route">Private route: %1$s:%2$d</string>
     <string name="input_preview">Mouse and keyboard preview</string>
     <string name="native_canvas_preview">Native P2P app canvas</string>
+    <string name="native_combined_title">Native screen + app canvas</string>
+    <string name="native_combined_review">Paired BASE: %1$s. Verify its complete identity: %2$s. Screen sharing sends the approved full display for up to 15 seconds. Keep private content hidden. Input requires the separate checkbox and affects only this app canvas, not the display or other apps. Leaving this screen stops both.</string>
+    <string name="native_combined_route_review">Choose the same trusted HTTPS rendezvous as your BASE. It sees public identities and encrypted connection metadata. Each capability requires an authenticated direct path. No VPN, relay fallback or automatic reconnect. Display geometry changes stop screen sharing.</string>
+    <string name="native_combined_screen_waiting">Waiting for the approved BASE or sharing screen. Stop screen ends only video.</string>
+    <string name="native_combined_canvas_consent">Separately allow this paired BASE to move the cursor and type only inside the visible app canvas for up to 60 seconds. Screen sharing also requires Android permission and is limited to 15 seconds. No other-app control or navigation.</string>
+    <string name="native_combined_consent_required">Review and separately approve the app canvas before requesting screen permission.</string>
+    <string name="native_combined_stop_screen">Stop screen sharing</string>
+    <string name="native_combined_stop_canvas">Stop app canvas input</string>
     <string name="native_canvas_failed">Native canvas stopped, expired or could not connect. Check the trusted rendezvous, direct path and paired BASE, then approve again.</string>
     <string name="native_canvas_review">Choose the same trusted HTTPS rendezvous as your BASE. The service sees public identities and encrypted connection metadata. A direct path is required. This session controls only the local app canvas, never your screen or other apps. Leaving the app or pressing Stop cancels it.</string>
     <string name="input_review">Allow %1$s to control only the IntraLink test canvas for up to 60 seconds. Verify the BASE identity: %2$s. The mouse and typed test text appear locally. No control of other apps, screen capture or system settings.</string>

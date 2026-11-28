@@ -170,8 +170,24 @@ pub(super) async fn workspace(
     lan: bool,
     input_port: Option<u16>,
     bound_display: bool,
-    canvas_origin: Option<intralink_transport::online::RelayRoute>,
+    canvas: Option<crate::input_command::NativeCanvasOptions>,
 ) -> Result<()> {
+    let with_screen = canvas.as_ref().is_some_and(|options| options.with_screen);
+    let canvas_origin = canvas.map(|options| options.origin);
+    #[cfg(not(feature = "desktop-preview"))]
+    ensure!(
+        !with_screen,
+        "Build desktop-preview to open a read-only app viewer"
+    );
+    #[cfg(feature = "desktop-preview")]
+    let _screen_vault = if with_screen {
+        Some(intralink_vault::SessionVault::lock(
+            path,
+            intralink_vault::SessionKind::Screen,
+        )?)
+    } else {
+        None
+    };
     ensure!(
         !bound_display || !lan,
         "Bound input uses paired private routes; no input/1 discovery"
@@ -195,8 +211,13 @@ pub(super) async fn workspace(
         let (vault, secret, targets) = load_targets(path, names, lan, input_port).await?;
         (vault, secret, targets, None)
     };
+    if with_screen {
+        approve(
+            "Separately open a read-only native screen window for this paired CLIENT? The CLIENT must also locally approve Android screen capture. The screen window is never an input surface; close it to stop only video.",
+        )?;
+    }
     approve(if canvas_origin.is_some() {
-        "Open the native app-only X11 canvas pad? The peer must separately approve. F1 activates on key release; F12 releases; Escape closes. No physical display binding, screen stream, system input or relay fallback."
+        "Open the native app-only X11 canvas pad? The peer must separately approve. F1 activates on key release; F12 releases; Escape closes. No physical display binding, system input or relay fallback. The pad is not the screen viewer."
     } else {
         "Open the focused local X11 input pad for these paired hosts? F1-F8 select on key release; F12 releases input; Escape closes. Leaving or obscuring the window disconnects an active host. No global hook or screen stream."
     })?;
@@ -223,6 +244,24 @@ pub(super) async fn workspace(
         }
     } else {
         bind_workspace_controller(secret).await?
+    };
+    #[cfg(feature = "desktop-preview")]
+    let mut screen = if with_screen {
+        let view = crate::desktop::app_canvas_view::AppCanvasView::open(
+            &names[0],
+            canvas_peer.context("Missing paired app peer")?,
+            &endpoint,
+            canvas_origin.clone().context("Missing native app origin")?,
+        );
+        match view {
+            Ok(view) => Some(view),
+            Err(error) => {
+                endpoint.close().await;
+                return Err(error);
+            }
+        }
+    } else {
+        None
     };
     let mut slots: Vec<_> = if let Some(origin) = canvas_origin {
         vec![start_canvas_slot(
@@ -251,6 +290,10 @@ pub(super) async fn workspace(
     let mut presented = Vec::<(DeviceState, Option<DisplayBinding>)>::new();
     let local = async {
         loop {
+            #[cfg(feature = "desktop-preview")]
+            if let Some(view) = screen.as_mut() {
+                view.tick().await;
+            }
             let active = focus.active();
             let poll = pad.poll()?;
             if let Some(reason) = poll.stop_reason {
@@ -357,6 +400,13 @@ pub(super) async fn workspace(
     }
     for slot in &mut slots {
         let _ = (&mut slot.task).await;
+    }
+    #[cfg(feature = "desktop-preview")]
+    if let Some(view) = screen {
+        // Stop/drop the input surface first. The shared registration
+        // remains owned by this command until the read-only lane ends.
+        drop(pad);
+        view.finish().await;
     }
     endpoint.close().await;
     local

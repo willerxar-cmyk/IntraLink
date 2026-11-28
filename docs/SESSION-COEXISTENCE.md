@@ -70,3 +70,27 @@ reviewed local consent and cancellation ownership for both workers,
 without sharing a physical display binding with canvas input or
 exposing an implicit system input grant. Do not bypass FLAG_SECURE,
 MediaProjection approval, foreground ownership or local Stop.
+
+## Preview.21 combined Android runtime
+
+The process registry has a typed exclusive combined reservation and two
+irreversible per-lane watch tokens. Global cancel revokes both; old
+single-scope claims cannot consume the reservation. The coordinator
+validates two explicit reviewed requests under one exclusive vault lock,
+requires identical pinned native peer/origin and the visible 15-second
+screen profile, then registers one native app endpoint. Each lane has
+an independent blocking JNI adapter and network admission. Failures and
+normal stop of one lane do not close the other, except unexpected
+adapter/setup/cleanup failure or group cancellation. No vault mutation
+until both workers and the endpoint are cleaned.
+
+The combined Android Activity keeps independent local stop controls.
+Screen resources close on their capture owner thread and the
+media-projection foreground service ends once that lane is done, while
+app-only canvas remains confined to the visible focused Activity.
+Leaving or losing focus cancels the group. The BASE command
+input native-canvas --with-screen opens distinct screen viewer and pad
+windows with both session leases and one native endpoint. No physical
+mapping, injection, automatic reconnection, or simultaneous independent
+profiles. Transport/host coordinator tests do not certify the Android
+platform lifecycle or actual GUI behavior.

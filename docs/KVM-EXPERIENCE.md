@@ -225,3 +225,15 @@ The canvas shows vertical and horizontal scroll separately. Each approval
 owns its callback and local state; old queued callbacks cannot affect a new
 approval. Heartbeats no longer trigger redraw. The physical layout and
 accessibility behavior require actual device testing.
+
+## Preview.21 dual app capabilities
+
+Android paired card has a combined screen + app canvas option with
+separate checkbox and OS permission; review is scrollable, local stop
+buttons remain visible, and foreground canvas is expanded after
+approval. Desktop input native-canvas --with-screen opens a separate
+read-only viewer and existing focused canvas pad over one registration.
+Use F1 only in the pad; F12 releases; closing either window ends that
+lane. Read-only video is intentionally never used to map physical input.
+The actual Android and dual-window experience remains a device test
+gate; no physical KVM or system input claim.

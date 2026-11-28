@@ -452,6 +452,21 @@ impl InputConnection {
         .await
     }
 
+    /// Explicit generated-data fixture only; direct admission remains mandatory.
+    #[cfg(feature = "lan-fixture")]
+    pub async fn connect_native_canvas_fixture(
+        endpoint: &Endpoint,
+        expected: EndpointId,
+        address: SocketAddr,
+    ) -> Result<Self> {
+        ensure!(
+            matches!(address.ip(), std::net::IpAddr::V4(ip) if ip.is_private() || ip.is_loopback()),
+            "Fixture requires private IPv4 or loopback"
+        );
+        let target = EndpointAddr::new(expected).with_ip_addr(address);
+        Self::connect_target(endpoint, expected, target, Version::Canvas, true).await
+    }
+
     async fn connect_target(
         endpoint: &Endpoint,
         expected: EndpointId,

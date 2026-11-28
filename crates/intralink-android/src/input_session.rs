@@ -28,13 +28,16 @@ pub(crate) struct InputRequest {
 }
 
 #[cfg(any(target_os = "android", test))]
-enum InputRoute {
+pub(super) enum InputRoute {
     Lan(SocketAddr),
     Canvas(intralink_transport::online::RelayRoute),
 }
 
 #[cfg(any(target_os = "android", test))]
-fn approve_input(profile: &Profile, request: InputRequest) -> Result<(EndpointId, InputRoute)> {
+pub(super) fn approve_input(
+    profile: &Profile,
+    request: InputRequest,
+) -> Result<(EndpointId, InputRoute)> {
     ensure!(profile.role().can_receive(), "CLIENT role required");
     let peer = profile
         .peer(&request.name, Direction::Inbound)?
@@ -54,7 +57,7 @@ fn approve_input(profile: &Profile, request: InputRequest) -> Result<(EndpointId
     Ok((peer, route))
 }
 
-#[cfg(target_os = "android")]
+#[cfg(any(target_os = "android", all(test, feature = "lan-fixture")))]
 pub(crate) enum InputNotice {
     Listening,
     Record(intralink_core::input::Record),

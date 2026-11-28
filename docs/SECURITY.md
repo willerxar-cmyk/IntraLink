@@ -377,3 +377,19 @@ per-approval target, only after endpoint bind; a canceled target
 rejects the notice and closes its endpoint. Readiness never activates
 input. Android remains one foreground native session and exclusive
 vault lease; no system permission change.
+
+## Preview.21 typed combined native app reservation
+
+Only an explicitly reserved combined group accepts runSharedApp; ordinary
+screen/probe/input JNI calls cannot claim it. Two exact local native
+requests must match peer/origin, screen duration is 15 seconds and
+canvas remains the existing 60-second bounded app scope. Global stop
+revokes both tokens; lane stop is irreversible and cannot affect a
+subsequent group. The vault stays exclusively locked through cleanup.
+JNI callbacks execute on separate attached blocking owners with existing
+capture-boundary checks and ticket fencing. Unexpected JNI setup,
+cleanup or panic revokes the group; a normal lane failure is isolated.
+Screen service releases projection resources before dropping the
+foreground notification. No new Android permissions, accessibility
+service, OS input, navigation or relay fallback. Physical platform
+lifecycle and owner-approved WAN acceptance remain mandatory.

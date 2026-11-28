@@ -33,6 +33,7 @@ internal class PortableFrameSource(
     private var height = 0
     private var delivered = false
     private var closed = false
+    private var sharedFinish: ((Boolean, Long, Long) -> Unit)? = null
 
     fun isComplete(): Boolean = producer.complete()
 
@@ -84,6 +85,19 @@ internal class PortableFrameSource(
 
     // Called at the native capture boundaries, including after encoding.
     fun stillActive(): Boolean = !closed && active() && producer.approvalCurrent()
+
+    // Configured before handing the source to the single shared screen
+    // worker. Close happens on that worker, independently of canvas exit.
+    fun onSharedFinish(callback: (Boolean, Long, Long) -> Unit) {
+        check(sharedFinish == null)
+        sharedFinish = callback
+    }
+
+    fun finishSharedScreen(success: Boolean, frames: Long, bytes: Long) {
+        var clean = success
+        try { close() } catch (_: Exception) { clean = false }
+        finally { sharedFinish?.invoke(clean, frames, bytes) }
+    }
 
     override fun close() {
         if (closed) return

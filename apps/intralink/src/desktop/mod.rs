@@ -1,4 +1,9 @@
 //! Experimental Windows/X11 screen viewing. Local approval is session-specific.
+#[cfg(any(
+    all(target_os = "windows", feature = "input-preview"),
+    all(target_os = "linux", feature = "input-x11-preview")
+))]
+pub(crate) mod app_canvas_view;
 mod calibration;
 mod capture_fixture;
 pub use capture_fixture::PatternArgs;

@@ -347,3 +347,21 @@ before ADB or network and is part of CI. Android instrumented native
 or LAN fixture requires exact new 17-event controller, actual ready
 notice and result code -1. Do not count compiled instrumentation as
 runtime acceptance.
+
+## Preview.21 combined runtime qualification
+
+Run host intralink-android with lan-fixture: typed combined reservation
+and matching native review policy, real QUIC combined screen-cancel
+and canvas-cancel tests, exact generated pixels, continued sibling
+input/capture demand and exclusive group lease. Fixture-only private
+transport helpers are excluded from distribution builds. Run strict
+Clippy for default Android host, Android ARM64/x86_64, full Windows and
+Linux input+desktop, Linux input-only and portable/no-default. CLI
+regression rejects --with-screen unattended and incompatible physical
+options without creating a vault. Check candidate JNI allowlist includes
+exact reserveSharedApp/cancelSharedLane/runSharedApp and compiled Java
+callback signatures finishSharedScreen(ZJJ)V/finishSharedCanvas(Z)V.
+The explicit sharedConsent=true instrumentation is compiled with the
+normal test APK; requires a dedicated Android 12L+ device, no capture,
+vault or network. Require SHARED_CONSENT_PASSED. Actual dual-window
+and projection acceptance requires separate local owner consent.

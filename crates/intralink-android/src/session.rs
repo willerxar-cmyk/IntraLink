@@ -3,7 +3,6 @@
 use std::{
     net::{Ipv4Addr, SocketAddr},
     path::Path,
-    sync::Mutex,
     time::{Duration, Instant},
 };
 
@@ -87,97 +86,16 @@ pub(crate) fn revoke(path: &Path, password: &[u8], name: &str) -> Result<Profile
     Ok(profile)
 }
 
-struct Active {
-    id: i64,
-    running: bool,
-    stop: watch::Sender<bool>,
-}
-
-struct State {
-    next: i64,
-    active: Option<Active>,
-}
-
-/// A foreground session is reserved synchronously before the UI queues its
-/// worker. Cancellation before claim prevents any subsequent socket bind.
-/// A stale stop request can never cancel another session.
-pub(crate) struct Registry(Mutex<State>);
-
-impl Registry {
-    pub const fn new() -> Self {
-        Self(Mutex::new(State {
-            next: 1,
-            active: None,
-        }))
-    }
-
-    pub fn reserve(&self) -> Result<i64> {
-        let mut state = self
-            .0
-            .lock()
-            .map_err(|_| anyhow::anyhow!("Session registry unavailable"))?;
-        ensure!(state.active.is_none(), "Another diagnostic is active");
-        let id = state.next;
-        state.next = id.checked_add(1).context("Session identifiers exhausted")?;
-        let (stop, _) = watch::channel(false);
-        state.active = Some(Active {
-            id,
-            running: false,
-            stop,
-        });
-        Ok(id)
-    }
-
-    pub fn claim(&self, id: i64) -> Result<Lease<'_>> {
-        let mut state = self
-            .0
-            .lock()
-            .map_err(|_| anyhow::anyhow!("Session registry unavailable"))?;
-        let active = state
-            .active
-            .as_mut()
-            .context("Diagnostic canceled or not reserved")?;
-        ensure!(
-            active.id == id && !active.running,
-            "Invalid diagnostic reservation"
-        );
-        active.running = true;
-        Ok(Lease {
-            registry: self,
-            id,
-            stop: active.stop.subscribe(),
-        })
-    }
-
-    pub fn cancel(&self, id: i64) {
-        if let Ok(mut state) = self.0.lock()
-            && let Some(active) = state.active.as_ref()
-            && active.id == id
-        {
-            if active.running {
-                active.stop.send_replace(true);
-            } else {
-                state.active = None;
-            }
-        }
-    }
-}
-
-pub(crate) struct Lease<'a> {
-    registry: &'a Registry,
-    id: i64,
-    stop: watch::Receiver<bool>,
-}
-
-impl Drop for Lease<'_> {
-    fn drop(&mut self) {
-        if let Ok(mut state) = self.registry.0.lock()
-            && state.active.as_ref().is_some_and(|a| a.id == self.id)
-        {
-            state.active = None;
-        }
-    }
-}
+#[path = "registry.rs"]
+mod registry;
+#[cfg(target_os = "android")]
+pub(crate) use registry::AppLane;
+#[cfg(any(target_os = "android", all(test, feature = "lan-fixture")))]
+use registry::LaneStops;
+use registry::Lease;
+pub(crate) use registry::Registry;
+#[cfg(target_os = "android")]
+use registry::SharedLease;
 
 async fn canceled(stop: &mut watch::Receiver<bool>) {
     let _ = stop.wait_for(|value| *value).await;
@@ -381,8 +299,13 @@ pub(crate) use input_session::{InputNotice, run_input};
 
 #[path = "screen_session.rs"]
 mod screen_session;
+#[cfg(any(target_os = "android", all(test, feature = "lan-fixture")))]
+#[path = "shared_session.rs"]
+mod shared_session;
 #[cfg(target_os = "android")]
 pub(crate) use screen_session::run_screen;
+#[cfg(target_os = "android")]
+pub(crate) use shared_session::run_shared;
 
 #[cfg(all(target_os = "android", feature = "lan-fixture"))]
 pub(crate) fn run_media_fixture(

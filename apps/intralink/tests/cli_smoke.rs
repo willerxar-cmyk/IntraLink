@@ -1017,3 +1017,41 @@ fn native_canvas_cli_requires_one_identity_and_explicit_local_review() {
         }
     }
 }
+
+#[cfg(any(
+    all(target_os = "windows", feature = "input-preview"),
+    all(
+        target_os = "linux",
+        feature = "input-x11-preview",
+        feature = "desktop-preview"
+    )
+))]
+#[test]
+fn native_canvas_shared_screen_is_explicit_and_not_physical_input() {
+    let help = stdout(&["input", "native-canvas", "--help"]);
+    assert!(help.contains("--with-screen") && help.contains("read-only"));
+    let dir = tempfile::tempdir().unwrap();
+    let vault = dir.path().join("isolated.vault");
+    for extra in [
+        vec!["--with-screen"],
+        vec!["--with-screen", "--bound-display"],
+        vec!["--with-screen", "--input-port", "45101"],
+    ] {
+        let output = Command::new(env!("CARGO_BIN_EXE_intralink"))
+            .arg("--vault")
+            .arg(&vault)
+            .args([
+                "input",
+                "native-canvas",
+                "--device",
+                "client",
+                "--online-relay",
+                "https://rendezvous.example",
+            ])
+            .args(extra)
+            .output()
+            .unwrap();
+        assert!(!output.status.success());
+        assert_eq!(std::fs::read_dir(dir.path()).unwrap().count(), 0);
+    }
+}

@@ -39,6 +39,18 @@ Preview.4 adds a graphical first-run BASE/CLIENT selector, named encrypted ident
 
 Android source and candidate build/validation instructions: [ANDROID.md](docs/ANDROID.md). Preview.6 CI passed local identity, manual pairing, foreground authenticated diagnostics and local consented AVC encoder build/package gates. The shared Rust [AVC packetizer](docs/AVC-PACKETIZER.md) passed host and authenticated diagnostic loopback tests. Preview.7 adds direct-buffer Rust NAL observation, with actual local encoder output tested on a dedicated emulator. Preview.8 adds output SPS/CSD and PTS observations; the [bounded AVC producer and local exact-mode policy](docs/AVC-PRODUCER.md) passed diagnostic tests, and preview.9 tested local sync-frame observation and a native software decoder. [Physical Windows/Android LAN acceptance](docs/ANDROID-LAN-ACCEPTANCE.md) validates generated Compact frames and diagnostic probes on the actual network; [Preview.10 experimental read-only screen sharing](docs/ANDROID-SCREEN-PREVIEW.md) is implemented with independent foreground consent; owner-approved physical MediaProjection and graphical Windows preview passed; extended performance, lifecycle and distribution qualification remain pending. [Portable motion preview.12](docs/PORTABLE-MOTION.md) adds payload-aware JPEG policy, exact Compact recovery and reusable desktop JPEG output, with generated physical comparisons and native AVC admission diagnostics. [Preview.13 connection cards and KVM experience](docs/KVM-EXPERIENCE.md) introduce simplified public-field exchange, a foreground Android app-only input canvas with a visible cursor, and rearrangeable Windows spatial input zones with a short edge portal. Current source adds named device cards, a saved Windows spatial arrangement and portal preference, and an Android card-first dashboard. System-wide Android input, native desktop edge crossing and simultaneous screen/input remain open.
 
+## Native combined app screen and canvas (current source)
+
+Android preview.21 adds a separately consented simultaneous screen and
+app-canvas session over one native direct endpoint. Windows/X11 BASE:
+
+    intralink input native-canvas --device NAME --online-relay HTTPS_ORIGIN --with-screen
+
+The read-only viewer and focused pad are separate windows, independently
+stoppable. Android requires an explicit canvas checkbox and fresh
+MediaProjection consent. Visible preview only, no system-wide input or
+navigation. See [ANDROID.md](docs/ANDROID.md) and the physical test gates.
+
 ## Native app-only canvas (current source)
 
 Android preview.18 adds a separately approved native app canvas, with a

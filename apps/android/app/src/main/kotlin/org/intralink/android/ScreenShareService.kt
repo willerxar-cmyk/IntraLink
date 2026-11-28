@@ -24,6 +24,7 @@ class ScreenShareService : Service() {
     private var session = 0L
     private var worker: Thread? = null
     private var destroyed = false
+    private var screenReleased = false
     private val main = Handler(Looper.getMainLooper())
 
     private var lockReceiverRegistered = false
@@ -39,7 +40,7 @@ class ScreenShareService : Service() {
 
     private val watchdog = object : Runnable {
         override fun run() {
-            if (session == 0L || !ScreenShareRun.active(session)) return
+            if (session == 0L || !ScreenShareRun.screenActive(session)) return
             val manager = getSystemService(NotificationManager::class.java)
             val visible = manager.areNotificationsEnabled() &&
                 manager.getNotificationChannel(CHANNEL)?.importance != NotificationManager.IMPORTANCE_NONE &&
@@ -59,7 +60,7 @@ class ScreenShareService : Service() {
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         val id = intent?.getLongExtra(EXTRA_ID, 0) ?: 0
         if (intent?.action == STOP) {
-            if (id != 0L && id == session) ScreenShareRun.cancel(id)
+            if (id != 0L && id == session) ScreenShareRun.cancelScreen(id)
             if (worker == null) stopSelf(startId)
             return START_NOT_STICKY
         }
@@ -104,14 +105,34 @@ class ScreenShareService : Service() {
     private fun runSession(approval: ScreenShareRun.Approval, token: Intent) {
         var result: JSONObject? = null
         try {
-            check(ScreenShareRun.active(approval.id))
+            check(ScreenShareRun.screenActive(approval.id))
             check(NativeBridge.initializeNetwork(applicationContext))
             val producer = ProjectionFrameProducer(this, Activity.RESULT_OK, token, approval)
             PortableFrameSource(producer) {
-                ScreenShareRun.active(approval.id) && displayAvailable()
+                ScreenShareRun.screenActive(approval.id) && displayAvailable()
             }.use { source ->
-                result = JSONObject(NativeBridge.runScreen(approval.path, approval.request,
-                    approval.id, approval.password, source))
+                val combined = approval.combined
+                if (combined == null) {
+                    result = JSONObject(NativeBridge.runScreen(approval.path, approval.request,
+                        approval.id, approval.password, source))
+                } else {
+                    source.onSharedFinish { success, frames, bytes ->
+                        ScreenShareRun.finishScreen(approval.id, success,
+                            JSONObject().put("frames", frames).put("media_bytes", bytes).toString())
+                        main.post {
+                            // Projection resources are already closed on their
+                            // owner thread. End the media foreground service
+                            // even if the visible app-canvas worker continues.
+                            screenReleased = true
+                            if (!destroyed) {
+                                stopForeground(STOP_FOREGROUND_REMOVE)
+                                stopSelf()
+                            }
+                        }
+                    }
+                    result = JSONObject(NativeBridge.runSharedApp(approval.path, approval.request,
+                        approval.id, approval.password, source, combined.target))
+                }
             }
         } catch (_: Exception) {
             result = null
@@ -163,7 +184,7 @@ class ScreenShareService : Service() {
             unregisterReceiver(lockReceiver)
             lockReceiverRegistered = false
         }
-        if (session != 0L) ScreenShareRun.cancel(session)
+        if (session != 0L && !screenReleased) ScreenShareRun.cancel(session)
         stopForeground(STOP_FOREGROUND_REMOVE)
         super.onDestroy()
     }

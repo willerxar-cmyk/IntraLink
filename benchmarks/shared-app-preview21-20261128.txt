@@ -1,0 +1,39 @@
+IntraLink Android Preview.21 combined app runtime - 28 November 2026
+Base 2c36565059deebfd0e917e68814702407a7d1d25.
+Typed exclusive combined reservation and independent lane stops.
+Exact separately reviewed native screen + canvas requests, same peer/origin,
+15-second visible screen, 60-second foreground canvas. One vault and
+registration, independent attached JNI blocking adapters, per-lane cleanup
+and whole-group cancellation on unexpected JNI setup/cleanup/panic.
+Android separate checkbox, OS MediaProjection dialog, distinct stops;
+service ends projection after screen lane closes, canvas remains focused
+app only. Desktop --with-screen adds separate read-only viewer on same
+endpoint with two session leases. No wire change, OS input, new platform
+permission, new dependency or Cargo.lock change. Three new JNI exports.
+Android 0.22.0-preview.21 (220021).
+
+Preview.20 lab retest PID 249836 exit0: three exact screen frames,
+24 canvas records, 20 post-relay-stop heartbeat ACKs, screen survives
+canvas End. Previous local Windows/Linux packages all verified; all
+five hosted CI workflows successful, hosted downloads PID 29568 pending.
+See native-app-preview20-20261128.txt.
+
+Preview.21 PID 17012 exit0 (24.19s) strict host Clippy and four combined
+tests: reservation typing/stale stop, matching review, actual pinned
+QUIC cancellation in both orders and exclusive group lease. First
+native ABI build PID 34328 exit0 (307.94s), both strict Clippy/Release;
+later unexpected JNI failure cleanup requires exact rebuild PID 30276.
+Kotlin Debug/Release/instrumentation compile + host JVM PID 23532
+exit0 (15.19s); final consent wording and package gates pending.
+Windows initial Clippy exposed moved Window in combined view cleanup;
+fixed by respecting existing async scope ownership, PID 29660 strict
+Clippy passed. Linux first cross-platform check PID 261181 failed due
+one old X11 call argument, fixed, retest PID 262345 strict full and
+input-only passed; Release tests running. Linux exact initial staged
+patch SHA256 f08577cc1cbfa46b3b6f76a8ddc6f4fc8157bb5c5515dfc05e49f1661100a004,
+subsequent X11 call fix applied on both sides and Kotlin consent
+wording changed on Windows; verify exact compiled Rust source against
+functional commit. Windows final full tests/build PID 30104 running.
+Owner menu parser passed. No Android connected; sharedConsent fixture
+compiled only. No physical lifecycle, dual-window usability, WAN,
+system input, sustained 1080p60 or signing certification.

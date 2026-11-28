@@ -28,8 +28,24 @@ pub(crate) async fn workspace(
     lan: bool,
     mode: WorkspaceMode,
     input_port: Option<u16>,
-    canvas_origin: Option<intralink_transport::online::RelayRoute>,
+    canvas: Option<crate::input_command::NativeCanvasOptions>,
 ) -> Result<()> {
+    let with_screen = canvas.as_ref().is_some_and(|options| options.with_screen);
+    let canvas_origin = canvas.map(|options| options.origin);
+    #[cfg(not(feature = "desktop-preview"))]
+    ensure!(
+        !with_screen,
+        "Build desktop-preview to open a read-only app viewer"
+    );
+    #[cfg(feature = "desktop-preview")]
+    let _screen_vault = if with_screen {
+        Some(intralink_vault::SessionVault::lock(
+            path,
+            intralink_vault::SessionKind::Screen,
+        )?)
+    } else {
+        None
+    };
     let spatial = matches!(mode, WorkspaceMode::Spatial);
     let geometry = matches!(
         mode,
@@ -96,8 +112,13 @@ pub(crate) async fn workspace(
     } else {
         None
     };
+    if with_screen {
+        approve(
+            "Separately open a read-only native screen window for this paired CLIENT? The CLIENT must also locally approve Android screen capture. The screen window is never an input surface; close it to stop only video.",
+        )?;
+    }
     approve(if canvas_origin.is_some() {
-        "Open the native app-only canvas pad? The selected peer must separately approve its canvas. Only normalized input inside the visible focused pad; F1 activates, F12 releases, Escape closes. No screen stream, physical display binding, system input or relay fallback."
+        "Open the native app-only canvas pad? The selected peer must separately approve its canvas. Only normalized input inside the visible focused pad; F1 activates, F12 releases, Escape closes. No physical display binding, system input or relay fallback. The pad is not the screen viewer."
     } else if matches!(desktop_source, Some(SourceMode::CompactRaw)) {
         "Open experimental compact Raw Input KVM? The BASE stays visible. The shared edge opens a small, temporary foreground panel; only relative mouse motion from the focused panel is read, and its pointer is recentered after acknowledged activation. Keyboard/buttons use the focused window. Fast motion leaving the panel, device change, overflow, focus loss or stop cancels the session. No global hook, cursor clipping, background keyboard capture, or elevation. Each CLIENT must independently approve."
     } else if matches!(desktop_source, Some(SourceMode::Raw)) {
@@ -147,6 +168,24 @@ pub(crate) async fn workspace(
         }
     } else {
         bind_workspace_controller(secret).await?
+    };
+    #[cfg(feature = "desktop-preview")]
+    let mut screen = if with_screen {
+        let view = crate::desktop::app_canvas_view::AppCanvasView::open(
+            &names[0],
+            canvas_peer.context("Missing paired app peer")?,
+            &endpoint,
+            canvas_origin.clone().context("Missing native app origin")?,
+        );
+        match view {
+            Ok(view) => Some(view),
+            Err(error) => {
+                endpoint.close().await;
+                return Err(error);
+            }
+        }
+    } else {
+        None
     };
     let mut slots: Vec<_> = if let Some(origin) = canvas_origin {
         vec![start_canvas_slot(
@@ -203,6 +242,8 @@ pub(crate) async fn workspace(
             println!("Authenticated primary display geometry reviewed. Click BASE or F9 to arm. F12 releases.");
         }
         loop {
+            #[cfg(feature = "desktop-preview")]
+            if let Some(view) = screen.as_mut() { view.tick().await; }
             window.update();
             if !window.is_open() || window.is_key_down(LocalKey::Escape) {
                 break;
@@ -276,6 +317,12 @@ pub(crate) async fn workspace(
     }
     for slot in &mut slots {
         let _ = (&mut slot.task).await;
+    }
+    #[cfg(feature = "desktop-preview")]
+    if let Some(view) = screen {
+        // Stop/drop the input surface first. The shared registration
+        // remains owned by this command until the read-only lane ends.
+        view.finish().await;
     }
     endpoint.close().await;
     local

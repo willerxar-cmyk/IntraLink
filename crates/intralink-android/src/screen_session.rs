@@ -65,7 +65,7 @@ const fn preview_seconds() -> u64 {
     15
 }
 
-enum Route {
+pub(super) enum Route {
     Lan(SocketAddr),
     Native {
         origin: RelayRoute,
@@ -73,13 +73,13 @@ enum Route {
     },
 }
 
-struct Approved {
-    peer: EndpointId,
-    config: VideoConfig,
-    route: Route,
+pub(super) struct Approved {
+    pub peer: EndpointId,
+    pub config: VideoConfig,
+    pub route: Route,
 }
 
-fn approve(profile: &Profile, request: ScreenRequest) -> Result<Approved> {
+pub(super) fn approve(profile: &Profile, request: ScreenRequest) -> Result<Approved> {
     ensure!(profile.role().can_receive(), "CLIENT role required");
     let peer = profile
         .peer(&request.name, Direction::Inbound)?

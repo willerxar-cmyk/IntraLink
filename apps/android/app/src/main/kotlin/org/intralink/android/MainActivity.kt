@@ -409,6 +409,13 @@ class MainActivity : Activity() {
                                     .putExtra(ScreenShareActivity.EXTRA_IDENTITY, peer.getString("identity"))
                                     .putExtra(ScreenShareActivity.EXTRA_NATIVE, true))
                             }
+                            action(getString(R.string.native_combined_title)) {
+                                startActivity(android.content.Intent(this, ScreenShareActivity::class.java)
+                                    .putExtra(ScreenShareActivity.EXTRA_NAME, name)
+                                    .putExtra(ScreenShareActivity.EXTRA_IDENTITY, peer.getString("identity"))
+                                    .putExtra(ScreenShareActivity.EXTRA_NATIVE, true)
+                                    .putExtra(ScreenShareActivity.EXTRA_COMBINED, true))
+                            }
                             action(getString(R.string.screen_share_title)) {
                                 startActivity(android.content.Intent(this, ScreenShareActivity::class.java)
                                     .putExtra(ScreenShareActivity.EXTRA_NAME, name)

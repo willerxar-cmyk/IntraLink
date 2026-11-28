@@ -256,6 +256,29 @@ pub async fn bind_fixture_lan(
         .await?)
 }
 
+/// Opt-in real local QUIC fixture, without a rendezvous or OS input.
+#[cfg(feature = "lan-fixture")]
+pub async fn bind_fixture_native_app(
+    secret: SecretKey,
+    address: std::net::SocketAddr,
+    scopes: NativeAppScopes,
+) -> Result<Endpoint> {
+    ensure!(
+        matches!(address.ip(), std::net::IpAddr::V4(ip) if ip.is_private() || ip.is_loopback()),
+        "Fixture requires private IPv4 or loopback"
+    );
+    Ok(Endpoint::builder(presets::Minimal)
+        .relay_mode(RelayMode::Disabled)
+        .clear_relay_transports()
+        .clear_address_lookup()
+        .clear_ip_transports()
+        .secret_key(secret)
+        .alpns(scopes.alpns())
+        .bind_addr(address)?
+        .bind()
+        .await?)
+}
+
 /// Bind one explicit overlay socket. The app verifies Tailscale state,
 /// paired identity and independent local approval before calling this.
 pub async fn bind_tailnet(

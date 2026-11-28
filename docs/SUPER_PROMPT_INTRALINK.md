@@ -1,5 +1,26 @@
 # SUPER PROMPT — INTRALINK: CONTINUIDADE, KVM UNIVERSAL E QUALIFICAÇÃO PARA PRODUÇÃO
 
+## Latest checkpoint - 28 November 2026 - Android Preview.21
+
+Read latest HANDOFF and benchmarks/shared-app-preview21-20261128.txt.
+Preview.20 isolated HTTPS retest passed, screen continues after canvas
+End and actual rendezvous stop; Windows/Linux local packages and five
+exact hosted workflows passed. Preview.21 implements typed combined
+native Android runtime, matching two local approved requests, one
+vault/endpoint, independent JNI workers and stops, combined local
+checkbox and OS MediaProjection consent, projection service cleanup.
+Screen 15 seconds visible, canvas 60 seconds app-only. Desktop
+native-canvas --with-screen uses separate read-only viewer and focused
+pad on one endpoint; owner acceptance option 15. Four targeted
+host tests and Kotlin compile/JVM passed, full/standalone Clippy
+passed. Check final Windows PID 30104, Android PID 30276, Linux PID
+262345, Preview.20 hosted downloads PID 29568 and candidate packaging.
+No physical Android attached; run sharedConsent=true and actual
+owner-approved combined screen/canvas, then physical KVM/WAN tests.
+No system-wide input, navigation, new permissions/deps, relay
+fallback, 1080p60 certification, signing or public release.
+Do not modify host network settings or bypass approvals.
+
 ## Latest checkpoint - 28 November 2026 - Android Preview.20
 
 Functional revision 8da57e60188e5d0953b071a3f79e7380b4c14f38 published.

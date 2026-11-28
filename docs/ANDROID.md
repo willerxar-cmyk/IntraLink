@@ -255,3 +255,48 @@ has been physically executed for this revision. The app transport can
 now share a native endpoint for independent screen/canvas lanes, but
 the Android app retains its one-session reservation until the combined
 runtime and consent UI are integrated.
+
+## Preview.21 simultaneous native screen and app canvas
+
+On Android 12L+ CLIENT, the paired BASE card offers Native screen + app
+canvas. Review the full paired identity and the same explicitly trusted
+HTTPS Iroh origin as BASE. Separately check the app-only canvas grant
+(default unchecked), enter the local passphrase, and approve Android's
+MediaProjection dialog. This combined mode is intentionally a visible
+15-second read-only screen preview plus a 60-second app-canvas lane;
+entire-display navigation is not offered. The two nested reviewed native
+requests must match peer and origin. No other-app/system input is granted.
+
+On Windows or Linux X11 BASE with desktop/input preview, after signed
+native identity-only pairing:
+
+    intralink input native-canvas --device CLIENT_NAME --online-relay https://YOUR_IROH_RELAY --with-screen
+
+Approve screen and canvas separately on BASE. One direct endpoint is shared,
+with separate read-only viewer and foreground input pad; the video is
+never an input surface or geometry binding for the canvas. Focus the pad,
+F1 activates, F12 releases, Escape closes that window. The screen window
+may be closed independently; after pad close/focus failure the viewer
+can continue. A missed input ACK, focus loss or obscuration ends input
+rather than forwarding stale events.
+
+CLIENT has separate Stop screen and Stop app canvas actions. Leaving
+the combined activity, losing focus, locking while projection is active,
+or a whole-session failure revokes both. Projection stop/geometry change
+ends only the screen worker; after capture cleanup the media-projection
+foreground service and notification end even if the foreground app
+canvas is still active. The existing per-approval callback fence and
+local input release are retained. No restart or rejoin of a consumed lane.
+Password and callback ownership stay in memory, never in Intent extras.
+The exclusive vault lease survives until both workers and endpoint cleanup
+complete; the previous single-scope commands cannot claim a combined
+reservation. No new platform permission or dependency.
+
+Three new exact JNI exports: reserveSharedApp, cancelSharedLane, runSharedApp.
+Both local adapters own separate attached blocking JNI threads, preventing
+capture encoding from blocking the canvas callback worker. Unexpected JNI
+setup/cleanup/panic cancels both so resources cannot remain orphaned.
+The actual Android UI and MediaProjection lifecycle require physical
+qualification. sharedConsent=true instrumentation checks the real activity
+and local registry without network, vault or projection; it is not a
+physical media/input acceptance. Use the owner-operated option 15 on BASE.

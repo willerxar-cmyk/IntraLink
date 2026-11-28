@@ -23,7 +23,7 @@ internal class ProjectionFrameProducer(
     private val displayListener = object : DisplayManager.DisplayListener {
         override fun onDisplayAdded(displayId: Int) = Unit
         override fun onDisplayRemoved(displayId: Int) {
-            if (displayId == approval.nativeDisplay?.monitor) ScreenShareRun.cancel(approval.id)
+            if (displayId == approval.nativeDisplay?.monitor) ScreenShareRun.cancelScreen(approval.id)
         }
         override fun onDisplayChanged(displayId: Int) {
             if (displayId == approval.nativeDisplay?.monitor) approvalCurrent()
@@ -37,8 +37,8 @@ internal class ProjectionFrameProducer(
         val unchanged = try {
             NativeDisplayObservation.read(context) == reviewed
         } catch (_: Exception) { false }
-        if (!unchanged) ScreenShareRun.cancel(approval.id)
-        return unchanged && ScreenShareRun.active(approval.id)
+        if (!unchanged) ScreenShareRun.cancelScreen(approval.id)
+        return unchanged && ScreenShareRun.screenActive(approval.id)
     }
 
     private fun verifyDisplay() {
@@ -47,19 +47,19 @@ internal class ProjectionFrameProducer(
     private var projection: MediaProjection? = null
     private var display: VirtualDisplay? = null
     private val callback = object : MediaProjection.Callback() {
-        override fun onStop() = ScreenShareRun.cancel(approval.id)
+        override fun onStop() = ScreenShareRun.cancelScreen(approval.id)
         override fun onCapturedContentResize(width: Int, height: Int) {
             if (width != approval.width || height != approval.height) {
-                ScreenShareRun.cancel(approval.id)
+                ScreenShareRun.cancelScreen(approval.id)
             }
         }
         override fun onCapturedContentVisibilityChanged(isVisible: Boolean) {
-            if (!isVisible) ScreenShareRun.cancel(approval.id)
+            if (!isVisible) ScreenShareRun.cancelScreen(approval.id)
         }
     }
 
     init {
-        check(ScreenShareRun.active(approval.id))
+        check(ScreenShareRun.screenActive(approval.id))
         verifyDisplay()
         val token = requireNotNull(manager.getMediaProjection(resultCode, consent))
         projection = token
@@ -82,7 +82,7 @@ internal class ProjectionFrameProducer(
     }
 
     override fun attach(surface: Surface, width: Int, height: Int) {
-        check(ScreenShareRun.active(approval.id) && display == null)
+        check(ScreenShareRun.screenActive(approval.id) && display == null)
         verifyDisplay()
         // Android 12L+ uniformly scales and centers the approved display
         // into the destination Surface. No stretching or orientation guess.
@@ -93,7 +93,7 @@ internal class ProjectionFrameProducer(
         ScreenShareRun.markAttached(approval.id)
     }
 
-    override fun demand() { check(ScreenShareRun.active(approval.id)) }
+    override fun demand() { check(ScreenShareRun.screenActive(approval.id)) }
     override fun complete(): Boolean = false
 
     private fun unregisterDisplayListener() {

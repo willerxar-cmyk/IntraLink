@@ -1221,3 +1221,27 @@ archive SHA256 609c2dd51f6927279fe723d015942c0244aa450224f84bf3a41bb12944f3b404.
 License review enum-assoc 1.4.2 remains required. Linux retest PID 249836
 strict Clippy passed; release compilation still running at last observation.
 No physical Android, combined runtime or public release qualification.
+
+## 28 November 2026 - Preview.21 combined native app runtime
+
+Preview.20 isolated HTTPS retest passed, 3 exact frames, 24 canvas
+records and 20 post-rendezvous-stop heartbeat ACKs, screen survives
+canvas End. Windows/Linux production packages and all five exact
+hosted workflows passed; hosted downloads PID 29568 pending.
+
+Preview.21 typed combined exclusive reservation, two independent native
+reviewed requests and direct admissions, one vault/endpoint, two
+attached blocking JNI workers. Android combined local checkbox and
+system MediaProjection consent, independent Stop buttons; screen
+15s visible, canvas 60s app-only. Projection cleanup ends the service
+even while the foreground canvas continues. No OS input, navigation,
+new permission/dependency or wire change. Desktop native-canvas
+--with-screen opens separate read-only viewer and focused pad with
+one registration; owner menu option 15. Four combined host tests
+PID 17012 passed. Kotlin compile and host JVM PID 23532 passed;
+final Android build PID 30276, Windows full tests/build PID 30104,
+Linux corrected Release tests PID 262345 pending. Strict Windows and
+Linux full/input-only Clippy passed after fixing platform call issues.
+No Android attached; sharedConsent=true compiled instrumentation
+requires device execution. See benchmarks/shared-app-preview21-20261128.txt.
+No public release; preserve previous candidates and explicit owner consent.
