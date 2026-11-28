@@ -186,3 +186,14 @@ registration, current binding/presentation and explicit ARM remain required.
 One explicit CLIENT only: no --choose, repeated --device, input-port or online
 spatial workspace. Existing direct LAN multi-CLIENT and physical foreground
 modes are preserved. See ONLINE-REMOTE-PREVIEW.md and exact validation status.
+
+## Explicit online multi-CLIENT workspace
+
+Windows and native X11 BASE now accept repeated --device or --choose with
+--bound-display --online-relay HTTPS_ORIGIN for up to eight paired CLIENTs.
+One explicit relay registration is shared by independently pinned lanes;
+complete peer identities and relay metadata are reviewed locally before it opens.
+The local selection starts SAFE; foreground owner release, binding equality,
+presentation geometry and explicit arm guards are unchanged. Online physical
+spatial controls are disabled; LAN KVM remains available. See
+ONLINE-REMOTE-PREVIEW.md and the latest exact validation evidence.

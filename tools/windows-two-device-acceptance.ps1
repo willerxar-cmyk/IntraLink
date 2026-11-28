@@ -61,7 +61,7 @@ function Read-Port {
     return $port
 }
 function Read-Relay {
-    $value = (Read-Host 'Explicit HTTPS relay origin (same on both machines)').Trim()
+    $value = (Read-Host 'Explicit HTTPS relay origin (same on all selected machines)').Trim()
     $uri = $null
     if (![Uri]::TryCreate($value,[UriKind]::Absolute,[ref]$uri) -or
         $uri.Scheme -ne 'https' -or $uri.UserInfo -or $uri.Query -or $uri.Fragment -or
@@ -76,7 +76,7 @@ function Start-Acceptance {
         $relay = Read-Relay
         $route = @('--online-relay',$relay)
     } else {
-        $inputPort = Read-Port 'Input UDP port (same on both machines)' 45101
+        $inputPort = Read-Port 'Input UDP port (same on selected LAN machines)' 45101
         if ($Role -eq 'client') {
             $screenPort = Read-Port 'Screen UDP port (must match the paired route)' 45100
             if ($screenPort -eq $inputPort) { throw 'Distinct LAN ports are required.' }
@@ -92,8 +92,9 @@ function Start-Acceptance {
             '--height','1080','--fps','60','--seconds','300') + $route
         Write-Host 'Review the complete peer and separately allow SCREEN and INPUT. STOP is local.'
     } else {
-        $command = @('control-desktop','--device','client','--bound-display') + $route
-        Write-Host 'Open CLIENT first. Start SAFE, click SCREEN/INPUT, verify binding and ARM. F12 releases; Escape closes.'
+        $command = @('control-desktop','--choose','--bound-display') + $route
+        Write-Host 'Open the selected CLIENTs first. Choose their paired cards (up to 8), then start SAFE.'
+        Write-Host 'Start SCREEN/INPUT on each approved device, verify the binding and ARM. F12 releases; Escape closes.'
     }
     Invoke-IntraLink $command
 }
@@ -110,7 +111,7 @@ while ($true) {
     Write-Host '5  Show paired devices'
     Write-Host '6  Start LAN screen/input session'
     Write-Host '7  Start online screen/input session'
-    Write-Host '8  Native owned-window WGC check (no remote connection)'
+    Write-Host '8  Native 20-second owned-window WGC check (no remote connection)'
     Write-Host '0  Exit'
     try {
         switch ((Read-Host 'Select').Trim()) {
@@ -132,7 +133,12 @@ while ($true) {
                     Write-Host 'Transfer the exact signed IL1I offer to BASE over a trusted channel.'
                 } else {
                     Write-Host 'Paste the signed IL1I offer, verify both full identities and approve locally.'
-                    Invoke-IntraLink @('accept-invite','--name','client','--gui')
+                    $alias = (Read-Host 'Unique local CLIENT name [client]').Trim()
+                    if (!$alias) { $alias = 'client' }
+                    if ([Text.Encoding]::UTF8.GetByteCount($alias) -gt 64 -or $alias -match '[\p{Cc}\u202a-\u202e\u2066-\u2069]') {
+                        throw 'Use a unique name of 1-64 UTF-8 bytes without control characters.'
+                    }
+                    Invoke-IntraLink @('accept-invite','--name',$alias,'--gui')
                     Write-Host 'Return the exact signed IL1A acceptance to CLIENT.'
                 }
             }
@@ -144,7 +150,7 @@ while ($true) {
             '5' { Require-Vault; Invoke-IntraLink @('devices') }
             '6' { Start-Acceptance $false }
             '7' { Start-Acceptance $true }
-            '8' { Invoke-IntraLink @('desktop-media-check','--wgc','--height','1080','--samples','120','--codec','compact') }
+            '8' { Invoke-IntraLink @('desktop-media-check','--wgc','--height','1080','--seconds','20','--codec','compact') }
             default { Write-Warning 'Unknown choice.' }
         }
     } catch { Write-Warning $_.Exception.Message }

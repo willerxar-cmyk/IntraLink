@@ -29,6 +29,7 @@ fn private(address: SocketAddr) -> bool {
     address.port() != 0
         && matches!(address.ip(),std::net::IpAddr::V4(ip) if ip.is_private()||ip.is_loopback())
 }
+#[derive(Clone)]
 enum Route {
     Lan {
         local: SocketAddr,
@@ -377,6 +378,25 @@ async fn base(
     );
     Ok(())
 }
+/// Remain passive and send independent heartbeats while another peer
+/// connects or releases ownership. The existing wire budgets are unchanged.
+async fn wait_for_peer(
+    connection: &mut InputConnection,
+    mut signal: oneshot::Receiver<()>,
+) -> Result<()> {
+    ensure!(!connection.active(), "Cannot wait while owning input");
+    loop {
+        connection
+            .send_with_budget(Event::Heartbeat, Duration::from_millis(500))
+            .await?;
+        tokio::select! {
+            biased;
+            result=&mut signal=>{result?;return Ok(());}
+            _=sleep(Duration::from_millis(300))=>{}
+        }
+    }
+}
+
 /// Use exactly one BASE relay registration for two simultaneously pinned
 /// generated video sessions and two independent input lanes. Only one lane
 /// owns input at a time; all transitions use the acknowledged wire events.
@@ -388,48 +408,100 @@ async fn base_multi(endpoint: &Endpoint, peers: [EndpointId; 2], route: &Route) 
     let bindings = peers.map(cohort_binding);
     ensure!(bindings[0] != bindings[1], "Fixture bindings must differ");
     let started = Instant::now();
+    // Each checked decoder runs as an independent task so CPU pixel
+    // comparison cannot hold the same future as a pending input heartbeat.
     let videos = async {
-        tokio::try_join!(
-            media_fixture::view_bound(endpoint, peers[0], route.view(), bindings[0]),
-            media_fixture::view_bound(endpoint, peers[1], route.view(), bindings[1])
-        )
-    };
-    let input = async {
-        let (mut first, mut second) = tokio::try_join!(
-            route.input(endpoint, peers[0]),
-            route.input(endpoint, peers[1])
-        )?;
-        ensure!(
-            first.binding() == Some(bindings[0]) && second.binding() == Some(bindings[1]),
-            "Cohort input bindings mismatch"
-        );
-        let budget = Duration::from_millis(500);
-        for event in events() {
-            ensure!(!second.active(), "Passive second peer owns input");
-            tokio::try_join!(
-                first.send_with_budget(event, budget),
-                second.send_with_budget(Event::Heartbeat, budget)
-            )?;
+        let mut tasks = tokio::task::JoinSet::new();
+        for (peer, binding) in peers.into_iter().zip(bindings) {
+            let route = route.clone();
+            let endpoint = endpoint.clone();
+            tasks.spawn(async move {
+                media_fixture::view_bound(&endpoint, peer, route.view(), binding).await
+            });
         }
+        let first = tasks
+            .join_next()
+            .await
+            .context("Missing first video task")???;
+        let second = tasks
+            .join_next()
+            .await
+            .context("Missing second video task")???;
+        Ok::<_, anyhow::Error>((first, second))
+    };
+    let (second_ready, ready) = oneshot::channel();
+    let (released, release) = oneshot::channel();
+    let budget = Duration::from_millis(500);
+    // Connection establishment is independent. A faster peer stays alive
+    // while the other negotiates; no active input is sent until both agree
+    // on their own fresh fixture assertion.
+    let first_lane = async {
+        let mut first = route
+            .input(endpoint, peers[0])
+            .await
+            .context("First input handshake")?;
         ensure!(
-            !first.active() && !second.active(),
-            "First peer release was not acknowledged"
+            first.binding() == Some(bindings[0]),
+            "First input binding mismatch"
         );
-        first.send_with_budget(Event::End, budget).await?;
-        // Prove the sibling can still acknowledge over the same endpoint.
-        second.send_with_budget(Event::Heartbeat, budget).await?;
+        wait_for_peer(&mut first, ready)
+            .await
+            .context("Wait for second ready")?;
+        println!("COHORT_INPUT_READY both_bindings_verified=true");
         for event in events() {
-            ensure!(!first.active(), "Previous peer still owns input");
-            second.send_with_budget(event, budget).await?;
+            first
+                .send_with_budget(event, budget)
+                .await
+                .context("First peer input event")?;
+        }
+        ensure!(!first.active(), "First peer release was not acknowledged");
+        first
+            .send_with_budget(Event::End, budget)
+            .await
+            .context("First peer End")?;
+        released
+            .send(())
+            .map_err(|_| anyhow::anyhow!("Second lane canceled"))?;
+        Ok::<(), anyhow::Error>(())
+    };
+    let second_lane = async {
+        let mut second = route
+            .input(endpoint, peers[1])
+            .await
+            .context("Second input handshake")?;
+        ensure!(
+            second.binding() == Some(bindings[1]),
+            "Second input binding mismatch"
+        );
+        second_ready
+            .send(())
+            .map_err(|_| anyhow::anyhow!("First lane canceled"))?;
+        wait_for_peer(&mut second, release)
+            .await
+            .context("Wait for first acknowledged release")?;
+        ensure!(!second.active(), "Passive second peer owns input");
+        // Prove the sibling can still acknowledge over the same endpoint.
+        second
+            .send_with_budget(Event::Heartbeat, budget)
+            .await
+            .context("Sibling ACK after first End")?;
+        for event in events() {
+            second
+                .send_with_budget(event, budget)
+                .await
+                .context("Second peer input event")?;
         }
         ensure!(!second.active(), "Second peer release was not acknowledged");
-        second.send_with_budget(Event::End, budget).await?;
+        second
+            .send_with_budget(Event::End, budget)
+            .await
+            .context("Second peer End")?;
         println!(
             "COHORT_OWNER_BARRIER_PASS first_released_and_ended_before_second_activation=true sibling_ack_after_end=true"
         );
         Ok::<(), anyhow::Error>(())
     };
-    let ((first, second), ()) = tokio::try_join!(videos, input)?;
+    let ((first, second), (), ()) = tokio::try_join!(videos, first_lane, second_lane)?;
     println!(
         "BASE_MULTI_PASS peers=2 registrations=1 changed_frames={} bytes={} checked_pixels={} elapsed_s={:.3} memory_input_only=true",
         first.frames + second.frames,

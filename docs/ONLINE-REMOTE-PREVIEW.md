@@ -1,12 +1,12 @@
 # Explicit online combined Windows and native X11 preview
 
-This is an opt-in single-CLIENT remote viewing and input path, not a new pairing protocol, discovery service, unattended-access mode or public release.
+This is an opt-in remote viewing and input workspace for one to eight paired CLIENTs, not a new pairing protocol, discovery service, unattended-access mode or public release.
 
 The transport uses one explicit HTTPS relay origin and a single relay registration per local identity. The separate v13 screen and input/3 lanes remain independently approved and cancellable; the existing pinned QUIC identity and exact display binding are mandatory. No direct IP sockets, address lookup, silent alternate relay or LAN fallback are enabled in this mode. The relay operator can see connection metadata and public endpoint identity; the QUIC peer authentication and payload encryption are end-to-end. Select a relay you trust. Availability and service limits are external dependencies. No automatic relay is selected.
 
 ## Operator workflow
 
-Use independently verified candidates from the same qualified source revision on both machines (Windows input-preview or native Linux desktop-preview,input-x11-preview). Pair with the existing signed invitation exchange; verify both complete public identities independently. The saved private screen route remains in the enrollment record for direct mode. For online mode it is not dialed.
+Use independently verified candidates from the same qualified source revision on all participating machines (Windows input-preview or native Linux desktop-preview,input-x11-preview). Pair with the existing signed invitation exchange; verify both complete public identities independently. The saved private screen route remains in the enrollment record for direct mode. For online mode it is not dialed.
 
 On CLIENT:
 ```text
@@ -18,7 +18,7 @@ On BASE:
 intralink control-desktop --device client --bound-display --online-relay https://RELAY_ORIGIN
 ```
 
-Replace the placeholder with the same explicit relay on each side. Use local interactive terminals and local vault passwords; neither password nor local consent is supplied through remote automation. CLIENT reviews and independently approves SCREEN and INPUT. BASE reviews the relay/peer and starts SAFE. Click the approved capabilities separately, verify the display binding, then ARM input. F12 releases; Escape closes. Stop on either machine. Start a fresh approval for a new one-shot session. LAN flags and online flags are mutually exclusive; online multi-CLIENT selection, online spatial KVM, Android online UI and Wayland remain unsupported. LAN spatial and multi-CLIENT modes remain independent.
+Replace the placeholder with the same explicit relay on each side. Use local interactive terminals and local vault passwords; neither password nor local consent is supplied through remote automation. CLIENT reviews and independently approves SCREEN and INPUT. BASE reviews the relay/peer and starts SAFE. Click the approved capabilities separately, verify the display binding, then ARM input. F12 releases; Escape closes. Stop on either machine. Start a fresh approval for a new one-shot session. LAN flags and online flags are mutually exclusive. Online physical spatial KVM, Android online UI and Wayland remain unsupported. LAN spatial and multi-CLIENT modes remain independent.
 
 ## Physical qualification boundary
 
@@ -69,9 +69,10 @@ one genuine supported active RandR output, a local interactive terminal,
 an independently authenticated paired record, and the same explicit trusted
 HTTPS origin. The native CLIENT panel discloses the route mode and the terminal
 shows the full relay origin and metadata disclosure. The BASE starts SAFE and
-uses its existing native focused viewer. Only one explicit --device is allowed;
-no --choose, --bind, --input-port, multi-CLIENT spatial layout or direct fallback
-in the online path. Existing LAN modes are unchanged.
+uses its existing native focused viewer. The initial d4e5228 revision allowed
+only one explicit --device. The subsequent cohort revision extends selection
+as described below; --bind, --input-port and direct fallback remain excluded
+from the online path. Existing LAN modes are unchanged.
 
 CLIENT pumps the local approval panel while registration is pending. It dispatches
 only still-approved capabilities; stopping both or closing the panel cancels the
@@ -89,3 +90,34 @@ zero active RandR monitors is intentionally rejected; it does not establish a
 physical capture/input surface. Do not create a false physical display or weaken
 the terminal/approval boundary. A real owner-approved supported display is
 required for product acceptance.
+
+## 2026-11-28 - Online cohort workspace
+
+Functional revision b1fa830106f37c2c2b58ce7276e38ddd0d8b1d27 allows both Windows and
+native X11 BASE to select one to eight already paired CLIENTs using repeated
+--device NAME or the graphical --choose selector. The selector only reads saved
+paired records; it does not discover unknown hosts or resolve their LAN routes.
+
+    intralink control-desktop --choose --bound-display --online-relay https://RELAY_ORIGIN
+
+Each CLIENT runs its original independently approved client-desktop command.
+The BASE prints all selected names and full identities and requires one explicit
+local route review. A single outbound-only relay registration is shared by all
+selected screen and input workers. Duplicate names, duplicate identities,
+oversized selection, unbound protocols, incompatible LAN flags and unattended
+launch are rejected. A saved route is retained as enrollment metadata and never
+dialed in this mode. Each peer has a separate fresh binding, input sequence,
+decoder and lane lifecycle. Only the currently selected presented slot may
+arm input, and acknowledged release precedes selecting another owner. Unknown
+ownership closes the workspace. Existing background/foreground viewer priority
+and bounded queues remain. Independent local stop on one peer must not close
+the BASE registration for others. No automatic reconnect or renewal of consent.
+
+Online spatial layout and the physical edge phase remain disabled, including
+when all online lanes are connected. The existing LAN topology/KVM is retained.
+Online card selection is not transparent desktop-wide KVM; do not infer actual
+physical acceptance or eight-peer throughput from the source limit. The updated
+optional Windows owner acceptance menu accepts a distinct local CLIENT alias and
+opens the graphical selection on BASE. Local terminal and password are still
+required. Use the exact verified package/menu revision. See the latest HANDOFF
+and benchmark for actual tests, failures and release qualification.

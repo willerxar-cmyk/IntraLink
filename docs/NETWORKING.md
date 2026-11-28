@@ -38,3 +38,11 @@ Saved direct addresses are not resolved or dialed; no auto fallback, provider
 selection, discovery or background service. See ONLINE-REMOTE-PREVIEW.md.
 Three real cross-OS direct LAN fixture scenarios and reverse Linux-to-Windows
 relay fixture passed previously; they are generated video/memory input only.
+
+## Online cohort (2026-11-28)
+
+The combined BASE may select up to eight independently paired CLIENTs on one
+explicit relay using repeated --device or --choose. One outbound-only
+registration and distinct per-peer QUIC lanes/bindings; no direct candidate
+resolution, automatic discovery/fallback or authority for unselected peers.
+Owner-approved scopes and route remain independent. See ONLINE-REMOTE-PREVIEW.md.

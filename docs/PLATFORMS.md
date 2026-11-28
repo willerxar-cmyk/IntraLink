@@ -74,3 +74,12 @@ Wayland or Android online UI. Native check on the physical Linux server
 passed all targets; exact native runtime and strict pinned CI results are
 recorded in HANDOFF.md. A root without active physical RandR output is not
 a supported physical KVM target. No system-wide display configuration was changed.
+
+## Online cohort source checkpoint
+
+Windows and X11 combined BASE support up to eight paired online CLIENT cards
+through a shared explicit relay endpoint. The same per-peer native CLIENT
+approval, software media and input/3 bindings apply. Physical online spatial
+handoff, Wayland, Android online UI and production qualification remain open.
+Check exact source/runtime evidence; the selection ceiling is not measured
+eight-device performance.
