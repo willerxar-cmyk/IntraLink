@@ -19,3 +19,7 @@ workspace = true
 
 [dev-dependencies]
 intralink-vault.workspace = true
+
+[[example]]
+name = "paired_network_acceptance"
+required-features = ["lan-fixture"]

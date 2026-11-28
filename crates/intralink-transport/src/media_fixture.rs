@@ -55,6 +55,23 @@ fn render(frame: usize, rgb: &mut Vec<u8>) {
 
 /// Test-only generated source, explicit one-peer endpoint supplied by caller.
 pub async fn serve(endpoint: &Endpoint, approved: EndpointId) -> Result<Stats> {
+    produce(|source| serve_view_with_protocol(endpoint, approved, config(), source, PROTOCOL)).await
+}
+pub async fn serve_bound(
+    connection: iroh::endpoint::Connection,
+    approved: EndpointId,
+    binding: intralink_core::display_binding::DisplayBinding,
+) -> Result<Stats> {
+    produce(|source| {
+        crate::desktop::serve_bound_connection(connection, approved, config(), source, binding)
+    })
+    .await
+}
+async fn produce<F, Fut>(serve: F) -> Result<Stats>
+where
+    F: FnOnce(mpsc::Sender<CaptureRequest>) -> Fut,
+    Fut: std::future::Future<Output = Result<Stats>>,
+{
     let config = config();
     let (source, mut requests) = mpsc::channel::<CaptureRequest>(1);
     let producer = async {
@@ -104,10 +121,7 @@ pub async fn serve(endpoint: &Endpoint, approved: EndpointId) -> Result<Stats> {
         );
         Ok::<(), anyhow::Error>(())
     };
-    let (stats, ()) = tokio::try_join!(
-        serve_view_with_protocol(endpoint, approved, config, source, PROTOCOL),
-        producer
-    )?;
+    let (stats, ()) = tokio::try_join!(serve(source), producer)?;
     ensure!(
         stats.frames == FRAMES && stats.repeats == 0 && stats.no_updates == 0,
         "Wrong fixture send count"
@@ -138,46 +152,100 @@ async fn view_config(
     remote: SocketAddr,
     config: VideoConfig,
 ) -> Result<Stats> {
-    let mode = ViewMode::new(CodecMode::Compact, PROTOCOL)
-        .with_limits(ReceiverLimits::new(HEIGHT, FPS).unwrap());
-    let mut canvas = Vec::new();
-    let mut frames = 0usize;
-    let stats = view_with_observations(
+    view_fixture(
         endpoint,
         expected,
-        &[remote],
-        mode,
-        Vec::new,
-        |frame| {
-            let result = (|| -> Result<()> {
-                ensure!(
-                    frame.config == config && frame.sequence == frames + 1 && frames < FRAMES,
-                    "Unexpected fixture profile or sequence"
-                );
-                if frames == 0 {
-                    apply_keyframe(config, &frame.payload, &mut canvas)
-                        .map_err(|e| anyhow::anyhow!("{e:?}"))?;
-                } else {
-                    apply_delta(config, &frame.payload, &mut canvas)
-                        .map_err(|e| anyhow::anyhow!("{e:?}"))?;
-                }
-                ensure!(canvas.len() == PIXELS, "Wrong reconstructed pixel count");
-                for (index, actual) in canvas.iter().enumerate() {
-                    let [r, g, b] = color(index % WIDTH, index / WIDTH, frames);
-                    let expected = (u32::from(r) << 16) | (u32::from(g) << 8) | u32::from(b);
-                    ensure!(
-                        *actual == expected,
-                        "Wrong pixel at frame {frames}, index {index}"
-                    );
-                }
-                frames += 1;
-                Ok(())
-            })();
-            ready(result)
-        },
-        |_| ViewPriority::Foreground,
+        FixtureRoute::Direct(remote),
+        config,
+        None,
     )
-    .await?;
+    .await
+}
+#[derive(Clone, Copy)]
+pub enum FixtureRoute<'a> {
+    Direct(SocketAddr),
+    Relay(&'a crate::online::RelayRoute),
+}
+pub async fn view_bound(
+    endpoint: &Endpoint,
+    expected: EndpointId,
+    route: FixtureRoute<'_>,
+    binding: intralink_core::display_binding::DisplayBinding,
+) -> Result<Stats> {
+    view_fixture(endpoint, expected, route, config(), Some(binding)).await
+}
+async fn view_fixture(
+    endpoint: &Endpoint,
+    expected: EndpointId,
+    route: FixtureRoute<'_>,
+    config: VideoConfig,
+    binding: Option<intralink_core::display_binding::DisplayBinding>,
+) -> Result<Stats> {
+    let mode = ViewMode::new(CodecMode::Compact, PROTOCOL)
+        .with_limits(ReceiverLimits::new(HEIGHT, FPS).unwrap());
+    let mode = if binding.is_some() {
+        mode.with_display_binding()
+    } else {
+        mode
+    };
+    let mut canvas = Vec::new();
+    let mut frames = 0usize;
+    let display = |frame: crate::desktop::VideoFrame| {
+        let result = (|| -> Result<()> {
+            ensure!(
+                frame.config == config
+                    && frame.sequence == frames + 1
+                    && frames < FRAMES
+                    && frame.binding == binding,
+                "Unexpected fixture profile or sequence"
+            );
+            if frames == 0 {
+                apply_keyframe(config, &frame.payload, &mut canvas)
+                    .map_err(|e| anyhow::anyhow!("{e:?}"))?;
+            } else {
+                apply_delta(config, &frame.payload, &mut canvas)
+                    .map_err(|e| anyhow::anyhow!("{e:?}"))?;
+            }
+            ensure!(canvas.len() == PIXELS, "Wrong reconstructed pixel count");
+            for (index, actual) in canvas.iter().enumerate() {
+                let [r, g, b] = color(index % WIDTH, index / WIDTH, frames);
+                let expected = (u32::from(r) << 16) | (u32::from(g) << 8) | u32::from(b);
+                ensure!(
+                    *actual == expected,
+                    "Wrong pixel at frame {frames}, index {index}"
+                );
+            }
+            frames += 1;
+            Ok(())
+        })();
+        ready(result)
+    };
+    let stats = match route {
+        FixtureRoute::Direct(remote) => {
+            view_with_observations(
+                endpoint,
+                expected,
+                &[remote],
+                mode,
+                Vec::new,
+                display,
+                |_| ViewPriority::Foreground,
+            )
+            .await?
+        }
+        FixtureRoute::Relay(relay) => {
+            crate::desktop::view_bound_online(
+                endpoint,
+                expected,
+                relay,
+                mode,
+                Vec::new,
+                display,
+                |_| ViewPriority::Foreground,
+            )
+            .await?
+        }
+    };
     ensure!(
         frames == FRAMES && stats.frames == FRAMES && stats.repeats == 0 && stats.no_updates == 0,
         "Incomplete fixture receipt"

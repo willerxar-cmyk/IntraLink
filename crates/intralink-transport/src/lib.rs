@@ -17,6 +17,7 @@ pub mod input;
 pub mod input_queue;
 #[cfg(feature = "lan-fixture")]
 pub mod media_fixture;
+pub mod online;
 
 use intralink_core::network::{MAX_CANDIDATES, select_candidates};
 
@@ -109,6 +110,14 @@ fn direct_candidates(candidates: &[SocketAddr]) -> Result<Vec<SocketAddr>> {
     let selected = select_candidates(candidates.iter().copied());
     ensure!(!selected.is_empty(), "No usable direct routing candidates");
     Ok(selected)
+}
+
+fn direct_target(expected: EndpointId, candidates: &[SocketAddr]) -> Result<EndpointAddr> {
+    Ok(direct_candidates(candidates)?
+        .into_iter()
+        .fold(EndpointAddr::new(expected), |target, addr| {
+            target.with_ip_addr(addr)
+        }))
 }
 
 /// Bind only the address families needed by the explicit routing candidates.

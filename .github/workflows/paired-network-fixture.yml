@@ -1,0 +1,34 @@
+name: Paired network fixture
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@1.96.0
+        with:
+          components: clippy,rustfmt
+      - name: Build the explicitly opt-in diagnostic (no desktop or native input)
+        shell: pwsh
+        run: |
+          cargo fmt --all -- --check
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          cargo clippy --locked -p intralink-transport --features lan-fixture --all-targets -- -D warnings
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          cargo test --locked -p intralink-transport --features lan-fixture
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          cargo build --locked --release -p intralink-transport --features lan-fixture --example paired_network_acceptance
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          New-Item -ItemType Directory -Path fixture | Out-Null
+          Copy-Item target/release/examples/paired_network_acceptance.exe fixture/
+          $hash = (Get-FileHash fixture/paired_network_acceptance.exe -Algorithm SHA256).Hash.ToLowerInvariant()
+          Set-Content -Encoding ascii fixture/SHA256SUMS.txt "$hash  paired_network_acceptance.exe"
+          Set-Content -Encoding ascii fixture/REVISION.txt $env:GITHUB_SHA
+      - uses: actions/upload-artifact@v4
+        with:
+          name: paired-network-fixture-windows-${{ github.sha }}
+          path: fixture/
+          if-no-files-found: error

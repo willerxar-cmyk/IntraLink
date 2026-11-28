@@ -1,0 +1,301 @@
+//! Explicit owner-selected relay-only transport for bound v13/input/3.
+//! One relay registration per local identity. No discovery, public IP bind,
+//! automatic relay fallback, or additional session authority.
+use crate::HANDSHAKE_LIMIT;
+use anyhow::{Context, Result, ensure};
+use intralink_core::display_binding::{INPUT_ALPN, VIEW_ALPN};
+use iroh::{
+    Endpoint, EndpointAddr, EndpointId, RelayMode, RelayUrl, SecretKey,
+    endpoint::{Connection, presets},
+};
+use std::{fmt, str::FromStr, time::Duration};
+use tokio::{
+    sync::oneshot,
+    time::{Instant, timeout},
+};
+
+const REGISTRATION: Duration = Duration::from_secs(20);
+const ACCEPT: Duration = Duration::from_secs(120);
+const ATTEMPTS: usize = 8;
+
+/// A single explicit HTTPS relay origin, no credentials or URL parameters.
+/// Identifies a route, not a trusted peer or permission.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct RelayRoute(RelayUrl);
+impl FromStr for RelayRoute {
+    type Err = anyhow::Error;
+    fn from_str(value: &str) -> Result<Self> {
+        ensure!(
+            value.len() <= 512
+                && value.is_ascii()
+                && !value.bytes().any(|b| b.is_ascii_whitespace()),
+            "Invalid relay origin"
+        );
+        let url: RelayUrl = value
+            .parse()
+            .map_err(|_| anyhow::anyhow!("Invalid relay origin"))?;
+        ensure!(
+            url.scheme() == "https"
+                && url.host_str().is_some()
+                && url.username().is_empty()
+                && url.password().is_none()
+                && url.path() == "/"
+                && url.query().is_none()
+                && url.fragment().is_none(),
+            "Use an explicit HTTPS relay origin without credentials, path or query"
+        );
+        Ok(Self(url))
+    }
+}
+impl fmt::Display for RelayRoute {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        self.0.fmt(f)
+    }
+}
+impl RelayRoute {
+    pub(crate) fn target(&self, peer: EndpointId) -> EndpointAddr {
+        EndpointAddr::new(peer).with_relay_url(self.0.clone())
+    }
+    pub async fn bind(&self, secret: SecretKey, scopes: Scopes) -> Result<Endpoint> {
+        let endpoint = Endpoint::builder(presets::Minimal)
+            .clear_ip_transports()
+            .clear_address_lookup()
+            .clear_relay_transports()
+            .relay_mode(RelayMode::custom([self.0.clone()]))
+            .secret_key(secret)
+            .alpns(scopes.alpns())
+            .bind()
+            .await?;
+        // The caller may keep its visible approval surface responsive while
+        // this registration is pending. No IP socket or alternate relay.
+        if let Err(error) = async {
+            ensure!(
+                endpoint.bound_sockets().is_empty(),
+                "Unexpected online IP transport"
+            );
+            timeout(REGISTRATION, endpoint.online())
+                .await
+                .context("Relay registration timed out")?;
+            ensure!(
+                endpoint.addr().relay_urls().any(|r| r == &self.0),
+                "Selected relay not registered"
+            );
+            Ok::<(), anyhow::Error>(())
+        }
+        .await
+        {
+            endpoint.close().await;
+            return Err(error);
+        }
+        Ok(endpoint)
+    }
+}
+#[derive(Clone, Copy, Default, Debug, PartialEq, Eq)]
+pub struct Scopes {
+    pub screen: bool,
+    pub input: bool,
+}
+impl Scopes {
+    fn alpns(self) -> Vec<Vec<u8>> {
+        [(self.screen, VIEW_ALPN), (self.input, INPUT_ALPN)]
+            .into_iter()
+            .filter(|(on, _)| *on)
+            .map(|(_, alpn)| alpn.to_vec())
+            .collect()
+    }
+}
+
+/// Direct private route for a shared bound listener. Existing distinct-port
+/// LAN listeners are unchanged. This is never chosen as an online fallback.
+#[cfg(feature = "lan-fixture")]
+pub async fn bind_fixture_lan(
+    secret: SecretKey,
+    address: std::net::SocketAddr,
+    scopes: Scopes,
+) -> Result<Endpoint> {
+    ensure!(
+        matches!(address.ip(),std::net::IpAddr::V4(ip) if ip.is_private()||ip.is_loopback()),
+        "Fixture requires private IPv4 or loopback"
+    );
+    Ok(Endpoint::builder(presets::Minimal)
+        .relay_mode(RelayMode::Disabled)
+        .clear_relay_transports()
+        .clear_address_lookup()
+        .clear_ip_transports()
+        .secret_key(secret)
+        .alpns(scopes.alpns())
+        .bind_addr(address)?
+        .bind()
+        .await?)
+}
+
+pub struct Receivers {
+    pub screen: Option<oneshot::Receiver<Connection>>,
+    pub input: Option<oneshot::Receiver<Connection>>,
+}
+
+/// Route at most one connection to each independently approved capability.
+/// A receiver dropping (local stop) permanently removes that capability.
+/// The caller owns the endpoint and must cancel this future on session stop.
+pub fn dispatch(
+    endpoint: Endpoint,
+    approved: EndpointId,
+    scopes: Scopes,
+) -> (
+    Receivers,
+    impl std::future::Future<Output = Result<()>> + Send + 'static,
+) {
+    let (screen, screen_rx) = if scopes.screen {
+        let (tx, rx) = oneshot::channel();
+        (Some(tx), Some(rx))
+    } else {
+        (None, None)
+    };
+    let (input, input_rx) = if scopes.input {
+        let (tx, rx) = oneshot::channel();
+        (Some(tx), Some(rx))
+    } else {
+        (None, None)
+    };
+    (
+        Receivers {
+            screen: screen_rx,
+            input: input_rx,
+        },
+        route(endpoint, approved, screen, input),
+    )
+}
+async fn route(
+    endpoint: Endpoint,
+    approved: EndpointId,
+    mut screen: Option<oneshot::Sender<Connection>>,
+    mut input: Option<oneshot::Sender<Connection>>,
+) -> Result<()> {
+    let deadline = Instant::now() + ACCEPT;
+    for _ in 0..ATTEMPTS {
+        if screen.as_ref().is_some_and(oneshot::Sender::is_closed) {
+            screen = None;
+        }
+        if input.as_ref().is_some_and(oneshot::Sender::is_closed) {
+            input = None;
+        }
+        if screen.is_none() && input.is_none() {
+            return Ok(());
+        }
+        let remaining = deadline.saturating_duration_since(Instant::now());
+        ensure!(!remaining.is_zero(), "Online approval expired");
+        let incoming = timeout(remaining, endpoint.accept())
+            .await
+            .context("No approved online connection before deadline")?
+            .context("Online endpoint closed")?;
+        let connection = match timeout(remaining.min(HANDSHAKE_LIMIT), incoming).await {
+            Ok(Ok(connection)) => connection,
+            _ => continue,
+        };
+        if connection.remote_id() != approved {
+            connection.close(1u32.into(), b"unapproved peer");
+            continue;
+        }
+        let destination = match connection.alpn() {
+            VIEW_ALPN => screen.take(),
+            INPUT_ALPN => input.take(),
+            _ => None,
+        };
+        if let Some(tx) = destination {
+            if let Err(connection) = tx.send(connection) {
+                connection.close(2u32.into(), b"local scope stopped");
+            }
+        } else {
+            connection.close(1u32.into(), b"scope unavailable");
+        }
+    }
+    ensure!(
+        screen.is_none() && input.is_none(),
+        "Online acceptance attempt budget exhausted"
+    );
+    Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn only_explicit_https_origin_and_bound_scopes() {
+        assert!("https://relay.example.net".parse::<RelayRoute>().is_ok());
+        for invalid in [
+            "",
+            "http://relay.example.net",
+            "https://user:pass@relay.example.net",
+            "https://relay.example.net/path",
+            "https://relay.example.net/?token=x",
+            "https://relay.example.net/#x",
+            "https://relay.example.net \n",
+        ] {
+            assert!(invalid.parse::<RelayRoute>().is_err(), "{invalid:?}");
+        }
+        let relay: RelayRoute = "https://relay.example.net".parse().unwrap();
+        let peer = SecretKey::generate().public();
+        let target = relay.target(peer);
+        assert_eq!(target.id, peer);
+        assert_eq!(target.relay_urls().count(), 1);
+        assert_eq!(target.ip_addrs().count(), 0);
+        assert!(Scopes::default().alpns().is_empty());
+        assert_eq!(
+            Scopes {
+                screen: true,
+                input: true
+            }
+            .alpns(),
+            vec![VIEW_ALPN.to_vec(), INPUT_ALPN.to_vec()]
+        );
+    }
+    #[tokio::test]
+    async fn router_rejects_unpinned_and_dispatches_each_scope_once() -> Result<()> {
+        let host = Endpoint::builder(presets::Minimal)
+            .relay_mode(RelayMode::Disabled)
+            .clear_relay_transports()
+            .clear_address_lookup()
+            .clear_ip_transports()
+            .secret_key(SecretKey::generate())
+            .alpns(
+                Scopes {
+                    screen: true,
+                    input: true,
+                }
+                .alpns(),
+            )
+            .bind_addr("127.0.0.1:0")?
+            .bind()
+            .await?;
+        let address = host.bound_sockets()[0];
+        let base = crate::bind(SecretKey::generate(), "127.0.0.1:0".parse()?, false).await?;
+        let other = crate::bind(SecretKey::generate(), "127.0.0.1:0".parse()?, false).await?;
+        let (mut receivers, routing) = dispatch(
+            host.clone(),
+            base.id(),
+            Scopes {
+                screen: true,
+                input: true,
+            },
+        );
+        let router = tokio::spawn(routing);
+        let target = EndpointAddr::new(host.id()).with_ip_addr(address);
+        let wrong = other.connect(target.clone(), INPUT_ALPN).await?;
+        timeout(HANDSHAKE_LIMIT, wrong.closed()).await?;
+        let view = base.connect(target.clone(), VIEW_ALPN).await?;
+        let accepted = timeout(HANDSHAKE_LIMIT, receivers.screen.take().unwrap()).await??;
+        assert_eq!(accepted.remote_id(), base.id());
+        let duplicate = base.connect(target.clone(), VIEW_ALPN).await?;
+        timeout(HANDSHAKE_LIMIT, duplicate.closed()).await?;
+        let input = base.connect(target, INPUT_ALPN).await?;
+        let accepted_input = timeout(HANDSHAKE_LIMIT, receivers.input.take().unwrap()).await??;
+        assert_eq!(accepted_input.remote_id(), base.id());
+        router.await??;
+        view.close(0u32.into(), b"fixture");
+        input.close(0u32.into(), b"fixture");
+        base.close().await;
+        other.close().await;
+        host.close().await;
+        Ok(())
+    }
+}

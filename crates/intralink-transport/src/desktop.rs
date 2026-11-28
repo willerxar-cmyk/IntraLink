@@ -20,7 +20,7 @@ use tokio::{
     time::{Instant, sleep, timeout},
 };
 
-use crate::{HANDSHAKE_LIMIT, bind_for_protocol, direct_candidates};
+use crate::{HANDSHAKE_LIMIT, bind_for_protocol, direct_target};
 
 const REQUEST_LIMIT: Duration = Duration::from_secs(5);
 const IO_LIMIT: Duration = Duration::from_secs(5);
@@ -104,7 +104,7 @@ pub struct H264Frame {
 }
 
 mod bound;
-pub use bound::{bind_bound_view, serve_bound_view};
+pub use bound::{bind_bound_view, serve_bound_connection, serve_bound_view, view_bound_online};
 mod handshake;
 mod pipeline;
 mod profile;
@@ -270,6 +270,23 @@ async fn serve_media<W: PacerWait>(
         .context("No incoming view connection before deadline")?
         .context("View endpoint closed")?;
     let connection = timeout(HANDSHAKE_LIMIT, async { incoming.await }).await??;
+    serve_media_connection(
+        connection, approved, config, source, waiter, pipelined, binding,
+    )
+    .await
+}
+
+async fn serve_media_connection<W: PacerWait>(
+    connection: Connection,
+    approved: EndpointId,
+    config: SessionProfile,
+    source: mpsc::Sender<CaptureRequest>,
+    waiter: &mut W,
+    pipelined: bool,
+    binding: Option<DisplayBinding>,
+) -> Result<Stats> {
+    // A canceled shared-endpoint lane must close only its own connection.
+    let guard = ViewConnectionGuard(Some(&connection));
     if connection.remote_id() != approved {
         connection.close(1u32.into(), b"not authorized");
         bail!("Unapproved controller; desktop request rejected");
@@ -461,9 +478,7 @@ async fn serve_media<W: PacerWait>(
         }
     }
     .await;
-    if result.is_err() {
-        connection.close(2u32.into(), b"view stopped");
-    }
+    guard.finish(result.is_ok());
     result
 }
 
@@ -571,6 +586,33 @@ pub async fn view_with_observations<F, Fut, B, P>(
     candidates: &[SocketAddr],
     mode: impl Into<ViewMode>,
     take_buffer: B,
+    display: F,
+    observe: P,
+) -> Result<Stats>
+where
+    F: FnMut(VideoFrame) -> Fut,
+    Fut: std::future::Future<Output = Result<()>>,
+    B: FnMut() -> Vec<u8>,
+    P: FnMut(Record) -> ViewPriority,
+{
+    view_with_target(
+        endpoint,
+        expected,
+        direct_target(expected, candidates)?,
+        mode.into(),
+        take_buffer,
+        display,
+        observe,
+    )
+    .await
+}
+
+async fn view_with_target<F, Fut, B, P>(
+    endpoint: &Endpoint,
+    expected: EndpointId,
+    target: EndpointAddr,
+    mode: ViewMode,
+    take_buffer: B,
     mut display: F,
     observe: P,
 ) -> Result<Stats>
@@ -580,7 +622,6 @@ where
     B: FnMut() -> Vec<u8>,
     P: FnMut(Record) -> ViewPriority,
 {
-    let mode = mode.into();
     ensure!(
         !mode.bound_display || mode.protocol == ViewProtocol::Bounded,
         "Bound display requires v13 bounded negotiation"
@@ -593,7 +634,7 @@ where
     Box::pin(view_media(
         endpoint,
         expected,
-        candidates,
+        target,
         RequestedMode::Desktop(mode),
         take_buffer,
         move |frame| {
@@ -636,7 +677,7 @@ where
     Box::pin(view_media(
         endpoint,
         expected,
-        candidates,
+        direct_target(expected, candidates)?,
         RequestedMode::H264(profile),
         Vec::new,
         move |frame| {
@@ -657,108 +698,8 @@ where
     .await
 }
 
-async fn view_media<F, Fut, B, P>(
-    endpoint: &Endpoint,
-    expected: EndpointId,
-    candidates: &[SocketAddr],
-    mode: RequestedMode,
-    mut take_buffer: B,
-    mut display: F,
-    mut observe: P,
-) -> Result<Stats>
-where
-    F: FnMut(MediaFrame) -> Fut,
-    Fut: std::future::Future<Output = Result<()>>,
-    B: FnMut() -> Vec<u8>,
-    P: FnMut(Record) -> ViewPriority,
-{
-    let candidates = direct_candidates(candidates)?;
-    let target = candidates
-        .iter()
-        .fold(EndpointAddr::new(expected), |target, addr| {
-            target.with_ip_addr(*addr)
-        });
-    let connection = timeout(HANDSHAKE_LIMIT, endpoint.connect(target, mode.alpn())).await??;
-    let guard = ViewConnectionGuard(Some(&connection));
-    ensure!(
-        connection.remote_id() == expected,
-        "Remote identity mismatch"
-    );
-    let result = timeout(Duration::from_secs(MAX_SECONDS + 20), async {
-        let (mut tx, mut rx) = timeout(REQUEST_LIMIT, connection.open_bi()).await??;
-        let config = handshake::viewer(&mut tx, &mut rx, mode).await?;
-        let binding = if matches!(mode,RequestedMode::Desktop(v) if v.bound_display) {
-            Some(handshake::read_binding(&mut tx, &mut rx).await?)
-        } else {
-            None
-        };
-        let mut media_state = config.media_guard();
-        let mut stats = Stats::default();
-        timeout(Duration::from_secs(config.seconds() + 10), async {
-            loop {
-                let mut header = [0; 4];
-                timeout(IO_LIMIT, rx.read_exact(&mut header)).await??;
-                let observation = parse_length(header).context("Oversized desktop record")?;
-                match observation {
-                    Record::End => {
-                        timeout(IO_LIMIT, rx.read_to_end(0)).await??;
-                        tx.finish()?;
-                        return Ok::<Stats, anyhow::Error>(stats);
-                    }
-                    Record::Repeat => {
-                        ensure!(
-                            stats.frames > 0 && stats.records() < config.max_frames(),
-                            "Invalid repeat record"
-                        );
-                        stats.repeats += 1;
-                    }
-                    Record::NoUpdate => {
-                        ensure!(
-                            stats.frames > 0 && stats.records() < config.max_frames(),
-                            "Invalid no-update record"
-                        );
-                        stats.no_updates += 1;
-                    }
-                    Record::Frame(length) => {
-                        ensure!(stats.records() < config.max_frames(), "Too many frames");
-                        let height = if config.is_adaptive() {
-                            let mut bytes = [0; 2];
-                            timeout(IO_LIMIT, rx.read_exact(&mut bytes)).await??;
-                            Some(u16::from_be_bytes(bytes))
-                        } else {
-                            None
-                        };
-                        let mut data = take_buffer();
-                        prepare_payload(&mut data, length)?;
-                        timeout(IO_LIMIT, rx.read_exact(&mut data)).await??;
-                        let frame_profile = media_state.accept(height, &data)?;
-                        stats.frames += 1;
-                        stats.media_bytes += length as u64;
-                        timeout(
-                            IO_LIMIT,
-                            display(MediaFrame {
-                                profile: frame_profile,
-                                payload: data,
-                                sequence: stats.records(),
-                                binding,
-                            }),
-                        )
-                        .await
-                        .context("Local media consumer stalled")??;
-                    }
-                }
-                let sequence = ack_with_priority(stats.records(), observe(observation))
-                    .context("Frame sequence exhausted")?;
-                timeout(IO_LIMIT, tx.write_all(&sequence)).await??;
-            }
-        })
-        .await
-        .context("Negotiated desktop deadline exceeded")?
-    })
-    .await;
-    guard.finish(result.as_ref().is_ok_and(|r| r.is_ok()));
-    result.context("Desktop session deadline exceeded")?
-}
+mod viewer;
+use viewer::view_media;
 
 /// Keep accepted payload lengths bounded even if the local buffer provider
 /// returns a larger allocation. Use exact reservation instead of geometric growth.

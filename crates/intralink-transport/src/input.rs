@@ -20,7 +20,7 @@ use tokio::{
     time::{Instant, timeout},
 };
 
-use crate::{HANDSHAKE_LIMIT, bind_for_protocol, direct_candidates};
+use crate::{HANDSHAKE_LIMIT, bind_for_protocol, direct_target};
 
 const ACCEPT_LIMIT: Duration = Duration::from_secs(120);
 const IO_LIMIT: Duration = Duration::from_secs(3);
@@ -142,6 +142,42 @@ async fn serve(
         .await?
         .context("Input listener closed")?;
     let connection = timeout(HANDSHAKE_LIMIT, async { incoming.await }).await??;
+    serve_connection(connection, approved, seconds, sink, metadata).await
+}
+pub async fn serve_bound_connection(
+    connection: Connection,
+    approved: EndpointId,
+    seconds: u16,
+    sink: mpsc::Sender<Delivery>,
+    binding: DisplayBinding,
+) -> Result<u32> {
+    serve_connection(
+        connection,
+        approved,
+        seconds,
+        sink,
+        Metadata::Bound(binding),
+    )
+    .await
+}
+async fn serve_connection(
+    connection: Connection,
+    approved: EndpointId,
+    seconds: u16,
+    sink: mpsc::Sender<Delivery>,
+    metadata: Metadata,
+) -> Result<u32> {
+    struct Guard<'a>(&'a Connection);
+    impl Drop for Guard<'_> {
+        fn drop(&mut self) {
+            self.0.close(0u32.into(), b"input lane closed");
+        }
+    }
+    let _guard = Guard(&connection);
+    ensure!(
+        (1..=MAX_SECONDS).contains(&seconds),
+        "Invalid input duration"
+    );
     if connection.remote_id() != approved {
         connection.close(1u32.into(), b"input peer not approved");
         bail!("Input peer not approved");
@@ -289,12 +325,30 @@ impl InputConnection {
         candidates: &[SocketAddr],
         version: Version,
     ) -> Result<Self> {
-        let candidates = direct_candidates(candidates)?;
-        let target = candidates
-            .into_iter()
-            .fold(EndpointAddr::new(expected), |target, addr| {
-                target.with_ip_addr(addr)
-            });
+        Self::connect_target(
+            endpoint,
+            expected,
+            direct_target(expected, candidates)?,
+            version,
+        )
+        .await
+    }
+
+    pub async fn connect_bound_online(
+        endpoint: &Endpoint,
+        expected: EndpointId,
+        relay: &crate::online::RelayRoute,
+    ) -> Result<Self> {
+        Self::connect_target(endpoint, expected, relay.target(expected), Version::Bound).await
+    }
+
+    async fn connect_target(
+        endpoint: &Endpoint,
+        expected: EndpointId,
+        target: EndpointAddr,
+        version: Version,
+    ) -> Result<Self> {
+        ensure!(target.id == expected, "Input target identity mismatch");
         let (alpn, hello, ready) = version.wire();
         let connection = timeout(HANDSHAKE_LIMIT, endpoint.connect(target, alpn)).await??;
         ensure!(
