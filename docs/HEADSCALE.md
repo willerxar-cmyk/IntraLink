@@ -66,7 +66,7 @@ database using a consistent backup procedure plus the server keys and config.
 
 Before installation/start, run the exact-version headscale --config
 /etc/headscale/config.json configtest as the intended service user. Review
-the generated unit with systemd-analyze verify. Install the unit and start
+the generated unit with systemd-analyze verify. Configtest can initialize server keys and SQLite state; use a private disposable state directory for validation of a new configuration. Install the unit and start
 it locally only after owner review; do not replace an existing Headscale
 deployment. Validate TLS health and DERP from independent enrolled nodes.
 The generated deny-all policy is intentional; generate explicit per-BASE
