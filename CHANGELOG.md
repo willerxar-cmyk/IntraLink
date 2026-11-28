@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased - Android preview.16 native P2P diagnostics
+
+- Add an explicit fixed-message direct native diagnostic ALPN for Windows, Linux and Android; isolate it from screen and input capabilities, require an approved HTTPS rendezvous and verified paired identity.
+- Integrate Android identity-only signed v2 pairing, QR import/display and an explicit foreground diagnostic route with existing vault/approval/cancellation policy.
+- Preserve LAN modes, existing Android media/input scope and permissions; native Android media and input are not yet enabled.
+
 ## Unreleased - input cancellation fencing and native outage qualification
 
 - Close a pending input command's wire connection on external cancellation or failure; permanently fence locally usable ownership and invalidate its native admission without replaying events.

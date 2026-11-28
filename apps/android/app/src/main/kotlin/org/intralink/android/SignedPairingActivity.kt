@@ -180,7 +180,8 @@ class SignedPairingActivity : Activity() {
     private fun menu() {
         page(R.string.signed_pairing, R.string.signed_pairing_description)
         if (role == "CLIENT" || role == "HYBRID") {
-            action(R.string.signed_create, true) { issueForm() }
+            action(R.string.signed_create_native, true) { issueForm(true) }
+            action(R.string.signed_create) { issueForm(false) }
             action(R.string.signed_confirm) { codeForm(false) }
             action(R.string.signed_cancel_pending) { inspect(request("cancel")) }
         }
@@ -194,20 +195,25 @@ class SignedPairingActivity : Activity() {
 
     private fun request(stage: String) = JSONObject().put("stage", stage).put("local_id",localId)
 
-    private fun issueForm() {
-        page(R.string.signed_create, R.string.signed_create_description)
+    private fun issueForm(native: Boolean) {
+        page(if (native) R.string.signed_create_native else R.string.signed_create,
+            if (native) R.string.signed_create_native_description else R.string.signed_create_description)
         val identity = field(R.string.peer_identity, 128)
         action(R.string.paste_card) {
             val card = ConnectionCard.paste(this)
             identity.setText(if (card?.address == null) card?.identity.orEmpty() else "")
             status.setText(if (identity.text.isEmpty()) R.string.card_invalid else R.string.card_review)
         }
-        val address = field(R.string.local_ip,15).apply { setText(ConnectionCard.localAddress(this@SignedPairingActivity).orEmpty()) }
-        val port = field(R.string.port,5).apply { inputType=InputType.TYPE_CLASS_NUMBER; setText(R.string.default_port) }
+        val address = if (!native) field(R.string.local_ip,15).apply { setText(ConnectionCard.localAddress(this@SignedPairingActivity).orEmpty()) } else null
+        val port = if (!native) field(R.string.port,5).apply { inputType=InputType.TYPE_CLASS_NUMBER; setText(R.string.default_port) } else null
         action(R.string.review_pair,true) {
-            val selected = port.text.toString().toIntOrNull()
-            if (selected == null || selected !in 1..65535) status.setText(R.string.pair_invalid)
-            else inspect(request("issue").put("controller_id",identity.text.toString().trim()).put("host",address.text.toString().trim()).put("port",selected))
+            val controller = identity.text.toString().trim()
+            if (native) inspect(request("issue_native").put("controller_id",controller))
+            else {
+                val selected = port?.text?.toString()?.toIntOrNull()
+                if (selected == null || selected !in 1..65535) status.setText(R.string.pair_invalid)
+                else inspect(request("issue").put("controller_id",controller).put("host",address?.text?.toString()?.trim()).put("port",selected))
+            }
         }
         action(R.string.cancel) { menu() }
     }
@@ -310,7 +316,8 @@ class SignedPairingActivity : Activity() {
             label(getString(R.string.signed_client_identity),16,true)
             label(review.getString("host_id"),14,selectable=true)
             val route=review.getJSONObject("route")
-            label(getString(R.string.saved_route,route.getString("host"),route.getInt("port")))
+            if (route.optString("kind") == "native_peer") label(getString(R.string.native_identity_route))
+            else label(getString(R.string.saved_route,route.getString("host"),route.getInt("port")))
             if (!review.isNull("name")) label(review.getString("name"),16,true)
             if (stage=="issue") {
                 val ttl=review.getInt("ttl")

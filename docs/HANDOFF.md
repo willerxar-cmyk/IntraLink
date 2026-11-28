@@ -997,3 +997,26 @@ enabling signed identity-only Android enrollment. Remaining: fresh
 rendezvous registration and actual isolated path migration/loss test,
 public owner-controlled Iroh origin, physical KVM/WAN and 1080p60,
 Android, Wayland, terminal-free UX, legal flags and signed releases.
+
+## 2026-11-28 - Native diagnostic and Android preview.16
+
+Base 205a9da published, previous fencing exact Release gates passed.
+Add shared native-probe/1 only (no screen or input ALPN), desktop
+native-probe command and Android explicit origin + pinned peer request,
+signed identity-only v2 invitation and QR UI. Preserve prior LAN and
+Android screen/input boundaries. Correct root Clap stack regression
+with flattened native diagnostic command group; 244 Windows tests
+passed and final strict transport lint passed. Actual isolated HTTPS
+Linux lab passed forbidden ALPN isolation, permitted native probe,
+bootstrap outage and input fencing. ARM64/x86_64 Android native
+strict Clippy/Release complete. Gradle Debug/instrumentation compiled;
+check final PID 23656 before claiming APK/AAB/lint qualification.
+See benchmarks/android-native-probe-preview16-20261128.txt for exact
+hashes, failed gates and corrected results. New Android v2 instrumentation
+has not run; no connected Android device/dedicated AVD observed.
+Next: qualify exact package/permissions/notices and real Android
+native diagnostic and signed pairing with an owner-approved peer;
+implement native screen and app-only input adapters under separate
+consent and session ownership. Then actual cross-device WAN tests,
+physical KVM, 1080p60 and release signing. Do not silently enable
+media, system-wide input, background sessions or alternate routing.

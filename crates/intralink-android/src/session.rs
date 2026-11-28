@@ -33,6 +33,8 @@ pub(crate) struct ProbeRequest {
     pub direction: Direction,
     pub host: Option<String>,
     pub port: Option<u16>,
+    pub online_relay: Option<String>,
+    pub peer_id: Option<String>,
 }
 
 pub(crate) fn decode<T: serde::de::DeserializeOwned>(value: &str) -> Result<T> {
@@ -194,6 +196,10 @@ enum Operation {
 }
 
 fn operation(profile: &Profile, request: &ProbeRequest) -> Result<Operation> {
+    ensure!(
+        request.online_relay.is_none() && request.peer_id.is_none(),
+        "LAN diagnostic cannot use native routing fields"
+    );
     let peer = profile.peer(&request.name, request.direction)?;
     match request.direction {
         Direction::Outbound => {
@@ -201,7 +207,9 @@ fn operation(profile: &Profile, request: &ProbeRequest) -> Result<Operation> {
                 profile.role().can_initiate() && request.host.is_none() && request.port.is_none(),
                 "BASE must use its saved outbound route"
             );
-            let route = peer.route().context("Missing outbound route")?;
+            let route = peer
+                .route()
+                .context("No saved LAN address; choose a native diagnostic")?;
             Ok(Operation::Send {
                 peer: peer.identity()?,
                 target: private_address(route.host(), route.port())?,
@@ -262,6 +270,74 @@ async fn execute(
     result
 }
 
+struct NativeOperation {
+    peer: EndpointId,
+    route: intralink_transport::online::RelayRoute,
+    receive: bool,
+}
+
+fn native_operation(profile: &Profile, request: &ProbeRequest) -> Result<NativeOperation> {
+    ensure!(
+        request.host.is_none() && request.port.is_none(),
+        "Native diagnostic cannot specify an IP or port"
+    );
+    let receive = request.direction == Direction::Inbound;
+    ensure!(
+        if receive {
+            profile.role().can_receive()
+        } else {
+            profile.role().can_initiate()
+        },
+        "Profile role cannot use selected diagnostic direction"
+    );
+    let peer = profile.peer(&request.name, request.direction)?.identity()?;
+    let reviewed = request
+        .peer_id
+        .as_deref()
+        .context("Missing reviewed peer identity")?;
+    ensure!(
+        reviewed == peer.to_string(),
+        "Paired identity changed; review again"
+    );
+    let route: intralink_transport::online::RelayRoute = request
+        .online_relay
+        .as_deref()
+        .context("Explicit HTTPS rendezvous required")?
+        .parse()?;
+    Ok(NativeOperation {
+        peer,
+        route: route.native_peer(),
+        receive,
+    })
+}
+
+async fn execute_native(
+    secret: SecretKey,
+    operation: NativeOperation,
+    stop: &mut watch::Receiver<bool>,
+) -> Result<()> {
+    use intralink_transport::native_probe;
+    let endpoint = tokio::select! {
+        biased;
+        _ = canceled(stop) => bail!("Diagnostic canceled"),
+        result = timeout(Duration::from_secs(25), native_probe::bind(secret, &operation.route, operation.receive)) =>
+            result.context("Native rendezvous registration deadline exceeded")??,
+    };
+    let result = tokio::select! {
+        biased;
+        _ = canceled(stop) => Err(anyhow::anyhow!("Diagnostic canceled")),
+        result = timeout(Duration::from_secs(165), async {
+            if operation.receive {
+                native_probe::receive(&endpoint, operation.peer, Duration::from_secs(120)).await
+            } else {
+                native_probe::send(&endpoint, operation.peer, &operation.route).await
+            }
+        }) => result.context("Native diagnostic deadline exceeded").and_then(|result| result),
+    };
+    endpoint.close().await;
+    result
+}
+
 /// Holds the vault lock for the whole approved diagnostic so the saved peer
 /// cannot be replaced while in use. The password is not retained by networking.
 pub(crate) fn run(
@@ -274,14 +350,24 @@ pub(crate) fn run(
     let vault = Vault::lock(path)?;
     let profile = vault.load(&password)?;
     drop(password);
-    let operation = operation(&profile, &request)?;
+    let native = request.online_relay.is_some();
     ensure!(!*lease.stop.borrow(), "Diagnostic canceled");
     let runtime = tokio::runtime::Builder::new_multi_thread()
         .worker_threads(2)
         .enable_all()
         .build()?;
     let started = Instant::now();
-    runtime.block_on(execute(profile.secret_key(), operation, &mut lease.stop))?;
+    if native {
+        let operation = native_operation(&profile, &request)?;
+        runtime.block_on(execute_native(
+            profile.secret_key(),
+            operation,
+            &mut lease.stop,
+        ))?;
+    } else {
+        let operation = operation(&profile, &request)?;
+        runtime.block_on(execute(profile.secret_key(), operation, &mut lease.stop))?;
+    }
     Ok((
         profile,
         started.elapsed().as_millis().min(u128::from(u64::MAX)) as u64,
@@ -610,6 +696,66 @@ mod tests {
         let lease = registry.claim(id)?;
         registry.cancel(id);
         assert!(run(lease, &path, Zeroizing::new(password.to_vec()), request).is_err());
+        Ok(())
+    }
+
+    #[test]
+    fn native_operation_requires_exact_reviewed_identity_and_no_address() -> Result<()> {
+        use intralink_vault::PairingRoute;
+        let mut base = Profile::new(Role::Controller);
+        let mut client = Profile::new(Role::Host);
+        let client_id = client.public_id();
+        let base_id = base.public_id();
+        base.add_peer(Peer::new_with_route(
+            "client",
+            client_id,
+            Direction::Outbound,
+            Some(PairingRoute::native_peer()),
+        )?)?;
+        client.add_peer(Peer::new("base", base_id, Direction::Inbound, None)?)?;
+        let mut request = ProbeRequest {
+            name: "client".into(),
+            direction: Direction::Outbound,
+            host: None,
+            port: None,
+            online_relay: Some("https://rendezvous.example".into()),
+            peer_id: Some(client_id.to_string()),
+        };
+        let op = native_operation(&base, &request)?;
+        assert_eq!(op.peer, client_id);
+        assert!(!op.receive && op.route.is_native());
+        assert!(operation(&base, &request).is_err());
+        request.host = Some("192.168.1.3".into());
+        assert!(native_operation(&base, &request).is_err());
+        request.host = None;
+        request.port = Some(45100);
+        assert!(native_operation(&base, &request).is_err());
+        request.port = None;
+        request.peer_id = Some(base_id.to_string());
+        assert!(native_operation(&base, &request).is_err());
+        request.peer_id = None;
+        assert!(native_operation(&base, &request).is_err());
+        request.peer_id = Some(client_id.to_string());
+        for invalid in [
+            "http://rendezvous.example",
+            "https://user@rendezvous.example",
+            "https://rendezvous.example/path",
+            "https://rendezvous.example/?q=x",
+        ] {
+            request.online_relay = Some(invalid.into());
+            assert!(native_operation(&base, &request).is_err(), "{invalid}");
+        }
+        request.online_relay = None;
+        request.peer_id = None;
+        assert!(operation(&base, &request).is_err());
+        request.name = "base".into();
+        request.direction = Direction::Inbound;
+        request.online_relay = Some("https://rendezvous.example".into());
+        request.peer_id = Some(base_id.to_string());
+        let op = native_operation(&client, &request)?;
+        assert!(op.receive && op.route.is_native());
+        assert_eq!(op.peer, base_id);
+        assert!(native_operation(&base, &request).is_err());
         Ok(())
     }
 

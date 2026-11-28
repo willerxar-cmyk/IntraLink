@@ -110,3 +110,24 @@ The signed code is displayed using a native Rust-generated QR matrix with intege
 The pinned qrcode 0.14.1 crate was already present in Cargo.lock and is reused for Android encoding; one new dependency edge, no changed Rust versions. The Android-only QR reader uses com.google.zxing:core:3.5.3, no transitives, JAR and child/parent POM SHA256 pinned in tools/android_jvm_notices.py, inherited Apache-2.0 declaration verified, original LICENSE/NOTICE preserved from exact upstream Git blobs. The candidate validator compares the actual JVM artifact/POM digests and exact native locked graphs and checks the new non-exported activity plus JNI export allowlist. The existing five Android permissions are unchanged. No additional Maven runtime packages besides the QR decoder. Evidence: benchmarks/kvm-signed-pairing-screen-selector-20261128.txt. Preview.15 is an unsigned local distribution candidate; camera, physical bilateral pairing and production signing remain open.
 
 Corrected exact candidate emulator PID 18932 exit 0 (43.22s): installed exact final Preview.15 Debug and instrumentation APK; SIGNED_PAIRING_PASS and DASHBOARD_UX_PASS, both INSTRUMENTATION_CODE -1; default JNI onboarding, AVC buffer/SPS, software decoder fixture 6+4 frames exact 12441600 YUV bytes and Surface RGBA/JPEG passed, code -1. MediaProjection null and no app services. No physical devices used. Candidate artifact hashes unchanged. Existing Gradle update advisory and absent release signing remain.
+
+## Preview.16 native P2P diagnostic and identity-only enrollment
+
+Android signed pairing offers a distinct identity-only invite alongside
+the existing private IPv4 invite. Both IL1 and IL2 codes are reviewed by
+Rust and accepted through the bounded QR image import. A v2 outbound
+grant saves only the native routing marker and pinned public identity;
+the inbound grant remains identity-only. The same local password, full
+identity review, expiry, cancellation and replay defenses apply.
+
+A separate paired-device action starts a foreground native diagnostic,
+using a user-selected HTTPS Iroh rendezvous and exact reviewed peer pin.
+The JNI runProbe request accepts the explicit origin and peer_id instead
+of host/port, with the existing reservation/Stop and lifecycle rules.
+Its shared Rust protocol is intralink/native-probe/1, direct path required
+on both peers, fixed messages only. The relay is not a Headscale endpoint
+and no VPN installation or automatic alternate route is introduced.
+Existing LAN diagnostic, v12 screen preview and app-canvas input keep
+their previous limits. Native Android screen/input, physical WAN tests
+and signed release promotion remain pending. Do not downgrade a vault
+containing v2 records to an older app.

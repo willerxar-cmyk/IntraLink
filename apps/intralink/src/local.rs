@@ -374,6 +374,49 @@ pub async fn connect(path: &Path, device: &str, lan: bool, attempts: u8) -> Resu
     anyhow::bail!("No connection attempt completed")
 }
 
+/// Explicit local native probe; the persistent grant pins identity only.
+pub async fn native_probe(
+    path: &Path,
+    device: &str,
+    route: intralink_transport::online::RelayRoute,
+    receive: bool,
+) -> Result<()> {
+    let password = prompt_password()?;
+    let vault = Vault::lock(path)?;
+    let profile = vault.load(password.as_bytes())?;
+    drop(password);
+    ensure!(
+        if receive {
+            profile.role().can_receive()
+        } else {
+            profile.role().can_initiate()
+        },
+        "Profile role cannot use selected diagnostic direction"
+    );
+    let direction = if receive {
+        Direction::Inbound
+    } else {
+        Direction::Outbound
+    };
+    let peer = profile.peer(device, direction)?.identity()?;
+    let secret = profile.secret_key();
+    drop(profile);
+    approve(&format!(
+        "Native diagnostic with {device} ({peer}) via explicitly selected HTTPS rendezvous {route}. This service sees public identities and encrypted connection metadata. Direct path required; no screen/input authority or fallback. Start?"
+    ))?;
+    let endpoint = intralink_transport::native_probe::bind(secret, &route, receive).await?;
+    let result = if receive {
+        println!("Waiting up to 120 seconds for approved BASE. Ctrl+C stops.");
+        intralink_transport::native_probe::receive(&endpoint, peer, Duration::from_secs(120)).await
+    } else {
+        intralink_transport::native_probe::send(&endpoint, peer, &route).await
+    };
+    endpoint.close().await;
+    result?;
+    println!("Native direct authenticated diagnostic completed.");
+    Ok(())
+}
+
 pub async fn diagnose(path: &Path, device: &str, wan_ip: Option<IpAddr>) -> Result<()> {
     let vault = Vault::lock(path)?;
     let password = prompt_password()?;

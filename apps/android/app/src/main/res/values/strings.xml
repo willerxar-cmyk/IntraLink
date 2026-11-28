@@ -181,4 +181,13 @@
     <string name="signed_import_running">Reading selected image&#8230;</string>
     <string name="signed_import_failed">Could not read one supported signed QR code. Choose a clear PNG, JPEG or WebP image.</string>
     <string name="signed_import_review">QR text imported. Review and verify both identities before approving.</string>
+    <string name="signed_create_native">1. Create identity-only P2P invite</string>
+    <string name="signed_create_native_description">Enter the verified BASE identity. No IP address or port is needed. Each native diagnostic still requires a trusted HTTPS rendezvous and separate approval.</string>
+    <string name="native_identity_route">Native P2P ? identity only</string>
+    <string name="native_probe_send">Test native P2P connection</string>
+    <string name="native_probe_receive">Wait for native P2P diagnostic</string>
+    <string name="native_probe_description">A single foreground diagnostic. The selected HTTPS rendezvous sees public identities and encrypted connection metadata. A direct authenticated path is required. No relay fallback, screen sharing or input access. Stop or leave the app to cancel.</string>
+    <string name="native_relay_hint">Trusted HTTPS rendezvous origin</string>
+    <string name="native_relay_invalid">Enter a trusted HTTPS rendezvous origin.</string>
+    <string name="native_probe_confirmation">Start one direct-only native diagnostic with %1$s (%2$s) using %3$s? The rendezvous receives public identities and encrypted connection metadata. No screen or input permission is granted.</string>
 </resources>

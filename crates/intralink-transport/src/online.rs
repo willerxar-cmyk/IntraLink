@@ -83,13 +83,40 @@ impl RelayRoute {
         scopes: Scopes,
         ca: Option<iroh::tls::CaTlsConfig>,
     ) -> Result<Endpoint> {
+        self.bind_alpns(secret, scopes.alpns(), ca).await
+    }
+
+    // This separate registration exposes only the fixed diagnostic ALPN.
+    pub(crate) async fn bind_native_probe(
+        &self,
+        secret: SecretKey,
+        receive: bool,
+        ca: Option<iroh::tls::CaTlsConfig>,
+    ) -> Result<Endpoint> {
+        ensure!(
+            self.is_native(),
+            "Native probe requires an explicit native route"
+        );
+        let alpns = receive
+            .then(|| crate::native_probe::ALPN.to_vec())
+            .into_iter()
+            .collect();
+        self.bind_alpns(secret, alpns, ca).await
+    }
+
+    async fn bind_alpns(
+        &self,
+        secret: SecretKey,
+        alpns: Vec<Vec<u8>>,
+        ca: Option<iroh::tls::CaTlsConfig>,
+    ) -> Result<Endpoint> {
         let mut builder = Endpoint::builder(presets::Minimal)
             .clear_ip_transports()
             .clear_address_lookup()
             .clear_relay_transports()
             .relay_mode(RelayMode::custom([self.origin.clone()]))
             .secret_key(secret)
-            .alpns(scopes.alpns());
+            .alpns(alpns);
         if self.native {
             use iroh::endpoint::BindOpts;
             // These ephemeral UDP sockets exist only after explicit local

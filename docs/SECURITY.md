@@ -309,3 +309,14 @@ Successful ACKs disarm the guard. A locally inactive/closed flag is not
 proof of remote release; the acknowledged deactivation barrier and the
 host-owned cleanup remain mandatory. This cannot retract an event already
 applied by the remote sink.
+
+## Explicit native diagnostic boundary
+
+The native diagnostic listener advertises only intralink/native-probe/1.
+It accepts a single locally approved pinned peer, requires a selected direct
+path and uses the sticky admission guard before application message
+exchange. Screen/input ALPNs are not registered. The Android v2 pairing
+and diagnostic request are separate; exact peer identity and origin are
+reviewed, then identity and route are checked again in the locked vault.
+Stop/background cancellation uses the existing foreground reservation.
+No additional Android permission, implicit connection or access grant.

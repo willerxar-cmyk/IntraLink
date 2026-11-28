@@ -57,7 +57,7 @@ expiry, consumed nonce, revocation and local review flow applies.
 V1 retains the original field order, JSON route shape, signature domain and
 prefixes; old encrypted schema-1 vaults load without a rewrite or identity
 rotation. Old software cannot read a new native route/pending v2 invite:
-do not downgrade a vault that contains one. Android's current LAN-only
-pairing UI and JNI review intentionally reject v2 rather than create a
-grant it cannot use. Native Android transport and graphical import remain
-pending. See NATIVE-PEER.md for explicit rendezvous and route admission.
+do not downgrade a vault that contains one. Android preview.16 source adds
+explicit identity-only signed pairing and bounded QR image import for both
+versions. Its native route is used only by the new foreground native
+diagnostic, not by screen/input workers. See NATIVE-PEER.md for route admission.

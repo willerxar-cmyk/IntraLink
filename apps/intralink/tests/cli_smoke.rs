@@ -24,6 +24,48 @@ fn cli_help_and_version_exit_successfully() {
 }
 
 #[test]
+fn native_probe_requires_explicit_origin_and_interactive_approval() {
+    let help = stdout(&["native-probe", "--help"]);
+    assert!(help.contains("--online-relay") && help.contains("--receive"));
+    let temp = tempfile::tempdir().expect("Disposable profile directory");
+    let path = temp.path().join("profile.vault");
+    for args in [
+        vec!["native-probe", "--device", "client"],
+        vec![
+            "native-probe",
+            "--device",
+            "client",
+            "--online-relay",
+            "http://example.invalid",
+        ],
+        vec![
+            "native-probe",
+            "--device",
+            "client",
+            "--online-relay",
+            "https://example.invalid",
+        ],
+        vec![
+            "native-probe",
+            "--device",
+            "base",
+            "--receive",
+            "--online-relay",
+            "https://example.invalid",
+        ],
+    ] {
+        let output = Command::new(env!("CARGO_BIN_EXE_intralink"))
+            .arg("--vault")
+            .arg(&path)
+            .args(&args)
+            .output()
+            .expect("Native probe CLI");
+        assert!(!output.status.success(), "{args:?}");
+        assert_eq!(std::fs::read_dir(temp.path()).unwrap().count(), 0);
+    }
+}
+
+#[test]
 fn setup_cli_exposes_base_client_and_rejects_unattended_creation() {
     let help = stdout(&["setup", "--help"]);
     assert!(help.contains("base") && help.contains("client") && !help.contains("hybrid"));

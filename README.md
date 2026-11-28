@@ -270,5 +270,5 @@ identities and native routing intent; the device selector exposes the
 pairing only for explicit native P2P control. The session still requires
 a separately selected trusted Iroh HTTPS rendezvous, matching identities
 and independent local capability approvals. Legacy address invitations and
-vaults remain compatible; Android v2 support is not yet available. See
+vaults remain compatible. Android preview.16 source supports v2 enrollment and a separate foreground native diagnostic; Android screen/input remain LAN-only. See
 [offline enrollment](docs/ENROLLMENT.md) and [native peers](docs/NATIVE-PEER.md).

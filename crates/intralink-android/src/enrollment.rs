@@ -1,7 +1,9 @@
 //! Offline enrollment shared by Android JNI and host tests.
 #![forbid(unsafe_code)]
 use anyhow::{Context, Result, ensure};
-use intralink_vault::{Direction, Invitation, MAX_CODE_BYTES, Peer, Profile, Route, Vault};
+use intralink_vault::{
+    Direction, Invitation, MAX_CODE_BYTES, PairingRoute, Peer, Profile, Route, Vault,
+};
 use iroh::EndpointId;
 use qrcode::{Color, QrCode};
 use serde::Deserialize;
@@ -21,6 +23,10 @@ pub(crate) enum Request {
         controller_id: String,
         host: String,
         port: u16,
+    },
+    IssueNative {
+        local_id: String,
+        controller_id: String,
     },
     Accept {
         local_id: String,
@@ -84,7 +90,7 @@ struct Review {
     local: EndpointId,
     host: Option<EndpointId>,
     controller: Option<EndpointId>,
-    route: Option<Route>,
+    route: Option<PairingRoute>,
     name: Option<String>,
     expires: Option<u64>,
 }
@@ -121,7 +127,24 @@ fn review(request: &Request, at: u64) -> Result<Review> {
                 local,
                 host: Some(local),
                 controller: Some(controller),
-                route: Some(route(host, *port)?),
+                route: Some(route(host, *port)?.into()),
+                name: None,
+                expires: None,
+            })
+        }
+        Request::IssueNative {
+            local_id,
+            controller_id,
+        } => {
+            let local = id(local_id)?;
+            let controller = id(controller_id)?;
+            ensure!(local != controller, "Self-enrollment is forbidden");
+            Ok(Review {
+                stage: Stage::Issue,
+                local,
+                host: Some(local),
+                controller: Some(controller),
+                route: Some(PairingRoute::native_peer()),
                 name: None,
                 expires: None,
             })
@@ -153,13 +176,13 @@ fn review(request: &Request, at: u64) -> Result<Review> {
                 local == if accept { controller } else { host },
                 "Code targets a different device"
             );
-            let address = invitation
-                .route()
-                .address()
-                .context("Native peer pairing is not supported by this Android preview")?;
-            let route = route(address.host(), address.port())?;
+            let route = if let Some(address) = invitation.route().address() {
+                route(address.host(), address.port())?.into()
+            } else {
+                PairingRoute::native_peer()
+            };
             if accept {
-                Peer::new(name, host, Direction::Outbound, Some(route.clone()))?;
+                Peer::new_with_route(name, host, Direction::Outbound, Some(route.clone()))?;
             } else {
                 Peer::new(name, controller, Direction::Inbound, None)?;
             }
@@ -229,8 +252,8 @@ pub(crate) fn commit(
     let at = clock()?;
     let inspected = review(&request, at)?;
     let value = match request {
-        Request::Issue { .. } => {
-            let code = profile.create_invite(
+        Request::Issue { .. } | Request::IssueNative { .. } => {
+            let code = profile.create_invite_with_route(
                 inspected.controller.context("Missing controller")?,
                 inspected.route.context("Missing route")?,
                 at,
@@ -353,6 +376,66 @@ mod tests {
         assert_eq!(profile.peers().len(), 1);
         assert!(commit(&client_path, password, confirm(), 1003, || Ok(1003)).is_err());
         assert!(commit(&base_path, password, accept(), 1003, || Ok(1003)).is_err());
+        Ok(())
+    }
+
+    #[test]
+    fn native_invite_is_reviewed_and_persisted_without_address() -> Result<()> {
+        let dir = tempfile::tempdir()?;
+        let client_path = dir.path().join("client");
+        let base_path = dir.path().join("base");
+        let client = Profile::new(Role::Host);
+        let base = Profile::new(Role::Controller);
+        let password = b"disposable-test-passphrase";
+        let client_id = client.public_id();
+        let base_id = base.public_id();
+        Vault::lock(&client_path)?.initialize(&client, password)?;
+        Vault::lock(&base_path)?.initialize(&base, password)?;
+        let issue = Request::IssueNative {
+            local_id: client_id.to_string(),
+            controller_id: base_id.to_string(),
+        };
+        let before = std::fs::read(&client_path)?;
+        let preview = inspect(&issue, 1000)?;
+        assert_eq!(preview["route"], json!({"kind":"native_peer"}));
+        assert_eq!(before, std::fs::read(&client_path)?);
+        let (_, issued) = commit(&client_path, password, issue, 1000, || Ok(1000))?;
+        let code = issued["code"].as_str().context("offer")?.to_owned();
+        assert!(code.starts_with("IL2I."));
+        let accept = || Request::Accept {
+            local_id: base_id.to_string(),
+            name: "client".into(),
+            code: code.clone(),
+        };
+        assert!(inspect(&accept(), 1300).is_err());
+        let (paired, reply) = commit(&base_path, password, accept(), 1001, || Ok(1001))?;
+        let peer = paired.peer("client", Direction::Outbound)?;
+        assert_eq!(peer.identity()?, client_id);
+        assert!(
+            peer.route().is_none() && peer.pairing_route().is_some_and(PairingRoute::is_native)
+        );
+        let reply = reply["code"].as_str().context("reply")?.to_owned();
+        assert!(reply.starts_with("IL2A."));
+        let confirm = || Request::Confirm {
+            local_id: client_id.to_string(),
+            name: "base".into(),
+            code: reply.clone(),
+        };
+        let (paired, _) = commit(&client_path, password, confirm(), 1002, || Ok(1002))?;
+        assert_eq!(
+            paired.peer("base", Direction::Inbound)?.identity()?,
+            base_id
+        );
+        assert!(commit(&client_path, password, confirm(), 1003, || Ok(1003)).is_err());
+        assert!(commit(&base_path, password, accept(), 1003, || Ok(1003)).is_err());
+        let persisted = Vault::lock(&base_path)?.load(password)?;
+        assert!(
+            persisted
+                .peer("client", Direction::Outbound)?
+                .pairing_route()
+                .is_some_and(PairingRoute::is_native)
+        );
+        assert!(decode(&json!({"stage":"issue_native","local_id":client_id.to_string(),"controller_id":base_id.to_string(),"host":"192.168.1.1","port":45100}).to_string()).is_err());
         Ok(())
     }
 

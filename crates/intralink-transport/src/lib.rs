@@ -18,6 +18,7 @@ pub mod input_queue;
 #[cfg(feature = "lan-fixture")]
 pub mod media_fixture;
 mod native_peer;
+pub mod native_probe;
 pub mod online;
 
 use intralink_core::network::{MAX_CANDIDATES, select_candidates};

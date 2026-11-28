@@ -196,3 +196,38 @@ The relevant bound is the application input deadline; the lab checks
 that actual API, rather than relying on an idle transport notification.
 The measured failure-return time after endpoint close is not the time
 from network loss to physical input release.
+
+## Foreground native diagnostic (desktop and Android preview.16 source)
+
+After signed bilateral pairing, use an explicitly selected, trusted HTTPS
+Iroh origin on both devices. On desktop CLIENT:
+
+    intralink native-probe --receive --device base --online-relay https://YOUR_IROH_RELAY
+
+On desktop BASE:
+
+    intralink native-probe --device client --online-relay https://YOUR_IROH_RELAY
+
+Each command requires a local terminal, vault unlock and explicit approval.
+The desktop journal can record only the existing bounded diagnostic outcome.
+Android uses the same shared Rust diagnostic, with a separate native P2P
+action on paired-device cards and an explicit origin/identity review.
+The native request cannot carry an address or port, rechecks the exact
+reviewed peer identity in the locked vault, and retains the existing
+single-use foreground reservation and Stop/background cancellation.
+There is no automatic reconnect, saved relay, discovery directory or
+LAN/relay-only fallback.
+
+The listener registers only intralink/native-probe/1 and exchanges the fixed
+bounded diagnostic messages. It does not offer v13, input/3, legacy probe,
+screen capture, input injection, shell or file access. The BASE has no
+incoming ALPN. Both ends require direct-path admission and consult their
+irreversible admission token before exchanging the fixed payload. The
+initial authenticated handshake may use the rendezvous service; there is
+no zero-relay-byte guarantee. Each successful diagnostic ends its session.
+
+Android v2 offline invite/acceptance uses the same encrypted vault and
+signature protocol as desktop. No extra Android permission or JNI symbol.
+Native Android screen/input and combined KVM are explicitly not enabled.
+Physical Android WAN qualification, path migration and release signing
+remain separate gates.

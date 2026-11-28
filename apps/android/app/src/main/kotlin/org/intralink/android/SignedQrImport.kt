@@ -78,7 +78,7 @@ internal object SignedQrImport {
         require(results.size==1) { "Choose an image containing one QR code" }
         val code=results.single().text
         require(code.length in 1..MAX_CODE && code.all { it.code in 33..126 } &&
-            (code.startsWith("IL1I.") || code.startsWith("IL1A."))) { "Invalid signed QR payload" }
+            listOf("IL1I.", "IL1A.", "IL2I.", "IL2A.").any(code::startsWith)) { "Invalid signed QR payload" }
         return code
     }
 }

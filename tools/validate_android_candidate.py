@@ -248,7 +248,7 @@ def main():
         shutil.copy2(source, args.output / name)
     info = {
         "version": version, "version_code": version_code,
-        "scope": "encrypted onboarding, manual and signed pairing with local QR display/image import, foreground private IPv4 diagnostics, local AVC diagnostic, separately consented v12 read-only screen preview and bounded entire-display navigation (Android 12L+); separate foreground app-canvas input preview; no system-wide input", "abis": list(ABIS),
+        "scope": "encrypted onboarding, manual and signed v1/v2 pairing with local QR display/image import, foreground private IPv4 and explicitly approved native P2P diagnostics, local AVC diagnostic, separately consented v12 read-only screen preview and bounded entire-display navigation (Android 12L+); separate foreground app-canvas input preview; no system-wide input", "abis": list(ABIS),
         "permissions": sorted(PERMISSIONS),
         "debug_and_test_signed": True, "release_signed": release_signed,
         "lint_diagnostics": issues, "physical_runtime_qualified": False,

@@ -171,6 +171,20 @@ impl From<MediaMode> for intralink_core::desktop::CodecMode {
 }
 
 #[derive(Subcommand)]
+enum NativeDiagnosticCommand {
+    /// Test an explicitly approved identity-only direct peer connection.
+    NativeProbe {
+        #[arg(long)]
+        device: String,
+        #[arg(long)]
+        online_relay: intralink_transport::online::RelayRoute,
+        /// Receive one diagnostic as CLIENT; otherwise send as BASE.
+        #[arg(long)]
+        receive: bool,
+    },
+}
+
+#[derive(Subcommand)]
 enum Command {
     /// Sample local CPU and memory only. No vault, network or remote access.
     #[cfg(feature = "resource-monitor")]
@@ -319,6 +333,9 @@ enum Command {
         #[arg(long, default_value_t = 1, value_parser = clap::value_parser!(u8).range(1..=3))]
         attempts: u8,
     },
+    // Separate builder frame keeps the root Clap debug stack bounded.
+    #[command(flatten)]
+    NativeDiagnostic(NativeDiagnosticCommand),
     /// Explicit foreground input-only sharing (experimental software KVM).
     #[cfg(any(
         all(feature = "input-preview", target_os = "windows"),
@@ -392,7 +409,9 @@ fn main() -> Result<()> {
     }
     let session_command = matches!(
         &cli.command,
-        Command::Listen { .. } | Command::Connect { .. }
+        Command::Listen { .. }
+            | Command::Connect { .. }
+            | Command::NativeDiagnostic(NativeDiagnosticCommand::NativeProbe { .. })
     );
     #[cfg(all(
         feature = "desktop-preview",
@@ -405,7 +424,9 @@ fn main() -> Result<()> {
                 | Command::Desktop(DesktopCommand::ViewDesktop { .. })
         );
     if cli.record_session && !session_command {
-        bail!("--record-session is only valid for listen, connect, share-desktop or view-desktop");
+        bail!(
+            "--record-session is only valid for listen, connect, native-probe, share-desktop or view-desktop"
+        );
     }
     let record = cli.record_session;
     #[cfg(feature = "resource-monitor")]
@@ -503,6 +524,26 @@ fn main() -> Result<()> {
         Command::Input { action } => run_async(|| action.run(&path)),
         Command::History => journal::show(&path),
         Command::Revoke { name } => local::revoke(&path, &name),
+        Command::NativeDiagnostic(NativeDiagnosticCommand::NativeProbe {
+            device,
+            online_relay,
+            receive,
+        }) => run_async(|| {
+            journal::run(
+                &path,
+                record,
+                if receive {
+                    Operation::ProbeHost
+                } else {
+                    Operation::ProbeController
+                },
+                async {
+                    local::native_probe(&path, &device, online_relay.native_peer(), receive)
+                        .await
+                        .map(|()| Outcome::Completed)
+                },
+            )
+        }),
         Command::Listen {
             bind,
             controller,

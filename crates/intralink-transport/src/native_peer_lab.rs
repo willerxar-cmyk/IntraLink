@@ -171,7 +171,52 @@ manual_key_path = "server.key"
     b.close().await;
     println!("NATIVE_RELAY_ONLY_DENIED_PASS");
 
+    assert!(
+        crate::native_probe::bind(base.clone(), &route, false)
+            .await
+            .is_err()
+    );
     let native = route.native_peer();
+    // Diagnostic registration admits the fixed probe ALPN only. Use the
+    // exact same pinned identities as production; the CA is test-only.
+    let (probe_base, probe_host) = tokio::try_join!(
+        native.bind_native_probe(base.clone(), false, Some(ca.clone())),
+        native.bind_native_probe(host.clone(), true, Some(ca.clone()))
+    )?;
+    for alpn in [
+        intralink_core::display_binding::VIEW_ALPN,
+        INPUT_ALPN,
+        intralink_core::ALPN,
+    ] {
+        // Poll the accepting side as well: an unsupported ALPN may be
+        // rejected during handshake or never reach an accepted connection.
+        let (dial, accepted) = tokio::join!(
+            tokio::time::timeout(
+                Duration::from_secs(3),
+                probe_base.connect(native.target(probe_host.id()), alpn)
+            ),
+            tokio::time::timeout(Duration::from_secs(3), async {
+                let incoming = probe_host.accept().await.context("Probe endpoint closed")?;
+                let connection = incoming.await?;
+                Ok::<_, anyhow::Error>(connection)
+            })
+        );
+        ensure!(
+            !matches!(dial, Ok(Ok(_))) && !matches!(accepted, Ok(Ok(_))),
+            "Diagnostic endpoint admitted a forbidden ALPN"
+        );
+        println!(
+            "NATIVE_DIAGNOSTIC_SCOPE_DENIED {}",
+            String::from_utf8_lossy(alpn)
+        );
+    }
+    tokio::try_join!(
+        crate::native_probe::receive(&probe_host, probe_base.id(), Duration::from_secs(10)),
+        crate::native_probe::send(&probe_base, probe_host.id(), &native)
+    )?;
+    probe_base.close().await;
+    probe_host.close().await;
+    println!("NATIVE_DIAGNOSTIC_DIRECT_AND_SCOPE_ISOLATION_PASS");
     let (a, b) = bind_pair(&native, &ca, &base, &host).await?;
     let (out, incoming) = pair_connections(&native, &a, &b).await?;
     let (out_admission, in_admission) = tokio::try_join!(admit(&out), admit(&incoming))?;

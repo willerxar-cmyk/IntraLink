@@ -1,0 +1,54 @@
+IntraLink Android preview.16 native diagnostic checkpoint - 2026-11-28
+Base 205a9daeb3a7fb363990d69cb1561c8527c81579 published to main.
+Previous Windows 235 and Linux 216 ordinary tests passed, verified Windows
+candidate d8be0e0 recorded in native-path-fencing-20261128.txt.
+
+New source: explicit native-probe CLI and shared fixed-message
+intralink/native-probe/1; direct admission on both ends; separate
+diagnostic-only registration. Android native origin/pinned peer request,
+foreground cancel/reservation, signed v2 identity-only enrollment and QR
+image import. Android media and app input remain LAN-only. Version
+0.22.0-preview.16, 220016; no dependency or permission increase.
+
+First full Windows test PID 27268: all app unit tests passed, 23 CLI
+process tests failed with main thread stack overflow in Debug. Corrected
+the root Clap builder by separating the new diagnostic group with flatten.
+Retest PID 29040: 23/23 CLI tests passed, exit0 69.82s.
+Corrected full strict Clippy/test PID 27956 exit0 180.87s:
+113+23+1+6=143 app, 7 Android host, 82+7+2+3=94 transport;
+244 ordinary tests passed, 17 ignored. Native diagnostic loopback and
+wrong peer, v2 review/persistence/replay and native request route/pin
+policy tests passed. Final lab-test-only adjustment strict transport
+all-target Clippy PID 29944 exit0 9.33s. Rustfmt and diff check passed.
+
+Linux isolated checkout patch SHA256
+29f20fd686ae1b68194ae5399b0063feb6cd6eb2c02d8aa1ba92eddffeda115b.
+First HTTPS lab PID 192176 relay-only denial passed but failed because
+the test propagated a timeout on forbidden ALPN. Corrected the harness to
+poll both sides and reject any successful forbidden connection, then
+require valid native diagnostic success. Corrected test file SHA256
+efc30b8988a6c05c54de69ea334abc5f59e1f2ecce9e30547f74b377879566a1.
+PID 193672 exit0 133.34s, test 11.24s; binary SHA256
+8045a2d8126650cbd94894776aa3b52c5c87d8a3777f7463a10073f3a03bc45e.
+NATIVE_RELAY_ONLY_DENIED_PASS
+NATIVE_DIAGNOSTIC_SCOPE_DENIED intralink/view/13-bound
+NATIVE_DIAGNOSTIC_SCOPE_DENIED intralink/input/3-bound
+NATIVE_DIAGNOSTIC_SCOPE_DENIED intralink/probe/1
+NATIVE_DIAGNOSTIC_DIRECT_AND_SCOPE_ISOLATION_PASS
+NATIVE_NETWORK_CHANGE_NOTIFICATION_PASS
+NATIVE_BOOTSTRAP_OUTAGE_PASS direct_selected_both_ends=true payload_bytes=20480 acknowledgments=20
+NATIVE_ENDPOINT_LOSS_INPUT_FENCED_PASS input_records=23 owned_releases=2 failure_ms=0.004 budget_ms=500
+Real private HTTPS Iroh relay, generated fixed messages and memory input,
+no OS injection, no physical WAN. Not actual Android network runtime.
+
+Android native strict Clippy + Release both ABIs observed complete in
+PID 23656; ARM64 10245608 bytes SHA256
+ec3e995096a61b7cadd56fb7a7ddb41df419e0ec342326854e8bc1143a62f72c;
+x86_64 11641376 bytes SHA256
+ba3cefb7a98bbd7e4ea6ae0fc023ad8dd60f65296f9113be4a82ed25dfc43799.
+Gradle Kotlin Debug/Release and instrumentation Kotlin compiled,
+assembleDebug and assembleDebugAndroidTest observed complete. Overall
+Gradle Release/AAB/lint/JVM host result requires final PID check.
+ADB had no connected device and no available dedicated IntraLink AVD
+in the checked locations. New v2 widget/QR instrumentation is implemented
+and compiled but not executed. No production signing or release promotion.

@@ -416,15 +416,21 @@ class MainActivity : Activity() {
                         }
                         label(getString(R.string.scope_separate), 14)
                     } else {
-                        action(getString(R.string.run_probe), InterfaceStyle.Action.PRIMARY) { showProbe(peer) }
+                        action(getString(R.string.native_probe_send), InterfaceStyle.Action.PRIMARY) { showProbe(peer, true) }
+                        if (peer.optJSONObject("route")?.has("host") == true)
+                            action(getString(R.string.run_probe)) { showProbe(peer) }
                         label(getString(R.string.base_preview_scope), 14)
                     }
                     disclosure(getString(R.string.connection_options), getString(R.string.hide_connection_options)) {
                         label(peer.getString("identity"), 14, selectable = true)
                         peer.optJSONObject("route")?.let { route ->
-                            label(getString(R.string.saved_route, route.getString("host"), route.getInt("port")), 14)
+                            if (route.optString("kind") == "native_peer") label(getString(R.string.native_identity_route), 14)
+                            else label(getString(R.string.saved_route, route.getString("host"), route.getInt("port")), 14)
                         }
-                        if (!outbound) action(getString(R.string.listen_probe)) { showProbe(peer) }
+                        if (!outbound) {
+                            action(getString(R.string.native_probe_receive)) { showProbe(peer, true) }
+                            action(getString(R.string.listen_probe)) { showProbe(peer) }
+                        }
                         action(getString(R.string.revoke_peer), InterfaceStyle.Action.DESTRUCTIVE) { showRevoke(name) }
                     }
                 }
@@ -561,32 +567,45 @@ class MainActivity : Activity() {
         action(getString(R.string.cancel)) { home() }
     }
 
-    private fun showProbe(peer: JSONObject) {
+    private fun showProbe(peer: JSONObject, native: Boolean = false) {
         val name = peer.getString("name")
         val direction = peer.getString("direction")
         val outbound = direction == "outbound"
-        page(getString(if (outbound) R.string.run_probe else R.string.listen_probe), getString(R.string.probe_description))
+        page(getString(if (native) {
+            if (outbound) R.string.native_probe_send else R.string.native_probe_receive
+        } else if (outbound) R.string.run_probe else R.string.listen_probe),
+            getString(if (native) R.string.native_probe_description else R.string.probe_description))
         label(name, 17, bold = true)
         label(peer.getString("identity"), 14, selectable = true)
         val route = peer.optJSONObject("route")
         if (outbound && route != null) {
-            label(getString(R.string.saved_route, route.getString("host"), route.getInt("port")))
+            if (route.optString("kind") == "native_peer") label(getString(R.string.native_identity_route))
+            else if (!native) label(getString(R.string.saved_route, route.getString("host"), route.getInt("port")))
         }
-        val address = if (!outbound) field(getString(R.string.local_ip), limit = 15).apply {
+        val relay = if (native) field(getString(R.string.native_relay_hint), limit = 512) else null
+        val address = if (!native && !outbound) field(getString(R.string.local_ip), limit = 15).apply {
             setText(ConnectionCard.localAddress(this@MainActivity).orEmpty())
         } else null
-        val port = if (!outbound) portField() else null
+        val port = if (!native && !outbound) portField() else null
         val password = field(getString(R.string.vault_passphrase), true)
         action(getString(R.string.start_probe), InterfaceStyle.Action.PRIMARY) { button ->
             val ip = address?.text?.toString()?.trim()
             val selectedPort = port?.text?.toString()?.toIntOrNull()
-            if (!outbound && (ip.isNullOrEmpty() || (selectedPort == null || selectedPort !in 1..65535))) {
+            val origin = relay?.text?.toString()?.trim()
+            if (native && (origin.isNullOrEmpty() || !origin.startsWith("https://"))) {
+                status.setText(R.string.native_relay_invalid)
+                return@action
+            }
+            if (!native && !outbound && (ip.isNullOrEmpty() || (selectedPort == null || selectedPort !in 1..65535))) {
                 status.setText(R.string.pair_invalid)
                 return@action
             }
             val request = JSONObject().put("name", name).put("direction", direction)
-            if (!outbound) request.put("host", ip).put("port", selectedPort)
-            confirm(getString(R.string.start_probe), getString(R.string.probe_confirmation, name), password) {
+            if (native) request.put("online_relay", origin).put("peer_id", peer.getString("identity"))
+            else if (!outbound) request.put("host", ip).put("port", selectedPort)
+            val confirmation = if (native) getString(R.string.native_probe_confirmation, name, peer.getString("identity"), origin.orEmpty())
+                else getString(R.string.probe_confirmation, name)
+            confirm(getString(R.string.start_probe), confirmation, password) {
                 val pass = secret(password)
                 if (pass.size !in 12..1024) {
                     pass.fill(0)
