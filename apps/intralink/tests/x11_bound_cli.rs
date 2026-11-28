@@ -191,7 +191,7 @@ fn combined_x11_base_requires_explicit_local_interaction_and_distinct_selection(
             .unwrap();
         assert!(!result.status.success(), "{args:?}");
         assert_eq!(std::fs::read_dir(dir.path()).unwrap().count(), 0);
-        if !args.contains(&"0") && !(args.contains(&"--choose") && args.contains(&"--device")) {
+        if !(args.contains(&"0") || args.contains(&"--choose") && args.contains(&"--device")) {
             assert!(
                 String::from_utf8_lossy(&result.stderr).contains("interactive graphical terminal")
             );

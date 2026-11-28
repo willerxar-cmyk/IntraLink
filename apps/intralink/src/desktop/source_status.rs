@@ -11,7 +11,10 @@ const NOTICE_DELAY_MS: u64 = 1_000;
 pub(super) struct SourceStatus {
     origin: Instant,
     since: AtomicU64,
-    #[cfg(all(target_os = "windows", feature = "input-preview"))]
+    #[cfg(any(
+        all(target_os = "windows", feature = "input-preview"),
+        all(target_os = "linux", feature = "input-x11-preview")
+    ))]
     sample: AtomicU64,
 }
 
@@ -20,7 +23,10 @@ impl Default for SourceStatus {
         Self {
             origin: Instant::now(),
             since: AtomicU64::new(0),
-            #[cfg(all(target_os = "windows", feature = "input-preview"))]
+            #[cfg(any(
+                all(target_os = "windows", feature = "input-preview"),
+                all(target_os = "linux", feature = "input-x11-preview")
+            ))]
             sample: AtomicU64::new(0),
         }
     }
@@ -39,7 +45,10 @@ impl SourceStatus {
     }
 
     fn observe_at(&self, record: Record, ms: u64) {
-        #[cfg(all(target_os = "windows", feature = "input-preview"))]
+        #[cfg(any(
+            all(target_os = "windows", feature = "input-preview"),
+            all(target_os = "linux", feature = "input-x11-preview")
+        ))]
         match record {
             Record::Frame(_) | Record::Repeat => {
                 self.sample.store(ms.saturating_add(1), Ordering::Release)
@@ -63,12 +72,18 @@ impl SourceStatus {
 
     /// Latest received frame or verified repeat observation. Not a remote
     /// timestamp or proof that the local presentation has zero frame age.
-    #[cfg(all(target_os = "windows", feature = "input-preview"))]
+    #[cfg(any(
+        all(target_os = "windows", feature = "input-preview"),
+        all(target_os = "linux", feature = "input-x11-preview")
+    ))]
     pub(super) fn sample_recent(&self) -> bool {
         self.sample_recent_at(self.elapsed_ms())
     }
 
-    #[cfg(all(target_os = "windows", feature = "input-preview"))]
+    #[cfg(any(
+        all(target_os = "windows", feature = "input-preview"),
+        all(target_os = "linux", feature = "input-x11-preview")
+    ))]
     fn sample_recent_at(&self, ms: u64) -> bool {
         let last = self.sample.load(Ordering::Acquire);
         last != 0 && ms.saturating_sub(last - 1) <= 2000
@@ -90,7 +105,10 @@ impl SourceStatus {
 mod tests {
     use super::*;
 
-    #[cfg(all(target_os = "windows", feature = "input-preview"))]
+    #[cfg(any(
+        all(target_os = "windows", feature = "input-preview"),
+        all(target_os = "linux", feature = "input-x11-preview")
+    ))]
     #[test]
     fn only_frame_and_repeat_refresh_direct_control_sample_window() {
         let state = SourceStatus::default();
