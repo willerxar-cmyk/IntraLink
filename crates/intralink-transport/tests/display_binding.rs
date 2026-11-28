@@ -245,3 +245,259 @@ async fn old_alpn_cannot_negotiate_bound_channels() -> Result<()> {
     base.close().await;
     Ok(())
 }
+
+fn ceiling() -> VideoConfig {
+    VideoConfig::new(540, 30, 75, 30)
+        .unwrap()
+        .with_mode(CodecMode::Compact)
+}
+
+#[tokio::test]
+async fn wrong_or_truncated_video_echo_never_requests_capture() -> Result<()> {
+    use intralink_core::profile_limits::{ReceiverLimits, SELECTION_BYTES};
+    for truncated in [false, true] {
+        let host = bind_bound_view(SecretKey::generate(), "127.0.0.1:0".parse()?).await?;
+        let base = bind_workspace_controller(SecretKey::generate()).await?;
+        let addr = address(&host)?;
+        let (source, mut requests) = mpsc::channel::<CaptureRequest>(1);
+        let peer = async {
+            let conn = base
+                .connect(
+                    EndpointAddr::new(host.id()).with_ip_addr(addr),
+                    display_binding::VIEW_ALPN,
+                )
+                .await?;
+            let (mut tx, mut rx) = conn.open_bi().await?;
+            tx.write_all(&ViewProtocol::Bounded.request(CodecMode::Compact))
+                .await?;
+            tx.write_all(&ReceiverLimits::new(540, 30).unwrap().encode())
+                .await?;
+            let mut selected = [0; SELECTION_BYTES];
+            rx.read_exact(&mut selected).await?;
+            tx.write_all(&selected).await?;
+            let mut bytes = [0; BINDING_BYTES];
+            rx.read_exact(&mut bytes).await?;
+            assert_eq!(DisplayBinding::decode(&bytes), Some(binding(1, 42)));
+            if truncated {
+                tx.write_all(&bytes[..BINDING_BYTES - 1]).await?;
+                tx.finish()?;
+            } else {
+                tx.write_all(&binding(2, 42).encode()).await?;
+            }
+            let mut extra = [0; 1];
+            assert!(rx.read_exact(&mut extra).await.is_err());
+            Ok::<(), anyhow::Error>(())
+        };
+        let (served, peer) = timeout(Duration::from_secs(15), async {
+            tokio::join!(
+                serve_bound_view(&host, base.id(), ceiling(), source, binding(1, 42)),
+                peer
+            )
+        })
+        .await?;
+        peer?;
+        assert!(served.is_err());
+        assert!(requests.recv().await.is_none());
+        base.close().await;
+        host.close().await;
+    }
+    Ok(())
+}
+
+#[tokio::test]
+async fn malformed_or_truncated_binding_is_rejected_by_both_receivers() -> Result<()> {
+    use intralink_core::{
+        desktop::REQUEST_BYTES,
+        profile_limits::{self, LIMIT_BYTES, SELECTION_BYTES},
+    };
+    for truncated in [false, true] {
+        let bytes = if truncated {
+            binding(1, 42).encode()[..BINDING_BYTES - 1].to_vec()
+        } else {
+            vec![0; BINDING_BYTES]
+        };
+        let host = bind_bound_view(SecretKey::generate(), "127.0.0.1:0".parse()?).await?;
+        let base = bind_workspace_controller(SecretKey::generate()).await?;
+        let addr = address(&host)?;
+        let peer = async {
+            let conn = host.accept().await.context("Missing viewer")?.await?;
+            let (mut tx, mut rx) = conn.accept_bi().await?;
+            let mut request = [0; REQUEST_BYTES];
+            rx.read_exact(&mut request).await?;
+            let mut limits = [0; LIMIT_BYTES];
+            rx.read_exact(&mut limits).await?;
+            let selected = profile_limits::selection(ceiling(), ceiling());
+            tx.write_all(&selected).await?;
+            let mut echoed = [0; SELECTION_BYTES];
+            rx.read_exact(&mut echoed).await?;
+            assert_eq!(echoed, selected);
+            tx.write_all(&bytes).await?;
+            tx.finish()?;
+            let mut echo = [0; 1];
+            assert!(
+                rx.read_exact(&mut echo).await.is_err(),
+                "Invalid binding echoed"
+            );
+            Ok::<(), anyhow::Error>(())
+        };
+        let (peer, viewed) = timeout(Duration::from_secs(15), async {
+            tokio::join!(
+                peer,
+                view_with_observations(
+                    &base,
+                    host.id(),
+                    std::slice::from_ref(&addr),
+                    mode(),
+                    Vec::new,
+                    |_| std::future::ready(Err(anyhow::anyhow!(
+                        "Invalid binding reached consumer"
+                    ))),
+                    |_| ViewPriority::Foreground,
+                )
+            )
+        })
+        .await?;
+        peer?;
+        assert!(viewed.is_err());
+        base.close().await;
+        host.close().await;
+
+        let host = bind_input_bound(SecretKey::generate(), "127.0.0.1:0".parse()?).await?;
+        let base = bind_workspace_controller(SecretKey::generate()).await?;
+        let addr = address(&host)?;
+        let peer = async {
+            let conn = host
+                .accept()
+                .await
+                .context("Missing input controller")?
+                .await?;
+            let (mut tx, mut rx) = conn.accept_bi().await?;
+            let mut hello = [0; 8];
+            rx.read_exact(&mut hello).await?;
+            assert_eq!(&hello, display_binding::INPUT_HELLO);
+            tx.write_all(display_binding::INPUT_READY).await?;
+            tx.write_all(&30u16.to_be_bytes()).await?;
+            tx.write_all(&bytes).await?;
+            tx.finish()?;
+            let mut echo = [0; 1];
+            assert!(
+                rx.read_exact(&mut echo).await.is_err(),
+                "Invalid binding echoed"
+            );
+            Ok::<(), anyhow::Error>(())
+        };
+        let (peer, input) = timeout(Duration::from_secs(15), async {
+            tokio::join!(
+                peer,
+                InputConnection::connect_bound(&base, host.id(), std::slice::from_ref(&addr))
+            )
+        })
+        .await?;
+        peer?;
+        assert!(input.is_err());
+        base.close().await;
+        host.close().await;
+    }
+    Ok(())
+}
+
+#[tokio::test]
+async fn unapproved_identity_receives_no_binding_or_payload() -> Result<()> {
+    let host = bind_bound_view(SecretKey::generate(), "127.0.0.1:0".parse()?).await?;
+    let base = bind_workspace_controller(SecretKey::generate()).await?;
+    let approved = SecretKey::generate().public();
+    let addr = address(&host)?;
+    let (source, mut requests) = mpsc::channel::<CaptureRequest>(1);
+    let peer = async {
+        let conn = base
+            .connect(
+                EndpointAddr::new(host.id()).with_ip_addr(addr),
+                display_binding::VIEW_ALPN,
+            )
+            .await?;
+        if let Ok((mut tx, mut rx)) = conn.open_bi().await {
+            let _ = tx
+                .write_all(&ViewProtocol::Bounded.request(CodecMode::Compact))
+                .await;
+            let mut byte = [0; 1];
+            assert!(rx.read_exact(&mut byte).await.is_err());
+        }
+        Ok::<(), anyhow::Error>(())
+    };
+    let (served, peer) = timeout(Duration::from_secs(15), async {
+        tokio::join!(
+            serve_bound_view(&host, approved, ceiling(), source, binding(1, 42)),
+            peer
+        )
+    })
+    .await?;
+    // A rejected identity can lose the QUIC connection before opening a stream.
+    let _ = peer;
+    assert!(served.is_err());
+    assert!(requests.recv().await.is_none());
+    base.close().await;
+    host.close().await;
+
+    let host = bind_input_bound(SecretKey::generate(), "127.0.0.1:0".parse()?).await?;
+    let base = bind_workspace_controller(SecretKey::generate()).await?;
+    let addr = address(&host)?;
+    let (sink, mut deliveries) = mpsc::channel(1);
+    let (served, input) = timeout(Duration::from_secs(15), async {
+        tokio::join!(
+            serve_input_bound(&host, approved, 30, sink, binding(1, 42)),
+            InputConnection::connect_bound(&base, host.id(), std::slice::from_ref(&addr))
+        )
+    })
+    .await?;
+    assert!(served.is_err());
+    assert!(input.is_err());
+    assert!(deliveries.recv().await.is_none());
+    base.close().await;
+    host.close().await;
+    Ok(())
+}
+
+#[tokio::test]
+async fn exact_alpn_rejects_cross_version_connections_in_both_directions() -> Result<()> {
+    use intralink_transport::{desktop::bind_view_with_protocol, input::bind_input_geometry};
+    for bound_host in [true, false] {
+        for video in [true, false] {
+            let secret = SecretKey::generate();
+            let addr = "127.0.0.1:0".parse()?;
+            let host = match (video, bound_host) {
+                (true, true) => bind_bound_view(secret, addr).await?,
+                (true, false) => {
+                    bind_view_with_protocol(secret, addr, ViewProtocol::Bounded).await?
+                }
+                (false, true) => bind_input_bound(secret, addr).await?,
+                (false, false) => bind_input_geometry(secret, addr).await?,
+            };
+            let base = bind_workspace_controller(SecretKey::generate()).await?;
+            let listener = host.clone();
+            let accepting = tokio::spawn(async move {
+                if let Some(incoming) = listener.accept().await {
+                    assert!(incoming.await.is_err(), "Cross-version handshake accepted");
+                }
+            });
+            let wrong = match (video, bound_host) {
+                (true, true) => ViewProtocol::Bounded.alpn(),
+                (true, false) => display_binding::VIEW_ALPN,
+                (false, true) => b"intralink/input/2",
+                (false, false) => display_binding::INPUT_ALPN,
+            };
+            let connected = timeout(
+                Duration::from_secs(8),
+                base.connect(
+                    EndpointAddr::new(host.id()).with_ip_addr(address(&host)?),
+                    wrong,
+                ),
+            )
+            .await?;
+            assert!(connected.is_err());
+            host.close().await;
+            base.close().await;
+            accepting.await?;
+        }
+    }
+    Ok(())
+}
