@@ -164,3 +164,30 @@ the actual generated library or the byte-exact NDK llvm-strip --strip-unneeded
 transformation and records each SHA-256 plus the Git revision and clean
 status observed at validation. The recorded validation revision is not a
 substitute for a reproducible clean-source build or a physical runtime test.
+
+## Preview.18 separately approved native app canvas
+
+After signed identity-only pairing, open the CLIENT card's Native P2P app
+canvas action, review the complete pinned BASE identity and the independently
+trusted HTTPS rendezvous, enter the local passphrase and approve the
+foreground canvas. On Windows/X11 BASE, use:
+
+    intralink input native-canvas --device CLIENT_NAME --online-relay https://YOUR_IROH_RELAY
+
+F1 explicitly selects the one approved app target; F12 releases input and
+Escape closes. The existing focused pad and bounded ordered ACK workers
+are reused. There is no address, physical monitor geometry or video grant.
+Only the separate intralink/native-canvas/1 ALPN is enabled, with distinct
+handshake markers, 60 seconds of admitted input, a pinned peer and irreversible
+direct-path admission. A bounded eight-attempt, 120-second acceptance window
+ignores incompatible handshakes; once the expected peer consumes the
+approval, failure ends it. No automatic reconnect or relay-only fallback.
+
+The existing foreground activity, visible cursor, separate local Stop,
+focus/pause/destroy cancellation, bounded app text and owned release
+remain. The Android process-wide reservation and exclusive vault lock
+still exclude simultaneous screen/canvas sessions. No new permission,
+JNI symbol, dependency, accessibility service, IME or OS input injection.
+The native screen display binding is never reused for the canvas. Host
+QUIC tests and an isolated HTTPS lab are distinct from physical Android
+runtime qualification; see the latest HANDOFF and benchmark evidence.

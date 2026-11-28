@@ -2,6 +2,119 @@ use super::*;
 use intralink_core::input::{Button, Focus, Key};
 use tokio::task::JoinHandle;
 
+#[tokio::test]
+async fn native_canvas_is_direct_pinned_bounded_and_has_no_display_binding() -> Result<()> {
+    let host = crate::bind_for_protocol(
+        SecretKey::generate(),
+        "127.0.0.1:0".parse()?,
+        Some(CANVAS_ALPN),
+    )
+    .await?;
+    let base = crate::bind(SecretKey::generate(), "127.0.0.1:0".parse()?, false).await?;
+    let target = EndpointAddr::new(host.id()).with_ip_addr(host.bound_sockets()[0]);
+    for forbidden in [
+        ALPN,
+        GEOMETRY_ALPN,
+        display_binding::INPUT_ALPN,
+        display_binding::VIEW_ALPN,
+        crate::native_probe::ALPN,
+    ] {
+        let attempt = timeout(
+            Duration::from_secs(1),
+            base.connect(target.clone(), forbidden),
+        )
+        .await;
+        assert!(
+            !matches!(attempt, Ok(Ok(_))),
+            "unexpected ALPN: {forbidden:?}"
+        );
+    }
+    let (tx, mut rx) = mpsc::channel::<Delivery>(1);
+    let events = [
+        Event::Heartbeat,
+        Event::Activate,
+        Event::Move { x: 1234, y: 4321 },
+        Event::Button {
+            button: Button::Left,
+            down: true,
+        },
+        Event::Button {
+            button: Button::Left,
+            down: false,
+        },
+        Event::Deactivate,
+        Event::End,
+    ];
+    let controller = async {
+        assert!(
+            InputConnection::connect_target(
+                &base,
+                host.id(),
+                target.clone(),
+                Version::Canvas,
+                false,
+            )
+            .await
+            .is_err()
+        );
+        let mut input = InputConnection::connect_target(
+            &base,
+            host.id(),
+            target.clone(),
+            Version::Canvas,
+            true,
+        )
+        .await?;
+        assert!(input.display().is_none() && input.binding().is_none());
+        assert!(!input.active());
+        for event in events {
+            input
+                .send_with_budget(event, Duration::from_millis(500))
+                .await?;
+        }
+        assert!(!input.active());
+        Ok::<(), anyhow::Error>(())
+    };
+    let consumer = async {
+        let mut state = State::default();
+        let mut received = Vec::new();
+        while let Some(delivery) = rx.recv().await {
+            state.commit(delivery.record)?;
+            received.push(delivery.record.event);
+            ensure!(delivery.accepted.send(Ok(())).is_ok(), "Canvas ACK dropped");
+        }
+        assert_eq!(received, events);
+        assert!(!state.active() && state.releases().is_empty());
+        Ok::<(), anyhow::Error>(())
+    };
+    let (count, (), ()) = timeout(Duration::from_secs(20), async {
+        tokio::try_join!(
+            serve_native_canvas(&host, base.id(), tx),
+            controller,
+            consumer
+        )
+    })
+    .await??;
+    assert_eq!(count, events.len() as u32);
+
+    // A different authenticated peer never reaches the sink.
+    let (tx, mut rx) = mpsc::channel::<Delivery>(1);
+    let (rejected, failed) = tokio::join!(
+        timeout(
+            Duration::from_secs(3),
+            serve_native_canvas(&host, SecretKey::generate().public(), tx)
+        ),
+        InputConnection::connect_target(&base, host.id(), target, Version::Canvas, true)
+    );
+    // Unpinned handshake is rejected; the bounded approval waits until
+    // cancellation rather than dispatching anything to the sink.
+    assert!(rejected.is_err() && failed.is_err());
+    assert!(rx.recv().await.is_none());
+    host.close().await;
+    base.close().await;
+    Ok(())
+}
+
 struct Host {
     endpoint: Endpoint,
     address: SocketAddr,

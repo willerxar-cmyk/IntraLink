@@ -61,6 +61,8 @@
     <string name="inbound">Inbound</string>
     <string name="saved_route">Private route: %1$s:%2$d</string>
     <string name="input_preview">Mouse and keyboard preview</string>
+    <string name="native_canvas_preview">Native P2P app canvas</string>
+    <string name="native_canvas_review">Choose the same trusted HTTPS rendezvous as your BASE. The service sees public identities and encrypted connection metadata. A direct path is required. This session controls only the local app canvas, never your screen or other apps. Leaving the app or pressing Stop cancels it.</string>
     <string name="input_review">Allow %1$s to control only the IntraLink test canvas for up to 60 seconds. Verify the BASE identity: %2$s. The mouse and typed test text appear locally. No control of other apps, screen capture or system settings.</string>
     <string name="input_approve">Approve mouse and keyboard preview</string>
     <string name="input_active">Remote pointer active</string>

@@ -1,5 +1,24 @@
 # SUPER PROMPT — INTRALINK: CONTINUIDADE, KVM UNIVERSAL E QUALIFICAÇÃO PARA PRODUÇÃO
 
+## Latest checkpoint - 28 November 2026 - Android Preview.18
+
+Read the newest HANDOFF and benchmarks/native-canvas-preview18-20261128.txt;
+they supersede the historical checkpoints below. Preview.17 all five
+exact CI workflows passed; local and hosted Windows/Linux/Android
+candidate archives verified. Preview.18 adds direct native app-only
+canvas input on Windows/X11 BASE and Android CLIENT through a separate
+ALPN and explicit pinned-peer local authorization, no screen binding or
+system-wide input. Windows 250 tests and strict Clippy profiles passed;
+Linux exact-source 231 Release tests and strict Clippy passed. At
+observation check Windows PID 30204 (production Release), Android PID
+21708 (both ABI Clippy/Release passed, remaining Gradle/JVM/package),
+Linux PID 218626 (real isolated HTTPS lab), exact revision CI and
+candidate archive validation. Never substitute previous candidates.
+No Android attached, owner public HTTPS origin, production signing,
+physical WAN, Wayland or sustained 1080p60 proof. Preserve consent,
+exclusive Android session ownership, independent scopes and strict
+direct-route fencing. Do not change network settings.
+
 ## Latest checkpoint - 28 November 2026 - Android preview.17
 
 Functional revision fc90c52048c38ea310de54093dab879e9a1cdb43 is published on main and verified remotely. Read the latest HANDOFF.md and benchmarks/native-screen-preview17-20261128.txt before continuing; they supersede older checkpoints. Native desktop read-only v13 workspace and Android separately approved native screen sharing are implemented. Default display is reviewed and rechecked at capture boundaries; the native screen endpoint has no input scope. Android app-only input remains LAN-only. Windows 247 automated tests and three strict Clippy profiles passed; Linux exact-source 228 Release tests and strict Clippy passed. Android final ARM64/x86_64 strict Clippy/Release, Gradle and host JVM passed; exact candidate dist/android-native-screen-preview17-final-20261128 validated with all ten hashes, unsigned. No physical Android native WAN acceptance, system-wide input, signing or 1080p60 certification. Recheck Windows PID 30280, Windows notice PID 26660, Linux PID 209932 and the five exact-source CI workflows before claiming desktop distribution qualification. Preserve approved display binding, direct-path fencing, separate capabilities and all consent. No network changes or owner approval bypass.

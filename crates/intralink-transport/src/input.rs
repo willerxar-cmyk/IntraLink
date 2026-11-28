@@ -22,6 +22,12 @@ use tokio::{
 
 use crate::{HANDSHAKE_LIMIT, bind_for_protocol, direct_target};
 
+/// Dedicated app-only normalized canvas protocol, never physical display input.
+pub const CANVAS_ALPN: &[u8] = b"intralink/native-canvas/1";
+const CANVAS_HELLO: &[u8; 8] = b"ILCANV1\0";
+const CANVAS_READY: &[u8; 8] = b"ILCANOK1";
+pub const CANVAS_SECONDS: u16 = 60;
+
 const ACCEPT_LIMIT: Duration = Duration::from_secs(120);
 const IO_LIMIT: Duration = Duration::from_secs(3);
 
@@ -47,6 +53,7 @@ pub async fn bind_input_bound(secret: SecretKey, address: SocketAddr) -> Result<
 #[derive(Clone, Copy)]
 enum Version {
     Legacy,
+    Canvas,
     Geometry,
     Bound,
 }
@@ -54,6 +61,7 @@ impl Version {
     fn wire(self) -> (&'static [u8], &'static [u8; 8], &'static [u8; 8]) {
         match self {
             Self::Legacy => (ALPN, HELLO, READY),
+            Self::Canvas => (CANVAS_ALPN, CANVAS_HELLO, CANVAS_READY),
             Self::Geometry => (GEOMETRY_ALPN, GEOMETRY_HELLO, GEOMETRY_READY),
             Self::Bound => (
                 display_binding::INPUT_ALPN,
@@ -66,6 +74,7 @@ impl Version {
 #[derive(Clone, Copy)]
 enum Metadata {
     Legacy,
+    Canvas,
     Geometry(Display),
     Bound(DisplayBinding),
 }
@@ -73,6 +82,7 @@ impl Metadata {
     fn version(self) -> Version {
         match self {
             Self::Legacy => Version::Legacy,
+            Self::Canvas => Version::Canvas,
             Self::Geometry(_) => Version::Geometry,
             Self::Bound(_) => Version::Bound,
         }
@@ -113,6 +123,55 @@ pub async fn serve_input_geometry(
         seconds,
         sink,
         Metadata::Geometry(display),
+    )
+    .await
+}
+
+/// Accept one pinned app-canvas session over an admitted direct path.
+pub async fn serve_native_canvas(
+    endpoint: &Endpoint,
+    approved: EndpointId,
+    sink: mpsc::Sender<Delivery>,
+) -> Result<u32> {
+    // Ignore a bounded number of incompatible handshakes or unpinned peers.
+    // Once the approved peer consumes the scope, path/handshake failure ends
+    // the approval instead of accepting another connection.
+    let deadline = Instant::now() + ACCEPT_LIMIT;
+    let mut selected = None;
+    for _ in 0..8 {
+        let remaining = deadline.saturating_duration_since(Instant::now());
+        ensure!(!remaining.is_zero(), "Native canvas approval expired");
+        let incoming = timeout(remaining, endpoint.accept())
+            .await?
+            .context("Native canvas listener closed")?;
+        let connection = match timeout(remaining.min(HANDSHAKE_LIMIT), incoming).await {
+            Ok(Ok(connection)) => connection,
+            _ => continue,
+        };
+        if connection.remote_id() != approved || connection.alpn() != CANVAS_ALPN {
+            connection.close(1u32.into(), b"canvas peer or protocol not approved");
+            continue;
+        }
+        selected = Some(connection);
+        break;
+    }
+    let connection = selected.context("Native canvas acceptance attempt budget exhausted")?;
+    struct CloseOnDrop(Connection);
+    impl Drop for CloseOnDrop {
+        fn drop(&mut self) {
+            self.0.close(0u32.into(), b"native canvas stopped");
+        }
+    }
+    let guard = CloseOnDrop(connection);
+    let admission = tokio::time::timeout_at(deadline, crate::native_peer::admit(&guard.0))
+        .await
+        .context("Native canvas direct admission deadline")??;
+    serve_connection(
+        (guard.0.clone(), Some(admission)),
+        approved,
+        CANVAS_SECONDS,
+        sink,
+        Metadata::Canvas,
     )
     .await
 }
@@ -215,7 +274,7 @@ async fn receive(
         tx.write_all(ready).await?;
         tx.write_all(&seconds.to_be_bytes()).await?;
         match metadata {
-            Metadata::Legacy => {}
+            Metadata::Legacy | Metadata::Canvas => {}
             Metadata::Geometry(display) => {
                 tx.write_all(&display.encode().context("Invalid display geometry")?)
                     .await?
@@ -378,6 +437,26 @@ impl InputConnection {
         .await
     }
 
+    /// A distinct, direct-only app canvas; no physical display metadata.
+    pub async fn connect_native_canvas(
+        endpoint: &Endpoint,
+        expected: EndpointId,
+        relay: &crate::online::RelayRoute,
+    ) -> Result<Self> {
+        ensure!(
+            relay.is_native(),
+            "Canvas requires an explicit native route"
+        );
+        Self::connect_target(
+            endpoint,
+            expected,
+            relay.target(expected),
+            Version::Canvas,
+            true,
+        )
+        .await
+    }
+
     async fn connect_target(
         endpoint: &Endpoint,
         expected: EndpointId,
@@ -386,6 +465,10 @@ impl InputConnection {
         native: bool,
     ) -> Result<Self> {
         ensure!(target.id == expected, "Input target identity mismatch");
+        ensure!(
+            !matches!(version, Version::Canvas) || native,
+            "Canvas requires direct admission"
+        );
         let (alpn, hello, ready) = version.wire();
         let connection = timeout(HANDSHAKE_LIMIT, endpoint.connect(target, alpn)).await??;
         ensure!(
@@ -414,11 +497,15 @@ impl InputConnection {
             rx.read_exact(&mut seconds).await?;
             let seconds = u16::from_be_bytes(seconds);
             ensure!(
+                !matches!(version, Version::Canvas) || seconds == CANVAS_SECONDS,
+                "Invalid app canvas duration"
+            );
+            ensure!(
                 (1..=MAX_SECONDS).contains(&seconds),
                 "Invalid host input duration"
             );
             let (display, binding) = match version {
-                Version::Legacy => (None, None),
+                Version::Legacy | Version::Canvas => (None, None),
                 Version::Geometry => {
                     let mut bytes = [0; DISPLAY_BYTES];
                     rx.read_exact(&mut bytes).await?;

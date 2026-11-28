@@ -333,3 +333,17 @@ to observe the reviewed geometry cancel the exact session. Observations and
 OS capture/network publication are not atomic. A matching binding is not
 hardware attestation, and cannot authorize system or app-canvas input.
 No extra platform permission, background admission, or silent downgrade.
+
+## Native app-canvas isolation (preview.18)
+
+App canvas uses a separate ALPN and handshake, pinned direct-path token,
+no monitor binding and a fixed 60-second local scope. Incompatible
+handshakes or unpinned peers have a bounded acceptance budget; the expected
+peer consumes the approval before direct admission, and failure ends it.
+The existing ordered records, per-event ACK, cancellation, watchdog,
+local foreground checks and app-owned release are preserved. No Android
+OS input, accessibility permission, background service, cross-capability
+binding, relay fallback, or automatic reconnection. Android retains its
+single-session reservation; desktop's manual focused pad is distinct
+from its physical KVM UI. Tests exercise actual QUIC and a memory sink,
+not Android system input or physical WAN.

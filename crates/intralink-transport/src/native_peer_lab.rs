@@ -2,7 +2,7 @@
 //! No production service, vault, screen capture, native input or system CA.
 use super::*;
 use crate::{
-    input::{Delivery, InputConnection, serve_bound_connection},
+    input::{Delivery, InputConnection, serve_bound_connection, serve_native_canvas},
     input_queue::INTERACTIVE_BUDGET,
     online::{RelayRoute, Scopes, dispatch_with_policy},
 };
@@ -99,6 +99,8 @@ async fn native_peer_local_relay_outage_and_relay_only_denial() -> Result<()> {
     let ca = CaTlsConfig::default().with_extra_roots([ca_bytes.into()]);
     let base = SecretKey::generate();
     let host = SecretKey::generate();
+    let canvas_base_key = SecretKey::generate();
+    let canvas_host_key = SecretKey::generate();
     let listener = TcpListener::bind("127.0.0.1:0")?;
     let port = listener.local_addr()?.port();
     drop(listener);
@@ -113,7 +115,7 @@ async fn native_peer_local_relay_outage_and_relay_only_denial() -> Result<()> {
 enable_metrics = false
 enable_quic_addr_discovery = false
 http_bind_addr = "127.0.0.1:0"
-access.allowlist = ["{}", "{}"]
+access.allowlist = ["{}", "{}", "{}", "{}"]
 [tls]
 https_bind_addr = "127.0.0.1:{port}"
 cert_mode = "Manual"
@@ -121,7 +123,9 @@ manual_cert_path = "server.crt"
 manual_key_path = "server.key"
 "#,
         base.public(),
-        host.public()
+        host.public(),
+        canvas_base_key.public(),
+        canvas_host_key.public()
     )?;
     drop(file);
     let log = fs::OpenOptions::new()
@@ -217,6 +221,50 @@ manual_key_path = "server.key"
     probe_base.close().await;
     probe_host.close().await;
     println!("NATIVE_DIAGNOSTIC_DIRECT_AND_SCOPE_ISOLATION_PASS");
+
+    // Distinct fixture identities prevent registration contention with the
+    // existing physical-input lane; no real user profile or OS input.
+    let (canvas_base, canvas_host) = tokio::try_join!(
+        native.bind_native_canvas_with_ca(canvas_base_key, false, Some(ca.clone())),
+        native.bind_native_canvas_with_ca(canvas_host_key, true, Some(ca.clone()))
+    )?;
+    let (canvas_tx, mut canvas_rx) = mpsc::channel::<Delivery>(1);
+    let canvas_host_peer = canvas_host.clone();
+    let canvas_base_id = canvas_base.id();
+    let canvas_worker = tokio::spawn(async move {
+        serve_native_canvas(&canvas_host_peer, canvas_base_id, canvas_tx).await
+    });
+    let canvas_consumer = tokio::spawn(async move {
+        let mut state = State::default();
+        let mut records = Vec::new();
+        while let Some(delivery) = canvas_rx.recv().await {
+            state.commit(delivery.record)?;
+            records.push(delivery.record.event);
+            delivery
+                .accepted
+                .send(Ok(()))
+                .map_err(|_| anyhow::anyhow!("Canvas fixture ACK canceled"))?;
+        }
+        ensure!(
+            !state.active() && state.releases().is_empty(),
+            "Canvas fixture remained active"
+        );
+        Ok::<_, anyhow::Error>(records)
+    });
+    let mut canvas =
+        InputConnection::connect_native_canvas(&canvas_base, canvas_host.id(), &native).await?;
+    ensure!(
+        canvas.display().is_none() && canvas.binding().is_none(),
+        "Canvas must not expose display binding"
+    );
+    canvas
+        .send_with_budget(Event::Activate, INTERACTIVE_BUDGET)
+        .await?;
+    canvas
+        .send_with_budget(Event::Move { x: 12345, y: 54321 }, INTERACTIVE_BUDGET)
+        .await?;
+    println!("NATIVE_CANVAS_ADMITTED_PASS");
+
     let (a, b) = bind_pair(&native, &ca, &base, &host).await?;
     let (out, incoming) = pair_connections(&native, &a, &b).await?;
     let (out_admission, in_admission) = tokio::try_join!(admit(&out), admit(&incoming))?;
@@ -301,6 +349,9 @@ manual_key_path = "server.key"
             session
                 .send_with_budget(Event::Heartbeat, INTERACTIVE_BUDGET)
                 .await?;
+            canvas
+                .send_with_budget(Event::Heartbeat, INTERACTIVE_BUDGET)
+                .await?;
             tokio::time::sleep(Duration::from_millis(100)).await;
         }
         tx.finish()?;
@@ -326,6 +377,30 @@ manual_key_path = "server.key"
     .await??;
     println!(
         "NATIVE_BOOTSTRAP_OUTAGE_PASS direct_selected_both_ends=true payload_bytes=20480 acknowledgments=20"
+    );
+    canvas
+        .send_with_budget(Event::Deactivate, INTERACTIVE_BUDGET)
+        .await?;
+    canvas
+        .send_with_budget(Event::End, INTERACTIVE_BUDGET)
+        .await?;
+    let canvas_count = tokio::time::timeout(Duration::from_secs(4), canvas_worker).await???;
+    let canvas_records = tokio::time::timeout(Duration::from_secs(1), canvas_consumer).await???;
+    ensure!(
+        canvas_count == 24
+            && canvas_records.len() == 24
+            && canvas_records[0] == Event::Activate
+            && canvas_records[1] == (Event::Move { x: 12345, y: 54321 })
+            && canvas_records[2..22]
+                .iter()
+                .all(|event| *event == Event::Heartbeat)
+            && canvas_records[22..] == [Event::Deactivate, Event::End],
+        "Unexpected canvas fixture records"
+    );
+    canvas_base.close().await;
+    canvas_host.close().await;
+    println!(
+        "NATIVE_CANVAS_BOOTSTRAP_OUTAGE_PASS records={canvas_count} post_outage_heartbeats=20"
     );
     // Endpoint shutdown is not a guarantee that the remote QUIC idle
     // connection receives a close frame. Test the existing production

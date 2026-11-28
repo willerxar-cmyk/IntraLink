@@ -201,3 +201,16 @@ clipped geometry, protected stop-window bounds, bounded animation and a
 local UI lease. This is a noninteractive shaped ring, not an alpha-blended
 desktop-pixel distortion. No raw/global capture or hardware qualification
 is implied. The BASE preference cannot enable the CLIENT's effect.
+
+## Preview.18 native P2P app canvas
+
+A separate Android card action now selects native app-canvas input, retaining
+the existing LAN action. Windows and X11 use input native-canvas --device
+NAME --online-relay HTTPS_ORIGIN, one signed native paired CLIENT and an
+explicitly reviewed direct route. F1 activates the focused app canvas,
+F12 releases, Escape closes. The canvas does not describe a monitor,
+cannot join a physical spatial topology and does not share the screen
+binding. Android's visible cursor and app-local state remain; screen sharing
+and canvas input cannot run concurrently. The Windows owner acceptance menu
+includes separate screen-only and native canvas actions. Physical Android
+and WAN qualification remain mandatory.

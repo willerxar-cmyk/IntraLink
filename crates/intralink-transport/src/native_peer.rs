@@ -79,6 +79,8 @@ pub(crate) async fn admit(connection: &Connection) -> Result<DirectAdmission> {
         "screen"
     } else if connection.alpn() == intralink_core::display_binding::INPUT_ALPN {
         "input"
+    } else if connection.alpn() == crate::input::CANVAS_ALPN {
+        "canvas"
     } else {
         "peer"
     };

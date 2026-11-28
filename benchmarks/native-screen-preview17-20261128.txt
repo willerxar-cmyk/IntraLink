@@ -68,3 +68,24 @@ final process results and package verification. No public release promoted.
 Follow-up: Windows PID 30280 completed exit 0, optimized Release binary SHA256 0add41f85bf1c0741b08152e763fce6e60074782fe9d7f8a2c923eed7e948e7d; version and native-workspace help passed. Windows notice PID 26660 exit 0: 320 dependencies, 589 notice files. Linux PID 209932 X11 production executable built, version/help passed; SHA256 9c558b12486e848c5a790239aa7c586fb0d3ed658ecfef7f396c780a6256e51c. Portable Linux build and desktop archive verification remain pending at observation.
 
 Windows package follow-up: PID 29880 exit 0. Verified unsigned archive dist/windows-native-screen-preview17-final-20261128/intralink-0.22.0-windows-x64-b1b0d4c20268-candidate.zip, revision b1b0d4c20268fa5573d16953439cf682290fe5b6 (functional code fc90c52 unchanged), SHA256 59234647ba178a06c9bf507966b1bc488dc8d26e04548183292423a99eff9cd3, 619 archive entries, 320 dependencies; enum-assoc 1.4.2 license review remains required. Linux X11 executable passed build/version/help, portable still compiling PID 209932; Linux archives and hosted CI not yet qualified. Next: verify exact-source Linux candidates and hosted workflows, then owner-approved physical native-screen LAN/WAN and performance gates. No distribution promotion.
+
+Final qualification follow-up (28 November 2026):
+Linux production build PID 209932 exit 0 (484.23s); packaging and verification
+PID 214397 exit 0 (62.50s). All six changed Rust blobs matched the Windows
+functional revision fc90c52048c38ea310de54093dab879e9a1cdb43. Packaging revision
+8b1595de50c47a7785ab8ca51193a8dfdb703371 is documentation-only relative to
+that functional revision. Retained under ~/IntraLink-candidates/preview17-native-screen-20261128.
+X11: 704 verified content entries, 705 archive entries, 376 dependencies,
+8610609 bytes, SHA256 93ecdbe84fbd456eef102b8bce5d6d8d1ce111bdb149ac3f868e65f06b615754.
+Portable: 700 verified content entries, 701 archive entries, 374 dependencies,
+8133501 bytes, SHA256 a7750f057c89e94f1d33de53b4616734f35366d1a4ff5bdc50769862cb5900a7.
+All five exact-source hosted workflows completed successfully: Rust 46185137395,
+Android 46185139013, portable 46185141999, X11 46185152915, paired network
+46185155795. Download and verification PID 22464 exit 0 (116.38s), preserved
+at dist/preview17-exact-ci-fc90c52. Hosted Windows SHA256
+686d38c8f9f09f810831342d90b6947d2563aefbb504e550cc485be7a2ae2bcf,
+portable 5dad40f8831f1fe7f331f9bc04a4220115ae78bb8aa1c0a79a9ded28fcf111d6,
+X11 e163b5c4016a79ae9e67a5c29cf29a3c663628a6b9710477a6ae0dd0b76f076c.
+Hosted Android exact source manifest and all ten checksums verified.
+Legal review, owner-controlled rendezvous, physical runtime, signing and
+production promotion remain separate; no public release promoted.

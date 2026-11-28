@@ -940,3 +940,80 @@ fn bound_desktop_modes_are_explicit_and_reject_incompatible_protocols() {
         }
     }
 }
+
+#[cfg(any(
+    all(target_os = "windows", feature = "input-preview"),
+    all(target_os = "linux", feature = "input-x11-preview")
+))]
+#[test]
+fn native_canvas_cli_requires_one_identity_and_explicit_local_review() {
+    let help = stdout(&["input", "native-canvas", "--help"]);
+    assert!(help.contains("--device") && help.contains("--online-relay"));
+    for forbidden in ["--bound-display", "--geometry", "--lan", "--input-port"] {
+        assert!(!help.contains(forbidden));
+    }
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("profile.vault");
+    for (args, interactive) in [
+        (vec!["input", "native-canvas", "--device", "client"], false),
+        (
+            vec![
+                "input",
+                "native-canvas",
+                "--device",
+                "client",
+                "--online-relay",
+                "http://rendezvous.example",
+            ],
+            false,
+        ),
+        (
+            vec![
+                "input",
+                "native-canvas",
+                "--device",
+                "client",
+                "--device",
+                "other",
+                "--online-relay",
+                "https://rendezvous.example",
+            ],
+            false,
+        ),
+        (
+            vec![
+                "input",
+                "native-canvas",
+                "--device",
+                "client",
+                "--online-relay",
+                "https://rendezvous.example",
+                "--bound-display",
+            ],
+            false,
+        ),
+        (
+            vec![
+                "input",
+                "native-canvas",
+                "--device",
+                "client",
+                "--online-relay",
+                "https://rendezvous.example",
+            ],
+            true,
+        ),
+    ] {
+        let output = Command::new(env!("CARGO_BIN_EXE_intralink"))
+            .arg("--vault")
+            .arg(&path)
+            .args(&args)
+            .output()
+            .unwrap();
+        assert!(!output.status.success(), "{args:?}");
+        assert_eq!(std::fs::read_dir(dir.path()).unwrap().count(), 0);
+        if interactive {
+            assert!(String::from_utf8_lossy(&output.stderr).contains("local interactive terminal"));
+        }
+    }
+}

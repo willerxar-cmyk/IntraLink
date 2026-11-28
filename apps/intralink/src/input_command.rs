@@ -53,6 +53,13 @@ pub enum Action {
         #[arg(long, required = true)]
         device: Vec<String>,
     },
+    /// Open a focused native P2P pad for one separately approved app canvas.
+    NativeCanvas {
+        #[arg(long)]
+        device: String,
+        #[arg(long)]
+        online_relay: intralink_transport::online::RelayRoute,
+    },
     /// Open an input-only focused pad for up to eight paired hosts.
     Workspace {
         #[cfg_attr(
@@ -174,6 +181,27 @@ impl Action {
             }
             #[cfg(target_os = "windows")]
             Self::Topology { device } => super::input_ui::configure_topology(path, &device).await,
+            Self::NativeCanvas {
+                device,
+                online_relay,
+            } => {
+                let names = [device];
+                let route = Some(online_relay.native_peer());
+                #[cfg(target_os = "windows")]
+                return super::input_ui::workspace(
+                    path,
+                    &names,
+                    false,
+                    false,
+                    super::input_ui::WorkspaceMode::Manual,
+                    None,
+                    route,
+                )
+                .await;
+                #[cfg(target_os = "linux")]
+                return super::input_x11_ui::workspace(path, &names, false, None, false, route)
+                    .await;
+            }
             #[cfg(target_os = "windows")]
             Self::Workspace {
                 device,
@@ -205,7 +233,7 @@ impl Action {
                 } else {
                     WorkspaceMode::Manual
                 };
-                super::input_ui::workspace(path, &device, choose, lan, mode, input_port).await
+                super::input_ui::workspace(path, &device, choose, lan, mode, input_port, None).await
             }
             #[cfg(target_os = "linux")]
             Self::Workspace {
@@ -214,7 +242,8 @@ impl Action {
                 input_port,
                 bound_display,
             } => {
-                super::input_x11_ui::workspace(path, &device, lan, input_port, bound_display).await
+                super::input_x11_ui::workspace(path, &device, lan, input_port, bound_display, None)
+                    .await
             }
         }
     }

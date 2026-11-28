@@ -15,7 +15,7 @@ use minifb::{Key as LocalKey, KeyRepeat, MouseButton, MouseMode, Window, WindowO
 use tokio::{sync::oneshot, time::sleep};
 
 use crate::{
-    input_slots::{Slot, load_targets, start_slot},
+    input_slots::{Slot, load_canvas_target, load_targets, start_canvas_slot, start_slot},
     local::approve,
 };
 

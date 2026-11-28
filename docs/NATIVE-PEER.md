@@ -249,3 +249,24 @@ fallback and no input worker. A fresh explicit slot start after cleanup is
 not an automatic reconnect. The local registration can be canceled before
 the workspace starts. This is development source, not Android WAN or
 physical KVM certification. See ANDROID.md and WORKSPACE.md.
+
+## Native app-only canvas (preview.18 source)
+
+The distinct native-canvas/1 ALPN and ILCANV1 / ILCANOK1 handshake use the
+existing ordered input record and ACK format without display metadata.
+The receiving endpoint exposes only this ALPN; the BASE endpoint registers
+none. Both verify pinned identities and require irreversible direct IP
+admission; only the locally selected HTTPS origin participates in
+rendezvous. The controller requires exact signed native outbound routing
+intent and the Android CLIENT rechecks the pinned inbound grant and
+explicit route while its vault is locked. No address hints or alternate
+ALPN. At most eight acceptance attempts within 120 seconds; incompatible
+handshakes or unpinned peers do not dispatch input. Admission consumes one
+approval; no retry following failure. Session duration 60 seconds.
+
+The desktop command input native-canvas accepts one named CLIENT; it
+cannot be combined with bound-display, spatial/edge geometry, LAN
+discovery or relay-only input. The window owns focus and requires a fresh
+selection; the canvas receives only the existing normalized events.
+Android still permits a single foreground session at a time. No claim of
+system-wide input or physical KVM. See ANDROID.md, SECURITY.md.

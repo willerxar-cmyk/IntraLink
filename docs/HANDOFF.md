@@ -1080,3 +1080,34 @@ validate fresh hosted candidates and preserve earlier ones.
 Follow-up: Windows PID 30280 completed exit 0, optimized Release binary SHA256 0add41f85bf1c0741b08152e763fce6e60074782fe9d7f8a2c923eed7e948e7d; version and native-workspace help passed. Windows notice PID 26660 exit 0: 320 dependencies, 589 notice files. Linux PID 209932 X11 production executable built, version/help passed; SHA256 9c558b12486e848c5a790239aa7c586fb0d3ed658ecfef7f396c780a6256e51c. Portable Linux build and desktop archive verification remain pending at observation.
 
 Windows package follow-up: PID 29880 exit 0. Verified unsigned archive dist/windows-native-screen-preview17-final-20261128/intralink-0.22.0-windows-x64-b1b0d4c20268-candidate.zip, revision b1b0d4c20268fa5573d16953439cf682290fe5b6 (functional code fc90c52 unchanged), SHA256 59234647ba178a06c9bf507966b1bc488dc8d26e04548183292423a99eff9cd3, 619 archive entries, 320 dependencies; enum-assoc 1.4.2 license review remains required. Linux X11 executable passed build/version/help, portable still compiling PID 209932; Linux archives and hosted CI not yet qualified. Next: verify exact-source Linux candidates and hosted workflows, then owner-approved physical native-screen LAN/WAN and performance gates. No distribution promotion.
+
+## 28 November 2026 - Android Preview.18 native app-only canvas
+
+Preview.17 production Linux portable and X11 archives now validated;
+all five exact-source hosted CI workflows passed and all downloaded
+desktop archives and ten Android hashes verified. Preserve the prior
+candidates. See benchmarks/native-screen-preview17-20261128.txt.
+
+Preview.18 implements a distinct intralink/native-canvas/1 handshake and
+60-second app-only scope, signed pinned identity, direct route admission
+and explicit local Android approval; no screen/physical display binding,
+system input, geometry, automatic reconnect or relay fallback. BASE
+Windows/X11 focused manual pad via input native-canvas --device NAME
+--online-relay HTTPS_ORIGIN, F1 activates, F12 releases, Escape closes.
+Android native canvas is a separate action and retains foreground stop,
+locked-vault revalidation and exclusive local session reservation. No
+new permissions, dependencies, JNI symbols or Cargo.lock change.
+Owner-operated Windows menu now includes native screen and canvas actions.
+
+First targeted listener test exposed unsupported ALPN consuming a single
+accept; bounded 8 attempts/120-second absolute deadline fixed it.
+Windows PID 25320 exit0: targeted QUIC/Android policy, all 25 CLI tests.
+Windows PID 30204: Rustfmt, three strict Clippy profiles and 250 tests
+passed (17 ignored); optimized production build pending. Linux PID
+216472 exit0: 231 optimized tests passed (11 ignored), strict Clippy.
+Exact 16 changed app/crate blobs verified on Linux. Android PID 21708
+both strict Clippy/Release ABI builds passed, Gradle/JVM/package pending.
+Isolated real HTTPS relay lab PID 218626 building; inspect result, do not
+assume success. Read benchmarks/native-canvas-preview18-20261128.txt.
+No public release promotion; continue exact candidate qualification and
+owner-approved physical Android/native LAN and WAN when available.

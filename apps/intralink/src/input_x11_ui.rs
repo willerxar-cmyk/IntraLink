@@ -1,6 +1,8 @@
 //! Foreground Linux BASE using ordered X11 window events and shared QUIC workers.
 use crate::{
-    input_slots::{Slot, load_targets, start_bound_slot, start_slot},
+    input_slots::{
+        Slot, load_canvas_target, load_targets, start_bound_slot, start_canvas_slot, start_slot,
+    },
     local::approve,
 };
 use anyhow::{Context, Result, ensure};
@@ -168,32 +170,79 @@ pub(super) async fn workspace(
     lan: bool,
     input_port: Option<u16>,
     bound_display: bool,
+    canvas_origin: Option<intralink_transport::online::RelayRoute>,
 ) -> Result<()> {
     ensure!(
         !bound_display || !lan,
         "Bound input uses paired private routes; no input/1 discovery"
     );
-    let (_vault, secret, targets) = load_targets(path, names, lan, input_port).await?;
-    approve(
-        "Open the focused local X11 input pad for these paired hosts? F1-F8 select on key release; F12 releases input; Escape closes. Leaving or obscuring the window disconnects an active host. No global hook or screen stream.",
-    )?;
+    let (_vault, secret, targets, canvas_peer) = if let Some(origin) = &canvas_origin {
+        ensure!(
+            origin.is_native()
+                && names.len() == 1
+                && !lan
+                && input_port.is_none()
+                && !bound_display,
+            "Native canvas requires one paired identity and no physical display mode"
+        );
+        let (vault, secret, peer) = load_canvas_target(path, &names[0])?;
+        println!(
+            "Native app canvas: {} ({peer}); trusted rendezvous: {origin}",
+            names[0]
+        );
+        (vault, secret, Vec::new(), Some(peer))
+    } else {
+        let (vault, secret, targets) = load_targets(path, names, lan, input_port).await?;
+        (vault, secret, targets, None)
+    };
+    approve(if canvas_origin.is_some() {
+        "Open the native app-only X11 canvas pad? The peer must separately approve. F1 activates on key release; F12 releases; Escape closes. No physical display binding, screen stream, system input or relay fallback."
+    } else {
+        "Open the focused local X11 input pad for these paired hosts? F1-F8 select on key release; F12 releases input; Escape closes. Leaving or obscuring the window disconnects an active host. No global hook or screen stream."
+    })?;
     if bound_display {
         println!(
             "Bound input/3 only; review the authenticated display metadata before selecting a host. No video match or downgrade is implied."
         );
     }
     let mut pad = Pad::open()?;
-    let endpoint = bind_workspace_controller(secret).await?;
-    let mut slots: Vec<_> = targets
-        .into_iter()
-        .map(|(name, identity, route, hints)| {
-            if bound_display {
-                start_bound_slot(&endpoint, name, identity, route)
-            } else {
-                start_slot(&endpoint, name, identity, route, hints)
+    let endpoint = if let Some(origin) = &canvas_origin {
+        let registration = origin.bind_native_canvas(secret, false);
+        tokio::pin!(registration);
+        loop {
+            tokio::select! {
+                biased;
+                result = &mut registration => break result?,
+                _ = sleep(POLL) => {
+                    let poll = pad.poll()?;
+                    if poll.closed || poll.stop_reason.is_some() {
+                        return Ok(());
+                    }
+                }
             }
-        })
-        .collect();
+        }
+    } else {
+        bind_workspace_controller(secret).await?
+    };
+    let mut slots: Vec<_> = if let Some(origin) = canvas_origin {
+        vec![start_canvas_slot(
+            &endpoint,
+            names[0].clone(),
+            canvas_peer.context("Missing approved canvas peer")?,
+            origin,
+        )]
+    } else {
+        targets
+            .into_iter()
+            .map(|(name, identity, route, hints)| {
+                if bound_display {
+                    start_bound_slot(&endpoint, name, identity, route)
+                } else {
+                    start_slot(&endpoint, name, identity, route, hints)
+                }
+            })
+            .collect()
+    };
     for (index, slot) in slots.iter().enumerate() {
         println!("F{}: {}", index + 1, slot.name);
     }
@@ -285,8 +334,13 @@ pub(super) async fn workspace(
                 let owner = focus
                     .active()
                     .map_or_else(|| "LOCAL SAFE".to_owned(), |i| format!("ACTIVE F{}", i + 1));
+                let scope = if canvas_peer.is_some() {
+                    "APP CANVAS"
+                } else {
+                    "INPUT"
+                };
                 pad.set_title(&format!(
-                    "IntraLink INPUT | {owner} | {ready}/{} connected",
+                    "IntraLink {scope} | {owner} | {ready}/{} connected",
                     slots.len()
                 ))?;
                 presented.clear();

@@ -415,6 +415,12 @@ class MainActivity : Activity() {
                                     .putExtra(ScreenShareActivity.EXTRA_IDENTITY, peer.getString("identity")))
                             }
                         } else label(getString(R.string.screen_version_required), 14)
+                        action(getString(R.string.native_canvas_preview)) {
+                            startActivity(android.content.Intent(this, InputPreviewActivity::class.java)
+                                .putExtra(ScreenShareActivity.EXTRA_NAME, name)
+                                .putExtra(ScreenShareActivity.EXTRA_IDENTITY, peer.getString("identity"))
+                                .putExtra(ScreenShareActivity.EXTRA_NATIVE, true))
+                        }
                         action(getString(R.string.input_preview)) {
                             startActivity(android.content.Intent(this, InputPreviewActivity::class.java)
                                 .putExtra(ScreenShareActivity.EXTRA_NAME, name)

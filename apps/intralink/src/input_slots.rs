@@ -163,6 +163,28 @@ pub(super) async fn load_targets(
     Ok((vault, secret, targets))
 }
 
+/// One separately reviewed app-only native peer. No saved address or LAN hints.
+pub(super) fn load_canvas_target(
+    path: &Path,
+    name: &str,
+) -> Result<(SessionVault, SecretKey, EndpointId)> {
+    let vault = SessionVault::lock(path, SessionKind::Input)?;
+    let password = prompt_password()?;
+    let profile = vault.load(password.as_bytes())?;
+    drop(password);
+    ensure!(
+        profile.role().can_initiate(),
+        "Profile cannot initiate input"
+    );
+    let peer = profile.peer(name, Direction::Outbound)?;
+    let identity = peer.identity()?;
+    ensure!(
+        peer.pairing_route().is_some_and(|route| route.is_native()),
+        "App canvas requires signed native identity-only pairing"
+    );
+    Ok((vault, profile.secret_key(), identity))
+}
+
 pub(super) struct Slot {
     pub(super) name: String,
     sender: input_queue::Sender,
@@ -263,6 +285,18 @@ pub(super) fn start_slot(
             return InputConnection::connect_geometry(&endpoint, identity, &candidates).await;
         }
         InputConnection::connect(&endpoint, identity, &candidates).await
+    })
+}
+
+pub(super) fn start_canvas_slot(
+    endpoint: &Endpoint,
+    name: String,
+    identity: EndpointId,
+    relay: intralink_transport::online::RelayRoute,
+) -> Slot {
+    let endpoint = endpoint.clone();
+    spawn_slot(name, async move {
+        InputConnection::connect_native_canvas(&endpoint, identity, &relay).await
     })
 }
 

@@ -23,6 +23,8 @@ class InputPreviewActivity : Activity() {
     private lateinit var form: LinearLayout
     private lateinit var address: EditText
     private lateinit var port: EditText
+    private lateinit var relay: EditText
+    private var nativeMode = false
     private lateinit var password: EditText
     private lateinit var status: TextView
     private lateinit var start: Button
@@ -35,6 +37,7 @@ class InputPreviewActivity : Activity() {
         super.onCreate(state)
         name = intent.getStringExtra(ScreenShareActivity.EXTRA_NAME).orEmpty()
         identity = intent.getStringExtra(ScreenShareActivity.EXTRA_IDENTITY).orEmpty()
+        nativeMode = intent.getBooleanExtra(ScreenShareActivity.EXTRA_NATIVE, false)
         if (!name.matches(Regex("[A-Za-z0-9_-]{1,48}")) || !identity.matches(Regex("[0-9a-f]{64}"))) {
             finish()
             return
@@ -47,17 +50,24 @@ class InputPreviewActivity : Activity() {
         }
         root.addView(TextView(this).apply {
             textSize = 22f
-            setText(R.string.input_preview)
+            setText(if (nativeMode) R.string.native_canvas_preview else R.string.input_preview)
         })
         root.addView(TextView(this).apply { text = getString(R.string.input_review, name, identity) })
+        if (nativeMode) root.addView(TextView(this).apply { setText(R.string.native_canvas_review) })
         form = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        address = field(R.string.local_ip,15).apply { setText(ConnectionCard.localAddress(this@InputPreviewActivity).orEmpty()) }
+        address = field(R.string.local_ip,15).apply {
+            if (!nativeMode) setText(ConnectionCard.localAddress(this@InputPreviewActivity).orEmpty())
+        }
         port = field(R.string.port,5).apply { inputType=InputType.TYPE_CLASS_NUMBER; setText(R.string.default_port) }
         password = field(R.string.vault_passphrase,1024).apply {
             inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD
             importantForAutofill = View.IMPORTANT_FOR_AUTOFILL_NO
         }
-        for (field in listOf(address,port,password)) form.addView(field)
+        relay = field(R.string.native_relay_hint,512).apply {
+            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_URI
+        }
+        for (field in if (nativeMode) listOf(relay,password) else listOf(address,port,password))
+            form.addView(field)
         root.addView(form)
         status = TextView(this).apply { setText(R.string.input_inactive) }
         root.addView(status)
@@ -97,7 +107,11 @@ class InputPreviewActivity : Activity() {
         if (!foreground || !hasWindowFocus() || session != 0L) return
         val ip=address.text.toString().trim()
         val udp=port.text.toString().toIntOrNull()
-        if (!ConnectionCard.privateIp(ip) || udp == null || udp !in 1..65535) {
+        val origin = relay.text.toString().trim()
+        if (nativeMode && !origin.startsWith("https://")) {
+            status.setText(R.string.native_relay_invalid); return
+        }
+        if (!nativeMode && (!ConnectionCard.privateIp(ip) || udp == null || udp !in 1..65535)) {
             status.setText(R.string.pair_invalid); return
         }
         val chars=CharArray(password.text.length) { password.text[it] }
@@ -122,8 +136,10 @@ class InputPreviewActivity : Activity() {
             .hideSoftInputFromWindow(password.windowToken, 0)
         start.isEnabled=false
         status.setText(R.string.input_waiting)
-        val payload=JSONObject().put("name",name).put("peer_id",identity)
-            .put("host",ip).put("port",udp).toString()
+        val payload=JSONObject().put("name",name).put("peer_id",identity).apply {
+            if (nativeMode) put("online_relay",origin)
+            else put("host",ip).put("port",udp)
+        }.toString()
         val path=File(filesDir,"profile.vault").absolutePath
         try {
             Thread({

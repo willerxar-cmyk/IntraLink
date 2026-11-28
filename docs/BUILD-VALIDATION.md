@@ -305,3 +305,15 @@ transformation; reject stale libraries. Record source parity, actual build
 and test exit statuses, candidate manifest and checksums. Host/JVM and
 generated QUIC tests are not physical Android MediaProjection or WAN
 acceptance. Do not publish an unsigned candidate as production.
+
+## Preview.18 native app-canvas gate
+
+The separate app canvas is exercised by the transport's native_canvas
+pinned QUIC regression (valid records, rejected ALPNs and unpinned peer),
+Android app_canvas_requires_explicit_route_and_reviewed_peer policy test,
+and the native_canvas_cli local-interaction/option isolation process test.
+The isolated HTTPS Iroh lab exercises the native canvas with disposable
+identities, exact records and direct continuity across a stopped rendezvous.
+Run only in the established authorized disposable network namespace, with
+temporary CA and no changes to host firewall or trust store. Host tests do
+not certify the real Android canvas, system input or a physical WAN.

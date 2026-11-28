@@ -104,6 +104,25 @@ impl RelayRoute {
         self.bind_alpns(secret, alpns, ca).await
     }
 
+    /// Explicit app-canvas endpoint; never register physical input or video.
+    pub async fn bind_native_canvas(&self, secret: SecretKey, receive: bool) -> Result<Endpoint> {
+        self.bind_native_canvas_with_ca(secret, receive, None).await
+    }
+
+    pub(crate) async fn bind_native_canvas_with_ca(
+        &self,
+        secret: SecretKey,
+        receive: bool,
+        ca: Option<iroh::tls::CaTlsConfig>,
+    ) -> Result<Endpoint> {
+        ensure!(self.is_native(), "Canvas requires an explicit native route");
+        let alpns = receive
+            .then(|| crate::input::CANVAS_ALPN.to_vec())
+            .into_iter()
+            .collect();
+        self.bind_alpns(secret, alpns, ca).await
+    }
+
     async fn bind_alpns(
         &self,
         secret: SecretKey,

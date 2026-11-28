@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased - Android preview.18 native app canvas
+
+- Add a separate native-canvas/1 input-only ALPN and handshake, pinned direct-path admission, bounded acceptance and exact 60-second scope without physical display binding.
+- Add Android native app-canvas consent alongside the LAN action, with existing foreground/cursor/Stop/release policy and unchanged exclusive session ownership.
+- Integrate the one-client native focused pad on Windows and X11, with no geometry/spatial/video or relay fallback. Add explicit read-only and canvas options to the owner menu.
+- Add real QUIC/identity/CLI regressions and an isolated HTTPS rendezvous outage canvas fixture; no new permission, dependency or JNI symbol. Physical Android WAN and system-wide input remain open.
+
 ## Unreleased - Android preview.17 native screen and desktop read-only workspace
 
 - Add explicit native-workspace for Windows/Linux screen-only bound v13 viewing; no input lane, address fallback or automatic reconnect.

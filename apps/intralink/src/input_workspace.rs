@@ -28,6 +28,7 @@ pub(crate) async fn workspace(
     lan: bool,
     mode: WorkspaceMode,
     input_port: Option<u16>,
+    canvas_origin: Option<intralink_transport::online::RelayRoute>,
 ) -> Result<()> {
     let spatial = matches!(mode, WorkspaceMode::Spatial);
     let geometry = matches!(
@@ -50,8 +51,27 @@ pub(crate) async fn workspace(
         !detect_displays || geometry,
         "Authenticated displays require geometry mode"
     );
-    let (_vault, secret, targets) =
-        load_targets(path, names, choose, detect_displays, lan, input_port).await?;
+    let (_vault, secret, targets, canvas_peer) = if let Some(origin) = &canvas_origin {
+        ensure!(
+            origin.is_native()
+                && names.len() == 1
+                && !choose
+                && !lan
+                && input_port.is_none()
+                && matches!(mode, WorkspaceMode::Manual),
+            "Native canvas requires exactly one explicit paired identity and the manual pad"
+        );
+        let (vault, secret, peer) = load_canvas_target(path, &names[0])?;
+        println!(
+            "Native app canvas: {} ({peer}); trusted rendezvous: {origin}",
+            names[0]
+        );
+        (vault, secret, Vec::new(), Some(peer))
+    } else {
+        let (vault, secret, targets) =
+            load_targets(path, names, choose, detect_displays, lan, input_port).await?;
+        (vault, secret, targets, None)
+    };
     let store = if geometry {
         let observed = topology_store::observe_base()?;
         let peers = targets.iter().map(|(_, id, _, _)| *id).collect();
@@ -76,7 +96,9 @@ pub(crate) async fn workspace(
     } else {
         None
     };
-    approve(if matches!(desktop_source, Some(SourceMode::CompactRaw)) {
+    approve(if canvas_origin.is_some() {
+        "Open the native app-only canvas pad? The selected peer must separately approve its canvas. Only normalized input inside the visible focused pad; F1 activates, F12 releases, Escape closes. No screen stream, physical display binding, system input or relay fallback."
+    } else if matches!(desktop_source, Some(SourceMode::CompactRaw)) {
         "Open experimental compact Raw Input KVM? The BASE stays visible. The shared edge opens a small, temporary foreground panel; only relative mouse motion from the focused panel is read, and its pointer is recentered after acknowledged activation. Keyboard/buttons use the focused window. Fast motion leaving the panel, device change, overflow, focus loss or stop cancels the session. No global hook, cursor clipping, background keyboard capture, or elevation. Each CLIENT must independently approve."
     } else if matches!(desktop_source, Some(SourceMode::Raw)) {
         "Open experimental foreground Raw Input KVM? The shared edge opens a temporary full-screen foreground surface. Read relative mouse motion only while it owns foreground; keyboard/buttons remain focused-window input. Unsupported mouse reports, overflow or focus loss stop the session. No global hook, cursor clipping, background keyboard capture, or elevation. Each CLIENT must independently approve."
@@ -108,19 +130,51 @@ pub(crate) async fn workspace(
         false,
         0x00212c3b,
     )?;
-    let endpoint = bind_workspace_controller(secret).await?;
-    let mut slots: Vec<_> = targets
-        .into_iter()
-        .map(|(name, identity, route, hints)| {
-            start_slot(&endpoint, name, identity, route, hints, detect_displays)
-        })
-        .collect();
+    let endpoint = if let Some(origin) = &canvas_origin {
+        let registration = origin.bind_native_canvas(secret, false);
+        tokio::pin!(registration);
+        loop {
+            tokio::select! {
+                biased;
+                result = &mut registration => break result?,
+                _ = sleep(POLL) => {
+                    window.update();
+                    if !window.is_open() || window.is_key_down(LocalKey::Escape) {
+                        return Ok(());
+                    }
+                }
+            }
+        }
+    } else {
+        bind_workspace_controller(secret).await?
+    };
+    let mut slots: Vec<_> = if let Some(origin) = canvas_origin {
+        vec![start_canvas_slot(
+            &endpoint,
+            names[0].clone(),
+            canvas_peer.context("Missing approved canvas peer")?,
+            origin,
+        )]
+    } else {
+        targets
+            .into_iter()
+            .map(|(name, identity, route, hints)| {
+                start_slot(&endpoint, name, identity, route, hints, detect_displays)
+            })
+            .collect()
+    };
     for (index, slot) in slots.iter().enumerate() {
         println!("F{}: {}", index + 1, slot.name);
     }
-    println!(
-        "Focus the input pad. Its pointer maps to the active host's primary display. F12 releases the selected host; Escape closes. Do not use two profiles on the same computer."
-    );
+    if canvas_peer.is_some() {
+        println!(
+            "Focus the native canvas pad; F1 activates only the app canvas, F12 releases, Escape closes."
+        );
+    } else {
+        println!(
+            "Focus the input pad. Its pointer maps to the active host's primary display. F12 releases the selected host; Escape closes. Do not use two profiles on the same computer."
+        );
+    }
     let mut focus = Focus::default();
     let mut previous = Snapshot::default();
     let mut last_title = String::new();
@@ -195,12 +249,16 @@ pub(crate) async fn workspace(
                     }
                 }
                 if let Some(index) = focus.active() {
-                    ensure!(window.is_active(), "Input pad lost focus");
+                    ensure!(window.is_active() && slots[index].connected(),
+                        "Input pad lost focus or active peer disconnected");
                     let position = normalized(&window).context("Pointer left the input pad")?;
                     previous.forward(&window, &slots[index], position)?;
                 }
             }
-            let next = title(&slots, &focus, spatial.as_ref(), geometry.as_ref());
+            let mut next = title(&slots, &focus, spatial.as_ref(), geometry.as_ref());
+            if canvas_peer.is_some() {
+                next = next.replacen("IntraLink INPUT", "IntraLink APP CANVAS", 1);
+            }
             if next != last_title {
                 window.set_title(&next);
                 last_title = next;

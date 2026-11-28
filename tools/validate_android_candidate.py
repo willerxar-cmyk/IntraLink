@@ -270,7 +270,7 @@ def main():
         shutil.copy2(source, args.output / name)
     info = {
         "version": version, "version_code": version_code,
-        "scope": "encrypted onboarding, manual and signed v1/v2 pairing with local QR display/image import, foreground private IPv4 and explicitly approved native P2P diagnostics, local AVC diagnostic, separately consented v12 LAN and v13 native read-only screen preview and bounded entire-display navigation (Android 12L+); separate foreground LAN app-canvas input preview; no system-wide input", "abis": list(ABIS),
+        "scope": "encrypted onboarding, manual and signed v1/v2 pairing with local QR display/image import, foreground private IPv4 and explicitly approved native P2P diagnostics, local AVC diagnostic, separately consented v12 LAN and v13 native read-only screen preview and bounded entire-display navigation (Android 12L+); separate foreground LAN and native P2P app-canvas input preview; no system-wide input", "abis": list(ABIS),
         "validation_source_revision": validation_revision,
         "source_clean_at_validation": validation_clean,
         "native_library_sha256": {"build": native_digests, "debug_apk": debug_digests,

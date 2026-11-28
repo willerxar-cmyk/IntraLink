@@ -39,6 +39,15 @@ Preview.4 adds a graphical first-run BASE/CLIENT selector, named encrypted ident
 
 Android source and candidate build/validation instructions: [ANDROID.md](docs/ANDROID.md). Preview.6 CI passed local identity, manual pairing, foreground authenticated diagnostics and local consented AVC encoder build/package gates. The shared Rust [AVC packetizer](docs/AVC-PACKETIZER.md) passed host and authenticated diagnostic loopback tests. Preview.7 adds direct-buffer Rust NAL observation, with actual local encoder output tested on a dedicated emulator. Preview.8 adds output SPS/CSD and PTS observations; the [bounded AVC producer and local exact-mode policy](docs/AVC-PRODUCER.md) passed diagnostic tests, and preview.9 tested local sync-frame observation and a native software decoder. [Physical Windows/Android LAN acceptance](docs/ANDROID-LAN-ACCEPTANCE.md) validates generated Compact frames and diagnostic probes on the actual network; [Preview.10 experimental read-only screen sharing](docs/ANDROID-SCREEN-PREVIEW.md) is implemented with independent foreground consent; owner-approved physical MediaProjection and graphical Windows preview passed; extended performance, lifecycle and distribution qualification remain pending. [Portable motion preview.12](docs/PORTABLE-MOTION.md) adds payload-aware JPEG policy, exact Compact recovery and reusable desktop JPEG output, with generated physical comparisons and native AVC admission diagnostics. [Preview.13 connection cards and KVM experience](docs/KVM-EXPERIENCE.md) introduce simplified public-field exchange, a foreground Android app-only input canvas with a visible cursor, and rearrangeable Windows spatial input zones with a short edge portal. Current source adds named device cards, a saved Windows spatial arrangement and portal preference, and an Android card-first dashboard. System-wide Android input, native desktop edge crossing and simultaneous screen/input remain open.
 
+## Native app-only canvas (current source)
+
+Android preview.18 adds a separately approved native app canvas, with a
+visible cursor and the existing local test text. On Windows/X11 BASE,
+run input native-canvas --device NAME --online-relay HTTPS_ORIGIN after
+signed native identity-only pairing. F1 activates, F12 releases and
+Escape closes. No physical monitor binding, video grant, OS input,
+automatic reconnection or relay fallback. See [ANDROID.md](docs/ANDROID.md).
+
 ## Native screen-only workspace (current source)
 
 For Android preview.17 source, use the CLIENT's separate Native screen sharing

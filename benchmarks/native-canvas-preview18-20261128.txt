@@ -1,0 +1,40 @@
+IntraLink Android preview.18 native app canvas - 28 November 2026
+Functional base 8b1595de50c47a7785ab8ca51193a8dfdb703371.
+Scope: separate intralink/native-canvas/1, fixed 60s local app canvas,
+pinned identity and direct admission, no physical display binding, no
+system-wide input, no screen scope or LAN/relay fallback. BASE Windows/X11
+explicit focused pad, one signed native outbound peer, F1/F12/Escape;
+Android separately approved native canvas, locked-vault peer revalidation,
+foreground cancellation, existing exclusive local session ownership.
+Android versionCode 220018; 0.22.0-preview.18. Desktop 0.22.0.
+No added permissions, dependencies or JNI symbols; Cargo.lock unchanged.
+
+First targeted test PID 31056 exposed unsupported ALPN consuming a
+single accept. Corrected listener to use bounded eight attempts within
+an absolute 120s deadline; selected authorized peer consumes approval.
+Retest PID 25320 exit 0 (80.08s): real pinned QUIC loopback seven ordered
+records with ACKs, five forbidden ALPNs, wrong identity rejected without
+delivery, no binding/geometry; Android route and identity policy and
+25 Windows CLI tests passed. Two packaging policy tests and owner menu
+PowerShell parser also passed. Final absolute deadline, direct admission,
+HTTPS isolated lab extension, active-peer disconnect stop and titles
+included in following full gates.
+Linux detached qualification worktree:
+~/IntraLink-qualification-native-canvas-20261128
+Transfer patch SHA256:
+2331a49fc4db5ced170fca1065a210358d7a7c6b40f7067d2b284be61a729625
+All 16 app/crate changed Git blobs match Windows source.
+Windows PID 30204 Rustfmt, strict full/desktop-only/no-default Clippy
+and 250 tests passed, 0 failed, 17 ignored. Production Release build
+still running at observation.
+Linux PID 216472 exit 0 (320.13s), strict Clippy and 231 optimized tests
+passed, 0 failed, 11 ignored. Test-feature binary not a production candidate.
+Android PID 21708 both ABIs strict Clippy and optimized build passed
+(ARM64 10318904 bytes, x86_64 11720792 bytes generated); Gradle/JVM and
+packaging gates pending at observation.
+Linux isolated real HTTPS relay lab PID 218626 compiling, not yet passed.
+Previous Preview.17 exact five CI workflows and local/hosted candidate
+archives all verified; see native-screen-preview17-20261128.txt.
+No physical Android attached, owner-controlled public origin not supplied.
+No physical Android input/screen, WAN, Wayland, system input, signing,
+license clearance or sustained 1080p60 claimed. No network settings changed.
