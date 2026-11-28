@@ -1,5 +1,23 @@
 # SUPER PROMPT — INTRALINK: CONTINUIDADE, KVM UNIVERSAL E QUALIFICAÇÃO PARA PRODUÇÃO
 
+## 2026-11-28 - Preview.22 hosted qualification follow-up
+
+Exact Rust 46192295859, Android 46192320521 and Preview.21 portable
+46191298848 all succeeded at their expected source revisions. Nine
+outer CI artifact digests verified; Android 10/10 hosted and 10/10
+local checksums, portable Windows 618 and Linux 700 payload entries
+verified; 13 local Python qualification tests passed. See
+benchmarks/preview22-hosted-qualification-20261128.txt for hashes and
+limits. Retain all earlier candidates. No runtime source change.
+Three desktop machines online, but BASE ADB device and mDNS lists
+empty; retry of the previously owner-authorized endpoint timed out.
+No APK install, input, capture or physical qualification. Obtain the
+current authorized test-device serial/IP:port; a trusted owner-provided
+HTTPS rendezvous is still required for native fixture testing.
+Gradle advisory, legal review, actual MediaProjection, OS input, WAN,
+physical KVM, sustained 1080p60 and production signing remain open.
+
+
 ## Latest checkpoint - 28 November 2026 - Android Preview.22
 
 Functional revision fd1780d0d5b065edaf083836030e762617971f31 is published.

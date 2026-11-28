@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased - Preview.22 qualification follow-up
+
+- Verify exact hosted Rust, Android and portable desktop CI artifacts and candidate manifests; preserve earlier candidates.
+- Record local regression results and physical Android ADB blocker without claiming device-runtime certification.
+
+
 ## Unreleased - Android preview.22 capture fencing and acceptance
 
 - Recheck local capture authority before every successful portable JNI response, including Repeat, NoUpdate and End.

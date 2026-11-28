@@ -1,0 +1,56 @@
+# Preview.22 hosted qualification follow-up - 2026-11-28
+
+Checkpoint: main at 5853fe5; functional Android revision
+fd1780d0d5b065edaf083836030e762617971f31.
+Desktop revision 9d81261db79685f3bb6d4bee7950c223c8fd94b0.
+
+Exact GitHub Actions Rust 46192295859, Android 46192320521, and
+Preview.21 portable desktop 46191298848 all completed successfully
+at the expected revisions. Downloaded and independently verified
+all nine outer ZIP SHA-256 digests against the GitHub artifact API
+and tested ZIP integrity. Artifacts retained under
+dist/preview22-exact-ci-fd1780d; older candidates preserved.
+
+Android hosted artifact 15282099755 outer SHA-256:
+8d987c8071cf08fe6a033858f102e1a0438285993efb916480bbaf7e8062084f.
+Candidate manifest identifies exact clean fd1780d revision,
+Preview.22 versionCode 220022; all ten inner hashes match.
+Release unsigned; physical_runtime_qualified=false.
+All ten local candidate hashes also match.
+Windows acceptance controller SHA-256:
+ed6699e58c5668d570da80f1178a6837341617e8e3fcec9dbcfe33014aa428f3.
+
+Desktop portable hosted candidates independently verified using
+tools/verify_desktop_candidate.py and exact outer checksum files.
+Windows: 618 verified payload entries, 320 dependency packages;
+archive SHA-256:
+7e1b338a7dc4b0afce8f1aa6eb95c511cf85478ff4c6d5745d29f5baf4908a24.
+Linux: 700 verified payload entries, 374 dependency packages;
+archive SHA-256:
+7673acd5ca1670d34f6a52ba4ee715605be93dcb699d48c57ab95743335bed00.
+Both manifests identify 9d81261; no desktop runtime change in Preview.22.
+Windows/macOS/Linux Rust resolution artifacts each contain 418
+packages and Cargo.lock equal to the functional revision (line endings
+normalized); AVC CPU recovery artifact outer digest verified.
+The first desktop verification lacked the adjacent SHA256SUMS.txt
+and failed; rerun with intact per-platform pairs passed.
+
+Local Python qualification: 8 candidate-validation tests and 5
+Android acceptance argument tests passed. No Rust or Android runtime
+source change, no new builds, no production signing/public release.
+Lint advisory remains: AndroidGradlePluginVersion reports newer
+Gradle 9.9.2 than configured 9.3.1; compatibility review remains open.
+Independent notice review still required for enum-assoc 1.4.2 and
+Linux drm-fourcc 2.2.0.
+
+All three authorized desktop endpoints online. On permanent Windows
+BASE, SDK platform-tools adb exists, but repeated devices -l and
+mdns services were empty; previous explicitly authorized tablet
+endpoint timed out (10060). No other endpoint probed; no APK install,
+data clearing, OS permission changes, screen capture or input injection.
+No current physical Android qualification, and no owner-provided trusted
+HTTPS Iroh origin yet. Obtain current test-device serial/IP:port,
+confirm model/authorization and exact candidate; run standalone
+consent/canvas fixtures first and nativeInput/sharedNative only with
+trusted origin. Actual MediaProjection, physical WAN, OS-wide input,
+KVM and sustained 1080p60 remain unqualified.
