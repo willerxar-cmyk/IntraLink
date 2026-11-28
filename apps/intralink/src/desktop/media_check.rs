@@ -98,17 +98,42 @@ fn metrics(label: &str, mut samples: Vec<Duration>) {
         samples[(samples.len() * percent).div_ceil(100) - 1].as_secs_f64() * 1000.0
     };
     println!(
-        "{label}: count={}, p50_ms={:.3}, p95_ms={:.3}, p99_ms={:.3}",
+        "{label}: count={}, p50_ms={:.3}, p95_ms={:.3}, p99_ms={:.3}, max_ms={:.3}",
         samples.len(),
         rank(50),
         rank(95),
-        rank(99)
+        rank(99),
+        rank(100)
     );
 }
 
-pub fn run(height: u16, samples: u16, mode: CodecMode, wgc: bool, gpu_scale: bool) -> Result<()> {
+// Count completed changed-frame submissions in non-overlapping full seconds.
+// Partial trailing intervals are deliberately excluded; an empty full second
+// is retained as zero rather than hiding a stall behind an overall average.
+fn changed_per_complete_second(elapsed: Duration, submissions: &[Duration]) -> Vec<usize> {
+    let mut counts = vec![0; elapsed.as_secs() as usize];
+    for at in submissions {
+        if let Some(count) = counts.get_mut(at.as_secs() as usize) {
+            *count += 1;
+        }
+    }
+    counts
+}
+
+pub fn run(
+    height: u16,
+    samples: u16,
+    seconds: Option<u16>,
+    mode: CodecMode,
+    wgc: bool,
+    gpu_scale: bool,
+) -> Result<()> {
     ensure!(!gpu_scale || wgc, "GPU scaling requires WGC");
     ensure!((1..=180).contains(&samples), "Use 1-180 samples");
+    ensure!(
+        seconds.is_none_or(|n| (1..=30).contains(&n)),
+        "Use 1-30 seconds"
+    );
     #[cfg(not(feature = "wgc-preview"))]
     ensure!(!wgc, "WGC requires a build with --features wgc-preview");
     let (width, output_height) = dimensions(height)?;
@@ -142,7 +167,8 @@ pub fn run(height: u16, samples: u16, mode: CodecMode, wgc: bool, gpu_scale: boo
     let mut decoder = Decoder::default();
     let mut payload = Vec::new();
     let mut pixels = Vec::new();
-    let capacity = usize::from(samples);
+    let capacity = seconds.map_or(usize::from(samples), |n| usize::from(n) * 60);
+    let mut changed_at = Vec::with_capacity(capacity);
     let mut capture_times = Vec::with_capacity(capacity);
     let mut encode_times = Vec::with_capacity(capacity);
     let mut decode_times = Vec::with_capacity(capacity);
@@ -155,12 +181,20 @@ pub fn run(height: u16, samples: u16, mode: CodecMode, wgc: bool, gpu_scale: boo
     let mut source_dimensions = None;
     let mut readback_dimensions = None;
     let started = Instant::now();
-    for _ in 0..samples {
-        let tick = Instant::now();
+    let mut iterations = 0usize;
+    let duration = seconds.map(|n| Duration::from_secs(u64::from(n)));
+    loop {
+        let elapsed = started.elapsed();
+        if duration.map_or(iterations == usize::from(samples), |limit| elapsed >= limit) {
+            break;
+        }
         ensure!(
-            started.elapsed() < Duration::from_secs(30),
+            elapsed < Duration::from_secs(30),
             "Diagnostic time limit reached"
         );
+        ensure!(iterations < 2000, "Diagnostic iteration limit reached");
+        iterations += 1;
+        let tick = Instant::now();
         ensure!(
             viewer.is_open() && !viewer.is_key_down(Key::Escape),
             "Diagnostic cancelled"
@@ -218,6 +252,7 @@ pub fn run(height: u16, samples: u16, mode: CodecMode, wgc: bool, gpu_scale: boo
             session.recycle(frame);
         }
         encode_times.push(stage.elapsed());
+        let is_changed = matches!(&record, Capture::Frame(_));
         match record {
             Capture::Frame(data) => {
                 let stage = Instant::now();
@@ -238,10 +273,14 @@ pub fn run(height: u16, samples: u16, mode: CodecMode, wgc: bool, gpu_scale: boo
             .update_with_buffer(&pixels, width, output_height)
             .map_err(|error| anyhow!("Decoded preview: {error}"))?;
         present_times.push(stage.elapsed());
+        if is_changed {
+            changed_at.push(started.elapsed());
+        }
         pipeline_times.push(tick.elapsed());
         thread::sleep(PERIOD.saturating_sub(tick.elapsed()));
     }
-    let elapsed = started.elapsed().as_secs_f64();
+    let wall_time = started.elapsed();
+    let elapsed = wall_time.as_secs_f64();
     #[cfg(feature = "wgc-preview")]
     if let Some(session) = &mut wgc_session {
         let stats = session.stats()?;
@@ -267,12 +306,26 @@ pub fn run(height: u16, samples: u16, mode: CodecMode, wgc: bool, gpu_scale: boo
         }
     );
     ensure!(
-        native_samples > 0 && (samples == 1 || changed > 1),
+        native_samples > 0 && (duration.is_none() && samples == 1 || changed > 1),
         "No changing frames observed"
     );
-    println!("native_samples={native_samples}, no_new_sample={no_update}");
+    ensure!(
+        iterations == native_samples + no_update && changed_at.len() == changed,
+        "Diagnostic accounting mismatch"
+    );
     println!(
-        "local_media_check,mode={mode:?},resolution={width}x{output_height},samples={samples},changed={changed},payload_bytes={bytes},elapsed_s={elapsed:.3},capture_fps={:.2},changed_fps={:.2}",
+        "native_samples={native_samples}, no_new_sample={no_update}, repeats={}",
+        native_samples - changed
+    );
+    if let Some(seconds) = seconds {
+        println!("requested_seconds={seconds}");
+    }
+    let full_seconds = changed_per_complete_second(wall_time, &changed_at);
+    if let Some(minimum) = full_seconds.iter().min() {
+        println!("changed_submissions_per_complete_second={full_seconds:?}, min={minimum}");
+    }
+    println!(
+        "local_media_check,mode={mode:?},resolution={width}x{output_height},samples={iterations},changed={changed},payload_bytes={bytes},elapsed_s={elapsed:.3},capture_fps={:.2},changed_fps={:.2}",
         native_samples as f64 / elapsed,
         changed as f64 / elapsed
     );
@@ -484,6 +537,20 @@ pub fn geometry_check() -> Result<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn complete_second_counts_keep_stalls_and_exclude_partial_tail() {
+        let at = [0, 999, 2000, 2999, 3000, 3499].map(Duration::from_millis);
+        assert_eq!(
+            changed_per_complete_second(Duration::from_millis(3500), &at),
+            vec![2, 0, 2]
+        );
+        assert!(changed_per_complete_second(Duration::from_millis(999), &at).is_empty());
+        assert_eq!(
+            changed_per_complete_second(Duration::from_secs(2), &[]),
+            vec![0, 0]
+        );
+    }
 
     #[test]
     fn static_markers_distinguish_final_update_from_stale_frame() {

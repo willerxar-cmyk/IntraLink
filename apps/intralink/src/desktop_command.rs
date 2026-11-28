@@ -31,6 +31,9 @@ pub(super) enum DesktopDiagnostics {
         height: u16,
         #[arg(long, default_value_t = 120, value_parser = clap::value_parser!(u16).range(1..=180))]
         samples: u16,
+        /// Measure for a bounded wall-clock duration instead of a fixed sample count.
+        #[arg(long, conflicts_with = "samples", value_parser = clap::value_parser!(u16).range(1..=30))]
+        seconds: Option<u16>,
         #[arg(long, value_enum, default_value = "compact")]
         codec: MediaMode,
         /// Use persistent Windows Graphics Capture (requires wgc-preview).

@@ -530,10 +530,11 @@ fn main() -> Result<()> {
         Command::DesktopDiagnostics(DesktopDiagnostics::DesktopMediaCheck {
             height,
             samples,
+            seconds,
             codec,
             wgc,
             gpu_scale,
-        }) => desktop::media_check::run(height, samples, codec.into(), wgc, gpu_scale),
+        }) => desktop::media_check::run(height, samples, seconds, codec.into(), wgc, gpu_scale),
         #[cfg(all(
             feature = "desktop-preview",
             any(target_os = "windows", target_os = "linux")
