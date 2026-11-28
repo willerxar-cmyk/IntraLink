@@ -30,6 +30,13 @@ pub(super) fn private_lan(address: SocketAddr) -> bool {
 #[cfg(target_os = "windows")]
 struct LocalInput {
     indicator: minifb::Window,
+    session: WindowsInput,
+}
+
+/// The approved host owns this sink on its local UI thread. No listener,
+/// consent, screen authority, or window is created by the sink.
+#[cfg(target_os = "windows")]
+pub(crate) struct WindowsInput {
     native: intralink_input_win::NativeInput,
     portal: Option<ArrivalCue>,
 }
@@ -92,6 +99,32 @@ impl LocalInput {
         ensure!(indicator.is_open(), "Local input indicator closed");
         Ok(Self {
             indicator,
+            session: WindowsInput::new(portal)?,
+        })
+    }
+
+    fn poll(&mut self) -> Result<bool> {
+        self.indicator.update();
+        let visible = self.indicator.is_open()
+            && intralink_input_win::indicator_visible(self.indicator.get_window_handle() as usize)
+            && !(self.indicator.is_active() && self.indicator.is_key_down(minifb::Key::Escape));
+        self.session.poll(visible)?;
+        Ok(visible)
+    }
+
+    fn apply(&mut self, record: Record) -> Result<()> {
+        self.session.apply(record)
+    }
+
+    fn release_all(&mut self) -> Result<()> {
+        self.session.release_all()
+    }
+}
+
+#[cfg(target_os = "windows")]
+impl WindowsInput {
+    pub(crate) fn new(portal: Option<(PortalStyle, PhysicalScreen)>) -> Result<Self> {
+        Ok(Self {
             native: intralink_input_win::NativeInput::default(),
             portal: portal
                 .map(|(style, screen)| -> Result<_> {
@@ -105,11 +138,7 @@ impl LocalInput {
         })
     }
 
-    fn poll(&mut self) -> Result<bool> {
-        self.indicator.update();
-        let visible = self.indicator.is_open()
-            && intralink_input_win::indicator_visible(self.indicator.get_window_handle() as usize)
-            && !(self.indicator.is_active() && self.indicator.is_key_down(minifb::Key::Escape));
+    pub(crate) fn poll(&mut self, visible: bool) -> Result<()> {
         if let Some(cue) = self.portal.as_mut() {
             if visible {
                 cue.surface.poll(Instant::now())?;
@@ -117,10 +146,10 @@ impl LocalInput {
                 cue.surface.hide();
             }
         }
-        Ok(visible)
+        Ok(())
     }
 
-    fn apply(&mut self, record: Record) -> Result<()> {
+    pub(crate) fn apply(&mut self, record: Record) -> Result<()> {
         self.native.apply(record)?;
         if let Some(cue) = self.portal.as_mut() {
             match cue.gate.accepted(record.event) {
@@ -132,7 +161,7 @@ impl LocalInput {
         Ok(())
     }
 
-    fn release_all(&mut self) -> Result<()> {
+    pub(crate) fn release_all(&mut self) -> Result<()> {
         if let Some(cue) = self.portal.as_mut() {
             cue.surface.hide();
             cue.gate.pending = false;

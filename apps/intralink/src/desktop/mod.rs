@@ -2,6 +2,8 @@
 mod calibration;
 mod capture_fixture;
 pub use capture_fixture::PatternArgs;
+#[cfg(all(target_os = "windows", feature = "input-preview"))]
+pub(crate) mod client_host;
 mod codec;
 #[cfg(all(target_os = "windows", feature = "input-preview"))]
 pub(crate) mod control;

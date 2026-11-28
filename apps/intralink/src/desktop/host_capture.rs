@@ -40,8 +40,8 @@ impl CaptureBackend {
     }
 }
 
-#[derive(Debug, PartialEq)]
-struct Identity {
+#[derive(Clone, Debug, PartialEq)]
+pub(super) struct Identity {
     id: u32,
     name: String,
     size: (u32, u32),
@@ -96,6 +96,11 @@ impl HostDisplay {
         let monitor = selected.context("Selected display is not available")?;
         let identity = Identity::read(&monitor)?;
         Ok(Self { monitor, identity })
+    }
+
+    #[cfg(all(target_os = "windows", feature = "input-preview"))]
+    pub(super) fn identity(&self) -> Identity {
+        self.identity.clone()
     }
 
     pub(super) fn name(&self) -> &str {

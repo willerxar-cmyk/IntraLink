@@ -710,3 +710,73 @@ fn unified_control_is_explicit_interactive_and_requires_separate_input_port() {
         }
     }
 }
+
+#[cfg(all(target_os = "windows", feature = "input-preview"))]
+#[test]
+fn combined_client_is_explicit_interactive_and_does_not_start_unattended() {
+    let help = stdout(&["client-desktop", "--help"]);
+    for arg in [
+        "--controller",
+        "--bind",
+        "--input-port",
+        "--capture",
+        "--seconds",
+        "--entry-portal",
+    ] {
+        assert!(help.contains(arg), "{arg}");
+    }
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("profile.vault");
+    for args in [
+        vec![
+            "client-desktop",
+            "--controller",
+            "base",
+            "--bind",
+            "192.168.1.20:45100",
+        ],
+        vec![
+            "client-desktop",
+            "--controller",
+            "base",
+            "--bind",
+            "192.168.1.20:45100",
+            "--input-port",
+            "0",
+        ],
+        vec![
+            "client-desktop",
+            "--controller",
+            "base",
+            "--bind",
+            "192.168.1.20:45100",
+            "--input-port",
+            "45101",
+            "--seconds",
+            "3601",
+        ],
+        vec![
+            "client-desktop",
+            "--controller",
+            "base",
+            "--bind",
+            "192.168.1.20:45100",
+            "--input-port",
+            "45101",
+        ],
+    ] {
+        let result = Command::new(env!("CARGO_BIN_EXE_intralink"))
+            .arg("--vault")
+            .arg(&path)
+            .args(&args)
+            .output()
+            .unwrap();
+        assert!(!result.status.success(), "{args:?}");
+        assert_eq!(std::fs::read_dir(dir.path()).unwrap().count(), 0);
+        if args.len() == 7 && args.last() == Some(&"45101") {
+            assert!(
+                String::from_utf8_lossy(&result.stderr).contains("interactive graphical terminal")
+            );
+        }
+    }
+}

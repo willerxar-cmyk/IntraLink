@@ -5,7 +5,7 @@ use clap::Subcommand;
 use std::net::SocketAddr;
 
 #[derive(Subcommand)]
-pub(super) enum DesktopCommand {
+pub(super) enum DesktopDiagnostics {
     /// Measure software decoding and optionally inventory local Windows video adapters.
     #[cfg(all(
         feature = "desktop-preview",
@@ -147,6 +147,10 @@ pub(super) enum DesktopCommand {
     ))]
     #[command(hide = true)]
     DesktopTestPattern(desktop::PatternArgs),
+}
+
+#[derive(Subcommand)]
+pub(super) enum DesktopCommand {
     /// Share one locally selected display with one paired controller (read-only).
     #[cfg(all(
         feature = "desktop-preview",
@@ -212,6 +216,9 @@ pub(super) enum DesktopCommand {
         #[arg(long, value_enum, default_value = "compact")]
         codec: MediaMode,
     },
+    /// Locally approve screen, input/2 or both from one Windows CLIENT dashboard.
+    #[cfg(all(target_os = "windows", feature = "input-preview"))]
+    ClientDesktop(desktop::client_host::Args),
     /// Open one paired Windows CLIENT in a unified screen/input window.
     #[cfg(all(target_os = "windows", feature = "input-preview"))]
     ControlDesktop {

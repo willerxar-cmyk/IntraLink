@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased - unified Windows CLIENT dashboard
+
+- Add independent screen/input review, one vault unlock and one visible stop-only CLIENT window, no new permission while sessions run.
+- Target the same locally verified primary display, reuse native input/arrival cue and existing ordered software media engine on a separate capture worker.
+- Qualify generated native dashboard and real pinned dual-lane loopback both stop orders. No new wire formats or dependencies.
+- Split desktop diagnostics and session builders internally to correct the reproduced full-feature Debug CLI stack overflow without changing public command names.
+
 ## Unreleased - unified Windows BASE control window
 
 - Add single paired CLIENT selector, independently initiated screen and input/2 lanes, single vault unlock and separate stop controls.

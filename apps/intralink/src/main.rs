@@ -16,7 +16,7 @@ mod desktop_command;
     feature = "desktop-preview",
     any(target_os = "windows", target_os = "linux")
 ))]
-use desktop_command::DesktopCommand;
+use desktop_command::{DesktopCommand, DesktopDiagnostics};
 mod discovery;
 mod enrollment;
 #[cfg(any(
@@ -163,6 +163,14 @@ enum Command {
     ))]
     #[command(flatten)]
     Desktop(DesktopCommand),
+    // Keep diagnostic builders separate from operational session builders.
+    // This bounds nested Debug stack frames without changing public names.
+    #[cfg(all(
+        feature = "desktop-preview",
+        any(target_os = "windows", target_os = "linux")
+    ))]
+    #[command(flatten)]
+    DesktopDiagnostics(DesktopDiagnostics),
     /// Query local Linux VA-API video capabilities; no network or screen capture.
     #[cfg(all(feature = "vaapi-probe", target_os = "linux"))]
     MediaCapabilities,
@@ -330,21 +338,21 @@ fn main() -> Result<()> {
     #[cfg(all(feature = "nvenc-preview", target_os = "windows"))]
     if matches!(
         &cli.command,
-        Command::Desktop(DesktopCommand::DesktopDecoderWorker)
-            | Command::Desktop(DesktopCommand::DesktopRestrictedDecoderWorker)
+        Command::DesktopDiagnostics(DesktopDiagnostics::DesktopDecoderWorker)
+            | Command::DesktopDiagnostics(DesktopDiagnostics::DesktopRestrictedDecoderWorker)
     ) {
         if cli.record_session || cli.vault.is_some() {
             bail!("Decoder worker cannot access a vault or session journal");
         }
         return desktop::decoder_ipc::child(matches!(
             &cli.command,
-            Command::Desktop(DesktopCommand::DesktopRestrictedDecoderWorker)
+            Command::DesktopDiagnostics(DesktopDiagnostics::DesktopRestrictedDecoderWorker)
         ));
     }
     #[cfg(all(feature = "nvenc-preview", target_os = "windows"))]
     if matches!(
         &cli.command,
-        Command::Desktop(DesktopCommand::DesktopDecoderTokenCheck)
+        Command::DesktopDiagnostics(DesktopDiagnostics::DesktopDecoderTokenCheck)
     ) {
         if cli.record_session || cli.vault.is_some() {
             bail!("Token diagnostic cannot access a vault or session journal");
@@ -395,7 +403,8 @@ fn main() -> Result<()> {
         feature = "desktop-preview",
         any(target_os = "windows", target_os = "linux")
     ))]
-    if let Command::Desktop(DesktopCommand::DesktopProfileCheck(args)) = cli.command {
+    if let Command::DesktopDiagnostics(DesktopDiagnostics::DesktopProfileCheck(args)) = cli.command
+    {
         return args.run();
     }
     let path = local::vault_path(cli.vault.as_deref())?;
@@ -412,7 +421,7 @@ fn main() -> Result<()> {
             feature = "desktop-preview",
             any(target_os = "windows", target_os = "linux")
         ))]
-        Command::Desktop(DesktopCommand::DesktopProfileCheck(args)) => args.run(),
+        Command::DesktopDiagnostics(DesktopDiagnostics::DesktopProfileCheck(args)) => args.run(),
         Command::Setup { role, name } => local::setup(&path, role.map(Into::into), name.as_deref()),
         Command::SetRole { role } => local::set_role(&path, role.into()),
         Command::RenameDevice { name } => local::rename_device(&path, &name),
@@ -481,16 +490,16 @@ fn main() -> Result<()> {
             feature = "desktop-preview",
             any(target_os = "windows", target_os = "linux")
         ))]
-        Command::Desktop(DesktopCommand::Displays) => desktop::list_displays(),
+        Command::DesktopDiagnostics(DesktopDiagnostics::Displays) => desktop::list_displays(),
         #[cfg(all(
             feature = "desktop-preview",
             any(target_os = "windows", target_os = "linux")
         ))]
-        Command::Desktop(DesktopCommand::DesktopCheck) => {
+        Command::DesktopDiagnostics(DesktopDiagnostics::DesktopCheck) => {
             desktop::workspace::check_native_windows()
         }
         #[cfg(all(feature = "desktop-preview", target_os = "windows"))]
-        Command::Desktop(DesktopCommand::DesktopMediaCheck {
+        Command::DesktopDiagnostics(DesktopDiagnostics::DesktopMediaCheck {
             height,
             samples,
             codec,
@@ -501,35 +510,35 @@ fn main() -> Result<()> {
             feature = "desktop-preview",
             any(target_os = "windows", target_os = "linux")
         ))]
-        Command::Desktop(DesktopCommand::DesktopTestPattern(args)) => args.run(),
+        Command::DesktopDiagnostics(DesktopDiagnostics::DesktopTestPattern(args)) => args.run(),
         #[cfg(all(feature = "wgc-preview", target_os = "windows"))]
-        Command::Desktop(DesktopCommand::DesktopGeometryCheck) => {
+        Command::DesktopDiagnostics(DesktopDiagnostics::DesktopGeometryCheck) => {
             desktop::media_check::geometry_check()
         }
         #[cfg(all(feature = "wgc-preview", target_os = "windows"))]
-        Command::Desktop(DesktopCommand::DesktopRetargetCheck) => {
+        Command::DesktopDiagnostics(DesktopDiagnostics::DesktopRetargetCheck) => {
             desktop::media_check::retarget_check()
         }
         #[cfg(all(feature = "wgc-preview", target_os = "windows"))]
-        Command::Desktop(DesktopCommand::DesktopNv12Check {
+        Command::DesktopDiagnostics(DesktopDiagnostics::DesktopNv12Check {
             height,
             samples,
             vendor,
             adapter_index,
         }) => intralink_d3d11::verify_nv12(height, samples, &vendor, adapter_index),
         #[cfg(all(feature = "wgc-preview", target_os = "windows"))]
-        Command::Desktop(DesktopCommand::DesktopVideoAdapters) => {
+        Command::DesktopDiagnostics(DesktopDiagnostics::DesktopVideoAdapters) => {
             intralink_d3d11::list_video_adapters()
         }
         #[cfg(all(feature = "nvenc-preview", target_os = "windows"))]
-        Command::Desktop(DesktopCommand::DesktopWgcCodecCheck {
+        Command::DesktopDiagnostics(DesktopDiagnostics::DesktopWgcCodecCheck {
             height,
             samples,
             adapter_index,
             present,
         }) => desktop::media_check::wgc_codec_check(height, samples, adapter_index, present),
         #[cfg(all(feature = "nvenc-preview", target_os = "windows"))]
-        Command::Desktop(DesktopCommand::DesktopWgcLiveCheck {
+        Command::DesktopDiagnostics(DesktopDiagnostics::DesktopWgcLiveCheck {
             height,
             samples,
             adapter_index,
@@ -547,23 +556,23 @@ fn main() -> Result<()> {
             )
         }),
         #[cfg(all(feature = "nvenc-preview", target_os = "windows"))]
-        Command::Desktop(DesktopCommand::DesktopDecoderTokenCheck) => {
+        Command::DesktopDiagnostics(DesktopDiagnostics::DesktopDecoderTokenCheck) => {
             bail!("Token diagnostic must use the private local entry")
         }
         #[cfg(all(feature = "nvenc-preview", target_os = "windows"))]
-        Command::Desktop(DesktopCommand::DesktopDecoderWorker)
-        | Command::Desktop(DesktopCommand::DesktopRestrictedDecoderWorker) => {
+        Command::DesktopDiagnostics(DesktopDiagnostics::DesktopDecoderWorker)
+        | Command::DesktopDiagnostics(DesktopDiagnostics::DesktopRestrictedDecoderWorker) => {
             bail!("Decoder worker must use the private IPC entry")
         }
         #[cfg(all(feature = "nvenc-preview", target_os = "windows"))]
-        Command::Desktop(DesktopCommand::DesktopH264Check {
+        Command::DesktopDiagnostics(DesktopDiagnostics::DesktopH264Check {
             height,
             samples,
             adapter_index,
             precise_timer,
         }) => run_async(|| desktop::h264_check::run(height, samples, adapter_index, precise_timer)),
         #[cfg(all(feature = "nvenc-preview", target_os = "windows"))]
-        Command::Desktop(DesktopCommand::DesktopNvencCheck {
+        Command::DesktopDiagnostics(DesktopDiagnostics::DesktopNvencCheck {
             height,
             samples,
             adapter_index,
@@ -573,9 +582,10 @@ fn main() -> Result<()> {
             intralink_d3d11::verify_nvenc(height, samples, adapter_index, output.as_deref(), decode)
         }
         #[cfg(all(feature = "wgc-preview", target_os = "windows"))]
-        Command::Desktop(DesktopCommand::DesktopStaticCheck { height, gpu_scale }) => {
-            desktop::media_check::static_check(height, gpu_scale)
-        }
+        Command::DesktopDiagnostics(DesktopDiagnostics::DesktopStaticCheck {
+            height,
+            gpu_scale,
+        }) => desktop::media_check::static_check(height, gpu_scale),
         #[cfg(all(
             feature = "desktop-preview",
             any(target_os = "windows", target_os = "linux")
@@ -647,6 +657,8 @@ fn main() -> Result<()> {
                 )
             })
         }
+        #[cfg(all(target_os = "windows", feature = "input-preview"))]
+        Command::Desktop(DesktopCommand::ClientDesktop(args)) => run_async(|| args.run(&path)),
         #[cfg(all(target_os = "windows", feature = "input-preview"))]
         Command::Desktop(DesktopCommand::ControlDesktop {
             device,
