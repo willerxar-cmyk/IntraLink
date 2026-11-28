@@ -932,3 +932,33 @@ Functional 2e011a01f4b5536bc9fb871555f94a70842c1f26 implements explicit BASE --n
 Exact Windows 139 app tests +90 transport tests, five selected native generated-window tests, strict Clippy and verified optimized unsigned package 618 payloads passed. Linux exact pinned strict Clippy, 120 release app tests +five isolated Xvfb regression tests passed. Actual three-device native P2P spatial generated fixture in both left/right arrangements passed, then reverse Linux->Windows input-drop passed with two owned releases and independent video. 300 changed Full HD frames, 622080000 exact pixels,41 ordered memory records,8/8 processes. No actual physical desktop capture/control or sustained WAN FPS claim. Prior native P2P CI candidate independently verified/extracted on all three machines; new exact Windows local package verified, new CIs still pending. Full evidence and hashes: benchmarks/native-peer-spatial-20261128.txt.
 
 Next: inspect current CIs, deploy matching verified artifacts, choose owner-controlled HTTPS Iroh origin with public identity allowlist, native pairing no-IP UX, physical local acceptance and actual WAN KVM. Isolated forced path-loss/migration and repeat exact relay outage test after stricter guard, sustained 1080p60, Android/Wayland, terminal-free UX and signed production releases remain pending. Preserve all approvals, no VPN installation, no system network/display changes.
+
+## 2026-11-28 - Native identity-only pairing
+
+Functional 6497478847560754a76605762935a6b26b36ed31 adds a strict typed
+native route with no remote host or port, v2 signed IL2I/IL2A invitations,
+independent signature domain and exact v1 compatibility. Windows/X11
+combined and spatial mode admit native-only outbound grants exclusively
+in explicit native transport; UI selector filters incompatible grants.
+The Windows owner menu now defaults to native invitation while retaining
+the address mode. No fake addresses or new dependencies. Existing
+directional grants, local consent, capability revocation and direct-path
+guards preserved. Android LAN-only enrollment explicitly rejects v2.
+Do not downgrade a vault containing a new native record.
+
+Windows 166 tests passed, 16 ignored, three strict Clippy profiles and
+script syntax passed. Linux pinned strict Clippy passed on identical
+functional patch. Previous exact 2e011a0 CI candidates independently
+verified and extracted on both Windows hosts and Linux; all prior CIs
+passed. New Windows optimized Release and independently verified unsigned
+candidate passed (618 payloads, 320 dependencies); exact archive and
+binary hashes in benchmarks/native-identity-pairing-20261128.txt. Linux
+Release/relay-outage results still require confirmation. Do not label
+earlier candidates as v2.
+
+Next: finish exact Release and isolated relay-outage gates, test direct
+path loss/migration and renegotiation; deploy trusted owner-controlled
+public Iroh rendezvous with allowlist, qualify actual locally consented
+physical Windows/X11 KVM and sustained video across WAN; native Android
+transport/enrollment, Wayland, terminal-free UX, license review and
+release signing remain pending. No silent fallback or OS network changes.

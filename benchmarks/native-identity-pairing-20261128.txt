@@ -1,0 +1,68 @@
+IntraLink native identity-only pairing v2 validation - 2026-11-28
+Functional revision: 6497478847560754a76605762935a6b26b36ed31 (0.22.0 development preview)
+Prior HEAD: 8c0796614e4d42a24993e97e263165a37ae5713a.
+Windows BASE DESKTOP-54A9GFC; Windows CLIENT DESKTOP-453E44T; Linux willer-ProLiant-DL380p-Gen8.
+
+Windows PID 30560: cargo fmt --all -- --check; three strict Clippy feature
+profiles passed (full portable WGC/input with vault and Android host crate,
+desktop-only, no-default-features). Test suite with locked features:
+intralink unit 113 passed, 16 ignored; CLI 22 passed; integration 1 and 6
+passed; Android host 5 passed; vault 19 passed. Total 166 passed, 0 failed.
+PowerShell owner acceptance script parsed without syntax errors. Git diff
+--check passed. Cargo.lock unchanged.
+Initial targeted failure: an internally tagged unit route variant accepted
+unexpected fields. Replaced with a strict object + marker enum. Focused
+invitation tests passed 3/3 (PID 15552); corrected full suite passed.
+Tests cover byte-exact legacy signatures, native v2 signature/prefix/
+version/route confusion, malformed route shape, replay after revoke,
+encrypted persistence/reopen, identity checks, QR rendering, selector
+eligibility and explicit native-mode CLI admission. Generated fixtures,
+not personal vaults, screens or native physical keyboard injection.
+
+Linux exact source patch SHA256:
+9bfd98a54ccd6fb73ffafa0f680bffe4c10c64c249bd09b117a0434a64aec75d
+Applied and verified against 8c07966 in the existing detached qualification
+checkout. Pinned Rust 1.96.0 rustfmt and X11 strict Clippy completed, latter
+16.52 seconds. Release tests/build and actual isolated relay-outage
+requalification started (PIDs 155734 and 160003); no completed result
+asserted at this checkpoint.
+
+Previous functional revision 2e011a01f4b5536bc9fb871555f94a70842c1f26:
+Rust checks 46176358463 success; paired fixture 46176415296 success;
+portable candidates 46176412512 success; X11 candidate 46176409529
+success. Documentation HEAD 8c07966 Rust checks 46176922214 success.
+Previous CI packages downloaded, independently verified and extracted on
+both Windows devices and Linux. Each executable reported 0.22.0.
+Windows archive SHA256:
+a1ca9052e645783ffec375ad9f0a33ade8a3a658153e36fcfe93f638b13fd9cc
+8061035 bytes, 618 verified payloads, 320 dependencies.
+Windows executable SHA256:
+b31548407fff398c841773e0cde7a1438e02250f3e3e79d792c30ccb400502f3
+17326080 bytes.
+Windows BASE: D:/IntraLink/dist/ci-native-spatial-2e011a0-windows/verified
+Windows CLIENT: E:/.build/IntraLink-network-qualification/ci-native-spatial-2e011a0/verified
+Linux archive SHA256:
+232aeef80dc709542a91fcb97169c9c8286ec9bea5dd6603bd5ad8daf6bad6d8
+8570201 bytes, 704 verified payloads, 376 dependencies.
+Linux executable SHA256:
+446bf66c182a63ce2254f73bcf52d1f02bcc18f6083fa15b73b2a7e2967457b9
+20305920 bytes.
+Linux: ~/IntraLink-ci-native-spatial-2e011a0-x11/verified
+These distributed packages are the prior revision, not 6497478.
+Preserve the explicit enum-assoc and drm-fourcc legal-review flags.
+No production publication, real vault changes, external VPN installation,
+host network changes, or physical WAN KVM/1080p60 certification.
+
+New Windows exact functional candidate 6497478:
+PID 30560 completed exit 0, optimized Release 2m43s; full gate 333.18s.
+Executable --version and invite --help confirmed native peer option.
+Inventory 320 dependencies, 589 notice files (PID 25784 exit 0).
+Package and independent verifier PID 18048 exit 0: 618 verified payloads,
+619 archive entries. Unsigned candidate, enum-assoc 1.4.2 review required.
+dist/windows-native-pairing-zip-20261128-649747884756/intralink-0.22.0-windows-x64-649747884756-candidate.zip
+Archive SHA256:
+38a75a381cbbb86fd0552847e84b55b23136cebbb1c27de270ce42750262c402
+8072277 bytes.
+Executable SHA256:
+8b05e83b79d68b01325115678c0a5c7408238b21f192b55f30a3fc49b9b96cf9
+17343488 bytes.
