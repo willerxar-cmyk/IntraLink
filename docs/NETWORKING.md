@@ -28,3 +28,13 @@ BASE may instead use `input workspace --device NAME --lan` (Windows or Linux X11
 ## 2026-11-28 - Two-device online acceptance
 
 The direct-only behavior above remains the default. The Windows combined bound preview now has an explicit single-CLIENT relay-only alternative: see [ONLINE-REMOTE-PREVIEW.md](ONLINE-REMOTE-PREVIEW.md). No automatic fallback or discovery.
+
+## 2026-11-28 - Native X11 online route
+
+Direct LAN remains the default. Explicit --online-relay HTTPS_ORIGIN in
+combined bound Windows or Linux X11 modes uses exactly one selected relay and
+one local identity registration with independent screen/input capabilities.
+Saved direct addresses are not resolved or dialed; no auto fallback, provider
+selection, discovery or background service. See ONLINE-REMOTE-PREVIEW.md.
+Three real cross-OS direct LAN fixture scenarios and reverse Linux-to-Windows
+relay fixture passed previously; they are generated video/memory input only.

@@ -175,3 +175,14 @@ separate gates.
 ## 2026-11-28 - Two-device online acceptance
 
 Windows BASE can explicitly select a single paired CLIENT and HTTPS relay in bound mode, with the existing SAFE viewer and independent capability activation. No default relay, multi-CLIENT online selection or LAN fallback. See [ONLINE-REMOTE-PREVIEW.md](ONLINE-REMOTE-PREVIEW.md).
+
+## Native X11 explicit online BASE
+
+Linux combined BASE now accepts --device NAME --bound-display --online-relay
+HTTPS_ORIGIN with explicit terminal review of full pinned identity, relay and
+metadata disclosure. No saved direct route resolution or fallback. One shared
+outbound registration, independent screen/input lanes, SAFE window before
+registration, current binding/presentation and explicit ARM remain required.
+One explicit CLIENT only: no --choose, repeated --device, input-port or online
+spatial workspace. Existing direct LAN multi-CLIENT and physical foreground
+modes are preserved. See ONLINE-REMOTE-PREVIEW.md and exact validation status.

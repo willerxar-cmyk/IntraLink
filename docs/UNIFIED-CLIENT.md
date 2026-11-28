@@ -103,3 +103,14 @@ the shape requirements, limits and cleanup policy.
 ## 2026-11-28 - Two-device online acceptance
 
 Windows combined CLIENT also supports explicit single-CLIENT online routing through one shared relay registration. LAN binding and input-port flags are mutually exclusive with the online option. Per-capability approval and stop remain mandatory. See [ONLINE-REMOTE-PREVIEW.md](ONLINE-REMOTE-PREVIEW.md).
+
+## Native X11 explicit online routing
+
+Linux combined CLIENT supports the same opt-in --bound-display --online-relay
+HTTPS_ORIGIN route as Windows from d4e5228. Screen/input require separate
+one-shot local grants and the same fresh v13/input/3 binding. Pending registration
+pumps and rechecks the local panel; revoked scopes are not dispatched. Routed
+lane cleanup releases only that lane; the enclosing CLIENT owns the shared
+endpoint. Direct mode, genuine single-output native X11 and stop/lease checks
+are unchanged. See ONLINE-REMOTE-PREVIEW.md and the exact native fixture/CI
+results; physical online qualification is separate.

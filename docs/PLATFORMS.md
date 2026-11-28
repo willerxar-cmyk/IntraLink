@@ -63,3 +63,14 @@ the owned surface, shared edge/virtual pointer geometry, release/activate/Move
 ACK barriers, and the local acknowledged transition cue. No global hooks or
 grabs. Real compositor/WM and hardware qualification, seamless desktop-wide
 ownership, Android system input, multiple outputs and Wayland are not implied.
+
+## Native Linux X11 online source checkpoint (2026-11-28)
+
+Combined Linux X11 BASE/CLIENT now implement the explicit single-CLIENT
+relay-only bound v13/input/3 path using the same online transport and viewer
+workers as Windows. The native CLIENT retains independent local approval,
+lease checks and native release; no online multi-CLIENT KVM, global hooks,
+Wayland or Android online UI. Native check on the physical Linux server
+passed all targets; exact native runtime and strict pinned CI results are
+recorded in HANDOFF.md. A root without active physical RandR output is not
+a supported physical KVM target. No system-wide display configuration was changed.

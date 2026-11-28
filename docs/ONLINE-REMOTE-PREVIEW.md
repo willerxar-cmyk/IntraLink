@@ -1,4 +1,4 @@
-# Explicit online combined Windows preview
+# Explicit online combined Windows and native X11 preview
 
 This is an opt-in single-CLIENT remote viewing and input path, not a new pairing protocol, discovery service, unattended-access mode or public release.
 
@@ -6,7 +6,7 @@ The transport uses one explicit HTTPS relay origin and a single relay registrati
 
 ## Operator workflow
 
-Use the exact same verified candidate on both machines. Pair with the existing signed invitation exchange; verify both complete public identities independently. The saved private screen route remains in the enrollment record for direct mode. For online mode it is not dialed.
+Use independently verified candidates from the same qualified source revision on both machines (Windows input-preview or native Linux desktop-preview,input-x11-preview). Pair with the existing signed invitation exchange; verify both complete public identities independently. The saved private screen route remains in the enrollment record for direct mode. For online mode it is not dialed.
 
 On CLIENT:
 ```text
@@ -18,7 +18,7 @@ On BASE:
 intralink control-desktop --device client --bound-display --online-relay https://RELAY_ORIGIN
 ```
 
-Replace the placeholder with the same explicit relay on each side. Use local interactive terminals and local vault passwords; neither password nor local consent is supplied through remote automation. CLIENT reviews and independently approves SCREEN and INPUT. BASE reviews the relay/peer and starts SAFE. Click the approved capabilities separately, verify the display binding, then ARM input. F12 releases; Escape closes. Stop on either machine. Start a fresh approval for a new one-shot session. LAN flags and online flags are mutually exclusive; online multi-CLIENT selection and cross-platform online UI are not yet enabled.
+Replace the placeholder with the same explicit relay on each side. Use local interactive terminals and local vault passwords; neither password nor local consent is supplied through remote automation. CLIENT reviews and independently approves SCREEN and INPUT. BASE reviews the relay/peer and starts SAFE. Click the approved capabilities separately, verify the display binding, then ARM input. F12 releases; Escape closes. Stop on either machine. Start a fresh approval for a new one-shot session. LAN flags and online flags are mutually exclusive; online multi-CLIENT selection, online spatial KVM, Android online UI and Wayland remain unsupported. LAN spatial and multi-CLIENT modes remain independent.
 
 ## Physical qualification boundary
 
@@ -60,3 +60,32 @@ generated Full HD frames still arrive). Both scenarios passed on the two
 real Windows machines over the explicitly selected relay. These are network
 and memory state tests, not proof of native input release or live desktop
 presentation. No additional permission or wire changes.
+
+## 2026-11-28 - Native X11 online source
+
+The Windows commands above are also implemented in the Linux X11 combined
+candidate from d4e52283a2d7bbda322be573242697608c3b5492. Both roles require
+one genuine supported active RandR output, a local interactive terminal,
+an independently authenticated paired record, and the same explicit trusted
+HTTPS origin. The native CLIENT panel discloses the route mode and the terminal
+shows the full relay origin and metadata disclosure. The BASE starts SAFE and
+uses its existing native focused viewer. Only one explicit --device is allowed;
+no --choose, --bind, --input-port, multi-CLIENT spatial layout or direct fallback
+in the online path. Existing LAN modes are unchanged.
+
+CLIENT pumps the local approval panel while registration is pending. It dispatches
+only still-approved capabilities; stopping both or closing the panel cancels the
+pending registration. Screen and input own only their routed connections, not
+the shared endpoint. Closing one lane cannot close its sibling registration.
+The outer session releases owned native input, joins both lanes and closes the
+endpoint. No new grants, wire version, GPU or provider dependency.
+
+Windows-Linux direct and reverse online generated transport passed in the
+three-device benchmark. Native application fixtures use an isolated Xvfb display
+and private QUIC loopback shared router, not a third-party relay; do not infer
+full physical capture or native online control from the transport or compilation
+alone. See HANDOFF.md for exact validation state. A headless Linux X11 root with
+zero active RandR monitors is intentionally rejected; it does not establish a
+physical capture/input surface. Do not create a false physical display or weaken
+the terminal/approval boundary. A real owner-approved supported display is
+required for product acceptance.

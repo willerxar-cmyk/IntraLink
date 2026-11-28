@@ -307,3 +307,20 @@ Preview.4 desktop public packaging may use these exact qualified binaries, with 
 ## Local duration and per-second cadence diagnostic (2026-11-28)
 
 On a Windows portable WGC build from bf958625 or later, run `intralink desktop-media-check --height 1080 --seconds 20 --codec compact --wgc`, then repeat with `--gpu-scale` for optional D3D11 scaling. The duration is 1..30 seconds, mutually exclusive with explicit --samples (existing 1..180 sample mode and default 120 preserved). This is an isolated owned generated-window test, no network or real desktop capture. Reports actual iterations, native captures, changed submissions, repeats, no-update, per-stage p50/p95/p99/max, and non-overlapping complete-second counts including zero; excludes trailing partial interval. An actual native window-buffer submission is not monitor scan-out or end-to-end network latency. The loop is bounded between synchronous native calls; not a preemption guarantee. BASE 20-second CPU/GPU scaling observed 37.52/53.37 changed FPS, minimum full-second counts 29/51. Both prior Windows candidates also passed shorter runs, CLIENT remained near 30 changed FPS even with GPU scaling. See benchmarks/three-device-lan-relay-20261128.txt. No sustained remote 60 FPS or production speedup is established. Qualify comparable native update cadence/geometry, capture/scale/encode/receive/presentation separately and use controlled repeat/soak tests before enabling any scheduler/codec optimization.
+
+## Windows CLIENT source cadence finding (2026-11-28)
+
+Exact CI candidate bf958625 (46168059032) was independently verified on both
+Windows machines. Same 20-second owned-window test on CLIENT: CPU scale
+600 changed / 600 native in 20.032s (29.95 FPS; worst second 29); optional
+GPU scale 601 changed / 601 native in 20.027s (30.01 FPS; worst second 29;
+123 no-new-sample polls). Median encode reduced from 15.511 to 4.596 ms.
+Observed WGC updates 601/602 respectively. Read-only Win32_VideoController
+reports 3840x2160 at 30 Hz on CLIENT (RTX 3090) and 3840x2160 at 120 Hz on BASE
+(Intel Iris Xe). This is consistent with source cadence limiting CLIENT
+throughput, not proof of the exact WGC compositor scheduling cause. The
+reported refresh is not a universal FPS ceiling, measurement of scan-out or
+hardware compatibility certification. Do not silently change display settings
+or require a GPU; ask the owner to select a supported 60 Hz mode and repeat the
+identical diagnostic. Improve refresh-aware user guidance without pretending a
+configured 60 FPS is achieved. No display mode was changed.

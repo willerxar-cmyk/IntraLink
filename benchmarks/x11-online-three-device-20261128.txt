@@ -1,0 +1,19 @@
+IntraLink exact revision d4e52283a2d7bbda322be573242697608c3b5492, 2026-11-28
+Functional change: explicit bound single-peer Linux X11 online BASE/CLIENT; shared relay endpoint with independent locally approved screen/input lifecycles. No wire/dependency change.
+Windows PID 21852: exit 0, 42.56s, fmt and strict Clippy portable full WGC features; app 103 pass/16 ignored; existing CLI 22, duration 1, online 1 = 127 passed. PID 25324 exit 0, 11.13s, five selected native safe generated-window tests: combined client independent stops; unified independent stops; matching approval; multi-client release before switch and lost ACK; shutdown releases selected owner first. Not physical user-desktop control.
+Windows PID 7888 exit 0, 155.34s: optimized exact source Release and package.
+EXE dist/windows-x11-online-shared-local-20261128-d4e52283a2d7/intralink.exe
+16997888 bytes SHA256 d21756b1c0a0f2d5fd8a6dec922c4eccd51752f73a42e9dc3e1d0fae6e70285f
+ZIP dist/windows-x11-online-shared-zip-20261128-d4e52283a2d7/intralink-0.22.0-windows-x64-d4e52283a2d7-candidate.zip
+7933988 bytes SHA256 575c766b1cc4d19598162ba0e5fece4e61b320d26b09c335b7dc5575056d94ce
+613 verified payloads, 614 archive entries, 320 dependency packages. Unsigned local candidate, enum-assoc review remains.
+Prior exact bf958625 Rust CI 46168037908 and portable 46168059032 SUCCESS.
+Windows CI ZIP 7934742 bytes SHA256 959305432e4153bd68217a29ee3b428a1394fdb0ec9451e520cd6bc015137656
+EXE 17000960 bytes SHA256 40cd99cf7d7a74c1d204498a27950d06df42e0aa36a49d4c446c06f39ffa8dd9
+Both Windows independently verified/extracted identical archive, 613 payloads, version 0.22.0. BASE dist/windows-duration-ci-46168059032/verified; CLIENT user-local IntraLink-candidates/ci-46168059032/verified. This is prior revision, not d4e5228.
+CLIENT PID 22128 exit 0, 72.27s. 20-second owned generated-window WGC measurements at 1080p:
+CPU SCALE: 600 changed / 600 native; elapsed 20.032s; 29.95 changed FPS; min complete second 29; p50 capture/encode/pipeline 17.366/15.511/33.286ms; native_updates 601; readback 19633324800 bytes; payload 1089334 bytes.
+GPU SCALE: 601 changed / 601 native; 724 attempts / 123 no-new; elapsed 20.027s; 30.01 changed FPS; min complete second 29; p50 capture/encode/pipeline 25.751/4.596/31.979ms; native_updates 602; readback 4979741760 bytes; payload 819647 bytes.
+Read-only display query: CLIENT RTX 3090 3840x2160 30Hz; BASE Iris Xe 3840x2160 120Hz. No display-mode edits. WGC acquisition is GPU-backed; CPU scaling is not CPU-only capture. These are local submissions, not remote presentation FPS or latency. Prior BASE local-build 37.52/53.37 changed FPS is distinct binary.
+Linux: actual Mint 22.3 ProLiant X11 machine, detached exact source test checkout; project-local extracted apt sysroot, no sudo or system installation. Initial check failed for missing Clang resource headers, corrected isolated env only. PID 88803 all-target cargo check passed exit 0 (71.47s). PID 86133 Xvfb/XRandR/xdotool on dedicated virtual screen passed. PID 94949 newer Rust 1.99 Clippy failed 12 pre-existing chunks_exact_to_as_chunks lints. PID 99319 Rust 1.96 pinned fmt and strict all-target Clippy passed exit 0 (109.02s); default toolchain unchanged. PID 95090 optimized native release app tests + isolated Xvfb combined routed/native suite started, still compiling at checkpoint. Physical XRandR 0 monitors; real desktop consent/physical control not tested.
+Exact CI 46168883731 X11: adapter strict lint/tests, disposable native XTEST, CPU-only workspace/host and pinned actual native input sink SUCCESS; combined stage in progress. Rust 46168883795 and portable 46168886816 in progress. Check final conclusions. No Android build, no release promotion.
