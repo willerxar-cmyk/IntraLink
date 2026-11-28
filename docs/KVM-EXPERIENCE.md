@@ -144,3 +144,7 @@ Current Windows input-preview supports `client-desktop --controller BASE --bind 
 ## Authenticated display binding (2026-11-28)
 
 Current Windows unified BASE/CLIENT supports explicit `--bound-display` on both endpoints, requiring v13 bounded video and input/3 with one fresh pinned display assertion. Direct visual control no longer requires manual matching in this mode; independent local approval and explicit ARM INPUT remain mandatory. Previous modes unchanged. See [DISPLAY-BINDING.md](DISPLAY-BINDING.md) for exact wire, trust boundary, safety and evidence; physical acceptance and other platform/multi-device workflows remain open.
+
+## Unified spatial layout and physical KVM phase
+
+Current Windows source integrates the existing authenticated topology editor, persistent arrangement and compact foreground physical-edge KVM into the multi-CLIENT BASE workspace. See [MULTI-CLIENT-CONTROL.md](MULTI-CLIENT-CONTROL.md) for the precise new approval, map, stop and ownership flow. The physical mode is explicitly input-only and pauses visual interaction while keeping screen workers connected; no new OS authority or global hook. Physical acceptance and native portal refinement remain open.

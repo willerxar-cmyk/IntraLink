@@ -142,7 +142,7 @@ pub(crate) async fn workspace(
             let observed=store.observed();
             let config=super::display_review::review(store,displays,&slots)?;
             if let Some(source)=desktop_source {
-                return super::desktop_edges::run(config,observed,&slots,source).await;
+                return super::desktop_edges::run(config,observed,&slots,source,None).await;
             }
             geometry=Some(topology_pad::Pad::new(config,observed,true)?);
             window=super::window("IntraLink INPUT | AUTHENTICATED GEOMETRY SAFE",960,540,false,0x00212c3b)?;

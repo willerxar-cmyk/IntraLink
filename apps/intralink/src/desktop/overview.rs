@@ -96,6 +96,11 @@ impl Overview {
     }
 
     #[cfg(all(target_os = "windows", feature = "input-preview"))]
+    pub fn control_pixels(&mut self) -> &mut [u32] {
+        &mut self.pixels
+    }
+
+    #[cfg(all(target_os = "windows", feature = "input-preview"))]
     pub fn begin_control(&mut self) {
         self.pixels.resize(WIDTH * HEIGHT, BACKGROUND);
         overview::fill(

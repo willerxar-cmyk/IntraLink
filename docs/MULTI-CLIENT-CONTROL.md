@@ -52,15 +52,69 @@ A previously painted geometry cannot authorize input after its epoch changes,
 including while Activate or Move is being acknowledged.
 
 This is not global input capture, an unattended-control service, or hardware
-display attestation. The existing separate Windows spatial/physical-edge
-preview and persistent arrangement are preserved, but not yet integrated with
-this screen/input overview. CLIENT-to-CLIENT transfer is currently a local
-selection and re-arm, not a transparent physical monitor handoff. Full GUI
-onboarding, persistent combined layouts, Linux/Android combined adapters,
-eight-host physical stress testing, sustained 1080p60 measurements and release
-qualification remain open.
+display attestation. The visual control mode uses local selection and explicit
+re-arm. The existing spatial and physical-edge preview is now available as a
+separate phase of this workspace, as described below. Full GUI onboarding,
+Linux/Android combined adapters, eight-host physical stress testing, sustained
+1080p60 measurements and release qualification remain open.
 
 Validation uses generated pixels, a native local window and real pinned QUIC
 loopback with memory-only input. It does not capture a user's physical screen
 or inject real keyboard/mouse input. See
 `benchmarks/kvm-multi-client-control-20261128.txt` for exact evidence.
+
+## Spatial layout and physical KVM (Windows source preview)
+
+The multi-CLIENT overview now shares the existing identity-bound display
+topology and physical-edge engine. Select up to eight CLIENTs with
+`--bound-display`, start each approved input lane, and release all visual input
+before returning to DEVICES. The overview offers three additional controls:
+
+- **LAYOUT** - enabled only when every selected CLIENT has a live pinned
+  input/3 binding and all visual gates are SAFE. The existing topology editor
+  measures the BASE primary, uses authenticated CLIENT sizes, DPI scales and
+  rotations as read-only geometry, and lets the local user drag/position
+  displays and review edges. Save explicitly writes the same identity-bound
+  `.kvm-topology` preference used by the standalone input workspace.
+  Cancel, close/minimize the parent, or a lost input session prevents a new
+  save/approval. A saved arrangement is a preference, not a grant.
+- **MAP / CARDS** - switch between the reviewed proportional arrangement and
+  the live thumbnail overview. Selecting a CLIENT in the map opens its own
+  visual controls; BASE, empty spaces and gaps never select a CLIENT. The
+  current binding set (including fresh approval identifiers) and BASE
+  observation must match the review. Disconnect or changed geometry/session
+  invalidates the map and requires another review. Persisted geometry can be
+  restored by the editor only after fresh authenticated metadata agrees.
+- **KVM** - explicit input-only physical mode, using the existing experimental
+  compact Raw Input foreground surface. Click ARM EDGES in the separate local
+  indicator to arm physical crossings. It uses the reviewed shared edges,
+  relative pointer and acknowledged owner handoffs (including CLIENT-to-CLIENT
+  and return to BASE). No new grant, global hook, input listener or GPU
+  requirement. The existing standalone polled/fullscreen Raw Input alternatives
+  remain available.
+
+The physical phase borrows the same already-approved input workers and holds
+exclusive control of them while the visual gates remain SAFE. The main
+workspace shows a paused presentation with instructions, and its screen
+workers remain connected at background priority; no visual input is forwarded.
+On normal stop, the temporary native capture surface is destroyed before
+waiting for the active owner's bounded Deactivate ACK. Once acknowledged
+(or if no owner was active), the workspace restores its workers and requires
+explicit re-arm. Closing/minimizing either the parent or indicator also stops.
+If focus, geometry, source, transport, or an ACK fails and ownership is
+uncertain, cancel all input workers and close the workspace rather than
+promoting any other owner. A wheel event or held key/button prevents handoff.
+On ordinary workspace shutdown release the selected active owner before
+awaiting any passive input End. Local release of the foreground surface
+does not guarantee immediate remote cleanup on network failure.
+
+This is still a **foreground physical-edge preview**, not transparent global
+input, a multiple-BASE-monitor solution or a physical certification. Generated
+native-window and real QUIC loopback tests validate reviewed-map persistence,
+inert gaps, session invalidation, admission with a visual owner, lost release
+ACK, and active-owner-first shutdown. They do not exercise real physical
+cursor crossing, Raw Input hardware samples, OS injection or live monitor
+hotplug. The CLIENT's existing optional native arrival portal remains
+unchanged; physical departure/arrival UX, Linux/Android adapters, full
+graphical setup and real-device performance are open. See
+`benchmarks/kvm-unified-spatial-20261128.txt`.

@@ -66,8 +66,16 @@ const CLOSE: Rect = Rect {
 fn stop_requested(window: &Window) -> bool {
     !window.is_open() || window.is_key_down(Key::F12) || window.is_key_down(Key::Escape)
 }
+fn wheel_neutral(window: &Window) -> bool {
+    window
+        .get_scroll_wheel()
+        .is_none_or(|(x, y)| x == 0.0 && y == 0.0)
+}
 fn neutral(window: &Window) -> bool {
-    window.get_keys().is_empty() && local_buttons(window).is_empty() && neutral_for_handoff()
+    window.get_keys().is_empty()
+        && local_buttons(window).is_empty()
+        && wheel_neutral(window)
+        && neutral_for_handoff()
 }
 fn supported_keys(window: &Window) -> Result<BTreeSet<RemoteKey>> {
     window
@@ -174,12 +182,15 @@ fn hit(window: &Window, armed: bool) -> Option<Action> {
 #[derive(Clone, Copy)]
 struct SessionPermit {
     indicator: usize,
+    parent: Option<usize>,
     started: Instant,
 }
 
 impl SessionPermit {
     fn valid(self) -> bool {
-        self.started.elapsed() < SESSION_LIMIT && indicator_visible(self.indicator)
+        self.started.elapsed() < SESSION_LIMIT
+            && indicator_visible(self.indicator)
+            && self.parent.is_none_or(indicator_visible)
     }
 }
 
@@ -506,6 +517,7 @@ async fn transfer(
     let raw = &surface.raw;
     let guard = |window: &Window| {
         permit.valid()
+            && slots.iter().all(Slot::connected)
             && native.owns_current_pointer()
             && raw.as_ref().is_none_or(RawMotion::healthy)
             && !stop_requested(window)
@@ -550,11 +562,12 @@ async fn transfer(
     Ok(())
 }
 
-pub(super) async fn run(
+pub(crate) async fn run(
     config: Config,
     observed: Observed,
     slots: &[Slot],
     source: SourceMode,
+    mut parent: Option<&mut Window>,
 ) -> Result<()> {
     let screen = physical_primary()?;
     ensure!(
@@ -570,6 +583,7 @@ pub(super) async fn run(
     check_geometry(&config, observed, screen, slots)?;
     let mut canvas = vec![0; WIDTH * HEIGHT];
     let mut indicator = indicator()?;
+    let parent_handle = parent.as_ref().map(|w| w.get_window_handle() as usize);
     let mut armed = None;
     let opened = Instant::now();
     let mut last_check = opened;
@@ -579,6 +593,15 @@ pub(super) async fn run(
     let mut focus = Focus::default();
     let mut active: Option<Surface> = None;
     loop {
+        if let Some(window) = parent.as_deref_mut() {
+            window.update();
+            if !window.is_open()
+                || !parent_handle.is_some_and(indicator_visible)
+                || (window.is_active() && stop_requested(window))
+            {
+                break;
+            }
+        }
         let now = Instant::now();
         let elapsed = armed.map_or(Duration::ZERO, |start: Instant| {
             now.saturating_duration_since(start)
@@ -620,6 +643,7 @@ pub(super) async fn run(
             ensure!(focus.active() == Some(index), "Remote input owner mismatch");
             let keys = supported_keys(&surface.window)?;
             let can_cross = keys.is_empty()
+                && wheel_neutral(&surface.window)
                 && local_buttons(&surface.window).is_empty()
                 && surface.previous.keys.is_empty()
                 && surface.previous.buttons.is_empty();
@@ -653,6 +677,7 @@ pub(super) async fn run(
                     }
                     let permit = SessionPermit {
                         indicator: indicator.get_window_handle() as usize,
+                        parent: parent_handle,
                         started: armed.context("Missing armed session")?,
                     };
                     transfer(&mut focus, slots, surface, next, permit).await?;
@@ -722,6 +747,7 @@ pub(super) async fn run(
                         );
                         let permit = SessionPermit {
                             indicator: indicator.get_window_handle() as usize,
+                            parent: parent_handle,
                             started: start,
                         };
                         let mut surface = Surface::open(
@@ -752,12 +778,18 @@ pub(super) async fn run(
         }
         sleep(POLL).await;
     }
-    // Normal emergency stop or indicator closure: destroy the owned surface
-    // immediately and let the outer workspace abort/close all QUIC workers.
-    // A clean edge return above instead waits for Deactivate ACK.
+    // Destroy the owned capture first; local input is never held waiting
+    // for the network. An acknowledged Deactivate permits safe reuse of
+    // the approved lanes. Any failure is propagated to the owning workspace,
+    // which cancels every input worker rather than guessing ownership.
     drop(active);
+    if let Some(index) = focus.active() {
+        slots[index]
+            .release_confirmed(&mut indicator, Event::Deactivate)
+            .await?;
+    }
     drop(indicator);
-    println!("Physical desktop KVM stopped; closing remote input sessions.");
+    println!("Physical desktop KVM stopped; input released.");
     Ok(())
 }
 

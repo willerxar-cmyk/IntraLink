@@ -20,7 +20,7 @@ use crate::{
 };
 
 #[path = "input_desktop_edges.rs"]
-mod desktop_edges;
+pub(crate) mod desktop_edges;
 pub(super) use desktop_edges::SourceMode;
 #[path = "input_display_review.rs"]
 mod display_review;
@@ -37,9 +37,9 @@ mod pad;
 #[path = "input_portal.rs"]
 mod portal;
 #[path = "input_topology_canvas.rs"]
-mod topology_canvas;
+pub(crate) mod topology_canvas;
 #[path = "input_topology_editor.rs"]
-mod topology_editor;
+pub(crate) mod topology_editor;
 #[path = "input_topology_pad.rs"]
 mod topology_pad;
 #[path = "input_topology_store.rs"]
@@ -76,6 +76,30 @@ pub(super) fn window(
 }
 
 impl Slot {
+    /// A stop is valid even after focus has been lost. Never use this for
+    /// activation or payload; a missed ACK requires disconnecting the owner.
+    pub(crate) async fn release_confirmed(&self, window: &mut Window, event: Event) -> Result<()> {
+        ensure!(
+            matches!(event, Event::Deactivate | Event::End),
+            "Invalid local stop action"
+        );
+        let (ack, mut accepted) = oneshot::channel();
+        self.pulse()?;
+        self.queue(event, Some(ack))?;
+        tokio::time::timeout(INTERACTIVE_BUDGET, async {
+            loop {
+                tokio::select! {
+                    result = &mut accepted => return result.context("Input release not acknowledged"),
+                    _ = sleep(POLL) => {
+                        if window.is_open() { window.update(); }
+                        self.pulse()?;
+                    }
+                }
+            }
+        }).await.context("Input release deadline exceeded")??;
+        Ok(())
+    }
+
     async fn confirmed(&self, event: Event, window: &mut Window) -> Result<()> {
         self.confirmed_guarded(event, window, |_| true).await
     }

@@ -499,10 +499,10 @@ pub(super) fn edit(store: &Store, names: &[&str]) -> Result<Config> {
     edit_checked(store, names, || Ok(()))
 }
 
-pub(super) fn edit_checked(
+pub(crate) fn edit_checked(
     store: &Store,
     names: &[&str],
-    check: impl Fn() -> Result<()>,
+    mut check: impl FnMut() -> Result<()>,
 ) -> Result<Config> {
     ensure!(names.len() == store.slots(), "Missing topology names");
     let mut editor = Editor::load(store);

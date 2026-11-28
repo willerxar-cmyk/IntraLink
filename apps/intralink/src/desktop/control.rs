@@ -25,9 +25,7 @@ use intralink_core::{
     display_geometry::Display,
     input::{Event, Key as RemoteKey},
 };
-use intralink_transport::{
-    bind_workspace_controller, desktop::ViewMode, input_queue::INTERACTIVE_BUDGET,
-};
+use intralink_transport::{bind_workspace_controller, desktop::ViewMode};
 use intralink_vault::{Direction, Route, SessionKind, SessionVault};
 use iroh::{Endpoint, SecretKey};
 use minifb::{Key, MouseButton, MouseMode, ScaleMode, Window, WindowOptions};
@@ -37,10 +35,9 @@ use std::{
     sync::TryLockError,
     time::{Duration, Instant},
 };
-use tokio::{
-    sync::oneshot,
-    time::{sleep, timeout},
-};
+use tokio::time::sleep;
+#[cfg(test)]
+use tokio::{sync::oneshot, time::timeout};
 
 const TICK: Duration = Duration::from_millis(8);
 const PRESENT: Duration = Duration::from_millis(16);
@@ -80,24 +77,7 @@ fn keys(window: &Window) -> Result<BTreeSet<RemoteKey>> {
 /// it never consumes UI input or requires a focused pointer. If its bounded
 /// ACK fails, the caller aborts only the input worker and closes its endpoint.
 async fn release(slot: &Slot, window: &mut Window, event: Event) -> Result<()> {
-    let (tx, mut rx) = oneshot::channel();
-    slot.pulse()?;
-    ensure!(
-        matches!(event, Event::Deactivate | Event::End),
-        "Invalid local stop action"
-    );
-    slot.queue(event, Some(tx))?;
-    timeout(INTERACTIVE_BUDGET, async {
-        loop {
-            tokio::select! {
-                result=&mut rx=>return result.context("Input release not acknowledged"),
-                _=sleep(TICK)=>{if window.is_open(){window.update();}slot.pulse()?;}
-            }
-        }
-    })
-    .await
-    .context("Input release deadline exceeded")??;
-    Ok(())
+    slot.release_confirmed(window, event).await
 }
 
 struct Viewer {
@@ -306,7 +286,11 @@ impl Viewer {
                 self.disarm(window).await;
                 self.open_overview = true;
             }
-            Action::Devices | Action::Select(_) => return Ok(true),
+            Action::Devices
+            | Action::Select(_)
+            | Action::Layout
+            | Action::Map
+            | Action::Physical => return Ok(true),
             Action::Screen => {
                 self.disarm(window).await;
                 self.clear_frame();
@@ -612,7 +596,7 @@ pub(crate) async fn run(
     let secret = profile.secret_key();
     drop(profile);
     if targets.len() > 1 {
-        return multi::run(targets, &secret).await;
+        return multi::run(path, targets, &secret).await;
     }
     let (target, input_route) = targets.pop().context("Missing selected CLIENT")?;
     println!(
@@ -661,8 +645,8 @@ pub(crate) async fn run(
     .await;
     // Cancel both producers before waiting on either cleanup. In particular
     // input must not stay active while video decoding or shutdown stalls.
-    viewer.gate.clear();
     viewer.screen.stop();
+    viewer.disarm(&mut window).await;
     viewer.input.end(&mut window).await;
     viewer.screen.close().await;
     result

@@ -7,6 +7,10 @@ use intralink_core::{overview, workspace::MAX_DEVICES};
 
 const OVERVIEW_REFRESH: Duration = Duration::from_millis(100);
 
+#[path = "control_topology.rs"]
+mod topology;
+use topology::Panel;
+
 struct Selection {
     count: usize,
     selected: usize,
@@ -188,7 +192,11 @@ fn choose_slot(
     present_slot(&mut entries[next], window)
 }
 
-pub(super) async fn run(targets: Vec<(Target, Route)>, secret: &SecretKey) -> Result<()> {
+pub(super) async fn run(
+    path: &Path,
+    targets: Vec<(Target, Route)>,
+    secret: &SecretKey,
+) -> Result<()> {
     let mut selection = Selection::new(targets.len()).context("Invalid workspace size")?;
     let mut overview = Overview::new(targets.len()).context("Invalid overview layout")?;
     let mut entries: Vec<_> = targets
@@ -234,6 +242,8 @@ pub(super) async fn run(targets: Vec<(Target, Route)>, secret: &SecretKey) -> Re
     window.set_target_fps(0);
     let mut click = Click::default();
     let mut last_render = None;
+    let mut panel = Panel::default();
+    let mut last_toolbar = None;
     let result = async {
         loop {
             // A failed release, unknown ownership, or canceled activation
@@ -255,8 +265,20 @@ pub(super) async fn run(targets: Vec<(Target, Route)>, secret: &SecretKey) -> Re
                 }
             }
             if selection.overview {
+                let toolbar = panel.sync(&entries);
+                if last_toolbar != Some(toolbar) {
+                    last_render = None;
+                    click = Click::default();
+                    overview.clear();
+                }
                 if last_render.is_none_or(|t: Instant| t.elapsed() >= OVERVIEW_REFRESH) {
-                    render(&mut overview, &mut entries, selected);
+                    if toolbar.map {
+                        overview.begin_control();
+                    } else {
+                        render(&mut overview, &mut entries, selected);
+                    }
+                    panel.paint(&mut overview, &entries, selected, toolbar);
+                    last_toolbar = Some(toolbar);
                     window
                         .update_with_buffer(overview.pixels(), overview::WIDTH, overview::HEIGHT)
                         .map_err(|e| anyhow::anyhow!("Control overview: {e}"))?;
@@ -272,12 +294,32 @@ pub(super) async fn run(targets: Vec<(Target, Route)>, secret: &SecretKey) -> Re
                     && window.get_keys().is_empty()
                     && !window.get_mouse_down(MouseButton::Right)
                     && !window.get_mouse_down(MouseButton::Middle);
-                if let Some(Action::Select(next)) = click.step(
-                    local,
+                let current = panel.sync(&entries);
+                let hit = (last_toolbar == Some(current))
+                    .then(|| panel.hit(overview.layout, pointer(&window), selected, current))
+                    .flatten();
+                if let Some(action) = click.step(
+                    local && last_toolbar == Some(current),
                     window.get_mouse_down(MouseButton::Left),
-                    card_hit(overview.layout, pointer(&window), selected),
+                    hit,
                 ) {
-                    choose_slot(&mut entries, &mut selection, next, &mut window)?;
+                    match action {
+                        Action::Select(next) => {
+                            choose_slot(&mut entries, &mut selection, next, &mut window)?
+                        }
+                        Action::Layout => panel.edit(path, secret, &entries, &mut window),
+                        Action::Map => panel.toggle_map(),
+                        Action::Physical => {
+                            panel
+                                .physical(&mut entries, &mut overview, &mut window)
+                                .await?
+                        }
+                        _ => {}
+                    }
+                    overview.clear();
+                    click = Click::default();
+                    last_render = None;
+                    last_toolbar = None;
                 }
             } else {
                 let entry = &mut entries[selected];
@@ -305,27 +347,57 @@ pub(super) async fn run(targets: Vec<(Target, Route)>, secret: &SecretKey) -> Re
         Ok::<(), anyhow::Error>(())
     }
     .await;
-    // Signal every video producer before any joins. On an uncertain input
-    // transition, cancel all input workers rather than grant another owner.
-    let uncertain = entries.iter().any(|e| e.viewer.unsafe_input) || result.is_err();
-    for entry in &mut entries {
+    let cleanup = shutdown(
+        &mut entries,
+        selection.selected,
+        &mut window,
+        result.is_err(),
+    )
+    .await;
+    result.and(cleanup)
+}
+
+/// Release the sole active owner before waiting for any unrelated lane.
+/// Never serialize passive End ACKs ahead of an active Deactivate.
+async fn shutdown(
+    entries: &mut [Entry],
+    selected: usize,
+    window: &mut Window,
+    failed: bool,
+) -> Result<()> {
+    let mut uncertain = failed
+        || entries.iter().enumerate().any(|(i, e)| {
+            e.viewer.unsafe_input || (i != selected && e.viewer.gate.state() != InputState::Safe)
+        });
+    for entry in entries.iter_mut() {
         entry.viewer.screen.stop();
-        if uncertain {
+    }
+    if !uncertain {
+        let owner = &mut entries[selected].viewer;
+        owner.disarm(window).await;
+        uncertain = owner.unsafe_input;
+    }
+    if uncertain {
+        // Abort every worker before awaiting any individual cleanup.
+        for entry in entries.iter_mut() {
             entry.viewer.input.cancel();
         }
     }
-    for entry in &mut entries {
+    for entry in entries.iter_mut() {
         if uncertain {
             entry.viewer.input.close(true).await;
         } else {
-            entry.viewer.disarm(&mut window).await;
-            entry.viewer.input.end(&mut window).await;
+            entry.viewer.input.end(window).await;
         }
     }
-    for entry in &mut entries {
+    for entry in entries.iter_mut() {
         entry.viewer.screen.close().await;
     }
-    result
+    ensure!(
+        !uncertain,
+        "Workspace stopped with uncertain input ownership"
+    );
+    Ok(())
 }
 
 #[cfg(test)]

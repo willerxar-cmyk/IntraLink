@@ -41,7 +41,7 @@ Android source and candidate build/validation instructions: [ANDROID.md](docs/AN
 
 ## Multi-CLIENT control workspace (current source)
 
-On Windows, `intralink control-desktop --choose --input-port 45101 --bound-display` can select up to eight paired CLIENTs. One BASE overview shows independent screen/input states; select a card, start approved lanes, and explicitly ARM INPUT. Use F12 to release and DEVICES to switch after acknowledged release. Nonselected live screens run at background priority. This is a foreground preview, not transparent physical KVM. See [multi-CLIENT control](docs/MULTI-CLIENT-CONTROL.md).
+On Windows, `intralink control-desktop --choose --input-port 45101 --bound-display` can select up to eight paired CLIENTs. One BASE overview shows independent screen/input states; select a card, start approved lanes, and explicitly ARM INPUT. Use F12 to release and DEVICES to switch after acknowledged release. Nonselected live screens run at background priority. The same workspace now offers LAYOUT, MAP/CARDS and an explicitly armed compact foreground physical KVM mode after all selected bound input sessions are live and the display layout is reviewed. Screen workers remain independent while physical input owns the session. This is a foreground preview, not transparent global KVM. See [multi-CLIENT control](docs/MULTI-CLIENT-CONTROL.md).
 
 ## Authenticated display binding (current source)
 

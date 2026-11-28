@@ -19,7 +19,7 @@ pub(super) const EDIT_AREA: Rect = Rect {
     w: 600,
     h: 390,
 };
-pub(super) const LIVE_AREA: Rect = Rect {
+pub(crate) const LIVE_AREA: Rect = Rect {
     x: 16,
     y: 50,
     w: 928,
@@ -27,12 +27,12 @@ pub(super) const LIVE_AREA: Rect = Rect {
 };
 
 #[derive(Clone, Copy)]
-pub(super) struct Projection {
+pub(crate) struct Projection {
     view: Viewport,
     area: Rect,
 }
 #[derive(Clone, Copy, Debug)]
-pub(super) struct Sample {
+pub(crate) struct Sample {
     pub id: u8,
     pub point: (i32, i32),
     pub normalized: (u16, u16),
@@ -115,7 +115,7 @@ pub(super) fn button(canvas: &mut [u32], r: Rect, value: &str, enabled: bool) {
     );
 }
 
-pub(super) struct Cards<'a> {
+pub(crate) struct Cards<'a> {
     pub names: &'a [&'a str],
     pub placements: &'a [Placement],
     pub confirmed: u16,
@@ -125,7 +125,7 @@ pub(super) struct Cards<'a> {
     pub editing: bool,
 }
 
-pub(super) fn render_cards(
+pub(crate) fn render_cards(
     canvas: &mut [u32],
     topology: &Topology,
     projection: Projection,

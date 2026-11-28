@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased - integrated spatial layout and physical-edge phase
+
+- Reuse the identity-bound authenticated display editor and persisted topology in the unified Windows control workspace; provide proportional map/card navigation with inert gaps.
+- Admit the compact foreground Raw Input physical KVM phase only from a SAFE workspace with current reviewed input/3 bindings. Reuse the existing physical edge, pointer, and ordered ACK engine; pause visual interaction while it owns input.
+- Destroy the foreground source before bounded stop acknowledgment; never promote another owner after failure. Release the selected owner before unrelated passive End waits on workspace shutdown.
+- Cancel layout review or physical control if the parent workspace closes/minimizes; reject wheel activity during handoff. Preserve all standalone modes and portable codecs.
+- Package the current KVM and setup documentation with native desktop candidates.
+
 ## Unreleased - multi-CLIENT control workspace
 
 - Extend the Windows unified selector to eight paired identities and add a single overview with independently started screen/input lanes, thumbnails and explicit safe selection.

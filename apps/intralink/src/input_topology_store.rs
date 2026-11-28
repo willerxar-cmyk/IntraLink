@@ -76,12 +76,12 @@ pub(crate) fn observe_base() -> Result<Observed> {
 }
 
 #[derive(Clone)]
-pub(super) struct Config {
+pub(crate) struct Config {
     pub placements: Vec<Placement>,
-    pub portal: Mode,
+    pub(in crate::input_ui) portal: Mode,
 }
 
-pub(super) struct Store {
+pub(crate) struct Store {
     path: PathBuf,
     identities: Vec<EndpointId>, // BASE first; slot order is not persistence authority
     observed: Observed,

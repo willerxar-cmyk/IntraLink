@@ -190,20 +190,13 @@ fn assert_color(entry: &Entry, color: u32) -> Result<()> {
     Ok(())
 }
 
-async fn scenario(window: &mut Window, fail_release: bool) -> Result<()> {
-    let base = SecretKey::generate();
-    let history = History::default();
-    let (a, ha) = fixture(0, &base, history.clone(), [19, 31, 71], fail_release).await?;
-    let (b, hb) = fixture(1, &base, history.clone(), [71, 29, 13], false).await?;
-    let mut entries = vec![a, b];
-    let mut selection = Selection::new(2).unwrap();
-    let mut overview = Overview::new(2).unwrap();
+async fn await_workspace(entries: &mut [Entry], overview: &mut Overview) -> Result<()> {
     timeout(Duration::from_secs(5), async {
         loop {
-            for entry in &mut entries {
+            for entry in entries.iter_mut() {
                 entry.reap_passive().await;
             }
-            render(&mut overview, &mut entries, 0);
+            render(overview, entries, 0);
             if entries
                 .iter()
                 .all(|e| e.viewer.matched() && !e.viewer.screen.stale())
@@ -214,6 +207,28 @@ async fn scenario(window: &mut Window, fail_release: bool) -> Result<()> {
         }
     })
     .await?;
+    Ok(())
+}
+
+async fn scenario(window: &mut Window, fail_release: bool) -> Result<()> {
+    let base = SecretKey::generate();
+    let history = History::default();
+    let (a, ha) = fixture(0, &base, history.clone(), [19, 31, 71], fail_release).await?;
+    let (b, hb) = fixture(1, &base, history.clone(), [71, 29, 13], false).await?;
+    let mut entries = vec![a, b];
+    let mut selection = Selection::new(2).unwrap();
+    let mut overview = Overview::new(2).unwrap();
+    await_workspace(&mut entries, &mut overview).await?;
+    let directory = tempfile::tempdir()?;
+    let mut panel = Panel::default();
+    let before = panel.sync(&entries);
+    assert!(before.ready && !before.reviewed && !before.map);
+    panel.review_fixture(&directory.path().join("fixture.vault"), &base, &entries)?;
+    let reviewed = panel.sync(&entries);
+    assert!(reviewed.ready && reviewed.reviewed && reviewed.map);
+    overview.clear();
+    overview.begin_control();
+    panel.paint(&mut overview, &entries, 0, reviewed);
     window
         .update_with_buffer(overview.pixels(), overview::WIDTH, overview::HEIGHT)
         .map_err(|e| anyhow::anyhow!("{e}"))?;
@@ -222,8 +237,20 @@ async fn scenario(window: &mut Window, fail_release: bool) -> Result<()> {
     assert!(entries[1].viewer.canvas.pixels.is_empty());
     activate_generated(&mut entries[0], window).await?;
     assert!(!selection.open(entries[0].viewer.gate.state(), false));
+    // Actual production admission must reject the physical phase while
+    // the visual gate owns input, before any native source is opened.
+    assert!(
+        panel
+            .physical(&mut entries, &mut overview, window)
+            .await
+            .is_err()
+    );
+    assert!(entries.iter().all(|e| e.viewer.input.slot.is_some()));
     entries[0].viewer.disarm(window).await;
     assert_eq!(entries[0].viewer.unsafe_input, fail_release);
+    let after = panel.sync(&entries);
+    assert_eq!(after.ready, !fail_release);
+    assert_eq!(after.reviewed, !fail_release);
     if fail_release {
         assert!(!selection.open(entries[0].viewer.gate.state(), true));
         assert!(choose_slot(&mut entries, &mut selection, 1, window).is_err());
@@ -246,6 +273,14 @@ async fn scenario(window: &mut Window, fail_release: bool) -> Result<()> {
         );
         activate_generated(&mut entries[1], window).await?;
         entries[1].viewer.disarm(window).await;
+        assert!(panel.sync(&entries).reviewed);
+        // Disconnect only this input lane; geometry review becomes stale
+        // even though the other pinned input and video workers still exist.
+        entries[1].viewer.input.end(window).await;
+        let stale = panel.sync(&entries);
+        assert!(!stale.ready && !stale.reviewed && !stale.map);
+        assert!(entries[0].viewer.input.display().is_some());
+        assert!(entries[0].viewer.screen.worker.is_some());
     }
     for entry in &mut entries {
         entry.viewer.screen.stop();
@@ -305,7 +340,53 @@ async fn native_multi_client_workspace_releases_before_switch_and_blocks_lost_ac
         timeout(Duration::from_secs(20), scenario(&mut window, fail_release)).await??;
     }
     println!(
-        "NATIVE_MULTI_CLIENT_PASS distinct bound pixels; acknowledged release before next owner; lost ACK blocks promotion; no native input"
+        "NATIVE_MULTI_CLIENT_PASS distinct bound pixels; saved spatial map; physical admission blocked with visual owner; acknowledged release; lost ACK and disconnect invalidate review; no native input"
     );
+    Ok(())
+}
+
+/// A later selected slot must release before the first passive End.
+#[tokio::test]
+#[ignore = "requires local native graphical desktop; generated loopback media and memory input only"]
+async fn native_workspace_shutdown_releases_selected_owner_first() -> Result<()> {
+    let mut window = Window::new(
+        "IntraLink | Generated shutdown fixture",
+        960,
+        540,
+        WindowOptions {
+            scale_mode: ScaleMode::AspectRatioStretch,
+            ..WindowOptions::default()
+        },
+    )
+    .map_err(|e| anyhow::anyhow!("{e}"))?;
+    window.set_target_fps(0);
+    timeout(Duration::from_secs(20), async {
+        let base = SecretKey::generate();
+        let history = History::default();
+        let (a,ha) = fixture(0,&base,history.clone(),[19,31,71],false).await?;
+        let (b,hb) = fixture(1,&base,history.clone(),[71,29,13],false).await?;
+        let mut entries = vec![a,b];
+        let mut overview = Overview::new(2).unwrap();
+        await_workspace(&mut entries,&mut overview).await?;
+        let mut selection = Selection::new(2).unwrap();
+        choose_slot(&mut entries,&mut selection,1,&mut window)?;
+        activate_generated(&mut entries[1],&window).await?;
+        shutdown(&mut entries,1,&mut window,false).await?;
+        for h in [ha,hb] {
+            let _ = h.screen_task.await?;
+            h.input_task.await??;
+            h.consumer.await??;
+            h.producer.await??;
+            h.screen.close().await;
+            h.input.close().await;
+        }
+        let records = history.lock().unwrap();
+        let release = records.iter().position(|e| *e == (1,Event::Deactivate)).context("No owner release")?;
+        let passive = records.iter().position(|e| *e == (0,Event::End)).context("No passive End")?;
+        assert!(release < passive);
+        assert_eq!(records.iter().filter(|(_,e)| *e==Event::Activate).count(),1);
+        println!("NATIVE_SHUTDOWN_OWNER_FIRST_PASS selected slot released before passive End; no native injection");
+        Ok::<(),anyhow::Error>(())
+    }).await??;
     Ok(())
 }

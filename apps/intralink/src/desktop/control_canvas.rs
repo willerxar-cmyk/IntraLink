@@ -71,6 +71,9 @@ pub(super) enum Action {
     Close,
     Devices,
     Select(usize),
+    Layout,
+    Map,
+    Physical,
 }
 const SCREEN: Rect = Rect {
     x: 12,
@@ -134,7 +137,7 @@ impl Chrome {
             Action::Arm => self.arm_allowed || self.state != InputState::Safe,
             Action::Close => true,
             Action::Devices => self.workspace && self.state == InputState::Safe,
-            Action::Select(_) => false,
+            Action::Select(_) | Action::Layout | Action::Map | Action::Physical => false,
         }
     }
     pub fn hit(self, point: Option<(usize, usize)>) -> Option<Action> {

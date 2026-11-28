@@ -18,6 +18,9 @@ DOCS = (
     "docs/PLATFORMS.md", "docs/INPUT-SHARING.md", "docs/INPUT-QUEUE.md",
     "docs/DESKTOP.md", "docs/ENROLLMENT.md", "docs/WORKSPACE.md",
     "docs/RELEASE-PREVIEW.md", "docs/ONBOARDING.md",
+    "docs/KVM-EXPERIENCE.md", "docs/MULTI-CLIENT-CONTROL.md",
+    "docs/UNIFIED-CONTROL.md", "docs/UNIFIED-CLIENT.md",
+    "docs/DISPLAY-BINDING.md", "docs/SESSION-COEXISTENCE.md",
 )
 
 
