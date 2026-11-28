@@ -3,6 +3,7 @@ import org.intralink.android.KeyframeProbe;
 import org.intralink.android.CaptureProfiles;
 import org.intralink.android.CaptureRun;
 import org.intralink.android.CaptureSize;
+import org.intralink.android.NativeDisplayObservation;
 
 /** Tests the actual compiled pure Kotlin capture policy; no Android API calls. */
 class AndroidCaptureHostCheck {
@@ -18,6 +19,16 @@ class AndroidCaptureHostCheck {
         check(profiles.fit(0, 480, 1080, 1920, 2, 2) == null, "zero width");
         check(profiles.fit(640, 480, 1080, 1920, 0, 2) == null, "invalid alignment");
         check(new CaptureSize(960, 540).equals(profiles.fit(1920, 1080, 540, 960, 2, 2)), "540p fallback");
+
+        var reviewed = new NativeDisplayObservation(0, 1080, 2400, 400, 250, 0);
+        check(reviewed.matchesWindow(0, 1080, 2400, 400), "reviewed full display");
+        check(!reviewed.matchesWindow(null, 1080, 2400, 400), "missing display");
+        check(!reviewed.matchesWindow(1, 1080, 2400, 400), "different monitor");
+        check(!reviewed.matchesWindow(0, 1080, 2200, 400), "partial app window");
+        check(!reviewed.matchesWindow(0, 2400, 1080, 400), "changed orientation");
+        check(!reviewed.matchesWindow(0, 1080, 2400, 320), "changed density");
+        check(!reviewed.equals(new NativeDisplayObservation(0, 1080, 2400, 400, 250, 180)),
+              "rotation changes even if bounds stay constant");
 
         var gate = CaptureRun.INSTANCE;
         long first = gate.reserve();
@@ -81,6 +92,6 @@ class AndroidCaptureHostCheck {
         expired.requested(3, true);
         expired.observe(32, true, 3, 2003);
         check(expired.snapshot().getPhase() == KeyframeProbe.Phase.EXPIRED, "deadline cannot be revived");
-        System.out.println("Capture policy: geometry, lifecycle, AVC and sync-frame observation checks PASSED (host JVM).");
+        System.out.println("Capture policy: geometry, native display review, lifecycle, AVC and sync-frame observation checks PASSED (host JVM).");
     }
 }

@@ -320,3 +320,16 @@ and diagnostic request are separate; exact peer identity and origin are
 reviewed, then identity and route are checked again in the locked vault.
 Stop/background cancellation uses the existing foreground reservation.
 No additional Android permission, implicit connection or access grant.
+
+## Android native screen-only boundary (preview.17)
+
+Native Android v13 screen admission is separate from native diagnostics and
+app-canvas input. The exact reviewed peer and origin are rechecked in the
+locked vault; one foreground reservation and a new binding per session are
+required. No input ALPN is registered. Default-display geometry is verified
+at review, after system consent, before attachment and at JNI changed-frame
+capture/encoding boundaries; display/MediaProjection callbacks and failure
+to observe the reviewed geometry cancel the exact session. Observations and
+OS capture/network publication are not atomic. A matching binding is not
+hardware attestation, and cannot authorize system or app-canvas input.
+No extra platform permission, background admission, or silent downgrade.

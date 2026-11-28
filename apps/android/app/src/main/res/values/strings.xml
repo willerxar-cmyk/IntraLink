@@ -190,4 +190,8 @@
     <string name="native_relay_hint">Trusted HTTPS rendezvous origin</string>
     <string name="native_relay_invalid">Enter a trusted HTTPS rendezvous origin.</string>
     <string name="native_probe_confirmation">Start one direct-only native diagnostic with %1$s (%2$s) using %3$s? The rendezvous receives public identities and encrypted connection metadata. No screen or input permission is granted.</string>
+    <string name="native_screen_share">Share screen over native P2P</string>
+    <string name="native_screen_review">Read-only native screen session. Choose the same trusted HTTPS rendezvous as your BASE. The service sees public identities and encrypted connection metadata. Direct path required; no relay fallback, keyboard or mouse access. The approved full default display geometry is checked before capture and changes end this session.</string>
+    <string name="native_display_changed">The default display geometry or orientation is unavailable or changed. Review and approve again.</string>
+    <string name="native_screen_failed">Native screen session failed or expired. Check the trusted rendezvous, direct connectivity, paired identity and native BASE viewer.</string>
 </resources>

@@ -1,0 +1,38 @@
+IntraLink native screen preview.17 checkpoint - 2026-11-28
+Base: 83a865db396e1234bd5203a9feea4023bcbe1363
+Windows BASE DESKTOP-54A9GFC; Linux isolated checkout on ProLiant.
+Previous Windows PID 29900 exit0 exact-pixel screen-only test and Clippy.
+Previous Android PID 26612 exit0 482.31s before final Kotlin refinement.
+Previous Linux PID 196868 failed old Frame record without adaptive height.
+Surgical replacement with Capture::AdaptiveFrame; all six normalized
+Rust blobs match Windows:
+0e405eb1b2a14546e308bf28998e36b7a0ff447d apps/intralink/src/desktop/device_picker.rs
+7987136d135ce54c6a809cda91d2ec7e6e276ea3 apps/intralink/src/desktop/workspace.rs
+b33edd4a7dfa255566811b9763f75fdad534a54c apps/intralink/src/main.rs
+79008b1aa5de8e0e19da44b17ba657d186d99d62 apps/intralink/tests/cli_smoke.rs
+b7c4075600fb6a563ebf39543f648368a9656338 crates/intralink-android/src/screen_session.rs
+23bd44ad0562088af4dc655cf1d11362dde24307 crates/intralink-android/src/session.rs
+
+Windows PID 30280: fmt, strict full Clippy, tests, desktop-only and
+no-default Clippy complete; app 113+24+1+6, Android 9,
+transport 82+7+2+3 = 247 passed, 17 ignored. Optimized build pending.
+Linux PID 200336 exit0 334.53s: fmt, strict Clippy, Release tests;
+app 100+15+6+4, Android 9, transport 82+7+2+3 = 228 passed,
+11 ignored. Test binary help and version verified; fixture-feature build
+is not a distribution candidate. Separate production feature builds
+PID 209932 started, not yet certified.
+Exact generated 960x540 pixels and rejected input ALPN test passed both.
+
+Final Kotlin geometry gate at JNI boundaries, host JVM review for
+wrong/missing display, partial window, rotated dimensions, changed
+density and 180-degree rotation. Android PID 30856 exit0 34.73s:
+both native ABI strict Clippy/Release, Gradle Debug, instrumentation,
+unsigned Release APK/AAB, lint and host JVM passed. Redundant cold
+cache attempt PID 24404 canceled intentionally, no unrelated process
+terminated. Final candidate validation pending.
+NDK strip-unneeded reproduced actual packaged native outputs on both ABIs.
+Previous Preview.16 APK rejected by exact digest gate PID 21916 exit0.
+Automated negative package policy tests PID 29924: 2 passed, exit0.
+ADB on BASE returned no device; other two hosts lack ADB.
+No real Android screen capture, input injection, WAN migration,
+relay deployment or physical 60 FPS claim. No new permission or dependency.

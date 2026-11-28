@@ -10,6 +10,7 @@ use intralink_core::{
 use intralink_transport::{
     bind_workspace_controller,
     desktop::{Stats, ViewMode},
+    online::{RelayRoute, Scopes},
 };
 use intralink_vault::{Direction, Route, SessionKind, SessionVault};
 use iroh::{Endpoint, EndpointId};
@@ -90,10 +91,6 @@ mod worker;
 pub(super) fn start(target: &Target, endpoint: Endpoint, priority: ViewPriority) -> Session {
     worker::start(target, endpoint, priority, None, None)
 }
-#[cfg(any(
-    all(target_os = "windows", feature = "input-preview"),
-    all(target_os = "linux", feature = "input-x11-preview")
-))]
 pub(super) fn start_online(
     target: &Target,
     endpoint: Endpoint,
@@ -303,6 +300,12 @@ pub enum Targets {
         adaptive: bool,
         negotiated: bool,
     },
+    /// Explicit native screen-only workspace with no address or input route.
+    Native {
+        names: Option<Vec<String>>,
+        mode: ViewMode,
+        route: RelayRoute,
+    },
 }
 
 /// Every target is drawn from an existing outbound grant. Hold the screen
@@ -330,8 +333,8 @@ pub async fn run(
         profile.role().can_initiate(),
         "This profile cannot initiate sessions"
     );
-    let (names, modes) = match selected {
-        Targets::Explicit(names, modes) => (names, modes),
+    let (names, modes, native) = match selected {
+        Targets::Explicit(names, modes) => (names, modes, None),
         Targets::Choose {
             limits,
             codec,
@@ -341,7 +344,26 @@ pub async fn run(
             let (names, _) =
                 super::device_picker::choose(&profile, super::device_picker::Kind::Screen).await?;
             let modes = limits.workspace_modes(codec, adaptive, negotiated, &names, &[])?;
-            (names, modes)
+            (names, modes, None)
+        }
+        Targets::Native { names, mode, route } => {
+            ensure!(
+                route.is_native()
+                    && mode.bound_display
+                    && mode.protocol == intralink_core::adaptive::ViewProtocol::Bounded,
+                "Native screen workspace requires direct v13"
+            );
+            let names = match names {
+                Some(names) => names,
+                None => {
+                    super::device_picker::choose(&profile, super::device_picker::Kind::NativeScreen)
+                        .await?
+                        .0
+                }
+            };
+            WorkspacePolicy::new(names.len(), all_live).context("Select 1-8 distinct hosts")?;
+            let modes = vec![mode; names.len()];
+            (names, modes, Some(route))
         }
     };
     let mut policy =
@@ -357,12 +379,23 @@ pub async fn run(
         targets.push(Target {
             name: name.clone(),
             identity,
-            route: Some(peer.route().context("Address route required; use explicit native control-desktop for identity-only pairing")?.clone()),
+            route: if native.is_some() { None } else {
+                Some(peer.route().context("Address route required; choose explicit native-workspace for identity-only pairing")?.clone())
+            },
             mode,
         });
     }
     let secret = profile.secret_key();
     drop(profile);
+    if let Some(route) = &native {
+        println!("Selected native screen-only rendezvous: {route}");
+        for target in &targets {
+            println!("{} ({})", target.name, target.identity);
+        }
+        crate::local::approve(
+            "Start these read-only native v13 sessions? The selected HTTPS rendezvous sees public identities and encrypted connection metadata. No input, address fallback or automatic reconnect.",
+        )?;
+    }
     let mut overview_panel =
         Overview::new(targets.len()).context("Invalid device overview layout")?;
     let mut window = open_window(fullscreen, monitor_id)?;
@@ -378,14 +411,37 @@ pub async fn run(
             target.mode.limits.fps()
         );
     }
-    let endpoint = bind_workspace_controller(secret).await?;
+    let endpoint = if let Some(route) = &native {
+        let registration = route.bind(secret, Scopes::default());
+        tokio::pin!(registration);
+        loop {
+            tokio::select! {
+                biased;
+                result = &mut registration => break result?,
+                _ = tokio::time::sleep(Duration::from_millis(33)) => {
+                    window.update();
+                    if !window.is_open() || window.is_key_down(Key::Escape) {
+                        return Ok(());
+                    }
+                }
+            }
+        }
+    } else {
+        bind_workspace_controller(secret).await?
+    };
+    let open_session = |target: &Target, priority| {
+        if let Some(route) = &native {
+            start_online(target, endpoint.clone(), priority, route.clone())
+        } else {
+            start(target, endpoint.clone(), priority)
+        }
+    };
     let mut sessions: Vec<Option<Session>> = targets
         .iter()
         .enumerate()
         .map(|(index, target)| {
-            Some(start(
+            Some(open_session(
                 target,
-                endpoint.clone(),
                 policy.priority(index).expect("Initially active"),
             ))
         })
@@ -457,7 +513,7 @@ pub async fn run(
                     if let Some(session) = &mut sessions[index] { session.stop(); }
                 } else if sessions[index].is_none() {
                     policy.set_active(index, true);
-                    sessions[index] = Some(start(&targets[index], endpoint.clone(), policy.priority(index).expect("Active slot")));
+                    sessions[index] = Some(open_session(&targets[index], policy.priority(index).expect("Active slot")));
                 } else { println!("Wait for the previous session to close before starting another."); }
                 show_selection(&mut window, &targets, &policy);
                 if index == selected { presented = None; }

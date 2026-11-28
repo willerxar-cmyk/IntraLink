@@ -354,6 +354,7 @@ fn render(
 #[derive(Clone, Copy)]
 pub(crate) enum Kind {
     Screen,
+    NativeScreen,
     #[cfg(any(
         all(target_os = "windows", feature = "input-preview"),
         all(target_os = "linux", feature = "input-x11-preview")
@@ -368,6 +369,7 @@ pub(crate) enum Kind {
 impl Kind {
     fn allows_native(self) -> bool {
         match self {
+            Self::NativeScreen => true,
             #[cfg(any(
                 all(target_os = "windows", feature = "input-preview"),
                 all(target_os = "linux", feature = "input-x11-preview")
@@ -379,7 +381,7 @@ impl Kind {
 
     fn scan(self, _devices: &[Device]) -> Option<JoinHandle<Result<Hints>>> {
         match self {
-            Self::Screen => None,
+            Self::Screen | Self::NativeScreen => None,
             #[cfg(any(
                 all(target_os = "windows", feature = "input-preview"),
                 all(target_os = "linux", feature = "input-x11-preview")
@@ -625,8 +627,9 @@ mod tests {
     }
 
     #[test]
-    fn selector_admits_identity_only_grants_only_for_native_control() {
+    fn selector_admits_identity_only_grants_only_for_explicit_native_routes() {
         assert!(!Kind::Screen.allows_native());
+        assert!(Kind::NativeScreen.allows_native());
         #[cfg(all(target_os = "windows", feature = "input-preview"))]
         assert!(!Kind::Input(Protocol::Input).allows_native());
         #[cfg(any(
@@ -647,6 +650,7 @@ mod tests {
             native: false,
         }];
         assert!(Kind::Screen.scan(&devices).is_none());
+        assert!(Kind::NativeScreen.scan(&devices).is_none());
         let mut canvas = vec![0; WIDTH * HEIGHT];
         let selection = Selection::new(1);
         render(

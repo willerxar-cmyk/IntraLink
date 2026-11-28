@@ -28,8 +28,9 @@ jobs:
           cargo fmt --all -- --check
       - name: Host diagnostic engine tests
         run: |
-          cargo clippy --locked -p intralink-android --all-targets -- -D warnings
-          cargo test --locked -p intralink-android
+          python3 -B tools/test_android_candidate_validation.py
+          cargo clippy --locked -p intralink-android --features lan-fixture --all-targets -- -D warnings
+          cargo test --locked -p intralink-android --features lan-fixture
       - name: Strict native Clippy and Release, both ABIs
         run: python3 tools/build_android_native.py apps/android/app/build/generated/jniLibs --clippy
       - name: Build application and actual JNI instrumentation APK

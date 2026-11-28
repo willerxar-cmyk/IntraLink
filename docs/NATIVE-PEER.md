@@ -231,3 +231,21 @@ signature protocol as desktop. No extra Android permission or JNI symbol.
 Native Android screen/input and combined KVM are explicitly not enabled.
 Physical Android WAN qualification, path migration and release signing
 remain separate gates.
+
+## Android native screen and desktop read-only workspace (preview.17 source)
+
+Android can separately approve screen-only native v13 sharing. The host
+registers the screen scope only, checks the expected BASE and irreversible
+direct-path admission, and creates a fresh default-display binding for each
+approval. Capture is requested by the authenticated screen worker, not by
+the diagnostic ALPN. A full display, stable geometry, visible local Stop and
+system MediaProjection consent remain mandatory; any incompatible change or
+failed observation cancels that approval. App-canvas input remains a separate
+LAN-only scope, and the physical display binding must never authorize it.
+
+BASE uses native-workspace --device NAME --online-relay HTTPS_ORIGIN (or
+--choose). The shared outbound endpoint has no incoming ALPN, no address
+fallback and no input worker. A fresh explicit slot start after cleanup is
+not an automatic reconnect. The local registration can be canceled before
+the workspace starts. This is development source, not Android WAN or
+physical KVM certification. See ANDROID.md and WORKSPACE.md.

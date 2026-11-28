@@ -131,3 +131,36 @@ Existing LAN diagnostic, v12 screen preview and app-canvas input keep
 their previous limits. Native Android screen/input, physical WAN tests
 and signed release promotion remain pending. Do not downgrade a vault
 containing v2 records to an older app.
+
+## Preview.17 native read-only screen sessions
+
+On Android 12L+ CLIENT, open a paired BASE and choose Native screen sharing.
+Review its full pinned identity and the independently trusted HTTPS Iroh
+rendezvous. A separate local passphrase and Android MediaProjection approval
+are required. The ordinary 15-second foreground preview and separately
+reviewed 90-second entire-display navigation keep their previous lifecycle.
+No saved relay, auto-reconnect, app-canvas input, new JNI export or new Android
+permission is added. The Android app-canvas input preview remains LAN-only.
+
+On the desktop BASE, select the signed paired CLIENT using:
+
+    intralink native-workspace --device CLIENT_NAME --online-relay https://YOUR_IROH_RELAY
+
+Alternatively use --choose. This opens only the read-only v13 screen worker
+and registers no incoming or input scope. Use the same owner-approved HTTPS
+origin on both ends; a selected direct path is required, not relay-only
+media. The Android worker creates a fresh per-approval display binding.
+It compares the observed default full-display geometry against the activity
+window before and after system consent, before VirtualDisplay attachment,
+and at the JNI capture boundaries (including after encoding changed frames).
+Display change/removal and MediaProjection callbacks cancel the exact session.
+Failure to observe a current display also cancels. This narrows but cannot
+make OS geometry observation and capture/transmission atomic. The binding
+describes the physical source, not the letterboxed capture surface or app
+input canvas. Keep the visible Stop notification; no system-wide input.
+
+The candidate validator now verifies every packaged native library against
+the actual generated library or the byte-exact NDK llvm-strip --strip-unneeded
+transformation and records each SHA-256 plus the Git revision and clean
+status observed at validation. The recorded validation revision is not a
+substitute for a reproducible clean-source build or a physical runtime test.

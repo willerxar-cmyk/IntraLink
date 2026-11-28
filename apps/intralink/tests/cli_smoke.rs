@@ -24,6 +24,59 @@ fn cli_help_and_version_exit_successfully() {
 }
 
 #[test]
+#[cfg(all(
+    feature = "desktop-preview",
+    any(target_os = "windows", target_os = "linux")
+))]
+fn native_screen_workspace_has_no_input_and_requires_local_review() {
+    let help = stdout(&["native-workspace", "--help"]);
+    assert!(help.contains("--online-relay") && help.contains("--choose"));
+    assert!(!help.contains("--input-port") && !help.contains("--tailnet"));
+    let dir = tempfile::tempdir().expect("Disposable vault directory");
+    let path = dir.path().join("profile.vault");
+    for args in [
+        vec!["native-workspace", "--choose"],
+        vec![
+            "native-workspace",
+            "--choose",
+            "--device",
+            "client",
+            "--online-relay",
+            "https://example.invalid",
+        ],
+        vec![
+            "native-workspace",
+            "--choose",
+            "--online-relay",
+            "https://example.invalid",
+            "--max-height",
+            "541",
+        ],
+        vec![
+            "native-workspace",
+            "--choose",
+            "--online-relay",
+            "http://example.invalid",
+        ],
+        vec![
+            "native-workspace",
+            "--choose",
+            "--online-relay",
+            "https://example.invalid",
+        ],
+    ] {
+        let output = Command::new(env!("CARGO_BIN_EXE_intralink"))
+            .arg("--vault")
+            .arg(&path)
+            .args(&args)
+            .output()
+            .expect("Native screen workspace CLI");
+        assert!(!output.status.success(), "{args:?}");
+        assert_eq!(std::fs::read_dir(dir.path()).unwrap().count(), 0);
+    }
+}
+
+#[test]
 fn native_probe_requires_explicit_origin_and_interactive_approval() {
     let help = stdout(&["native-probe", "--help"]);
     assert!(help.contains("--online-relay") && help.contains("--receive"));

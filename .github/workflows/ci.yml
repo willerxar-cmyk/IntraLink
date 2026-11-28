@@ -20,6 +20,7 @@ jobs:
           python3 -B tools/test_headscale_deploy.py
           python3 -B tools/test_headscale_policy.py
           python3 -B tools/test_native_peer_deploy.py
+          python3 -B tools/test_android_candidate_validation.py
           bash -n tools/headscale-isolated-acceptance.sh
   media-core:
     strategy:
@@ -70,6 +71,11 @@ jobs:
       - name: Check opt-in physical LAN fixture feature
         if: runner.os == 'Linux'
         run: cargo clippy --locked -p intralink-transport --features lan-fixture --all-targets -- -D warnings
+      - name: Test native Android screen-only protocol on the host
+        if: runner.os == 'Linux'
+        run: |
+          cargo clippy --locked -p intralink-android --features lan-fixture --all-targets -- -D warnings
+          cargo test --locked -p intralink-android --features lan-fixture
       - name: Verify recovered generated AVC with a CPU decoder
         if: runner.os == 'Linux'
         shell: bash

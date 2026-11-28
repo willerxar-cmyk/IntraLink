@@ -79,7 +79,8 @@ def check_exports(path):
         raise ValueError(f"Instrumentation-only LAN fixture leaked into candidate: {path.name}")
 
 
-def verify_archive(path, prefix):
+def verify_archive(path, prefix, native_digests):
+    packaged_digests = {}
     with zipfile.ZipFile(path) as z:
         if z.testzip() is not None or len(z.namelist()) != len(set(z.namelist())):
             raise ValueError(f"Invalid archive: {path.name}")
@@ -90,20 +91,39 @@ def verify_archive(path, prefix):
         for abi in ABIS:
             name = f"{prefix}lib/{abi}/libintralink_android.so"
             data = z.read(name)
+            digest = sha(data)
+            if digest not in native_digests[abi].values():
+                raise ValueError(f"Packaged native library does not match the current build: {path.name}: {abi}")
+            packaged_digests[abi] = digest
             align = verify_elf(data, abi)
             with tempfile.TemporaryDirectory() as directory:
                 library = Path(directory) / "libintralink_android.so"
                 library.write_bytes(data)
                 check_exports(library)
-            print(f"{path.name}: {abi} {len(data)} bytes, ELF LOAD alignment {align}, SHA256 {sha(data)}")
-        return any(n.startswith("META-INF/") and n.upper().endswith((".RSA", ".DSA", ".EC")) for n in z.namelist())
+            print(f"{path.name}: {abi} {len(data)} bytes, ELF LOAD alignment {align}, SHA256 {digest}")
+        signed = any(n.startswith("META-INF/") and n.upper().endswith((".RSA", ".DSA", ".EC")) for n in z.namelist())
+        return signed, packaged_digests
 
 
 def verify_exports():
+    # AGP may strip the generated Rust library before packaging. Accept only
+    # the exact build output or its reproducible NDK strip transformation.
+    suffix = ".exe" if platform.system() == "Windows" else ""
+    strip = ndk_bin() / f"llvm-strip{suffix}"
+    digests = {}
     for abi in ABIS:
         native = BUILD / "generated/jniLibs" / abi / "libintralink_android.so"
-        verify_elf(native.read_bytes(), abi)
+        data = native.read_bytes()
+        verify_elf(data, abi)
         check_exports(native)
+        with tempfile.TemporaryDirectory() as directory:
+            stripped = Path(directory) / "libintralink_android.so"
+            run(strip, "--strip-unneeded", "-o", stripped, native)
+            stripped_data = stripped.read_bytes()
+            verify_elf(stripped_data, abi)
+            check_exports(stripped)
+        digests[abi] = {"generated": sha(data), "ndk_stripped": sha(stripped_data)}
+    return digests
 
 
 def verify_notice_graphs(notices):
@@ -176,10 +196,10 @@ def main():
     unsigned_apk = apk_dir / "release/app-release-unsigned.apk"
     release = signed_apk if signed_apk.is_file() else unsigned_apk
     aab = BUILD / "outputs/bundle/release/app-release.aab"
-    verify_exports()
-    verify_archive(debug, "")
-    verify_archive(release, "")
-    bundle_signed = verify_archive(aab, "base/")
+    native_digests = verify_exports()
+    _, debug_digests = verify_archive(debug, "", native_digests)
+    _, release_digests = verify_archive(release, "", native_digests)
+    bundle_signed, bundle_digests = verify_archive(aab, "base/", native_digests)
     # The known decoder fixture belongs only to the instrumentation APK.
     asset = "assets/headless-bands-1080p.h264"
     expected_fixture = "283ab72056ae1b9edf57a6bae51edd255db01ffd72593e1b0113e6914db0cda0"
@@ -233,6 +253,8 @@ def main():
     if args.require_signed and (not release_signed or issues):
         raise ValueError("Distribution gate requires authorized signatures and no lint diagnostics")
     verify_notice_graphs(args.notices)
+    validation_revision = run("git", "-C", ROOT, "rev-parse", "HEAD").strip()
+    validation_clean = not run("git", "-C", ROOT, "status", "--porcelain", "--untracked-files=normal").strip()
     args.output.mkdir(parents=True, exist_ok=False)
     files = {
         "intralink-android-capture-debug.apk": debug,
@@ -248,7 +270,11 @@ def main():
         shutil.copy2(source, args.output / name)
     info = {
         "version": version, "version_code": version_code,
-        "scope": "encrypted onboarding, manual and signed v1/v2 pairing with local QR display/image import, foreground private IPv4 and explicitly approved native P2P diagnostics, local AVC diagnostic, separately consented v12 read-only screen preview and bounded entire-display navigation (Android 12L+); separate foreground app-canvas input preview; no system-wide input", "abis": list(ABIS),
+        "scope": "encrypted onboarding, manual and signed v1/v2 pairing with local QR display/image import, foreground private IPv4 and explicitly approved native P2P diagnostics, local AVC diagnostic, separately consented v12 LAN and v13 native read-only screen preview and bounded entire-display navigation (Android 12L+); separate foreground LAN app-canvas input preview; no system-wide input", "abis": list(ABIS),
+        "validation_source_revision": validation_revision,
+        "source_clean_at_validation": validation_clean,
+        "native_library_sha256": {"build": native_digests, "debug_apk": debug_digests,
+                                  "release_apk": release_digests, "release_aab": bundle_digests},
         "permissions": sorted(PERMISSIONS),
         "debug_and_test_signed": True, "release_signed": release_signed,
         "lint_diagnostics": issues, "physical_runtime_qualified": False,

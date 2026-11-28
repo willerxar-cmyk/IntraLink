@@ -293,3 +293,15 @@ Current Windows input-preview supports `client-desktop --controller BASE --bind 
 ## Authenticated display binding (2026-11-28)
 
 Current Windows unified BASE/CLIENT supports explicit `--bound-display` on both endpoints, requiring v13 bounded video and input/3 with one fresh pinned display assertion. Direct visual control no longer requires manual matching in this mode; independent local approval and explicit ARM INPUT remain mandatory. Previous modes unchanged. See [DISPLAY-BINDING.md](DISPLAY-BINDING.md) for exact wire, trust boundary, safety and evidence; physical acceptance and other platform/multi-device workflows remain open.
+
+## Native screen-only preview.17 gate
+
+Require the pinned QUIC v13 exact-pixel/denied-input regression with
+intralink-android/lan-fixture, strict host Clippy and locked Windows and
+Linux tests, both Android ABI strict Clippy/Release and Gradle APK/AAB,
+instrumentation compilation, lint and host JVM native-display review.
+Compare native output hashes to each packaged ABI using the exact NDK strip
+transformation; reject stale libraries. Record source parity, actual build
+and test exit statuses, candidate manifest and checksums. Host/JVM and
+generated QUIC tests are not physical Android MediaProjection or WAN
+acceptance. Do not publish an unsigned candidate as production.

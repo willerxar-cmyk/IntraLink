@@ -39,6 +39,16 @@ Preview.4 adds a graphical first-run BASE/CLIENT selector, named encrypted ident
 
 Android source and candidate build/validation instructions: [ANDROID.md](docs/ANDROID.md). Preview.6 CI passed local identity, manual pairing, foreground authenticated diagnostics and local consented AVC encoder build/package gates. The shared Rust [AVC packetizer](docs/AVC-PACKETIZER.md) passed host and authenticated diagnostic loopback tests. Preview.7 adds direct-buffer Rust NAL observation, with actual local encoder output tested on a dedicated emulator. Preview.8 adds output SPS/CSD and PTS observations; the [bounded AVC producer and local exact-mode policy](docs/AVC-PRODUCER.md) passed diagnostic tests, and preview.9 tested local sync-frame observation and a native software decoder. [Physical Windows/Android LAN acceptance](docs/ANDROID-LAN-ACCEPTANCE.md) validates generated Compact frames and diagnostic probes on the actual network; [Preview.10 experimental read-only screen sharing](docs/ANDROID-SCREEN-PREVIEW.md) is implemented with independent foreground consent; owner-approved physical MediaProjection and graphical Windows preview passed; extended performance, lifecycle and distribution qualification remain pending. [Portable motion preview.12](docs/PORTABLE-MOTION.md) adds payload-aware JPEG policy, exact Compact recovery and reusable desktop JPEG output, with generated physical comparisons and native AVC admission diagnostics. [Preview.13 connection cards and KVM experience](docs/KVM-EXPERIENCE.md) introduce simplified public-field exchange, a foreground Android app-only input canvas with a visible cursor, and rearrangeable Windows spatial input zones with a short edge portal. Current source adds named device cards, a saved Windows spatial arrangement and portal preference, and an Android card-first dashboard. System-wide Android input, native desktop edge crossing and simultaneous screen/input remain open.
 
+## Native screen-only workspace (current source)
+
+For Android preview.17 source, use the CLIENT's separate Native screen sharing
+action (Android 12L+) with an explicitly reviewed HTTPS rendezvous and system
+MediaProjection approval. On Windows/Linux BASE, use
+`intralink native-workspace --device NAME --online-relay HTTPS_ORIGIN` or
+`--choose`. Direct pinned v13 screen sessions only; no input, automatic
+reconnect or relay-only media. Physical native Android/WAN acceptance and
+authorized signing remain open. See [ANDROID.md](docs/ANDROID.md).
+
 ## Multi-CLIENT control workspace (current source)
 
 On Windows, `intralink control-desktop --choose --input-port 45101 --bound-display` can select up to eight paired CLIENTs. One BASE overview shows independent screen/input states; select a card, start approved lanes, and explicitly ARM INPUT. Use F12 to release and DEVICES to switch after acknowledged release. Nonselected live screens run at background priority. The same workspace now offers LAYOUT, MAP/CARDS and an explicitly armed compact foreground physical KVM mode after all selected bound input sessions are live and the display layout is reviewed. Screen workers remain independent while physical input owns the session. This is a foreground preview, not transparent global KVM. See [multi-CLIENT control](docs/MULTI-CLIENT-CONTROL.md).

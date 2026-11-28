@@ -403,7 +403,13 @@ class MainActivity : Activity() {
                     if (!outbound) {
                         label(getString(R.string.choose_access), 16, bold = true)
                         if (Build.VERSION.SDK_INT >= 32) {
-                            action(getString(R.string.screen_share_title), InterfaceStyle.Action.PRIMARY) {
+                            action(getString(R.string.native_screen_share), InterfaceStyle.Action.PRIMARY) {
+                                startActivity(android.content.Intent(this, ScreenShareActivity::class.java)
+                                    .putExtra(ScreenShareActivity.EXTRA_NAME, name)
+                                    .putExtra(ScreenShareActivity.EXTRA_IDENTITY, peer.getString("identity"))
+                                    .putExtra(ScreenShareActivity.EXTRA_NATIVE, true))
+                            }
+                            action(getString(R.string.screen_share_title)) {
                                 startActivity(android.content.Intent(this, ScreenShareActivity::class.java)
                                     .putExtra(ScreenShareActivity.EXTRA_NAME, name)
                                     .putExtra(ScreenShareActivity.EXTRA_IDENTITY, peer.getString("identity")))

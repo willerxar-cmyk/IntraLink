@@ -182,6 +182,31 @@ enum NativeDiagnosticCommand {
         #[arg(long)]
         receive: bool,
     },
+    /// Open a native P2P read-only screen workspace; never open input.
+    #[cfg(all(
+        feature = "desktop-preview",
+        any(target_os = "windows", target_os = "linux")
+    ))]
+    NativeWorkspace {
+        #[arg(long, required_unless_present = "choose", conflicts_with = "choose")]
+        device: Vec<String>,
+        #[arg(long)]
+        choose: bool,
+        #[arg(long)]
+        online_relay: intralink_transport::online::RelayRoute,
+        #[arg(long, value_enum, default_value = "compact")]
+        codec: MediaMode,
+        #[arg(long, default_value_t = 1080, value_parser = clap::value_parser!(u16).range(540..=1080))]
+        max_height: u16,
+        #[arg(long, default_value_t = 60, value_parser = clap::value_parser!(u32).range(1..=60))]
+        max_fps: u32,
+        #[arg(long)]
+        fullscreen: bool,
+        #[arg(long, requires = "fullscreen")]
+        local_monitor: Option<u32>,
+        #[arg(long)]
+        all_live: bool,
+    },
 }
 
 #[derive(Subcommand)]
@@ -544,6 +569,40 @@ fn main() -> Result<()> {
                 },
             )
         }),
+        #[cfg(all(
+            feature = "desktop-preview",
+            any(target_os = "windows", target_os = "linux")
+        ))]
+        Command::NativeDiagnostic(NativeDiagnosticCommand::NativeWorkspace {
+            device,
+            choose,
+            online_relay,
+            codec,
+            max_height,
+            max_fps,
+            fullscreen,
+            local_monitor,
+            all_live,
+        }) => {
+            let limits = intralink_core::profile_limits::ReceiverLimits::new(max_height, max_fps)
+                .ok_or_else(|| {
+                anyhow::anyhow!("Receiver height must be 540, 720 or 1080 and FPS 1-60")
+            })?;
+            let mode = intralink_transport::desktop::ViewMode::new(
+                codec.into(),
+                intralink_core::adaptive::ViewProtocol::Bounded,
+            )
+            .with_limits(limits)
+            .with_display_binding();
+            let selected = desktop::workspace::Targets::Native {
+                names: (!choose).then_some(device),
+                mode,
+                route: online_relay.native_peer(),
+            };
+            run_async(|| {
+                desktop::workspace::run(&path, selected, fullscreen, local_monitor, all_live)
+            })
+        }
         Command::Listen {
             bind,
             controller,

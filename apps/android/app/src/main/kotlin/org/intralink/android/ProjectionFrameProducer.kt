@@ -12,12 +12,38 @@ import android.view.Surface
 
 /** OS-approved projection, owned and released by the single screen worker. */
 internal class ProjectionFrameProducer(
-    context: Context,
+    private val context: Context,
     resultCode: Int,
     consent: Intent,
     private val approval: ScreenShareRun.Approval
 ) : PortableFrameSource.Producer {
     private val manager = context.getSystemService(MediaProjectionManager::class.java)
+    private val displayManager = context.getSystemService(DisplayManager::class.java)
+    private var displayListenerRegistered = false
+    private val displayListener = object : DisplayManager.DisplayListener {
+        override fun onDisplayAdded(displayId: Int) = Unit
+        override fun onDisplayRemoved(displayId: Int) {
+            if (displayId == approval.nativeDisplay?.monitor) ScreenShareRun.cancel(approval.id)
+        }
+        override fun onDisplayChanged(displayId: Int) {
+            if (displayId == approval.nativeDisplay?.monitor) approvalCurrent()
+        }
+    }
+
+    // A delayed display event is not sufficient proof that the reviewed
+    // geometry is still current. Recheck at the JNI capture boundaries.
+    override fun approvalCurrent(): Boolean {
+        val reviewed = approval.nativeDisplay ?: return true
+        val unchanged = try {
+            NativeDisplayObservation.read(context) == reviewed
+        } catch (_: Exception) { false }
+        if (!unchanged) ScreenShareRun.cancel(approval.id)
+        return unchanged && ScreenShareRun.active(approval.id)
+    }
+
+    private fun verifyDisplay() {
+        check(approvalCurrent()) { "Approved display geometry changed" }
+    }
     private var projection: MediaProjection? = null
     private var display: VirtualDisplay? = null
     private val callback = object : MediaProjection.Callback() {
@@ -34,19 +60,30 @@ internal class ProjectionFrameProducer(
 
     init {
         check(ScreenShareRun.active(approval.id))
+        verifyDisplay()
         val token = requireNotNull(manager.getMediaProjection(resultCode, consent))
         projection = token
         try {
             token.registerCallback(callback, Handler(Looper.getMainLooper()))
+            if (approval.nativeDisplay != null) {
+                displayManager.registerDisplayListener(displayListener, Handler(Looper.getMainLooper()))
+                displayListenerRegistered = true
+                verifyDisplay()
+            }
         } catch (error: Exception) {
-            token.stop()
-            projection = null
+            try {
+                unregisterDisplayListener()
+            } finally {
+                projection = null
+                try { token.unregisterCallback(callback) } finally { token.stop() }
+            }
             throw error
         }
     }
 
     override fun attach(surface: Surface, width: Int, height: Int) {
         check(ScreenShareRun.active(approval.id) && display == null)
+        verifyDisplay()
         // Android 12L+ uniformly scales and centers the approved display
         // into the destination Surface. No stretching or orientation guess.
         display = requireNotNull(projection).createVirtualDisplay(
@@ -59,13 +96,22 @@ internal class ProjectionFrameProducer(
     override fun demand() { check(ScreenShareRun.active(approval.id)) }
     override fun complete(): Boolean = false
 
+    private fun unregisterDisplayListener() {
+        if (displayListenerRegistered) {
+            displayListenerRegistered = false
+            displayManager.unregisterDisplayListener(displayListener)
+        }
+    }
+
     override fun close() {
-        try { display?.release() } finally {
-            display = null
-            val token = projection
-            projection = null
-            if (token != null) {
-                try { token.unregisterCallback(callback) } finally { token.stop() }
+        try { unregisterDisplayListener() } finally {
+            try { display?.release() } finally {
+                display = null
+                val token = projection
+                projection = null
+                if (token != null) {
+                    try { token.unregisterCallback(callback) } finally { token.stop() }
+                }
             }
         }
     }

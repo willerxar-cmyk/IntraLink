@@ -83,3 +83,16 @@ The original exclusive encrypted-profile lock remains mandatory for mutations an
 ## Unified Windows BASE control (2026-11-28)
 
 Current Windows input-preview adds `control-desktop --choose --input-port PORT` for one paired CLIENT, with a single foreground window/unlock and independent screen/input/2 start/stop/arm. See [UNIFIED-CONTROL.md](UNIFIED-CONTROL.md) for exact operating scope, primary monitor confirmation, coordinate mapping, local safety guards and test evidence. Separate CLIENT listeners, physical acceptance, authenticated video-source binding, unified multi-device control and Linux/Android UI remain open.
+
+## Explicit native read-only workspace (preview.17 source)
+
+Use native-workspace --device NAME --online-relay HTTPS_ORIGIN, or --choose,
+with a paired CLIENT and independently trusted HTTPS rendezvous. The
+workspace retains the ordinary 1-8 slot policy, independent decoder workers,
+and foreground/background priorities. Native mode requires bound v13,
+uses only pinned identities and direct admission, and creates an outbound
+screen-only endpoint with no input workers or address/relay-only fallback.
+Registration can be canceled locally while the window is open. Explicit
+slot restart requires a new CLIENT approval; no automatic reconnect.
+This source preview does not qualify native Android physical capture,
+physical WAN, or sustained 1080p60.

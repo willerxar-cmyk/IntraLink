@@ -61,3 +61,8 @@ do not downgrade a vault that contains one. Android preview.16 source adds
 explicit identity-only signed pairing and bounded QR image import for both
 versions. Its native route is used only by the new foreground native
 diagnostic, not by screen/input workers. See NATIVE-PEER.md for route admission.
+
+Preview.17 source adds an explicitly reviewed Android v13 native screen-only
+session using the existing pinned inbound grant. V2 enrollment still grants
+neither capture nor input by itself; Android MediaProjection and a fresh
+local approval are required. Android app-canvas input remains LAN-only.

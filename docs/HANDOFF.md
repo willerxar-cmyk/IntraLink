@@ -1026,3 +1026,40 @@ validator PID 29380 exit0. Retained dist/android-native-probe-preview16-final-20
 exact hashes in benchmark. The existing Android Gradle plugin upgrade
 advisory and unsigned release are open. No physical runtime qualification.
 Feature eeccaa1ad1dfc71dde014b9cd7fd8ae28d0106b7.
+
+## 2026-11-28 - Native screen-only Android preview.17
+
+Consolidated the local native-workspace / Android v13 screen-only source
+against base 83a865db. New default-display observation is checked before
+attachment and at JNI capture boundaries, including changed-frame encoding
+completion; incompatible or unavailable geometry cancels the exact approval.
+No extra platform permission or input ALPN, no automatic reconnect.
+Android app-canvas input remains LAN-only. The desktop viewer requires an
+explicit trusted HTTPS origin and pinned peer, direct route and v13 binding.
+
+Prior Windows pixel regression PID 29900 passed; earlier Android PID 26612
+completed. The Linux qualification worktree initially failed on legacy
+Capture::Frame, corrected to Capture::AdaptiveFrame with height; all six
+changed Rust blobs matched Windows after the surgical sync. New strict
+Linux Release gate PID 200336 exit0: 228 passed, 11 ignored. Windows PID
+30280: 247 passed, 17 ignored; full, desktop-only and no-default strict
+Clippy and Rustfmt passed, optimized production build still running.
+Android final cached build PID 30856 exit0, both ABI strict Clippy/Release,
+Gradle Debug, instrumentation, Release APK/AAB, lint and actual compiled
+host JVM policy passed. Earlier redundant cold cache build PID 24404
+was canceled by this cycle to avoid blocking the desktop build; no other
+project processes were stopped.
+
+Candidate validator now binds packaged native library hashes to the exact
+generated or reproducibly NDK-stripped output. Two automated negative
+packaging tests and a real previous Preview.16 APK rejection passed.
+New CI checks the actual host lan-fixture screen regression; the feature
+is not enabled in Android distribution builds. No Cargo.lock changes.
+
+Pending: final Android archive validation, Windows optimized binary and
+separate Linux production feature builds (PID 209932), archive provenance
+and exact revision CI. No Android attached to BASE, ADB absent on other
+two machines. No physical Android native capture or WAN certification,
+public owner-controlled HTTPS Iroh origin, system input, signing, Wayland
+or sustained 1080p60 proof. Do not use a prior candidate as the new one.
+See benchmarks/native-screen-preview17-20261128.txt for observed gates.

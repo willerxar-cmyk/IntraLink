@@ -15,7 +15,8 @@ internal object ScreenShareRun {
         val width: Int,
         val height: Int,
         val density: Int,
-        val navigation: Boolean
+        val navigation: Boolean,
+        val nativeDisplay: NativeDisplayObservation?
     )
     data class Snapshot(val id: Long, val phase: Phase, val result: String? = null)
 
@@ -27,13 +28,14 @@ internal object ScreenShareRun {
 
     @Synchronized
     fun reserve(path: String, request: String, password: ByteArray,
-                width: Int, height: Int, density: Int, navigation: Boolean = false): Long {
+                width: Int, height: Int, density: Int, navigation: Boolean = false,
+                nativeDisplay: NativeDisplayObservation? = null): Long {
         if (state.phase == Phase.WAITING || state.phase == Phase.STOPPING) return 0
         if (CaptureRun.snapshot().phase in setOf(CaptureRun.Phase.STARTING,
                 CaptureRun.Phase.RUNNING, CaptureRun.Phase.STOPPING)) return 0
         val id = NativeBridge.reserveProbe()
         if (id == 0L) return 0
-        pending = Approval(id, path, request, password, width, height, density, navigation)
+        pending = Approval(id, path, request, password, width, height, density, navigation, nativeDisplay)
         state = Snapshot(id, Phase.WAITING)
         claimed = false
         this.navigation = navigation

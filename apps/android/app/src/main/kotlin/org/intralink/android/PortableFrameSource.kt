@@ -23,6 +23,7 @@ internal class PortableFrameSource(
         fun attach(surface: Surface, width: Int, height: Int)
         fun demand()
         fun complete(): Boolean
+        fun approvalCurrent(): Boolean = true
     }
 
     private var reader: ImageReader? = null
@@ -81,7 +82,8 @@ internal class PortableFrameSource(
         return output.toByteArray()
     }
 
-    fun stillActive(): Boolean = !closed && active()
+    // Called at the native capture boundaries, including after encoding.
+    fun stillActive(): Boolean = !closed && active() && producer.approvalCurrent()
 
     override fun close() {
         if (closed) return

@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased - Android preview.17 native screen and desktop read-only workspace
+
+- Add explicit native-workspace for Windows/Linux screen-only bound v13 viewing; no input lane, address fallback or automatic reconnect.
+- Add independent Android native screen approval, fresh default-display binding, direct-path admission, geometry revalidation at capture boundaries and local cancellation; preserve LAN screen and app-canvas input.
+- Reject mismatched packaged native libraries against the exact generated or reproducibly NDK-stripped output; record per-ABI digests and source state observed during validation.
+- Add generated pinned-QUIC exact-pixel and denied-input regression, and host JVM native-display review checks. Physical native Android/WAN and signed distribution remain open.
+
 ## Unreleased - Android preview.16 native P2P diagnostics
 
 - Add an explicit fixed-message direct native diagnostic ALPN for Windows, Linux and Android; isolate it from screen and input capabilities, require an approved HTTPS rendezvous and verified paired identity.

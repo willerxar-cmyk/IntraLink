@@ -38,6 +38,9 @@ class ScreenShareActivity : Activity() {
     private lateinit var password: EditText
     private lateinit var address: EditText
     private lateinit var port: EditText
+    private lateinit var relay: EditText
+    private var nativeMode = false
+    private var approvedDisplay: NativeDisplayObservation? = null
     private lateinit var status: TextView
     private lateinit var start: Button
     private lateinit var stop: Button
@@ -60,6 +63,7 @@ class ScreenShareActivity : Activity() {
         if (Build.VERSION.SDK_INT < 32) { finish(); return }
         name = intent.getStringExtra(EXTRA_NAME).orEmpty()
         identity = intent.getStringExtra(EXTRA_IDENTITY).orEmpty()
+        nativeMode = intent.getBooleanExtra(EXTRA_NATIVE, false)
         if (!name.matches(Regex("[A-Za-z0-9_-]{1,48}")) || identity.length !in 1..128) {
             finish()
             return
@@ -72,12 +76,13 @@ class ScreenShareActivity : Activity() {
         }
         body.addView(TextView(this).apply {
             textSize = 24f
-            setText(R.string.screen_share_title)
+            setText(if (nativeMode) R.string.native_screen_share else R.string.screen_share_title)
         })
         body.addView(TextView(this).apply { text = getString(R.string.screen_share_review, name, identity) })
+        if (nativeMode) body.addView(TextView(this).apply { setText(R.string.native_screen_review) })
         form = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         address = field(R.string.local_ip, 15).apply {
-            setText(ConnectionCard.localAddress(this@ScreenShareActivity).orEmpty())
+            if (!nativeMode) setText(ConnectionCard.localAddress(this@ScreenShareActivity).orEmpty())
         }
         port = field(R.string.port, 5).apply {
             inputType = InputType.TYPE_CLASS_NUMBER
@@ -87,8 +92,13 @@ class ScreenShareActivity : Activity() {
             inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD
             importantForAutofill = View.IMPORTANT_FOR_AUTOFILL_NO
         }
-        form.addView(address)
-        form.addView(port)
+        relay = field(R.string.native_relay_hint, 512).apply {
+            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_URI
+        }
+        if (nativeMode) form.addView(relay) else {
+            form.addView(address)
+            form.addView(port)
+        }
         form.addView(password)
         navigation = CheckBox(this).apply {
             setText(R.string.screen_share_navigation)
@@ -156,6 +166,7 @@ class ScreenShareActivity : Activity() {
         pass = null
         request = null
         consent = null
+        approvedDisplay = null
         asking = false
         handler.removeCallbacks(expiry)
     }
@@ -183,10 +194,26 @@ class ScreenShareActivity : Activity() {
         }
         val ip = address.text.toString().trim()
         val udp = port.text.toString().toIntOrNull()
-        if (ip.isEmpty() || udp == null || udp !in 1..65535) {
+        val origin = relay.text.toString().trim()
+        if (nativeMode && !origin.startsWith("https://")) {
+            status.setText(R.string.native_relay_invalid)
+            return
+        }
+        if (!nativeMode && (ip.isEmpty() || udp == null || udp !in 1..65535)) {
             status.setText(R.string.pair_invalid)
             return
         }
+        val observed = if (nativeMode) try {
+            NativeDisplayObservation.read(this).also {
+                val bounds = windowManager.maximumWindowMetrics.bounds
+                check(it.matchesWindow(display?.displayId, bounds.width(),
+                    bounds.height(), resources.displayMetrics.densityDpi))
+            }
+        } catch (_: Exception) {
+            password.text.clear()
+            status.setText(R.string.native_display_changed)
+            return
+        } else null
         val secret = takePassword()
         if (secret.size !in 12..1024) {
             secret.fill(0)
@@ -194,9 +221,13 @@ class ScreenShareActivity : Activity() {
             return
         }
         approvedNavigation = navigation.isChecked
-        request = JSONObject().put("name", name).put("peer_id", identity)
-            .put("host", ip).put("port", udp).put("height", 1080).put("fps", 60)
-            .put("seconds", if (approvedNavigation) 90 else 15).toString()
+        val payload = JSONObject().put("name", name).put("peer_id", identity)
+            .put("height", 1080).put("fps", 60)
+            .put("seconds", if (approvedNavigation) 90 else 15)
+        if (nativeMode) payload.put("online_relay", origin).put("display", requireNotNull(observed).json())
+        else payload.put("host", ip).put("port", udp)
+        approvedDisplay = observed
+        request = payload.toString()
         pass = secret
         session = 0
         approvedAt = SystemClock.elapsedRealtime()
@@ -249,10 +280,24 @@ class ScreenShareActivity : Activity() {
             return
         }
         val bounds = windowManager.maximumWindowMetrics.bounds
+        val observed = approvedDisplay
+        if (nativeMode) {
+            val unchanged = try {
+                observed != null && NativeDisplayObservation.read(this) == observed &&
+                    observed.matchesWindow(display?.displayId, bounds.width(),
+                        bounds.height(), resources.displayMetrics.densityDpi)
+            } catch (_: Exception) { false }
+            if (!unchanged) {
+                clearPending()
+                status.setText(R.string.native_display_changed)
+                refresh()
+                return
+            }
+        }
         val id = try {
             ScreenShareRun.reserve(File(filesDir, "profile.vault").absolutePath,
                 payload, secret, bounds.width(), bounds.height(), resources.displayMetrics.densityDpi,
-                approvedNavigation)
+                approvedNavigation, observed)
         } catch (_: Exception) { 0L } catch (_: LinkageError) { 0L }
         if (id == 0L) {
             clearPending()
@@ -340,7 +385,8 @@ class ScreenShareActivity : Activity() {
                 else R.string.screen_share_waiting)
             ScreenShareRun.Phase.STOPPING -> status.setText(R.string.capture_stopping)
             ScreenShareRun.Phase.STOPPED -> status.setText(R.string.capture_stopped)
-            ScreenShareRun.Phase.ERROR -> status.setText(R.string.screen_share_failed)
+            ScreenShareRun.Phase.ERROR -> status.setText(
+                if (nativeMode) R.string.native_screen_failed else R.string.screen_share_failed)
             ScreenShareRun.Phase.COMPLETE -> {
                 val stats = current.result?.let { JSONObject(it) }
                 status.text = getString(R.string.screen_share_result,
@@ -366,6 +412,7 @@ class ScreenShareActivity : Activity() {
     companion object {
         const val EXTRA_NAME = "screen_peer_name"
         const val EXTRA_IDENTITY = "screen_peer_identity"
+        const val EXTRA_NATIVE = "screen_native_route"
         private const val PROJECTION = 2405
         private const val NOTIFICATIONS = 2406
     }
