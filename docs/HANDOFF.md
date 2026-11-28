@@ -1208,3 +1208,16 @@ Preview.19 hosted Android archive and both workflows passed.
 Recheck Windows production build/example PID 31164, notice PID 29632,
 Linux retest PID 249836 and complete exact desktop packaging. No Android
 attached and no combined runtime, system input, WAN or public release.
+
+Windows final qualification: PID 31164 exited 0 (623.59s), including optimized
+intralink and Android input acceptance example builds. Notice inventory PID
+29632 exited 0 (320 dependencies, 589 notice files). Package verification
+PID 500 exited 0: 618 verified payload entries, 619 total entries; unsigned
+Windows archive dist/windows-native-app-preview20-final-20261128/intralink-0.22.0-windows-x64-15a564fb3379-candidate.zip,
+manifest revision 15a564fb3379c4a4c1a4a383a56af6ca81b4037e (functional revision
+8da57e6 unchanged by test-only correction), binary SHA256
+fd56642bb4a3eb3c19ce601a2c0c2febe2c0cd93e10de0e5e0e7ba85f768db38,
+archive SHA256 609c2dd51f6927279fe723d015942c0244aa450224f84bf3a41bb12944f3b404.
+License review enum-assoc 1.4.2 remains required. Linux retest PID 249836
+strict Clippy passed; release compilation still running at last observation.
+No physical Android, combined runtime or public release qualification.
