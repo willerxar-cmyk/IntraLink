@@ -1,5 +1,24 @@
 # INTRALINK - SUPER PROMPT DE CONTINUIDADE | PREVIEW.22
 
+## 2026-11-28 - Preview.24 exact physical candidate confirmed
+
+Functional revision 0819068e9d4d01f9b00e992d7c8b364da553c497.
+Local candidate dist/android-consent-fence-preview24-final-20261128
+full Debug/test/unsigned Release APK/AAB and all ten hashes verified,
+unchanged native ABIs and matching notice graphs. Installed exact pair
+on authorized TB373FU API36 ARM64. All five physical local fixtures,
+17-record LAN app input (max ACK 30634us) and owner-approved actual
+LAN MediaProjection passed. 783 changed/presented frames, first 791ms,
+total 15412ms, active 14597ms, 5453670 encoded bytes, clean closure.
+See benchmarks/android-consent-fence-preview24-20261128.txt.
+Previous Preview.23 denial-only attempt did not pass; actual denial,
+rotation/lock and independent real stop tests remain open. Native combined
+physical/WAN requires an explicitly owner-trusted HTTPS rendezvous.
+No OS-wide input or 1080p60 certification, no signing or public release.
+Exact prior Rust CI 46196991587 succeeded; current 46197905026 and
+Android candidate 46198053597 in progress at observation. Preserve
+candidate and previous artifacts; do not rewrite candidate metadata.
+
 ## 2026-11-28 - Preview.24 one-shot OS consent return
 
 Preview.23 exact ordinary Debug/test pair installed and physically

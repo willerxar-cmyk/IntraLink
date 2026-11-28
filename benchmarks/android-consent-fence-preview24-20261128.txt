@@ -18,3 +18,36 @@ strict app-local checkbox and idle parser tests. Preview.23 attempt
 failed safely before remote media admission; see previous benchmark.
 Preview.24 full packaging and device acceptance not yet observed at this
 checkpoint. Preserve Preview.22/23 candidate files. No public release.
+
+## Exact local candidate and physical qualification
+
+Functional revision 0819068e9d4d01f9b00e992d7c8b364da553c497.
+PID 22732 exit0: full Debug/test/unsigned Release APK/AAB build and
+validate_android_candidate.py succeeded. Both native ABIs exact previous
+stripped hashes, 16KiB alignment, original five permissions, test runner,
+signatures and matching three notice graphs. All ten checksums
+independently verified. Retain dist/android-consent-fence-preview24-final-20261128.
+Debug SHA256 3e7c1b2bdffb10a9d77df90bad931b2edeb130ab0867fa68f6feca6bacc54f5e
+Test SHA256 955076830480cae92ccd20a081ed6d8868e1e4cca40b2c59ede7551b8fd74106
+Unsigned APK ab2fc38ee9374becdd9f9ff3585bfe09f319662d200d1def17a921c228ad4375
+Unsigned AAB 1f66a2ecf5a3042b03b52344b2b2c104b8ef5c035b8268b0305423967ca5456c.
+PID 34384 exit0: owner-selected TB373FU API36 ARM64 install -r exact
+debug/test, all five local physical groups passed, installed APK hashes
+before/after and idle cleanup. Generated AVC encoder 119/120 pictures in
+2034ms, 33066 bytes, zero unparsed/non-increasing PTS, 3 IDRs, sync 25ms.
+PID 26128 exit0: actual physical LAN app-input 17 records, maximum
+ACK 30634us, cursor/text/release/revocation passed. UI pairing, fresh
+owner-operated Android permission, actual LAN screen projection and
+Windows presentation passed. 783 changed, 783 presented, 783 recognized
+fixture, 5453670 bytes, 0 repeats, 1 no-update, first 791ms, total
+15412ms, active span 14597ms, decode 54451us, presentation 12327391us,
+0 withheld. Approximately 53.6 presented FPS over active span,
+2.83 Mbit/s encoded payload over total elapsed. Not a controlled
+performance comparison or sustained 1080p60. Projection/service closure
+passed; no personal media recorded. No runtime Android OS injection.
+The previous Preview.23 negative denial attempt did not pass; actual
+denial and rotation/lock/independent stop tests remain open. Native
+combined physical requires explicit owner-trusted HTTPS rendezvous.
+No new signing or public release. Existing Gradle advisory remains.
+Exact prior Rust CI 46196991587 (506e01c) succeeded. Current exact
+Rust 46197905026 and Android candidate 46198053597 in progress.
