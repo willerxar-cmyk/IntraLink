@@ -2,24 +2,25 @@
 
 ## Latest checkpoint - 28 November 2026 - Android Preview.22
 
-Read latest HANDOFF and benchmarks/shared-native-preview22-20261128.txt.
-Preview.21 Windows 260 and Linux 241 tests passed, optimized Windows ZIP
-verified, Linux production archives pending PID 274096. Preview.22 checks
-all successful Android capture returns against live approval, reports actual
-combined projection cleanup via (ZJJ)Z, cancels group on cleanup failure,
-updates candidate scope and verifies exact instrumentation target. New
-explicit generated sharedNative JNI fixture and BASE example
-android_shared_acceptance, tools/verify_android_shared.py with
---confirm-test-device. Host Android 14 tests, exact production Compact
-pixel oracle and Python policy regressions passed. Check exact final
-Android PID 25912 and optimized controller PID 22432; package and
-qualify current source. No Android attached; run sharedConsent, canvasLifecycle,
-nativeInput and sharedNative on an authorized dedicated test device, then
-actual MediaProjection and independent stops, physical KVM and trusted
-WAN. Keep one shared endpoint, separate typed grants, direct-only
-admission, exclusive vault and foreground fences. No host firewall/DNS/
-routes changes, system-wide input without appropriate explicit OS and
-owner authorization, physical WAN/1080p60 or signing claim.
+Functional revision fd1780d0d5b065edaf083836030e762617971f31 is published.
+Read docs/CONTINUATION_PREVIEW22.md, latest HANDOFF and
+benchmarks/shared-native-preview22-20261128.txt before changing code.
+Preview.21 Windows 260 and Linux 241 tests, strict Clippy and all local
+desktop packages passed. Preview.22 Android 14 host tests, production
+Compact fixture oracle, two ABI strict Clippy/Release, Gradle APK/AAB,
+compiled instrumentation/JVM and JNI descriptor (ZJJ)Z, candidate
+10/10 checksums and optimized shared acceptance controller passed.
+Candidate dist/android-shared-native-preview22-final-20261128;
+unsigned Release, AGP advisory. Exact hosted Rust 46192295859 and
+Android 46192320521 pending; Preview.21 portable 46191298848 pending,
+other four passed. No physical Android attached; run sharedConsent,
+canvasLifecycle, nativeInput and sharedNative on an authorized dedicated
+test device, then actual MediaProjection and independent stops,
+physical KVM and trusted WAN. Preserve direct-only path and independent
+typed approval, vault lease, local foreground and cancellation fences.
+No network setting changes, system-wide input without appropriate
+OS/owner authorization, physical WAN/1080p60, signing or public release
+claim. Prior desktop candidates unchanged in Preview.22.
 
 ## Latest checkpoint - 28 November 2026 - Android Preview.21
 

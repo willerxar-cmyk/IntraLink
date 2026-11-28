@@ -21,3 +21,39 @@ Preview.21 Windows 260 / Linux 241 tests passed, Windows release ZIP
 verified. Linux local production packaging PID 274096 pending.
 Preview.21 hosted exact CI paired fixture passed, other workflows pending.
 See shared-app-preview21-20261128.txt. No public release or signing.
+
+Final functional revision fd1780d0d5b065edaf083836030e762617971f31
+published and remote main verified, PID 28952 exit 0.
+Host PID 22432 exit0 (147.11s): Android 14 tests, strict Clippy,
+optimized fixture build. Final example rebuild PID 33196 exit0
+(70.21s), explicit HTTP origin rejected before networking;
+Windows example SHA256
+ed6699e58c5668d570da80f1178a6837341617e8e3fcec9dbcfe33014aa428f3.
+Path D:/IntraLink-validation-v020/target/release/examples/android_shared_acceptance.exe.
+
+Android PID 25912 exit0 (257.86s): exact ARM64/x86_64 strict Clippy
+and Release, Gradle Debug/Release APK/AAB, instrumentation, lint,
+compiled JVM checks and javap descriptor finishSharedScreen(ZJJ)Z.
+Candidate PID 12196 exit0, exact clean revision fd1780d, all ten
+checksums independently verified; corrected combined scope and exact
+test runner/target checks passed.
+Retained dist/android-shared-native-preview22-final-20261128.
+Native generated / stripped SHA256:
+ARM64 1cc9d76149388031e29a3d6f44b1fb444f8d37246f623565942d49432621c246
+      6b835f7cd3df89f0d0c697a35975d982cc6f92821e28bbc9b5edff08d67f19e4
+x86_64 61fd72526b4cf30a5a11bb48fdfca27b5b757e0b5babaaa13ca7696d5246609a
+       bfda56213a48646e4e6e10a5682b7b8c919ef6c4c5da8a49d7385e0e7ab72403
+Debug APK 542076352855ca2b3b1095508105f10333032c0c876fdee39be555c2b36ec847
+Instrumentation APK cbfebc0fec0aeb4487cdb7acbfe26f75bbe5e0f0f55a7ace6d9c7d270e1029ab
+Unsigned Release APK c83c82ebf717443847d74eabec10c980f0f2c225177f67883fbcf2667d971066
+Unsigned Release AAB e5ac24ccd5067fdc5fa254ccc11fe33add25884384bf0475047c3b280dcd79d9
+Matching stripped binaries in all three runtime archives; unchanged
+five permissions and JNI export set, 16KiB ELF, same license graphs.
+Existing AndroidGradlePluginVersion lint advisory; no production signing.
+Exact hosted fd1780d Rust 46192295859 and Android 46192320521 in progress
+or queued at observation. No desktop production changes in Preview.22;
+retain Preview.21 desktop candidates, all local archive verification
+passed. Hosted Preview.21 four workflows passed, portable pending.
+No Android device in adb devices -l. SharedNative and prior compiled
+device fixtures not run; no physical Android, OS input, geographic WAN,
+sustained 1080p60, legal clearance or public release claim.

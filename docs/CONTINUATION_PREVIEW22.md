@@ -1,0 +1,172 @@
+# INTRALINK - SUPER PROMPT DE CONTINUIDADE | PREVIEW.22
+
+## Missao
+
+Continue efetivamente o desenvolvimento do IntraLink no repositorio
+permanente D:/IntraLink, branch main, GitHub
+https://github.com/willerxar-cmyk/IntraLink. Nao reinicie nem recrie o
+projeto. A revisao funcional de referencia e
+fd1780d0d5b065edaf083836030e762617971f31. Verifique HEAD, origin/main,
+working tree, commits posteriores (incluindo a documentacao deste
+handoff), processos, dispositivos, CI e artefatos antes de editar.
+Trabalhe sobre o estado real, nao sobre uma suposicao deste documento.
+
+IntraLink e controle remoto/KVM universal em Rust, multiplataforma,
+com pareamento intuitivo BASE/CLIENT, visualizacao, entrada e
+transferencia espacial de teclado/rato. A arquitetura nativa usa
+Iroh 1.5.0 e identidade criptografica, HTTPS rendezvous para
+descoberta/NAT traversal e caminho QUIC direto E2E para dados.
+Uma conexao direta admitida deve sobreviver a indisponibilidade
+do rendezvous enquanto o caminho permanece valido. Nao impor VPN,
+servidor de retransmissao ou fallback silencioso. Preservar os
+modos LAN, Tailnet/Headscale e relay explicitos existentes, sem
+confundi-los com o modo nativo.
+
+## Contexto e regras
+
+Leia integralmente docs/SUPER_PROMPT_INTRALINK.md e as secoes mais
+recentes de docs/HANDOFF.md. Consulte docs/SECURITY.md, ANDROID.md,
+NATIVE-PEER.md, SESSION-COEXISTENCE.md, KVM-EXPERIENCE.md,
+BUILD-VALIDATION.md, WORKSPACE.md, ENROLLMENT.md, INPUT-SHARING.md
+e os benchmarks correspondentes. Os checkpoints mais recentes
+prevalecem sobre historicos. Mantenha codigo e documentacao em UTF-8,
+identificadores/comentarios em ingles, arquivos preferencialmente
+abaixo de 800 linhas, modulos pequenos, sem hardcode de segredos
+ou endpoints, sem mocks em producao, sem warnings suprimidos,
+sem allow(dead_code). Preserve Cargo.lock e dependencias fixadas,
+licencas/avisos e builds --locked. Execute Rustfmt, Clippy -D warnings,
+testes positivos e negativos; atualize CHANGELOG, HANDOFF, benchmarks
+e super prompt. Commits organizados, push e verificacao real da main.
+Nao alterar firewall, DNS, rotas, interfaces ou configuracao global
+sem autorizacao explicita. Nao contornar bloqueios do ambiente.
+Nenhum acesso a tela pessoal, injecao de entrada ou permissao de
+sistema sem autorizacao local/OS adequada. Testes gerados sao
+permitidos em fixtures explicitamente selecionados, nao producao.
+ADB apenas para validacao de dispositivo autorizado, nunca runtime.
+Nao publicar releases de producao sem gates fisicos, licencas e
+assinaturas autorizadas; preservar candidatos anteriores.
+
+## Estado comprovado
+
+Desktop 0.22.0; Android 0.22.0-preview.22, versionCode 220022.
+Preview.21: 260 testes Windows e 241 Linux Release, zero falhas
+nos testes executados, Clippy estrito. Candidatos desktop locais
+Windows, Linux X11 e portatil verificados, respectivamente
+618/704/700 entradas de conteudo. Revisao desktop funcional
+9d81261db79685f3bb6d4bee7950c223c8fd94b0.
+Preview.22 nao alterou runtime de producao desktop.
+Preview.20 laboratorio HTTPS real isolado passou: tres quadros
+exatos, 24 registros canvas, 20 heartbeats apos parada efetiva
+do rendezvous, video continuou apos End do canvas. Nao extrapolar
+para WAN geograficamente distinta nem 1080p60 sustentado.
+
+Preview.21 implementou sessao Android combinada: mesmo peer e origem
+HTTPS revisados, um endpoint e cofre exclusivo, dois workers JNI
+independentes, reservas tipadas e revogacao por canal, consentimento
+local separado + MediaProjection do Android. Screen read-only por
+15s, canvas foreground app-only por 60s. Nao permite navegacao
+combinada, injecao OS ou binding de input fisico. BASE:
+intralink input native-canvas --device CLIENT --online-relay HTTPS_ORIGIN --with-screen
+Duas janelas separadas, viewer read-only e pad focado. Opcao 15
+no menu tools/windows-two-device-acceptance.ps1. F1 ativa pad, F12
+libera, Escape encerra janela; a outra capacidade pode continuar.
+
+Preview.22 corrige gate final de todos os resultados da captura,
+inclusive Repeat, NoUpdate, End; finishSharedScreen(ZJJ)Z informa
+limpeza real e falha inesperada cancela grupo. Nao promete
+atomicidade OS/rede. Novo sharedNative=true fixture instrumentado
+usa JNI real, Surface/ImageReader de dados gerados, canvas visivel,
+cofre descartavel e peer temporario. BASE confirma primeiro quadro,
+envia 8 eventos e End; apos callback de conclusao do canvas,
+verifica marcador alterado de 32x32 com todos pixels exatos.
+Testes Python e oraculo do encoder Compact real passaram.
+Android 14 testes host passaram; ambas ABI Clippy/Release, Gradle,
+lint, JVM, assinatura debug/test, JNI descriptor e 10 checksums
+validados. Nao executado em Android fisico. Candidato:
+D:/IntraLink/dist/android-shared-native-preview22-final-20261128
+Candidato Windows:
+D:/IntraLink/dist/windows-shared-app-preview21-final-20261128
+Linux no ProLiant: ~/IntraLink-candidates/preview21-shared-app-20261128
+BASE fixture otimizado:
+D:/IntraLink-validation-v020/target/release/examples/android_shared_acceptance.exe
+SHA256 ed6699e58c5668d570da80f1178a6837341617e8e3fcec9dbcfe33014aa428f3.
+Detalhes em benchmarks/shared-native-preview22-20261128.txt,
+benchmarks/shared-app-preview21-20261128.txt e anteriores.
+Todos os pacotes sao candidatos; Release Android sem assinatura
+de producao; lint AndroidGradlePluginVersion permanece. Revisao
+legal enum-assoc 1.4.2 e drm-fourcc 2.2.0 permanece.
+
+## Prioridades obrigatorias
+
+P0 - Consolidar a qualificacao. Conferir CI por SHA, nunca usar
+artefatos de outra revisao como prova. Preview.22 Rust 46192295859,
+Android 46192320521 pendentes na observacao. Preview.21 portable
+46191298848 pendente, Rust 46191263835, Android 46191296449, X11
+46191300992 e paired 46191303716 passaram. Baixar e verificar
+manifestos e SHA256 exatos. Preservar desktop Preview.21, nao
+reempacotar desnecessariamente sem mudanca funcional. Verificar
+AGP advisory de maneira compativel e revisao legal sem suprimir.
+
+P1 - Qualificacao Android real. Nao havia dispositivo ADB conectado.
+Quando o dono disponibilizar um Android de teste, instalar APK Debug
+e instrumentacao da MESMA Preview.22, verificar serial/versao.
+Executar sharedConsent=true, canvasLifecycle=true, nativeInput=true,
+fixture LAN anterior quando pertinente e sharedNative=true.
+Com origem HTTPS Iroh confiavel fornecida pelo dono (sem inventar):
+cargo build --locked --release -p intralink-transport --example android_shared_acceptance
+python -B tools/verify_android_shared.py --serial OWNER_ADB_SERIAL --online-relay https://OWNER_RENDEZVOUS --controller PATH_TO_EXAMPLE --confirm-test-device
+Exigir ANDROID_SHARED_GENERATED_PASS, 8 eventos, quadro alterado,
+mesma contagem, limpeza/revogacao e codigo de instrumentacao -1.
+Nunca confundir fixture de pixels gerados com MediaProjection real.
+Depois teste owner-operated do modo combinado: ambos consentimentos,
+stop tela primeiro, stop canvas primeiro, fechar janelas, perder
+foco, bloquear/rotacionar, revogar notificacao/projecao, prazo,
+cancelamento durante bind e cleanup. Conferir FLAG_SECURE, recursos,
+leases e janela separada. Corrigir bugs reais. Nao usar tela pessoal
+sem consentimento explicito, nao contornar dialogo do sistema.
+
+P2 - Controle integral Android: projetar adaptador de entrada
+autorizado pelo sistema e dono com capacidade separada, escopo
+visivel, revogacao, release de estado, limites e comportamento
+fail-closed. Nunca apresentar app canvas como controle OS. Avaliar
+restricoes de plataforma e distribuicao antes de adicionar permissoes.
+Nao usar ADB, root, acessibilidade indevida ou bypass como produto.
+Se indisponivel, manter app-only e explicar limitacoes.
+
+P3 - Qualificacao real desktop e espacial. Existem dois Windows
+DESKTOP-54A9GFC BASE / DESKTOP-453E44T e ProLiant Linux, verificar
+disponibilidade real. Usar perfis descartaveis e consentimento.
+Testar 2-8 CLIENTs, geometria/DPI/rotacao/topologia, foco, transicao
+de cursor, efeito de portal suave, release ACK antes de nova
+ativacao, perda de rota, encerramento e reconexao explicita.
+Linux Wayland exige adaptador de portal autorizado; nao fallback
+escondido para X11. macOS/iOS seguem gates de plataforma.
+
+P4 - WAN nativa e performance. O dono ainda precisa definir
+origem HTTPS publica confiavel. Testar em redes fisicamente
+distintas, NAT, continuidade apos parada do bootstrap, mudanca de
+caminho, relay-only negado, perda de rede sem rebaixar seguranca.
+Medir 1080p60 sustentado em hardware real: captura, encode,
+transporte, decode, apresentacao, frame age, percentis de latencia,
+drops, CPU/GPU/RAM, consumo e feedback. Nao confundir maxima
+configurada, microbenchmark ou quadros gerados com certificacao.
+
+P5 - UX/UI terminal-free: onboarding simples BASE/CLIENT, pareamento
+por QR/codigo e identidade revisavel, status pronto real, separacao
+visual das capacidades, gerenciamento de multiplos dispositivos,
+layout espacial intuitivo, indicadores claros de foco/controle,
+Stop independente e sem campos tecnicos desnecessarios. Reusar design
+tokens e manter acessibilidade, traducao e desempenho. Nao perder
+recursos existentes. Reduzir duplicacao modular, nao reescrever
+sistema. Manter licencas originais e avisos de terceiros.
+
+## Entrega
+
+Implemente codigo real e testes nesta sessao; nao responda apenas
+com planejamento. Se faltar dispositivo/origem/permissao, avance
+o que puder testar de forma honesta, sem inventar resultados. Ao
+final relate alteracoes, resultados por plataforma e revisao,
+artefatos/hashes, gates pendentes e proximos passos. Atualize
+documentacao e publique commits verificados na main. Gere novo
+handoff para a continuidade. IntraLink deve ser um produto simples
+de usar, eficiente, seguro e auditavel, nao apenas uma demonstracao.

@@ -64,3 +64,16 @@ Linux exact 9d81261 production build/package PID 274096 running;
 recheck both X11 and portable archive verification.
 Hosted paired fixture passed; remaining exact CI workflows pending
 at observation. No physical Android or actual WAN proof.
+
+Final Linux production/package PID 274096 exit 0 (362.17s), clean
+9d81261db79685f3bb6d4bee7950c223c8fd94b0 checkout.
+X11 704 verified entries, 705 total, 376 dependencies, 8630616 bytes,
+archive SHA256 683ff05e48cd0a7c9a29f8fa4ce07b75f4c035f30238eaa43a72463b0369e785,
+binary SHA256 a8ce96689170e5139cb44f0c33deca8a80eb25ac27e226d07a89515b6e8262c6.
+Portable 700 verified entries, 701 total, 374 dependencies, 8139349 bytes,
+archive SHA256 1bdec86d53a908650dfffbf4e43a0e3ac8e25f9418cbc9559d36e78423bf7af6,
+binary SHA256 1e58ef55322a24f3e8d8c507bcee5f848bdff27a903314eb8bcb021be708c64f.
+Retained ~/IntraLink-candidates/preview21-shared-app-20261128.
+All local desktop candidates verified. Hosted 9d81261 Rust, Android,
+X11 and paired workflows successful, portable 46191298848 still in
+progress at last observation. Hosted download checks remain pending.

@@ -1278,3 +1278,19 @@ PID 25912, exact optimized controller PID 22432, prior Linux PID 274096
 and CI. No Android attached, generated fixture and actual MediaProjection
 not run. No system-wide input, real WAN, sustained 1080p60 or signed
 production claim. See benchmarks/shared-native-preview22-20261128.txt.
+
+Final Preview.22 functional fd1780d0d5b065edaf083836030e762617971f31
+published and remote main verified. Android both ABI strict Clippy,
+Release, Gradle, lint, host JVM, compiled JNI signature and packaging
+passed (PIDs 25912 and 12196 exit0); candidate exact clean revision
+and all 10 hashes verified at dist/android-shared-native-preview22-final-20261128.
+Unsigned Release, AGP advisory; no device runtime. Host Android 14
+tests passed and actual Compact fixture oracle passed, optimized BASE
+acceptance example verified (PIDs 22432, 25744, 33196 exit0).
+Preview.21 local Windows/X11/portable production candidates all
+verified; Linux PID 274096 exit0. Preview.22 does not change desktop
+production code, retain Preview.21 candidates. Preview.21 hosted
+Rust, Android, X11 and paired fixture passed; portable pending.
+Exact Preview.22 Rust CI 46192295859, Android CI 46192320521 pending
+at observation. All paths, hashes and evidence in benchmarks.
+New standalone mission: docs/CONTINUATION_PREVIEW22.md.
