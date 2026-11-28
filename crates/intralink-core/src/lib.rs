@@ -11,6 +11,7 @@ pub mod display_geometry;
 pub mod h264;
 pub mod host_calibration;
 pub mod input;
+pub mod input_cue;
 pub mod input_layout;
 pub mod journal;
 pub mod media;

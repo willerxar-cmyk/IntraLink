@@ -86,3 +86,15 @@ actual generated native pixels, local approval and revocation, native XTEST,
 matching QUIC screen/input bindings and both stop orders; check exact CI
 results. This is not physical cross-OS, mixed-monitor, Wayland or 1080p60
 qualification. See `benchmarks/kvm-x11-combined-20261128.txt`.
+
+## Optional native Linux arrival/release cue
+
+`client-desktop --bound-display --entry-portal full` enables the local
+owner's optional X11 SHAPE ring only for the independently approved input
+lane. REDUCED and OFF are also supported; the default is OFF. The local
+review profile shows the selected style. Accepted Activate/Move and
+Deactivate records supply a latest-only visual mailbox; the separate
+native decoration worker never delays the ACK on graphical I/O or grants
+additional scope. The stop window is excluded, pointer input passes
+through, and loss of local consent ends the cue. See INPUT-SHARING.md for
+the shape requirements, limits and cleanup policy.

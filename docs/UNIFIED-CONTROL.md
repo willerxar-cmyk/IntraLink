@@ -154,8 +154,9 @@ a batch's motion remainder against a different owner. Returning to BASE
 warps to the mapped local edge only after the old owner acknowledges release.
 The local panel shows the acknowledged entry marker and optional bounded
 220ms Black Hole cue (FULL/REDUCED/OFF); it is not a live remote pointer
-or an overlay on another application. The Linux CLIENT has no new native
-arrival portal in this round.
+or an overlay on another application. The Linux CLIENT may independently
+enable the optional local shaped entry/release cue (see INPUT-SHARING.md);
+the BASE preference does not enable it.
 
 F12/Escape stops the focused physical phase; local STOP is available when
 BASE owns the input. Focus/visibility loss, closed/minimized parent,

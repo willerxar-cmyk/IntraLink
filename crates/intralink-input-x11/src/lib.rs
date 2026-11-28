@@ -6,6 +6,8 @@ mod capture;
 pub use capture::NativeCapture;
 mod client_panel;
 pub use client_panel::{ClientDetails, ClientGrant, ClientPanel, Lane, Selection, Status};
+mod entry_portal;
+pub use entry_portal::PortalStyle;
 mod geometry;
 pub use geometry::{DisplayObservation, observe_primary};
 

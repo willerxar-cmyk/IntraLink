@@ -189,3 +189,15 @@ applications that intentionally hide it are not overridden. BASE departure
 feedback while the foreground capture owns input is in the panel, not an
 unqualified global desktop overlay. The physical bilateral UX and performance
 still require owner-authorized real-device tests.
+
+## Native Linux CLIENT cue (source preview)
+
+The native X11 foreground BASE retains the reviewed local map cue.
+The Linux bound CLIENT can independently opt into a native shaped
+arrival/release ring (`--entry-portal full|reduced|off`, OFF by default).
+Only accepted native input records drive the shared one-shot gate.
+The separate local visual worker uses X11 SHAPE 1.1, empty input region,
+clipped geometry, protected stop-window bounds, bounded animation and a
+local UI lease. This is a noninteractive shaped ring, not an alpha-blended
+desktop-pixel distortion. No raw/global capture or hardware qualification
+is implied. The BASE preference cannot enable the CLIENT's effect.

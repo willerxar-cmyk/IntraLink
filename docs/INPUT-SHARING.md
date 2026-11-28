@@ -245,3 +245,39 @@ checks actual RandR metadata, stale observation, primary changes, stop/release
 and pinned QUIC input/3 delivery to the disposable server; it does not qualify
 real monitor hotplug, physical handoff, compositor behavior or hardware latency.
 See `benchmarks/kvm-x11-bound-20261128.txt` for current results.
+
+## Optional native X11 CLIENT transition cue
+
+The local X11 owner may choose a decorative cue on a bound input/3 host:
+
+    intralink input host --bind CLIENT_PRIVATE_IPV4:45101 --controller base --bound-display --entry-portal full
+
+The combined Linux CLIENT also accepts `--entry-portal full|reduced|off`.
+OFF is the default and requires no additional native visual worker. The
+choice is local and displayed during review; no wire message or saved BASE
+layout can enable it. The accepted native input policy is shared with
+Windows: first accepted Move after Activate (heartbeats do not consume
+the arrival), last accepted Move before Deactivate, no repeat cue during
+ordinary motion, and hide on new Activate/End/failed session/cleanup.
+Non-motion input before the first Move cancels the arrival.
+
+X11 SHAPE 1.1 is required only for this optional visual decoration.
+A tiny shaped noninteractive window has an empty native input region,
+transparent center and clipped solid ring, expanding for arrival and
+contracting for release. It never captures underlying pixels, hides or
+moves the native pointer, requests focus, grabs input, or grants a session.
+The override-redirect decoration is not a consent or input source window.
+The ring is omitted when its bounds intersect the outermost native
+stop-window frame and safety padding. If native metadata, shape, stop
+window or rendering is unavailable, the optional effect is disabled.
+
+A single separate native connection/worker consumes a latest-only atomic
+mailbox after checked native input acceptance. No X11 visual operations
+or thread join occur on the event acknowledgment/release path. The
+220 ms effect expires rather than replaying a backlog; a 350 ms UI lease
+and revocation gate bound the worker on local stop. Server-side X11
+operations are not hard real-time; a stalled server may delay visual
+cleanup, without blocking the native input thread on that worker.
+X11 is not an isolation boundary between local clients. No transparency
+of the colored ring itself or distortion of third-party pixels is claimed.
+See exact native Xvfb fixture and CI evidence for actual qualification.

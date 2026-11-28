@@ -10,6 +10,8 @@ use intralink_core::input::MAX_SECONDS;
 #[cfg(target_os = "windows")]
 use intralink_core::input::{Event, Record};
 #[cfg(target_os = "windows")]
+use intralink_core::input_cue::{ArrivalGate, CueAction};
+#[cfg(target_os = "windows")]
 use intralink_core::physical_edge::PhysicalScreen;
 #[cfg(target_os = "windows")]
 use intralink_input_win::{EntryPortal, PortalPhase, PortalStyle, physical_primary};
@@ -50,63 +52,6 @@ struct ArrivalCue {
     surface: EntryPortal,
     screen: PhysicalScreen,
     gate: ArrivalGate,
-}
-
-#[cfg(target_os = "windows")]
-#[derive(Default)]
-struct ArrivalGate {
-    pending: bool,
-    active: bool,
-    last_position: Option<(u16, u16)>,
-}
-
-#[cfg(target_os = "windows")]
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-enum CueAction {
-    None,
-    Hide,
-    Arrive(u16, u16),
-    Released(u16, u16),
-}
-
-#[cfg(target_os = "windows")]
-impl ArrivalGate {
-    /// Called only after the native input sink accepts the ordered record.
-    /// Heartbeats do not consume an arrival; any other input cancels it.
-    fn accepted(&mut self, event: Event) -> CueAction {
-        match event {
-            Event::Activate => {
-                *self = Self {
-                    active: true,
-                    pending: true,
-                    last_position: None,
-                };
-                CueAction::Hide
-            }
-            Event::Deactivate => {
-                let at = self.last_position.take().filter(|_| self.active);
-                *self = Self::default();
-                at.map_or(CueAction::Hide, |(x, y)| CueAction::Released(x, y))
-            }
-            Event::End => {
-                *self = Self::default();
-                CueAction::Hide
-            }
-            Event::Heartbeat => CueAction::None,
-            Event::Move { x, y } if self.active => {
-                self.last_position = Some((x, y));
-                if std::mem::take(&mut self.pending) {
-                    CueAction::Arrive(x, y)
-                } else {
-                    CueAction::None
-                }
-            }
-            _ => {
-                self.pending = false;
-                CueAction::None
-            }
-        }
-    }
 }
 
 #[cfg(target_os = "windows")]
@@ -235,6 +180,7 @@ pub(super) async fn run(
     #[cfg(target_os = "linux")] bound_display: bool,
     #[cfg(target_os = "windows")] display_geometry: bool,
     #[cfg(target_os = "windows")] entry_portal: Option<PortalStyle>,
+    #[cfg(target_os = "linux")] entry_portal: Option<intralink_input_x11::PortalStyle>,
 ) -> Result<()> {
     ensure!(
         private_lan(address),
@@ -303,6 +249,14 @@ pub(super) async fn run(
     } else {
         None
     };
+    #[cfg(target_os = "linux")]
+    if let Some(style) = entry_portal {
+        ensure!(bound_display, "X11 entry cue requires bound display");
+        println!(
+            "Local arrival/release cue: {}. Decorative only; skips the stop window. No new input or screen permission.",
+            style.label()
+        );
+    }
     approve(CONSENT)?;
     // Native initialization and the visible local stop control must succeed
     // before a listening endpoint can be opened.
@@ -314,6 +268,8 @@ pub(super) async fn run(
         None => LocalInput::open()?,
     };
     ensure!(native.poll()?, "Local input indicator is not ready");
+    #[cfg(target_os = "linux")]
+    native.enable_entry_portal(entry_portal.unwrap_or_default());
     #[cfg(target_os = "windows")]
     let endpoint = if let Some(observed) = observed {
         ensure!(

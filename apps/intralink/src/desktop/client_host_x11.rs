@@ -10,8 +10,8 @@ use intralink_core::{
     adaptive::ViewProtocol, desktop::VideoConfig, display_binding::DisplayBinding, input::Event,
 };
 use intralink_input_x11::{
-    ClientDetails, ClientGrant, ClientPanel, DisplayObservation, Lane, NativeInput, Status,
-    observe_primary,
+    ClientDetails, ClientGrant, ClientPanel, DisplayObservation, Lane, NativeInput, PortalStyle,
+    Status, observe_primary,
 };
 use intralink_transport::input::{Delivery, bind_input_bound, serve_input_bound};
 use intralink_vault::{Direction, SessionKind, SessionVault};
@@ -48,6 +48,9 @@ pub(crate) struct Args {
     quality: u8,
     #[arg(long, value_enum, default_value = "compact")]
     codec: MediaMode,
+    /// Local arrival/release cue, disabled by default; never expands input approval.
+    #[arg(long, value_enum)]
+    entry_portal: Option<crate::input_command::EntryPortalMode>,
 }
 
 fn addresses(screen: SocketAddr, port: u16) -> Result<SocketAddr> {
@@ -77,10 +80,11 @@ impl InputLane {
         address: SocketAddr,
         peer: EndpointId,
         seconds: u16,
-        observed: DisplayObservation,
-        binding: DisplayBinding,
+        approved: (DisplayObservation, DisplayBinding),
         grant: ClientGrant,
+        portal: PortalStyle,
     ) -> Result<Self> {
+        let (observed, binding) = approved;
         ensure!(private_lan(address), "Combined input requires private IPv4");
         let mut native = NativeInput::open_bound_with_grant(observed, grant)?;
         native.verify_bound()?;
@@ -88,6 +92,7 @@ impl InputLane {
             native.poll()?,
             "Local input grant unavailable before listener"
         );
+        native.enable_entry_portal(portal);
         let endpoint = bind_input_bound(secret, address).await?;
         Ok(Self::attach(endpoint, peer, seconds, binding, native))
     }
@@ -321,6 +326,7 @@ impl Args {
             "Linux client-desktop requires explicit --bound-display"
         );
         let input_address = addresses(self.bind, self.input_port)?;
+        let portal: PortalStyle = self.entry_portal.map(Into::into).unwrap_or_default();
         ensure!(
             self.capture == CaptureBackend::Snapshot,
             "Combined X11 supports only native snapshot capture"
@@ -360,11 +366,12 @@ impl Args {
                 screen_route: self.bind.to_string(),
                 input_route: input_address.to_string(),
                 profile: format!(
-                    "{}P / {} FPS / {} SEC / {:?} / BOUND V13 + INPUT3",
+                    "{}P / {} FPS / {} SEC / {:?} / V13+INPUT3 / CUE {}",
                     config.height(),
                     config.fps(),
                     config.seconds(),
-                    config.mode()
+                    config.mode(),
+                    portal.label()
                 ),
             },
         )?;
@@ -422,9 +429,9 @@ impl Args {
                     input_address,
                     peer,
                     self.seconds,
-                    observed,
-                    binding,
+                    (observed, binding),
                     grant,
+                    portal,
                 )
                 .await
                 {

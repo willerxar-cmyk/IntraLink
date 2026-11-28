@@ -176,6 +176,9 @@ pub struct ClientGrant {
     observed: DisplayObservation,
 }
 impl ClientGrant {
+    pub(crate) fn stop_window(&self) -> x::Window {
+        self.window
+    }
     pub(crate) fn check(&self, lane: Lane, observed: DisplayObservation) -> Result<()> {
         ensure!(
             lane == self.lane && observed == self.observed,

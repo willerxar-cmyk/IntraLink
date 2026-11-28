@@ -31,6 +31,10 @@ pub enum Action {
         #[cfg(target_os = "windows")]
         #[arg(long, requires = "display_geometry")]
         entry_portal: Option<EntryPortalMode>,
+        /// Optional local click-through arrival/release cue (X11 input/3 only).
+        #[cfg(target_os = "linux")]
+        #[arg(long, requires = "bound_display")]
+        entry_portal: Option<EntryPortalMode>,
     },
     /// Read current local RandR geometry without opening an input listener.
     #[cfg(target_os = "linux")]
@@ -98,11 +102,12 @@ pub enum Action {
     },
 }
 
-#[cfg(target_os = "windows")]
 #[derive(Clone, Copy, Debug, clap::ValueEnum)]
 pub enum EntryPortalMode {
     Full,
     Reduced,
+    #[cfg(target_os = "linux")]
+    Off,
 }
 
 #[cfg(target_os = "windows")]
@@ -111,6 +116,17 @@ impl From<EntryPortalMode> for intralink_input_win::PortalStyle {
         match value {
             EntryPortalMode::Full => Self::Full,
             EntryPortalMode::Reduced => Self::Reduced,
+        }
+    }
+}
+
+#[cfg(target_os = "linux")]
+impl From<EntryPortalMode> for intralink_input_x11::PortalStyle {
+    fn from(value: EntryPortalMode) -> Self {
+        match value {
+            EntryPortalMode::Full => Self::Full,
+            EntryPortalMode::Reduced => Self::Reduced,
+            EntryPortalMode::Off => Self::Off,
         }
     }
 }
@@ -131,7 +147,6 @@ impl Action {
                 bound_display,
                 #[cfg(target_os = "windows")]
                 display_geometry,
-                #[cfg(target_os = "windows")]
                 entry_portal,
             } => {
                 super::input_host::run(
@@ -144,7 +159,6 @@ impl Action {
                     bound_display,
                     #[cfg(target_os = "windows")]
                     display_geometry,
-                    #[cfg(target_os = "windows")]
                     entry_portal.map(Into::into),
                 )
                 .await

@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased - optional native X11 CLIENT transition cue
+
+- Share the accepted-input one-shot arrival/release gate with Windows. Enable optional local FULL/REDUCED/OFF on the bound Linux CLIENT and standalone host; default OFF.
+- Render a clipped expanding/contracting X11 SHAPE ring with empty native input region, transparent center, stop-window exclusion and separate latest-only visual worker/lease. No capture, focus request, pointer warp, new permission or visual I/O on the input ACK path.
+- Test native click-through, focus preservation, protected stop bounds, expiration, revocation, accepted native event mapping and CLI admission. Correct physical fixture to require the exact canonical one-pixel-inset first Move rather than extreme screen coordinates.
+
+
 ## Unreleased - native X11 foreground physical KVM preview
 
 - Enable the existing atomic topology-store tempfile dependency in the X11 feature; no lockfile or new package.

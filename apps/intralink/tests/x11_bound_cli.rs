@@ -198,3 +198,41 @@ fn combined_x11_base_requires_explicit_local_interaction_and_distinct_selection(
         }
     }
 }
+
+#[test]
+fn entry_cue_is_explicit_bound_only_and_cannot_bypass_local_review() {
+    let help = stdout(&["input", "host", "--help"]);
+    assert!(help.contains("--entry-portal") && help.contains("reduced") && help.contains("off"));
+    let dir = tempfile::tempdir().unwrap();
+    let vault = dir.path().join("profile.vault");
+    for bound in [false, true] {
+        let mut command = Command::new(env!("CARGO_BIN_EXE_intralink"));
+        command.arg("--vault").arg(&vault).args([
+            "input",
+            "host",
+            "--bind",
+            "192.168.1.20:45101",
+            "--controller",
+            "base",
+            "--entry-portal",
+            "full",
+        ]);
+        if bound {
+            command.arg("--bound-display");
+        }
+        let out = command.output().unwrap();
+        assert!(!out.status.success());
+        let error = String::from_utf8_lossy(&out.stderr);
+        assert!(
+            error.contains(if bound {
+                "local interactive terminal"
+            } else {
+                "--bound-display"
+            }),
+            "{error}"
+        );
+        assert_eq!(std::fs::read_dir(dir.path()).unwrap().count(), 0);
+    }
+    #[cfg(feature = "desktop-preview")]
+    assert!(stdout(&["client-desktop", "--help"]).contains("--entry-portal"));
+}
