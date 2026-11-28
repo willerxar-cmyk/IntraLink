@@ -1,5 +1,29 @@
 # SUPER PROMPT — INTRALINK: CONTINUIDADE, KVM UNIVERSAL E QUALIFICAÇÃO PARA PRODUÇÃO
 
+## 2026-11-29 - Exact desktop candidate follow-up
+
+Functional 62e72e72ede82ea6c5e74ef4a78073f8786abe11 pushed to main.
+Full Windows WGC/input/resource-monitor optimized Release PID 35660
+exit 0. Exact archive verified independently (PID 35444 exit 0):
+dist/desktop-guided-pairing-windows-20261129/intralink-0.22.0-windows-x64-62e72e72ede8-candidate.zip
+SHA256 0bcd0bc0b8ad0032310b964f5f332bccf77c0e341c028acc6b0400a691db119d
+630 checked payload entries (631 including manifest), 326 dependencies.
+Binary SHA256 430cbc8ffd7e8c0e120b0bc8da010fc8af974377c8a7426eb9a229111a740a2b
+17616384 bytes. Actual Release pairing-wizard opened its native role
+selection window against an absent disposable vault, closed normally,
+and cancellation left no vault. This is not a bilateral UI exchange.
+33 Python tests passed. Linux exact detached checkout strict Clippy
+desktop-preview,input-x11-preview passed with Rust 1.96.0 and the
+existing isolated PipeWire/Clang sysroot after initial missing
+pkg-config and stdbool.h failures. No system changes. Linux full
+test suite PID 316085 compiling at observation. Hosted Rust workflow
+46200962546 pending at observation. Previous Preview.25 hosted Rust
+46198925968 and Android 46199005773 succeeded; no new APK.
+Next: inspect pending Linux tests/CI, complete bilateral real GUI
+pairing/clipboard, graphical session selection and trusted rendezvous,
+owner-approved physical Android/desktop capture and input, sustained
+performance. Preserve existing artifacts; no production promotion.
+
 ## 2026-11-29 - Desktop guided signed pairing wizard
 
 Starting clean main 2c7428c672680f72335b8a7593cebcc314133333.
