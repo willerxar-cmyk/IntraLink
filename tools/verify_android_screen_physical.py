@@ -19,6 +19,11 @@ from verify_android_lan_probe import Process, private_ip
 from verify_android_screen_emulator import create_pair, field, hide_keyboard, APPROVE
 
 UI_PATH = "/data/local/tmp/intralink-physical-acceptance.xml"
+NAVIGATION_SCOPE = ("Share entire display across apps for up to 90 seconds "
+                    "(including visible notifications and private content). "
+                    "Stop from notification or Android system. "
+                    "Screen lock, rotation or task removal ends sharing.")
+DENIED = "Screen capture was not authorized."
 
 
 def bounds(node):
@@ -54,6 +59,24 @@ def dashboard_swipe(tree):
     x = (left + right) // 2
     height = bottom - top
     return x, top + height * 4 // 5, x, top + height // 5
+
+
+def navigation_checkbox(tree):
+    roots = tree.findall("node")
+    if len(roots) != 1 or roots[0].get("package") != PACKAGE:
+        raise RuntimeError("Require the sole foreground IntraLink app window")
+    nodes = [n for n in roots[0].iter("node") if n.get("package") == PACKAGE
+             and n.get("text") == NAVIGATION_SCOPE
+             and n.get("class") == "android.widget.CheckBox"]
+    if len(nodes) != 1 or nodes[0].get("checked") not in ("true", "false"):
+        raise RuntimeError("Expected one app-local navigation consent checkbox")
+    return nodes[0]
+
+
+def projection_idle(projection, services):
+    return bool(re.search(r"Media Projection:\s*null\s*$", projection)
+                and re.fullmatch(r"\s*(?:ACTIVITY MANAGER SERVICES \(dumpsys activity services\)\s*)?\(nothing\)\s*",
+                                 services))
 
 
 class Device:
@@ -161,6 +184,11 @@ class Device:
         info = self.shell("dumpsys", "package", PACKAGE)
         return bool(re.search(r"android\.permission\.POST_NOTIFICATIONS:\s*granted=true", info))
 
+    def require_idle(self):
+        if not projection_idle(self.shell("dumpsys", "media_projection"),
+                               self.shell("dumpsys", "activity", "services", PACKAGE)):
+            raise RuntimeError("An existing projection or IntraLink service must be stopped by the owner")
+
     def projection_active(self):
         info = self.shell("dumpsys", "media_projection")
         return PACKAGE in info
@@ -170,12 +198,40 @@ class Device:
         return bool(re.search(r"topResumedActivity=.*org\.intralink\.android/\.ScreenShareActivity", info))
 
 
+def verify_denied_scope(device, viewer):
+    # The BASE has not been told the CLIENT identity and cannot admit a
+    # screen stream. Do not automate or read content of the OS dialog.
+    device.tap_node(navigation_checkbox(device.ui()))
+    if navigation_checkbox(device.ui()).get("checked") != "true":
+        raise RuntimeError("Navigation scope was not selected")
+    device.click(APPROVE)
+    print("OWNER_DENY: deny the Android screen-sharing request on the tablet", flush=True)
+    deadline = time.monotonic() + 55
+    while time.monotonic() < deadline:
+        device.require_idle()
+        if viewer.proc.poll() is not None:
+            raise RuntimeError("BASE exited before denial was verified")
+        tree = device.ui()
+        if any(n.get("package") == PACKAGE and n.get("text") == DENIED
+               for n in tree.iter("node")):
+            if navigation_checkbox(tree).get("checked") != "false":
+                raise RuntimeError("Denied optional scope was retained")
+            device.require_idle()
+            print("PHYSICAL_CONSENT_DENIAL_PASS fresh_scope_required=true projection_idle=true",
+                  flush=True)
+            return
+        time.sleep(0.25)
+    raise RuntimeError("Owner denial not observed; no acceptance claimed")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--serial", required=True)
     parser.add_argument("--android-ip", required=True)
     parser.add_argument("--port", type=int, required=True)
     parser.add_argument("--viewer", type=Path, required=True)
+    parser.add_argument("--deny-consent", action="store_true",
+                        help="Preview.23+: require owner denial and optional-scope reset; no media")
     args = parser.parse_args()
     address = private_ip(args.android_ip)
     if not 1024 <= args.port <= 65535 or not args.viewer.is_file():
@@ -184,8 +240,9 @@ def main():
     viewer = None
     password = secrets.token_hex(16)
     try:
-        if device.projection_active():
-            raise RuntimeError("Existing projection must be stopped by owner")
+        device.require_idle()
+        if args.deny_consent and not device.notifications():
+            raise RuntimeError("Owner must enable IntraLink notifications before the denial test")
         viewer = Process([str(args.viewer.resolve()), f"{address}:{args.port}", "--approved-preview"])
         base = viewer.until(r"EMULATOR_BASE_ID ([a-zA-Z0-9]+)$", time.monotonic()+15, "Windows")[1]
         print("TEST_SETUP: temporary BASE created; configuring Android UI", flush=True)
@@ -200,6 +257,9 @@ def main():
             device.shell("input", "text", str(args.port))
             hide_keyboard(device)
         field(device, "Vault passphrase", password)
+        if args.deny_consent:
+            verify_denied_scope(device, viewer)
+            return
         notifications = device.notifications()
         device.click(APPROVE)
         if not notifications:

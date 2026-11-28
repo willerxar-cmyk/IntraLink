@@ -395,3 +395,20 @@ through cleanup. It does not start projection, network or a vault.
 The candidate verifier accepts --with-screen-lifecycle to require this
 fixture in addition to the existing checks. A real owner-approved
 MediaProjection rotation and navigation-stop acceptance remains separate.
+
+## Preview.24 distinct consent attempts and denial acceptance
+
+Use the exact ordinary Preview.24 candidate. Screen consent now has a
+unique nonrecycled process-local request code and one-shot monotonic
+approval. A canceled, expired, unrelated or duplicate return cannot start
+a replacement session. The Activity still requires local foreground and
+reviewed display checks. To verify actual denial rather than capture:
+
+    python -B tools/verify_android_screen_physical.py --serial OWNER_ADB_SERIAL --android-ip OWNER_PRIVATE_IPV4 --port 45100 --viewer PATH_TO_EXACT_VIEWER --deny-consent
+
+The owner must deny the Android dialog. The tool requires a disposable
+test profile and enabled notifications; selects the app navigation option
+and checks the actual denied state, reset checkbox and idle projection.
+It never sends the CLIENT identity to the waiting BASE. Unexpected
+projection/service, timeout or missing evidence fails closed; no system
+dialog automation. The previous Preview.23 denial attempt did not pass.

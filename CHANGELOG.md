@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased - Android preview.24 one-shot OS consent results
+
+- Correlate each MediaProjection permission request to its own nonrecycled process-local request code; reject delayed or duplicate returns and expire approval before transfer.
+- Add an explicit owner-assisted denial-only physical acceptance path with strict idle and app-local checkbox assertions. No screen stream is admitted.
+- Verify the Preview.23 physical debug/test pair and record local lifecycle and codec evidence without claiming actual rotation or WAN qualification.
+
 ## Unreleased - Android preview.23 reviewed display lifecycle
 
 - Require reviewed full default-display geometry before and after OS consent for LAN and native capture, with continuous capture-boundary and display-event checks.

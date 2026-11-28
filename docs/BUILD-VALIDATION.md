@@ -391,3 +391,13 @@ real-display observation evidence, not capture or rotation acceptance.
 Use the full candidate verifier with --with-screen-lifecycle only for an
 appropriate exact-version candidate. Repeat real owner-approved LAN capture
 and deliberate rotation/lock/Stop tests separately before promoting.
+
+## Preview.24 one-shot screen consent
+
+Host compiled ProjectionConsentGate checks exact attempt correlation,
+duplicate/expired results, stale callback isolation across Activity objects,
+clock regression, and complete exhaustion of the process-local code
+range in the disposable JVM. Run the ordinary Debug/test and Release
+APK/AAB checks. Actual owner denial must produce
+PHYSICAL_CONSENT_DENIAL_PASS and idle cleanup; host tests cannot substitute
+for an OS dialog. Continue real screen and lifecycle device qualification.

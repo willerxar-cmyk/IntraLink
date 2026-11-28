@@ -24,3 +24,27 @@ No final Preview.23 APK hash or device execution claimed at this point.
 Previous candidate remains installed and preserved. Existing Gradle lint
 advisory and production signing/legal gates are still open.
 Rust CI 46196169575 for prior 0b85cb5 was in progress at last check.
+
+### Preview.23 physical follow-up
+
+Exact functional revision 506e01c854cfec97c157cd99090a4f1d81a7efa7.
+Gradle PID 23736 exit0: both ABI Release, ordinary Debug/test APKs,
+lint and compiled Kotlin host tests. Existing Gradle lint advisory only.
+Independent PID 27556 exit0 verified ELF 16KiB, unchanged native stripped
+hashes, exact five permissions, package/version, instrumentation target,
+ZIP alignment/signatures and fixture isolation. Retained exact pair:
+dist/android-display-lifecycle-preview23-debug-20261128.
+Debug SHA256 40a422dc7d4efdfccf1286da69ec24f5949f523523a9d598116ca223a3bc6617
+Test SHA256 955076830480cae92ccd20a081ed6d8868e1e4cca40b2c59ede7551b8fd74106.
+PID 35096 exit0: installed exact pair without clearing data on authorized
+TB373FU/API36 ARM64; installed hashes before/after, idle cleanup, all five
+physical local fixture groups passed. New SCREEN_LIFECYCLE_PASSED with
+reviewed geometry, cancellation before claim, stale isolation, navigation
+only after attachment and exclusive local service cleanup. AVC generated
+encoder submitted 120, returned 119 pictures in 2029ms, 33013 bytes,
+3 IDRs, zero unparsed/nonincreasing PTS, sync 27ms.
+PID 13536 exit1: owner-assisted denial-only test reached real UI pairing
+and permission request, but projection or service was not idle; no
+remote media admitted (CLIENT identity never sent to BASE); temporary
+profile removed. Cleanup confirmed projection null and no app services.
+No denial pass, no new real-media or physical rotation claim.

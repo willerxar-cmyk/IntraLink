@@ -1,5 +1,25 @@
 # SUPER PROMPT — INTRALINK: CONTINUIDADE, KVM UNIVERSAL E QUALIFICAÇÃO PARA PRODUÇÃO
 
+## 2026-11-28 - Preview.24 one-shot OS consent return
+
+Preview.23 exact ordinary Debug/test pair installed and physically
+passed five local fixture groups, including new screenLifecycle. See
+benchmarks/android-display-lifecycle-preview23-20261128.txt.
+Preview.24 changes the Activity to a process-unique bounded request code
+per OS screen permission attempt. A pure Kotlin gate rejects stale,
+unrelated, duplicate, expired and non-monotonic results and never wraps
+the 16-bit code range. Expiration remains enforced before service handoff;
+the previous geometry, checkbox, foreground and JNI safeguards remain.
+No new permission, wire, Rust source or dependency. Preview.24 Debug/test,
+both Release native ABIs (unchanged Rust), lint and compiled host JVM passed
+PID 32040; final host policy and 33 Python tests/fmt PID 23396 passed.
+Owner-assisted denial-only tool checks optional scope reset and idle
+projection, never sends the temporary CLIENT identity to the BASE.
+Previous Preview.23 denial attempt aborted safely; do not claim denial
+accepted. Inspect exact new candidate and tablet tests before promoting.
+Existing Gradle advisory, production signing/legal review, physical
+rotation/lock, native combined session and trusted rendezvous remain.
+
 ## 2026-11-28 - Preview.23 reviewed-display lifecycle
 
 Android versionCode 220023, Preview.23 source extends the prior native

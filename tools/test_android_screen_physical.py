@@ -2,7 +2,10 @@
 import unittest
 import xml.etree.ElementTree as ET
 
-from verify_android_screen_physical import PACKAGE, bounds, dashboard_swipe
+from verify_android_screen_physical import (
+    NAVIGATION_SCOPE, PACKAGE, bounds, dashboard_swipe, navigation_checkbox,
+    projection_idle,
+)
 
 
 def tree(package=PACKAGE, child_package=PACKAGE, enabled="true", nested=False,
@@ -36,6 +39,40 @@ class ScrollPolicyTests(unittest.TestCase):
             with self.subTest(value=value), self.assertRaises(RuntimeError):
                 bounds(ET.Element("node", bounds=value))
 
+
+    def test_projection_idle_is_exact(self):
+        self.assertTrue(projection_idle("Media Projection: \nnull", "(nothing)"))
+        self.assertTrue(projection_idle("Media Projection: \nnull",
+                                       "ACTIVITY MANAGER SERVICES (dumpsys activity services)\n  (nothing)\n"))
+        for projection, services in (
+            ("Media Projection: \nactive", "(nothing)"),
+            ("Media Projection: \nnull", "ServiceRecord active"),
+            ("Media Projection: \nnull", "prefix (nothing) active"),
+            ("Media Projection: \nnull", "(nothing)\nServiceRecord active"),
+            ("Media Projection: \nnull extra", "(nothing)"),
+        ):
+            with self.subTest(projection=projection, services=services):
+                self.assertFalse(projection_idle(projection, services))
+
+    def test_navigation_checkbox_is_exact_and_app_local(self):
+        root = ET.Element("hierarchy")
+        app = ET.SubElement(root, "node", {"package": PACKAGE})
+        node = ET.SubElement(app, "node", {
+            "package": PACKAGE, "class": "android.widget.CheckBox",
+            "text": NAVIGATION_SCOPE, "checked": "false",
+        })
+        self.assertIs(navigation_checkbox(root), node)
+        for key, value in (("package", "com.android.systemui"),
+                           ("class", "android.widget.Button"),
+                           ("checked", "unknown")):
+            old = node.get(key)
+            node.set(key, value)
+            with self.subTest(key=key), self.assertRaises(RuntimeError):
+                navigation_checkbox(root)
+            node.set(key, old)
+        app.append(ET.Element("node", dict(node.attrib)))
+        with self.assertRaises(RuntimeError):
+            navigation_checkbox(root)
 
 if __name__ == "__main__":
     unittest.main()

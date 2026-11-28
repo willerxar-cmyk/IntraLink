@@ -1,0 +1,20 @@
+# Android Preview.24 one-shot OS consent results - 2026-11-28
+
+Starting revision 506e01c854cfec97c157cd99090a4f1d81a7efa7.
+Preview.23 exact debug/test pair passed physical local tests; see previous
+benchmark. Prior exact Rust CI 46196169575 for 0b85cb5 succeeded.
+
+Preview.24 (220024) adds ProjectionConsentGate; screen Activity uses
+unique process-local 16-bit request codes with no reuse, strict monotonic
+60-second deadline, unrelated and stale result rejection, denial and
+duplicate handling, fail-closed exhaustion. Scope checkbox, reviewed
+display, foreground, password and JNI protections retained. No Rust,
+wire, dependency or permission change.
+PID 32040 exit0: two native optimized ABI builds, ordinary Debug/test,
+lint and compiled host JVM. Existing AndroidGradlePluginVersion advisory.
+PID 23396 exit0: 33 Python tests, Rustfmt and compiled Kotlin host checks,
+including request-code exhaustion. Physical denial test tool added, with
+strict app-local checkbox and idle parser tests. Preview.23 attempt
+failed safely before remote media admission; see previous benchmark.
+Preview.24 full packaging and device acceptance not yet observed at this
+checkpoint. Preserve Preview.22/23 candidate files. No public release.

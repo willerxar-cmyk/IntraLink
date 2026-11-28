@@ -420,3 +420,17 @@ not an atomic guarantee against a change between observations.
 The navigation or canvas checkbox is consumed when a system consent request
 starts; reattempts require explicit selection. No new Android permission,
 system-wide input, new wire record or change to authenticated peer admission.
+
+## Preview.24 screen permission callback correlation
+
+The ScreenShareActivity owns a pure Kotlin process-local consent gate. It
+allocates a unique request code from a dedicated bounded 16-bit range for
+every attempt. No code is recycled within the process, including Activity
+recreation; exhaustion fails closed. Unrelated or stale callbacks cannot
+consume a new attempt, duplicate callbacks cannot re-grant it, and an
+approval is rejected at the exclusive monotonic deadline or if the owner
+does not approve. Expiration is checked again before service handoff.
+Only a live Activity retains the password and OS consent data; no grant
+or request-code state is persisted as an unattended authorization. This
+does not bypass Android consent or replace foreground/geometry/session
+checks.

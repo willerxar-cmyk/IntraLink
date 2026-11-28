@@ -54,11 +54,11 @@ class ScreenShareActivity : Activity() {
     private lateinit var navigation: CheckBox
     private var approvedNavigation = false
     private var foreground = false
-    private var asking = false
+    private val consentGate = ProjectionConsentGate()
+    private val asking: Boolean get() = consentGate.isAsking()
     private var request: String? = null
     private var pass: ByteArray? = null
     private var consent: Intent? = null
-    private var approvedAt = 0L
     private var session = 0L
     private var name = ""
     private var identity = ""
@@ -226,7 +226,7 @@ class ScreenShareActivity : Activity() {
         consent = null
         approvedDisplay = null
         approvedNavigation = false
-        asking = false
+        consentGate.clear()
         handler.removeCallbacks(expiry)
     }
 
@@ -294,13 +294,19 @@ class ScreenShareActivity : Activity() {
         request = if (combinedMode) JSONObject().put("screen", payload)
             .put("canvas", JSONObject().put("name", name).put("peer_id", identity)
                 .put("online_relay", origin)).toString() else payload.toString()
+        val requestCode = consentGate.begin(SystemClock.elapsedRealtime())
+        if (requestCode == null) {
+            secret.fill(0)
+            clearPending()
+            status.setText(R.string.capture_error)
+            refresh()
+            return
+        }
         // An optional scope is one-shot even if system consent is denied or
         // expires. The next attempt must explicitly check it again.
         if (combinedMode) canvasConsent.isChecked = false else navigation.isChecked = false
         pass = secret
         session = 0
-        approvedAt = SystemClock.elapsedRealtime()
-        asking = true
         getSystemService(InputMethodManager::class.java).hideSoftInputFromWindow(password.windowToken, 0)
         review.visibility = View.GONE
         refresh()
@@ -309,8 +315,8 @@ class ScreenShareActivity : Activity() {
             val system = if (Build.VERSION.SDK_INT >= 34)
                 manager.createScreenCaptureIntent(MediaProjectionConfig.createConfigForDefaultDisplay())
                 else manager.createScreenCaptureIntent()
-            handler.postDelayed(expiry, 60_000)
-            startActivityForResult(system, PROJECTION)
+            handler.postDelayed(expiry, ProjectionConsentGate.TIMEOUT_MS)
+            startActivityForResult(system, requestCode)
         } catch (_: Exception) {
             clearPending()
             status.setText(R.string.capture_error)
@@ -321,17 +327,20 @@ class ScreenShareActivity : Activity() {
     @Suppress("DEPRECATION", "OVERRIDE_DEPRECATION")
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         super.onActivityResult(requestCode, resultCode, data)
-        if (requestCode != PROJECTION || !asking) return
-        asking = false
-        if (resultCode != RESULT_OK || data == null || isFinishing || isDestroyed ||
-            SystemClock.elapsedRealtime() - approvedAt >= 60_000) {
-            clearPending()
-            status.setText(R.string.capture_denied)
-            refresh()
-            return
+        when (consentGate.resolve(requestCode,
+            resultCode == RESULT_OK && data != null && !isFinishing && !isDestroyed,
+            SystemClock.elapsedRealtime())) {
+            ProjectionConsentGate.Decision.IGNORE -> return
+            ProjectionConsentGate.Decision.DENY -> {
+                clearPending()
+                status.setText(R.string.capture_denied)
+                refresh()
+            }
+            ProjectionConsentGate.Decision.ACCEPT -> {
+                consent = data
+                begin()
+            }
         }
-        consent = data
-        begin()
     }
 
     private fun begin() {
@@ -339,7 +348,7 @@ class ScreenShareActivity : Activity() {
         val token = consent ?: return
         val secret = pass ?: return
         val payload = request ?: return
-        if (SystemClock.elapsedRealtime() - approvedAt >= 60_000) {
+        if (!consentGate.permitsStart(SystemClock.elapsedRealtime())) {
             clearPending(); refresh(); return
         }
         // Clear the local password UI before removing FLAG_SECURE. Only this
@@ -511,7 +520,6 @@ class ScreenShareActivity : Activity() {
         const val EXTRA_IDENTITY = "screen_peer_identity"
         const val EXTRA_NATIVE = "screen_native_route"
         const val EXTRA_COMBINED = "screen_native_combined"
-        private const val PROJECTION = 2405
         private const val NOTIFICATIONS = 2406
     }
 }

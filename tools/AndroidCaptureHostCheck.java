@@ -4,6 +4,7 @@ import org.intralink.android.CaptureProfiles;
 import org.intralink.android.CaptureRun;
 import org.intralink.android.CaptureSize;
 import org.intralink.android.NativeDisplayObservation;
+import org.intralink.android.ProjectionConsentGate;
 import org.intralink.android.CanvasDeliveryGate;
 import org.intralink.android.CanvasInputState;
 
@@ -74,8 +75,56 @@ class AndroidCaptureHostCheck {
         check(!canvas.snapshot().getActive() && !canvas.snapshot().getHeld(), "local failure release");
     }
 
+    private static void projectionConsentPolicy() {
+        var gate = new ProjectionConsentGate();
+        var first = gate.begin(100);
+        check(first != null && gate.isAsking() && !gate.permitsStart(101),
+              "projection requires OS result");
+        check(gate.begin(101) == null, "one outstanding consent");
+        check(gate.resolve(first + 1, true, 102) == ProjectionConsentGate.Decision.IGNORE &&
+              gate.isAsking(), "unrelated result cannot consume pending consent");
+        gate.clear();
+        check(!gate.isAsking() && !gate.permitsStart(103), "cancel wipes local approval");
+        var second = gate.begin(104);
+        check(second != null && !second.equals(first), "retry never reuses request code");
+        check(gate.resolve(first, true, 105) == ProjectionConsentGate.Decision.IGNORE &&
+              gate.isAsking(), "stale approval cannot authorize retry");
+        check(gate.resolve(second, false, 106) == ProjectionConsentGate.Decision.DENY &&
+              !gate.permitsStart(107), "OS denial is terminal");
+        var third = gate.begin(200);
+        check(third != null && gate.resolve(third, true, 60200) ==
+              ProjectionConsentGate.Decision.DENY, "exact deadline rejects grant");
+        var recreated = new ProjectionConsentGate();
+        var fourth = recreated.begin(300);
+        check(fourth != null && fourth > third, "recreated Activity uses new request code");
+        check(recreated.resolve(third, true, 301) == ProjectionConsentGate.Decision.IGNORE,
+              "old Activity result cannot grant new one");
+        check(recreated.resolve(fourth, true, 302) == ProjectionConsentGate.Decision.ACCEPT &&
+              recreated.permitsStart(302), "current fresh OS grant");
+        check(recreated.resolve(fourth, true, 303) == ProjectionConsentGate.Decision.IGNORE &&
+              recreated.begin(303) == null, "duplicate callback and overlapping retry rejected");
+        check(!recreated.permitsStart(60300), "grant also expires before service transfer");
+        recreated.clear();
+        var fifth = recreated.begin(70000);
+        check(fifth != null && recreated.resolve(fifth, true, 69999) ==
+              ProjectionConsentGate.Decision.DENY, "non-monotonic time rejected");
+        // This isolated host JVM intentionally exhausts the process range.
+        // A long-lived process must fail closed rather than recycle IDs.
+        var last = fifth;
+        for (int i = fifth + 1; i <= 0x7fff; i++) {
+            var code = recreated.begin(80000);
+            check(code != null && code == i && code > last, "strictly increasing consent code");
+            last = code;
+            recreated.clear();
+        }
+        check(recreated.begin(80000) == null &&
+              !recreated.isAsking() && !recreated.permitsStart(80001),
+              "consent code exhaustion fails closed");
+    }
+
     public static void main(String[] args) {
         canvasPolicy();
+        projectionConsentPolicy();
         var profiles = CaptureProfiles.INSTANCE;
         check(new CaptureSize(1920, 1080).equals(profiles.fit(3840, 2160, 1080, 1920, 2, 2)), "landscape");
         check(new CaptureSize(864, 1920).equals(profiles.fit(1080, 2400, 1080, 1920, 16, 16)), "portrait aligned");
