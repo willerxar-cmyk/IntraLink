@@ -11,7 +11,11 @@ pub(super) enum DesktopDiagnostics {
         all(target_os = "windows", feature = "input-preview"),
         all(target_os = "linux", feature = "input-x11-preview")
     ))]
-    TailnetCheck,
+    TailnetCheck {
+        /// Report cached connection path for one visible Tailnet IPv4 (no traffic).
+        #[arg(long)]
+        peer: Option<std::net::Ipv4Addr>,
+    },
     /// Measure software decoding and optionally inventory local Windows video adapters.
     #[cfg(all(
         feature = "desktop-preview",

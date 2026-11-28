@@ -39,3 +39,64 @@ Do not combine --tailnet with --online-relay or --input-port. Both lanes share t
 ## Qualification limits
 
 The new mode is opt-in. Exact source/CI/build/fixture evidence is in HANDOFF.md and benchmarks. No production Headscale server, VPN service installation, real node enrollment, firewall change or public DNS change is performed by this feature. Without a configured Headscale/Tailscale network on real endpoints, actual cross-machine tailnet capture/input and 1080p60 are not certified. Use isolated generated-media fixtures to qualify transport, then owner-operated physical acceptance. The existing relay and LAN features remain available.
+
+## Reproducible dedicated server bundle
+
+The offline generator targets Headscale 0.29.8 (not an unpinned latest image).
+On a development machine, substitute a public DNS hostname that you control:
+
+    python tools/headscale_deploy.py --hostname YOUR_PUBLIC_DNS_NAME --output NEW_DIRECTORY
+
+Optionally pass --public-ipv4 with the actual global unicast address of the
+server. Default TLS uses the integrated ACME TLS-ALPN-01 challenge on TCP 443;
+--tls files instead requires a locally managed trusted full chain and key
+at /etc/headscale/tls/fullchain.pem and privkey.pem. A public DNS name is
+mandatory; generation does not verify DNS ownership or certificate issuance.
+
+Review the generated config.json, deny-all policy.json and systemd service.
+Install the version-matched official Linux binary after checksum verification
+at /usr/local/bin/headscale. Create a dedicated unprivileged headscale user and
+group, stage the config and policy at /etc/headscale (readable by that user,
+not writable by it), and restrict private key permissions. Use an existing
+public server with TCP 443 and UDP 3478 reachable; do not expose administrative
+or metrics ports. Ensure ports are free before starting. The service creates
+private persistent state and runtime directories. It requires only the bind
+service capability, not root execution, VPN or forwarding. Back up the SQLite
+database using a consistent backup procedure plus the server keys and config.
+
+Before installation/start, run the exact-version headscale --config
+/etc/headscale/config.json configtest as the intended service user. Review
+the generated unit with systemd-analyze verify. Install the unit and start
+it locally only after owner review; do not replace an existing Headscale
+deployment. Validate TLS health and DERP from independent enrolled nodes.
+The generated deny-all policy is intentional; generate explicit per-BASE
+UDP grants after enrollment and validate with headscale policy check before
+loading. The server has no external DERP map and no DNS override by default.
+If a single private DERP is unavailable, direct connections may still work,
+but relay availability is not guaranteed; plan redundancy before production.
+
+### Path and peer diagnostics
+
+    intralink tailnet-check --peer CLIENT_TAILSCALE_IPV4
+
+The report reflects the local daemon's cached active/idle/direct/DERP/peer-relay
+state; it is not a reachability or WAN latency probe. Each newly opened screen
+or input lane now also rechecks current Tailscale peer visibility, expiry and
+the exact locally bound overlay socket inside its cancellable worker. No
+periodic process spawning or UI blocking was introduced. This is a new-lane
+guard, not continuous attestation of an established connection.
+
+### Isolated integration qualification
+
+The developer-only tools/headscale-isolated-acceptance.sh uses an unprivileged
+Linux user/network namespace, verified upstream Headscale and Tailscale
+binaries and the existing opt-in paired fixture. It never installs or
+reconfigures the host network. Pass the prepared private lab directory
+(containing bin/headscale, bin/tailscale, bin/tailscaled and the matching
+config-example.yaml), exact Release fixture, repository path and direct or
+derp. It tests deny/allow UDP, three enrolled nodes and the same BASE endpoint
+with two separately pinned CLIENTs. The DERP mode creates separate underlay
+networks without a default route, making the lab relay the only reachable
+path. Requires namespace/TUN support, openssl, curl, Python/PyYAML and iproute2.
+No production keys or display capture. Test evidence is separate from the
+actual owner-operated deployment and physical WAN acceptance.

@@ -1,4 +1,4 @@
-//! Opt-in two-device generated media + in-memory input diagnostic.
+//! Opt-in paired or two-CLIENT generated media + in-memory input diagnostic.
 //! This executable is not a distribution candidate. No user vault, real
 //! desktop capture, native input injection, discovery or persistent keys.
 use anyhow::{Context, Result, ensure};
@@ -406,13 +406,36 @@ async fn wait_for_peer(
     }
 }
 
-/// Use exactly one BASE relay registration for two simultaneously pinned
+/// Use exactly one BASE endpoint for two simultaneously pinned
 /// generated video sessions and two independent input lanes. Only one lane
 /// owns input at a time; all transitions use the acknowledged wire events.
-async fn base_multi(endpoint: &Endpoint, peers: [EndpointId; 2], route: &Route) -> Result<()> {
+async fn base_multi(
+    endpoint: &Endpoint,
+    peers: [EndpointId; 2],
+    routes: [&Route; 2],
+) -> Result<()> {
+    let sockets = endpoint.bound_sockets();
+    let shared = match (routes[0], routes[1]) {
+        (Route::Relay(a), Route::Relay(b)) => a == b && sockets.is_empty(),
+        (
+            Route::Tailnet {
+                local: a,
+                remote: first,
+            },
+            Route::Tailnet {
+                local: b,
+                remote: second,
+            },
+        ) => {
+            a == b
+                && first.ip() != second.ip()
+                && matches!(sockets.as_slice(), [SocketAddr::V4(s)] if s.ip()==a.ip() && s.port()!=0 && (a.port()==0 || s.port()==a.port()))
+        }
+        _ => false,
+    };
     ensure!(
-        peers[0] != peers[1] && endpoint.bound_sockets().is_empty(),
-        "Distinct peers and relay-only endpoint required"
+        peers[0] != peers[1] && shared,
+        "Distinct peers and one explicit shared endpoint required"
     );
     let bindings = peers.map(cohort_binding);
     ensure!(bindings[0] != bindings[1], "Fixture bindings must differ");
@@ -421,7 +444,7 @@ async fn base_multi(endpoint: &Endpoint, peers: [EndpointId; 2], route: &Route) 
     // comparison cannot hold the same future as a pending input heartbeat.
     let videos = async {
         let mut tasks = tokio::task::JoinSet::new();
-        for (peer, binding) in peers.into_iter().zip(bindings) {
+        for ((peer, binding), route) in peers.into_iter().zip(bindings).zip(routes) {
             let route = route.clone();
             let endpoint = endpoint.clone();
             tasks.spawn(async move {
@@ -445,7 +468,7 @@ async fn base_multi(endpoint: &Endpoint, peers: [EndpointId; 2], route: &Route) 
     // while the other negotiates; no active input is sent until both agree
     // on their own fresh fixture assertion.
     let first_lane = async {
-        let mut first = route
+        let mut first = routes[0]
             .input(endpoint, peers[0])
             .await
             .context("First input handshake")?;
@@ -474,7 +497,7 @@ async fn base_multi(endpoint: &Endpoint, peers: [EndpointId; 2], route: &Route) 
         Ok::<(), anyhow::Error>(())
     };
     let second_lane = async {
-        let mut second = route
+        let mut second = routes[1]
             .input(endpoint, peers[1])
             .await
             .context("Second input handshake")?;
@@ -512,7 +535,7 @@ async fn base_multi(endpoint: &Endpoint, peers: [EndpointId; 2], route: &Route) 
     };
     let ((first, second), (), ()) = tokio::try_join!(videos, first_lane, second_lane)?;
     println!(
-        "BASE_MULTI_PASS peers=2 registrations=1 changed_frames={} bytes={} checked_pixels={} elapsed_s={:.3} memory_input_only=true",
+        "BASE_MULTI_PASS peers=2 endpoints=1 changed_frames={} bytes={} checked_pixels={} elapsed_s={:.3} memory_input_only=true",
         first.frames + second.frames,
         first.media_bytes + second.media_bytes,
         (first.frames + second.frames) * 1920 * 1080,
@@ -524,13 +547,15 @@ async fn base_multi(endpoint: &Endpoint, peers: [EndpointId; 2], route: &Route) 
 #[tokio::main]
 async fn main() -> Result<()> {
     let mut args = std::env::args().skip(1);
-    let role=args.next().context("Usage: paired_network_acceptance BASE|CLIENT lan|tailnet LOCAL REMOTE PEER_FILE | relay HTTPS_ORIGIN PEER_FILE; BASE_MULTI relay HTTPS_ORIGIN PEER_FILE PEER_FILE")?;
+    let role=args.next().context("Usage: paired_network_acceptance BASE|CLIENT lan|tailnet LOCAL REMOTE PEER_FILE | relay HTTPS_ORIGIN PEER_FILE; BASE_MULTI relay HTTPS_ORIGIN PEER_FILE PEER_FILE | tailnet LOCAL REMOTE1 PEER_FILE1 REMOTE2 PEER_FILE2")?;
     ensure!(
         matches!(role.as_str(), "BASE" | "CLIENT" | "BASE_MULTI"),
         "Invalid fixture role"
     );
     let is_client = role == "CLIENT";
-    let mode = args.next().context("Select lan or relay explicitly")?;
+    let mode = args
+        .next()
+        .context("Select lan, tailnet or relay explicitly")?;
     let route = match mode.as_str() {
         "lan" => {
             let local: SocketAddr = args.next().context("Local private socket")?.parse()?;
@@ -560,11 +585,30 @@ async fn main() -> Result<()> {
         _ => anyhow::bail!("No automatic fallback"),
     };
     let peer_path = std::path::PathBuf::from(args.next().context("Public peer ID file")?);
-    let second_path = if role == "BASE_MULTI" {
-        ensure!(
-            mode == "relay",
-            "Multi-peer fixture requires explicit relay"
-        );
+    let second_route = if role == "BASE_MULTI" {
+        Some(match &route {
+            Route::Relay(_) => route.clone(),
+            Route::Tailnet { local, remote } => {
+                let second: std::net::SocketAddrV4 =
+                    args.next().context("Second overlay peer socket")?.parse()?;
+                ensure!(
+                    intralink_core::network::is_tailnet_v4(*second.ip())
+                        && second.port() != 0
+                        && second.ip() != local.ip()
+                        && second.ip() != remote.ip(),
+                    "Second peer must have a distinct Tailnet IPv4 and nonzero port"
+                );
+                Route::Tailnet {
+                    local: *local,
+                    remote: second,
+                }
+            }
+            _ => anyhow::bail!("Multi-peer fixture requires explicit relay or Tailnet"),
+        })
+    } else {
+        None
+    };
+    let second_path = if second_route.is_some() {
         let path = std::path::PathBuf::from(args.next().context("Second public peer ID file")?);
         ensure!(
             path != peer_path && !path.exists(),
@@ -608,7 +652,15 @@ async fn main() -> Result<()> {
         if is_client {
             client(&endpoint, peer, scenario).await
         } else if let Some(second) = second {
-            base_multi(&endpoint, [peer, second], &route).await
+            base_multi(
+                &endpoint,
+                [peer, second],
+                [
+                    &route,
+                    second_route.as_ref().context("Missing second route")?,
+                ],
+            )
+            .await
         } else {
             base(&endpoint, peer, &route, scenario).await
         }

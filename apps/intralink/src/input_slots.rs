@@ -261,6 +261,7 @@ pub(crate) fn start_bound_slot_tailnet(
 ) -> Slot {
     let endpoint = endpoint.clone();
     spawn_slot(name, async move {
+        crate::desktop::tailnet::verify_peer(&endpoint, address).await?;
         InputConnection::connect_bound(&endpoint, identity, &[address]).await
     })
 }

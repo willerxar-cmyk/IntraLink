@@ -23,6 +23,7 @@ DOCS = (
     "docs/DISPLAY-BINDING.md", "docs/SESSION-COEXISTENCE.md",
     "docs/ONLINE-REMOTE-PREVIEW.md", "tools/windows-two-device-acceptance.ps1",
     "docs/HEADSCALE.md", "tools/headscale_policy.py",
+    "tools/headscale_deploy.py",
 )
 
 

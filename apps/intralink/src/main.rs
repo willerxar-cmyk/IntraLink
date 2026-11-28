@@ -527,8 +527,8 @@ fn main() -> Result<()> {
                 feature = "input-x11-preview"
             )
         ))]
-        Command::DesktopDiagnostics(DesktopDiagnostics::TailnetCheck) => {
-            run_async(desktop::tailnet::check)
+        Command::DesktopDiagnostics(DesktopDiagnostics::TailnetCheck { peer }) => {
+            run_async(|| desktop::tailnet::check(peer))
         }
         #[cfg(all(
             feature = "desktop-preview",

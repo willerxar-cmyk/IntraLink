@@ -55,6 +55,15 @@ pub(super) fn start(
         let candidates = if relay.is_some() {
             Vec::new()
         } else if let Some(address) = explicit {
+            #[cfg(any(
+                all(target_os = "windows", feature = "input-preview"),
+                all(target_os = "linux", feature = "input-x11-preview")
+            ))]
+            tokio::select! {
+                biased;
+                _=&mut cancelled=>return Ok(None),
+                result=super::super::tailnet::verify_peer(&endpoint, address)=>result?,
+            }
             vec![address]
         } else {
             tokio::select! {
