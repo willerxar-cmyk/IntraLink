@@ -1161,3 +1161,31 @@ jobs and exact hosted downloads still need confirmation. Prioritize
 real Android fixture/owner-approved screen and app-only canvas tests,
 trusted public rendezvous, physical KVM and measured sustained video.
 Do not infer physical or system-level input acceptance from host tests.
+
+## 28 November 2026 - Preview.20 shared native app transport
+
+Preview.18 all five exact hosted workflows and downloaded desktop
+archives/Android ten checksums verified. Preview.19 Android CI passed;
+hosted archive check and Rust CI pending at observation.
+
+Preview.20 introduces NativeAppScopes, a dedicated direct-only app
+router for independent read-only v13 and native canvas on the same
+endpoint. Existing standalone Android workers use it. App expiration
+drops only unused scopes and preserves consumed admissions, with
+explicit pending admission cleanup. New QUIC tests passed both stop
+orders and last-attempt sibling isolation (PID 3084 exit0, 5 tests and
+Android screen pixel test). Input worker extracted, ready callback
+only after actual endpoint bind, new explicit native/LAN 17-event
+Android acceptance with both scroll axes, strict instrumentation
+success and negative CLI argument tests. No added permissions,
+dependency or wire change. Android remains one local session.
+Final Windows PID 31164, Android PID 28348, Linux Release tests and
+expanded real HTTPS lab PID 241941 running. See
+benchmarks/native-app-preview20-20261128.txt. Do not claim combined
+Android runtime, system input or physical qualification.
+
+Final Windows strict Clippy (full, desktop-only, no-default) and 255 tests
+passed, zero failures, 17 ignored, PID 31164; optimized build pending.
+Preview.19 hosted Android candidate PID 22140 exit 0, all ten checksums
+and exact source manifest verified at dist/preview19-exact-ci-569702e.
+Linux strict Clippy passed (PID 241941); Release tests/lab pending.

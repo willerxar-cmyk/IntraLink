@@ -133,41 +133,36 @@ pub async fn serve_native_canvas(
     approved: EndpointId,
     sink: mpsc::Sender<Delivery>,
 ) -> Result<u32> {
-    // Ignore a bounded number of incompatible handshakes or unpinned peers.
-    // Once the approved peer consumes the scope, path/handshake failure ends
-    // the approval instead of accepting another connection.
-    let deadline = Instant::now() + ACCEPT_LIMIT;
-    let mut selected = None;
-    for _ in 0..8 {
-        let remaining = deadline.saturating_duration_since(Instant::now());
-        ensure!(!remaining.is_zero(), "Native canvas approval expired");
-        let incoming = timeout(remaining, endpoint.accept())
-            .await?
-            .context("Native canvas listener closed")?;
-        let connection = match timeout(remaining.min(HANDSHAKE_LIMIT), incoming).await {
-            Ok(Ok(connection)) => connection,
-            _ => continue,
-        };
-        if connection.remote_id() != approved || connection.alpn() != CANVAS_ALPN {
-            connection.close(1u32.into(), b"canvas peer or protocol not approved");
-            continue;
-        }
-        selected = Some(connection);
-        break;
+    use crate::online::{NativeAppScopes, dispatch_native_app};
+    let (mut lanes, routing) = dispatch_native_app(
+        endpoint.clone(),
+        approved,
+        NativeAppScopes {
+            screen: false,
+            canvas: true,
+        },
+    );
+    let canvas = lanes.canvas.take().context("Missing canvas scope")?;
+    let ((), count) = tokio::try_join!(routing, async {
+        serve_native_canvas_connection(canvas.await?, approved, sink).await
+    })?;
+    Ok(count)
+}
+
+/// A consumed app-canvas scope from the native router. Never accept an
+/// unguarded relay connection or infer permission from screen metadata.
+pub async fn serve_native_canvas_connection(
+    routed: crate::online::RoutedConnection,
+    approved: EndpointId,
+    sink: mpsc::Sender<Delivery>,
+) -> Result<u32> {
+    let (connection, admission) = routed.into_parts();
+    if admission.is_none() || connection.alpn() != CANVAS_ALPN {
+        connection.close(1u32.into(), b"native canvas scope required");
+        bail!("Native canvas requires a direct admitted canvas connection");
     }
-    let connection = selected.context("Native canvas acceptance attempt budget exhausted")?;
-    struct CloseOnDrop(Connection);
-    impl Drop for CloseOnDrop {
-        fn drop(&mut self) {
-            self.0.close(0u32.into(), b"native canvas stopped");
-        }
-    }
-    let guard = CloseOnDrop(connection);
-    let admission = tokio::time::timeout_at(deadline, crate::native_peer::admit(&guard.0))
-        .await
-        .context("Native canvas direct admission deadline")??;
     serve_connection(
-        (guard.0.clone(), Some(admission)),
+        (connection, admission),
         approved,
         CANVAS_SECONDS,
         sink,
@@ -635,3 +630,7 @@ impl Drop for InputConnection {
 #[cfg(test)]
 #[path = "input_tests.rs"]
 mod tests;
+
+#[cfg(test)]
+#[path = "input_native_app_tests.rs"]
+pub(crate) mod native_app_tests;

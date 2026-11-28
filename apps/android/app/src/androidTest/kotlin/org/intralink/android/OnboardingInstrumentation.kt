@@ -35,7 +35,8 @@ class OnboardingInstrumentation : Instrumentation() {
             CanvasLifecycleFixture.run(this)
             return
         }
-        if (testArguments.getString("lanInput") == "true") {
+        if (testArguments.getString("lanInput") == "true" ||
+            testArguments.getString("nativeInput") == "true") {
             InputLanFixture.run(this,testArguments)
             return
         }

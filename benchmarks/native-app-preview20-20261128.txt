@@ -1,0 +1,34 @@
+IntraLink Android Preview.20 shared native app transport - 28 November 2026
+Base 776020751e6dd48ccf03b38fbf8e839628070edc.
+NativeAppScopes screen/canvas, dedicated direct-only router and existing
+standalone Android workers. No physical input, implicit combined consent
+or additional permissions, dependency, JNI export or Cargo.lock change.
+Native app router preserves consumed admissions when pending scopes
+expire, closes canceled pending admission connections and checks canvas
+ALPN/direct token. Local Android ready callback after bind is per ticket;
+new native/LAN acceptance supports 17 generated records, both wheel
+axes and explicit instrumentation success. Android version 220020.
+App runtime remains exclusive one session; combined UI/service/vault
+coordination and OS input not implemented.
+
+PID 3084 exit 0 (58.61s): targeted 5 native app QUIC tests and Android
+native screen exact pixel regression passed; strict Clippy passed.
+Final source Windows full tests PID 31164, Android build PID 28348,
+Linux full tests/isolated HTTPS lab PID 241941 started; check actual
+results. Initial exact staged app/crate/tool patch transferred SHA256
+4c0cbbf1c0ddf63cd747de52cd034353043558010a11299322e171c2b73f6458,
+verified on Linux worktree ~/IntraLink-qualification-native-app-20261128.
+Subsequent Python-only argument hardening and CI test addition do not
+alter the transferred Rust/Kotlin source. PID 30420: three Python test
+groups passed (14 invalid cases), no ADB/network needed.
+Preview.18 five exact hosted workflows and downloaded archives verified
+PID 30468; see prior benchmark. Preview.19 Android CI passed, hosted
+archive check PID 22140 and Rust CI still pending at observation.
+No connected Android, owner public rendezvous, production signing,
+physical WAN/OS input or sustained 1080p60 proof.
+
+Final Windows strict Clippy (full, desktop-only, no-default) and 255 tests
+passed, zero failures, 17 ignored, PID 31164; optimized build pending.
+Preview.19 hosted Android candidate PID 22140 exit 0, all ten checksums
+and exact source manifest verified at dist/preview19-exact-ci-569702e.
+Linux strict Clippy passed (PID 241941); Release tests/lab pending.

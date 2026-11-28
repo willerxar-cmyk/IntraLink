@@ -43,7 +43,7 @@ class Process:
             match = re.search(pattern, line)
             if match:
                 return match
-            if "LAN_ANDROID_FAILED" in line:
+            if "LAN_ANDROID_FAILED" in line or "INPUT_ANDROID_FAILED" in line:
                 raise RuntimeError(line)
             if line.startswith("Error:") or "Error type" in line:
                 print(f"{label}: {line}")

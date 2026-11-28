@@ -406,7 +406,12 @@ pub extern "system" fn Java_org_intralink_android_NativeBridge_runInput<'local>(
             Path::new(&path),
             secret,
             session::decode(&request)?,
-            |record| {
+            |notice| {
+                let session::InputNotice::Record(record) = notice else {
+                    let ready = env.call_method(&target, "markListening", "()Z", &[])?.z()?;
+                    ensure!(ready, "Foreground input target canceled before listening");
+                    return Ok(());
+                };
                 let bytes = record.encode()?;
                 let accepted = env
                     .call_method(

@@ -331,3 +331,19 @@ explicit generated-record real View test without network or vault access;
 execute only on a dedicated emulator or authorized test device. Require
 CANVAS_LIFECYCLE_PASSED; compile success alone is not runtime acceptance.
 Retain exact APK/AAB, native strip hashes and notice verification.
+
+## Preview.20 shared native app transport
+
+New input_native_app_tests exercises exact screen pixels and canvas
+events over real same-identity QUIC connections sharing one endpoint,
+both close orders, last-attempt admission with a pending sibling,
+exact scope registration and rejection of relay-only registration.
+The expanded isolated HTTPS relay laboratory uses the same shared
+native app registration; require the explicit shared screen/canvas
+admission and screen-after-canvas-end/relay-stop markers. Existing
+physical input/3 and diagnostic negative gates remain.
+tools/test_android_input_acceptance.py checks route argument rejection
+before ADB or network and is part of CI. Android instrumented native
+or LAN fixture requires exact new 17-event controller, actual ready
+notice and result code -1. Do not count compiled instrumentation as
+runtime acceptance.

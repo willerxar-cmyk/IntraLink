@@ -2,14 +2,25 @@
 //! No production service, vault, screen capture, native input or system CA.
 use super::*;
 use crate::{
-    input::{Delivery, InputConnection, serve_bound_connection, serve_native_canvas},
+    desktop::{
+        CaptureRequest, VideoFrame, ViewMode, serve_bound_connection as serve_screen,
+        view_bound_online,
+    },
+    input::{
+        Delivery, InputConnection,
+        native_app_tests::{end_screen, frame},
+        serve_bound_connection, serve_native_canvas_connection,
+    },
     input_queue::INTERACTIVE_BUDGET,
-    online::{RelayRoute, Scopes, dispatch_with_policy},
+    online::{NativeAppScopes, RelayRoute, Scopes, dispatch_native_app, dispatch_with_policy},
 };
 use intralink_core::{
+    adaptive::ViewProtocol,
+    desktop::{CodecMode, VideoConfig, ViewPriority},
     display_binding::{DisplayBinding, INPUT_ALPN},
     display_geometry::Display,
     input::{Button, Event, Key, State},
+    profile_limits::ReceiverLimits,
 };
 use iroh::{Endpoint, SecretKey, tls::CaTlsConfig};
 use std::{
@@ -224,15 +235,29 @@ manual_key_path = "server.key"
 
     // Distinct fixture identities prevent registration contention with the
     // existing physical-input lane; no real user profile or OS input.
+    let app_scopes = NativeAppScopes {
+        screen: true,
+        canvas: true,
+    };
     let (canvas_base, canvas_host) = tokio::try_join!(
-        native.bind_native_canvas_with_ca(canvas_base_key, false, Some(ca.clone())),
-        native.bind_native_canvas_with_ca(canvas_host_key, true, Some(ca.clone()))
+        native.bind_native_app_with_ca(
+            canvas_base_key,
+            NativeAppScopes::default(),
+            Some(ca.clone())
+        ),
+        native.bind_native_app_with_ca(canvas_host_key, app_scopes, Some(ca.clone()))
     )?;
+    let (mut app_lanes, app_routing) =
+        dispatch_native_app(canvas_host.clone(), canvas_base.id(), app_scopes);
+    let app_router = tokio::spawn(app_routing);
     let (canvas_tx, mut canvas_rx) = mpsc::channel::<Delivery>(1);
-    let canvas_host_peer = canvas_host.clone();
     let canvas_base_id = canvas_base.id();
+    let canvas_lane = app_lanes
+        .canvas
+        .take()
+        .context("Missing app canvas scope")?;
     let canvas_worker = tokio::spawn(async move {
-        serve_native_canvas(&canvas_host_peer, canvas_base_id, canvas_tx).await
+        serve_native_canvas_connection(canvas_lane.await?, canvas_base_id, canvas_tx).await
     });
     let canvas_consumer = tokio::spawn(async move {
         let mut state = State::default();
@@ -332,12 +357,73 @@ manual_key_path = "server.key"
     }
     assert!(session.active());
 
+    // The app canvas shares a single registration on each side with a real
+    // bound v13 screen. The generated frames have no user screen content.
+    let app_binding = DisplayBinding::new(
+        [7; 32],
+        0,
+        Display {
+            width: 1080,
+            height: 2400,
+            scale: 250,
+            rotation: 0,
+        },
+    )
+    .context("Invalid app screen binding")?;
+    let app_config = VideoConfig::new(540, 30, 75, 60)
+        .context("Invalid app screen config")?
+        .with_mode(CodecMode::Compact);
+    let (source, mut requests) = mpsc::channel::<CaptureRequest>(1);
+    let screen_lane = app_lanes
+        .screen
+        .take()
+        .context("Missing app screen scope")?;
+    let screen_worker = tokio::spawn(async move {
+        serve_screen(
+            screen_lane.await?,
+            canvas_base_id,
+            app_config,
+            source,
+            app_binding,
+        )
+        .await
+    });
+    let (send_frame, mut frames) = mpsc::channel::<VideoFrame>(1);
+    let viewer = canvas_base.clone();
+    let screen_peer = canvas_host.id();
+    let screen_route = native.clone();
+    let screen_view = tokio::spawn(async move {
+        view_bound_online(
+            &viewer,
+            screen_peer,
+            &screen_route,
+            ViewMode::new(CodecMode::Compact, ViewProtocol::Bounded)
+                .with_limits(ReceiverLimits::new(540, 30).unwrap())
+                .with_display_binding(),
+            Vec::new,
+            |frame| {
+                let tx = send_frame.clone();
+                async move {
+                    tx.send(frame)
+                        .await
+                        .context("Fixture screen consumer closed")
+                }
+            },
+            |_| ViewPriority::Foreground,
+        )
+        .await
+    });
+    app_router.await??;
+    frame(&mut requests, &mut frames, app_binding, 1, 17).await?;
+    println!("NATIVE_APP_SHARED_SCREEN_CANVAS_ADMITTED_PASS");
+
     // Both endpoint IDs were reached using only the selected relay origin,
     // no supplied direct addresses. After path admission, keep original
     // authenticated connections open and stop the actual owned relay child.
     relay.stop()?;
     ensure!(relay.0.try_wait()?.is_some(), "Relay child did not exit");
     println!("NATIVE_BOOTSTRAP_STOPPED");
+    frame(&mut requests, &mut frames, app_binding, 2, 51).await?;
     let exchange = async {
         let (mut tx, mut rx) = out.open_bi().await?;
         for n in 0..20u8 {
@@ -397,6 +483,13 @@ manual_key_path = "server.key"
             && canvas_records[22..] == [Event::Deactivate, Event::End],
         "Unexpected canvas fixture records"
     );
+    // After the real relay is stopped and the canvas lane ended, the
+    // original screen lane still delivers a new exact generated frame.
+    frame(&mut requests, &mut frames, app_binding, 3, 83).await?;
+    end_screen(&mut requests).await?;
+    assert_eq!(screen_worker.await??.frames, 3);
+    assert_eq!(screen_view.await??.frames, 3);
+    println!("NATIVE_APP_SHARED_SCREEN_AFTER_CANVAS_END_AND_RELAY_STOP_PASS frames=3");
     canvas_base.close().await;
     canvas_host.close().await;
     println!(

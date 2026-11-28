@@ -1,7 +1,11 @@
 //! Owner-selected generated app canvas acceptance; no general input capture.
 use anyhow::{Context, Result, ensure};
 use intralink_core::input::{Button, Event, Key};
-use intralink_transport::{bind_controller, input::InputConnection};
+use intralink_transport::{
+    bind_controller,
+    input::InputConnection,
+    online::{NativeAppScopes, RelayRoute},
+};
 use iroh::{EndpointId, SecretKey};
 use std::{
     io::{self, Write},
@@ -13,16 +17,33 @@ use tokio::time::timeout;
 #[tokio::main]
 async fn main() -> Result<()> {
     let args: Vec<_> = std::env::args().skip(1).collect();
-    ensure!(
-        args.len() == 1,
-        "Supply the explicit private app test endpoint"
-    );
-    let addr: SocketAddr = args[0].parse()?;
-    ensure!(
-        matches!(addr,SocketAddr::V4(a) if a.ip().is_private() && a.port()>=1024),
-        "Private test endpoint required"
-    );
-    let endpoint = bind_controller(SecretKey::generate(), &[addr]).await?;
+    enum Route {
+        Lan(SocketAddr),
+        Native(RelayRoute),
+    }
+    let route = match args.as_slice() {
+        [address] => {
+            let addr: SocketAddr = address.parse()?;
+            ensure!(
+                matches!(addr, SocketAddr::V4(a) if a.ip().is_private() && a.port() >= 1024),
+                "Private test endpoint required"
+            );
+            Route::Lan(addr)
+        }
+        [flag, origin] if flag == "--native" => {
+            let relay: RelayRoute = origin.parse()?;
+            Route::Native(relay.native_peer())
+        }
+        _ => anyhow::bail!("Supply an explicit private endpoint or --native HTTPS_ORIGIN"),
+    };
+    let endpoint = match &route {
+        Route::Lan(addr) => bind_controller(SecretKey::generate(), &[*addr]).await?,
+        Route::Native(relay) => {
+            relay
+                .bind_native_app(SecretKey::generate(), NativeAppScopes::default())
+                .await?
+        }
+    };
     println!("INPUT_WINDOWS_ID {}", endpoint.id());
     io::stdout().flush()?;
     let mut line = String::new();
@@ -32,8 +53,17 @@ async fn main() -> Result<()> {
         expected.to_string() == line.trim() && expected != endpoint.id(),
         "Invalid peer identity"
     );
-    let result = timeout(Duration::from_secs(15), async {
-        let mut conn = InputConnection::connect(&endpoint, expected, &[addr]).await?;
+    let result = timeout(Duration::from_secs(25), async {
+        let mut conn = match &route {
+            Route::Lan(addr) => InputConnection::connect(&endpoint, expected, &[*addr]).await?,
+            Route::Native(relay) => {
+                InputConnection::connect_native_canvas(&endpoint, expected, relay).await?
+            }
+        };
+        ensure!(
+            conn.binding().is_none() && conn.display().is_none(),
+            "Fixture requires app-only canvas"
+        );
         let mut records = 0u32;
         let mut max_us = 0u128;
         for event in [
@@ -75,6 +105,10 @@ async fn main() -> Result<()> {
             Event::Wheel {
                 horizontal: false,
                 steps: 3,
+            },
+            Event::Wheel {
+                horizontal: true,
+                steps: -2,
             },
             Event::Deactivate,
             Event::Activate,

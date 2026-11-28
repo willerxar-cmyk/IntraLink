@@ -115,3 +115,12 @@ License flags drm-fourcc and enum-assoc retained. Exact-source CI last
 observed paired network 46186663238 and X11 46186659918 passed; Rust,
 Android and portable still running. Local builds complete; hosted
 artifact verification remains separate.
+
+All five exact-source hosted workflows completed successfully (dc5ae4f).
+Download/verification PID 30468 exit 0 (112.54s), preserved
+dist/preview18-exact-ci-dc5ae4f. Windows archive SHA256
+dd343d489177f85b3e953bcb6086d87f08930c3c0e01b3f2bb01c8a792c16d4b;
+portable 128e62cfa94901cac99c498e0e331c511e453678b693c5567f20656b00e84eec;
+X11 771972fee4b11fc56f8a79712c918df5164863afaa3b897c9dd44750ce1a11e8.
+Hosted Android exact-source manifest and all 10 checksums verified.
+No production promotion, physical certification or license clearance.

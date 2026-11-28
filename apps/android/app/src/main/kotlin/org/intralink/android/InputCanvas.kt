@@ -26,17 +26,36 @@ internal class InputCanvas(context: Context) : View(context) {
     private val character: (Int, Boolean) -> Int = ::resolveCharacter
 
     /** The JNI callback object belongs to exactly one local approval. */
-    inner class ApprovedTarget internal constructor(private val ticket: CanvasDeliveryGate.Ticket) {
+    inner class ApprovedTarget internal constructor(
+        private val ticket: CanvasDeliveryGate.Ticket,
+        private val onListening: () -> Unit
+    ) {
+        private val listening = AtomicBoolean(false)
+
+        /** Called by JNI only after the exact locally approved endpoint binds. */
+        fun markListening(): Boolean {
+            if (!approval.active(ticket) || !listening.compareAndSet(false, true)) return false
+            if (!main.post {
+                if (approval.active(ticket)) onListening()
+            }) {
+                approval.revoke(ticket)
+                return false
+            }
+            return approval.active(ticket)
+        }
+
+        fun isListening(): Boolean = listening.get() && approval.active(ticket)
+
         fun acceptRecord(seq: Int, tag: Int, flag: Int, a: Int, b: Int): Boolean =
             deliver(ticket, seq, tag, flag, a, b)
     }
 
     /** Called on the Activity main thread after separate local approval. */
-    fun begin(): ApprovedTarget {
+    fun begin(onListening: () -> Unit = {}): ApprovedTarget {
         val ticket = approval.begin()
         state.reset()
         invalidate()
-        return ApprovedTarget(ticket)
+        return ApprovedTarget(ticket, onListening)
     }
 
     fun stop() {

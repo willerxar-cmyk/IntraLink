@@ -1,5 +1,23 @@
 # SUPER PROMPT — INTRALINK: CONTINUIDADE, KVM UNIVERSAL E QUALIFICAÇÃO PARA PRODUÇÃO
 
+## Latest checkpoint - 28 November 2026 - Android Preview.20
+
+Read newest HANDOFF and benchmarks/native-app-preview20-20261128.txt.
+Preview.18 all five hosted workflows and exact candidate archives
+verified. Preview.20 implements native-only shared screen/canvas
+transport family, independent direct admission and pending scope
+expiry, actual ready callback after endpoint bind and new native/LAN
+17-event Android acceptance. Existing standalone Android modes use the
+new router. Five targeted QUIC tests and actual screen worker generated
+pixel regression passed. Final Windows PID 31164, Android PID 28348,
+Linux PID 241941 full tests and real HTTPS lab pending at observation.
+Do not claim simultaneous Android UI/runtime or OS-level input.
+Next integrate separate local capability consent and independently
+cancellable shared endpoint ownership in Android runtime, then qualify
+on actual authorized Android devices and trusted public rendezvous.
+Keep existing per-ticket fencing, vault locking and MediaProjection
+approval; no additional permissions or implicit fallback.
+
 ## Latest checkpoint - 28 November 2026 - Android Preview.19
 
 Functional revision 569702e7d6ab52d8aa22efc66acbe6725af57577 is published.

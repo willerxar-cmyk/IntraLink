@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased - Android preview.20 shared native app transport
+
+- Introduce a separate native app capability family and shared endpoint routing for independent v13 read-only screen and native canvas; existing Android single-scope workers use it. No physical input registration or implicit combined approval.
+- Preserve consumed app admissions when an unused sibling expires, and close canceled pending admission connections.
+- Extract Android input session worker and notify the exact local approval only after endpoint bind, with an explicit ready status.
+- Extend generated Android acceptance to explicit native P2P or LAN, both wheel axes, actual endpoint readiness and strict instrumentation completion; add real shared-endpoint QUIC and HTTPS lab regressions and CLI rejection tests.
+
 ## Unreleased - Android preview.19 app canvas local delivery fencing
 
 - Bind each JNI input callback to a unique revocable local approval; reject stale or expired queued delivery and isolate cleanup across sessions.

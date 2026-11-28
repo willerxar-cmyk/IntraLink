@@ -68,7 +68,8 @@
     <string name="input_approve">Approve mouse and keyboard preview</string>
     <string name="input_active">Remote pointer active</string>
     <string name="input_inactive">Local control / remote pointer inactive</string>
-    <string name="input_waiting">Waiting for approved BASE. Stop remains local.</string>
+    <string name="input_waiting">Opening the approved route. Stop remains local.</string>
+    <string name="input_listening">Ready for the approved BASE. Start the controller now.</string>
     <string name="input_complete">Input preview completed.</string>
     <string name="input_stopped">Input preview stopped or expired.</string>
     <string name="input_counts">Moves: %1$d · Clicks: %2$d · Scroll V/H: %3$d/%4$d</string>

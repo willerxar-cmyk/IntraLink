@@ -115,12 +115,38 @@ impl RelayRoute {
         receive: bool,
         ca: Option<iroh::tls::CaTlsConfig>,
     ) -> Result<Endpoint> {
-        ensure!(self.is_native(), "Canvas requires an explicit native route");
-        let alpns = receive
-            .then(|| crate::input::CANVAS_ALPN.to_vec())
-            .into_iter()
-            .collect();
-        self.bind_alpns(secret, alpns, ca).await
+        self.bind_native_app_with_ca(
+            secret,
+            NativeAppScopes {
+                screen: false,
+                canvas: receive,
+            },
+            ca,
+        )
+        .await
+    }
+
+    /// Register only explicitly approved read-only screen and app canvas
+    /// capabilities. Physical input is deliberately not part of this API.
+    pub async fn bind_native_app(
+        &self,
+        secret: SecretKey,
+        scopes: NativeAppScopes,
+    ) -> Result<Endpoint> {
+        self.bind_native_app_with_ca(secret, scopes, None).await
+    }
+
+    pub(crate) async fn bind_native_app_with_ca(
+        &self,
+        secret: SecretKey,
+        scopes: NativeAppScopes,
+        ca: Option<iroh::tls::CaTlsConfig>,
+    ) -> Result<Endpoint> {
+        ensure!(
+            self.is_native(),
+            "App capabilities require an explicit native route"
+        );
+        self.bind_alpns(secret, scopes.alpns(), ca).await
     }
 
     async fn bind_alpns(
@@ -184,6 +210,25 @@ impl Scopes {
             .filter(|(on, _)| *on)
             .map(|(_, alpn)| alpn.to_vec())
             .collect()
+    }
+}
+
+/// App-specific native capabilities; intentionally cannot register input/3.
+#[derive(Clone, Copy, Default, Debug, PartialEq, Eq)]
+pub struct NativeAppScopes {
+    pub screen: bool,
+    pub canvas: bool,
+}
+impl NativeAppScopes {
+    pub(crate) fn alpns(self) -> Vec<Vec<u8>> {
+        [
+            (self.screen, VIEW_ALPN),
+            (self.canvas, crate::input::CANVAS_ALPN),
+        ]
+        .into_iter()
+        .filter(|(enabled, _)| *enabled)
+        .map(|(_, alpn)| alpn.to_vec())
+        .collect()
     }
 }
 
@@ -292,32 +337,88 @@ pub fn dispatch_with_policy(
     Receivers,
     impl std::future::Future<Output = Result<()>> + Send + 'static,
 ) {
-    let (screen, screen_rx) = if scopes.screen {
-        let (tx, rx) = oneshot::channel();
-        (Some(tx), Some(rx))
-    } else {
-        (None, None)
-    };
-    let (input, input_rx) = if scopes.input {
-        let (tx, rx) = oneshot::channel();
-        (Some(tx), Some(rx))
-    } else {
-        (None, None)
-    };
+    let (screen, screen_rx) = lane(scopes.screen);
+    let (input, input_rx) = lane(scopes.input);
     (
         Receivers {
             screen: screen_rx,
             input: input_rx,
         },
-        route(endpoint, approved, screen, input, native),
+        route(
+            endpoint,
+            approved,
+            screen,
+            input,
+            Family::Physical { native },
+        ),
     )
 }
+
+pub struct NativeAppReceivers {
+    pub screen: Option<oneshot::Receiver<RoutedConnection>>,
+    pub canvas: Option<oneshot::Receiver<RoutedConnection>>,
+}
+
+/// Native-only app capability router. The owner must independently approve
+/// each selected scope and own each worker's cancellation. Pending scopes
+/// expire independently; an unused scope cannot abort a consumed sibling.
+pub fn dispatch_native_app(
+    endpoint: Endpoint,
+    approved: EndpointId,
+    scopes: NativeAppScopes,
+) -> (
+    NativeAppReceivers,
+    impl std::future::Future<Output = Result<()>> + Send + 'static,
+) {
+    let (screen, screen_rx) = lane(scopes.screen);
+    let (canvas, canvas_rx) = lane(scopes.canvas);
+    (
+        NativeAppReceivers {
+            screen: screen_rx,
+            canvas: canvas_rx,
+        },
+        route(endpoint, approved, screen, canvas, Family::App),
+    )
+}
+
+type PendingLane = Option<oneshot::Sender<RoutedConnection>>;
+type IncomingLane = Option<oneshot::Receiver<RoutedConnection>>;
+
+fn lane(enabled: bool) -> (PendingLane, IncomingLane) {
+    if enabled {
+        let (tx, rx) = oneshot::channel();
+        (Some(tx), Some(rx))
+    } else {
+        (None, None)
+    }
+}
+
+#[derive(Clone, Copy)]
+enum Family {
+    Physical { native: bool },
+    App,
+}
+impl Family {
+    fn native(self) -> bool {
+        match self {
+            Self::Physical { native } => native,
+            Self::App => true,
+        }
+    }
+    fn secondary(self) -> &'static [u8] {
+        match self {
+            Self::Physical { .. } => INPUT_ALPN,
+            Self::App => crate::input::CANVAS_ALPN,
+        }
+    }
+}
+
 async fn route(
     endpoint: Endpoint,
     approved: EndpointId,
     mut screen: Option<oneshot::Sender<RoutedConnection>>,
     mut input: Option<oneshot::Sender<RoutedConnection>>,
-    native: bool,
+    family: Family,
 ) -> Result<()> {
     let deadline = Instant::now() + ACCEPT;
     let mut attempts = 0;
@@ -333,7 +434,12 @@ async fn route(
             break;
         }
         let remaining = deadline.saturating_duration_since(Instant::now());
-        ensure!(!remaining.is_zero(), "Online approval expired");
+        if remaining.is_zero() {
+            if matches!(family, Family::App) {
+                break;
+            }
+            anyhow::bail!("Online approval expired");
+        }
         // Wake promptly on local revocation even when no peer is dialing.
         // A closed receiver can never consume an acceptance attempt or
         // resurrect its capability on the shared registration.
@@ -342,7 +448,12 @@ async fn route(
             _=receiver_closed(&mut screen)=>{screen=None;continue;}
             _=receiver_closed(&mut input)=>{input=None;continue;}
             result=admissions.join_next(), if !admissions.is_empty()=>{result.context("Missing admission worker")??;continue;}
-            result=timeout(remaining,endpoint.accept())=>result.context("No approved online connection before deadline")?.context("Online endpoint closed")?,
+            result=timeout(remaining,endpoint.accept())=>match result {
+                Ok(Some(incoming)) => incoming,
+                Err(_) if matches!(family, Family::App) => break,
+                Ok(None) => anyhow::bail!("Online endpoint closed"),
+                Err(error) => return Err(error).context("No approved online connection before deadline"),
+            },
         };
         attempts += 1;
         let connection = match timeout(remaining.min(HANDSHAKE_LIMIT), incoming).await {
@@ -355,11 +466,11 @@ async fn route(
         }
         let destination = match connection.alpn() {
             VIEW_ALPN => screen.take(),
-            INPUT_ALPN => input.take(),
+            alpn if alpn == family.secondary() => input.take(),
             _ => None,
         };
         if let Some(tx) = destination {
-            if native {
+            if family.native() {
                 admissions.spawn(deliver_direct(connection, tx, deadline));
             } else if let Err(routed) = tx.send(RoutedConnection {
                 connection,
@@ -371,10 +482,17 @@ async fn route(
             connection.close(1u32.into(), b"scope unavailable");
         }
     }
-    ensure!(
-        screen.is_none() && input.is_none(),
-        "Online acceptance attempt budget exhausted"
-    );
+    if matches!(family, Family::App) {
+        // Drop only unconsumed scopes at the acceptance limit. A consumed
+        // scope still owns its direct-admission deadline and worker.
+        drop(screen);
+        drop(input);
+    } else {
+        ensure!(
+            screen.is_none() && input.is_none(),
+            "Online acceptance attempt budget exhausted"
+        );
+    }
     while let Some(result) = admissions.join_next().await {
         result?;
     }
@@ -388,6 +506,17 @@ async fn deliver_direct(
     mut tx: oneshot::Sender<RoutedConnection>,
     deadline: Instant,
 ) {
+    // Aborting a router/admission task must also close its owned QUIC
+    // connection, including while it is waiting for direct selection.
+    struct PendingAdmission(Option<Connection>);
+    impl Drop for PendingAdmission {
+        fn drop(&mut self) {
+            if let Some(connection) = self.0.take() {
+                connection.close(2u32.into(), b"pending admission canceled");
+            }
+        }
+    }
+    let mut owned = PendingAdmission(Some(connection.clone()));
     let admission = tokio::select! {
         biased;
         _=tx.closed()=>None,
@@ -408,6 +537,9 @@ async fn deliver_direct(
         admission: Some(admission),
     }) {
         routed.connection.close(2u32.into(), b"local scope stopped");
+    } else {
+        // Ownership transferred to the independent lane worker.
+        owned.0.take();
     }
 }
 

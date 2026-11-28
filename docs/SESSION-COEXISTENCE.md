@@ -45,3 +45,28 @@ Current Windows input-preview supports `client-desktop --controller BASE --bind 
 ## Explicit lock release regression
 
 Successful profile and capability lock acquisitions now use an RAII owner that explicitly unlocks before closing the handle, including partial admission errors. This addresses a possible transient inherited/duplicated open-file-description lifetime during concurrent process spawning on Unix. Capability unlock still precedes the shared profile unlock; failed acquisition never unlocks another owner. The Unix regression retains duplicate descriptors across owner drop and verifies that independent locks can then be acquired. Existing cross-process exclusivity and invalid-sidecar tests remain mandatory; CI results must be recorded separately.
+
+## Android shared native app transport (preview.20)
+
+The transport now has a dedicated NativeAppScopes type (screen, canvas),
+separate from physical input/3 Scopes. Both can share one HTTPS rendezvous
+registration and pinned identity, with independent direct admissions and
+one-shot scope receivers. The app router never registers or dispatches
+physical input, diagnostics or legacy fallback. A canceled pending scope
+cannot revive; exhausting the bounded eight attempts or 120-second
+acceptance deadline drops only unused app scopes and drains already
+consumed admissions. Aborted pending admission closes the owned connection.
+The existing Android single-screen and canvas workers use this router.
+
+Actual QUIC regressions exercise generated v13 screen pixels and real
+native-canvas records on the same endpoint, stopping each lane first,
+plus an authorized final attempt with the sibling still pending.
+The HTTPS laboratory now exercises the shared screen/canvas registration
+through relay process shutdown. These are transport qualifications, not
+a combined Android application runtime. Android still has the exclusive
+native registry and vault lease, independent Activities and
+MediaProjection lifecycle. The next integration needs independently
+reviewed local consent and cancellation ownership for both workers,
+without sharing a physical display binding with canvas input or
+exposing an implicit system input grant. Do not bypass FLAG_SECURE,
+MediaProjection approval, foreground ownership or local Stop.

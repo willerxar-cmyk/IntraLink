@@ -148,7 +148,9 @@ class InputPreviewActivity : Activity() {
             secret.fill(0); status.setText(R.string.probe_busy); return
         }
         session=id
-        val approvedTarget = canvas.begin()
+        val approvedTarget = canvas.begin {
+            if (session == id && foreground) status.setText(R.string.input_listening)
+        }
         review.visibility = View.GONE
         getSystemService(android.view.inputmethod.InputMethodManager::class.java)
             .hideSoftInputFromWindow(password.windowToken, 0)

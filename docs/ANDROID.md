@@ -220,3 +220,38 @@ app View with generated records, stale callback objects and a deliberately
 delayed UI queue, without a vault or network. Run only on a dedicated test
 device/emulator; require CANVAS_LIFECYCLE_PASSED. The existing LAN fixture
 now supplies the per-approval callback and checks both wheel axes.
+
+## Preview.20 endpoint readiness and native app acceptance
+
+The input worker is now in input_session.rs. After the approved locked
+vault identity/route is rechecked and the actual LAN or native endpoint
+binds, JNI invokes markListening() on the same per-approval ApprovedTarget.
+The target posts a ready status only for its live ticket. A rejected
+or canceled readiness callback closes the endpoint. Readiness is not
+peer admission or an input grant; direct-path/handshake and activation
+remain mandatory. No new JNI export, permissions or dependencies.
+
+The exact Preview.20 Android Debug/instrumentation pair and compiled
+desktop android_input_acceptance example support two explicit fixture
+routes. Install only on an owner-selected test device. The fixture uses
+a disposable vault, generated app-canvas events and per-approval
+callbacks; it waits for the actual endpoint readiness before announcing
+the temporary identity. No system input, personal screen capture or
+production profile. LAN route:
+
+    cargo build --locked -p intralink-transport --example android_input_acceptance --release
+    python -B tools/verify_android_input.py --serial OWNER_ADB_SERIAL --android-ip OWNER_PRIVATE_IP --controller PATH_TO_EXAMPLE
+
+Native route (owner-controlled HTTPS Iroh rendezvous, no IP/port or fallback):
+
+    python -B tools/verify_android_input.py --serial OWNER_ADB_SERIAL --online-relay https://YOUR_IROH_RELAY --controller PATH_TO_EXAMPLE
+
+Require matching exact 17 records, cursor pixels, typed Ab, vertical
+wheel 3, horizontal wheel -2, release, revocation and instrumentation
+result code -1. The helper restricts ADB shell origin arguments to safe
+DNS/IPv4 HTTPS origin syntax; Rust validates the authoritative route.
+Do not mix the old 16-event fixtures with the new build. Neither route
+has been physically executed for this revision. The app transport can
+now share a native endpoint for independent screen/canvas lanes, but
+the Android app retains its one-session reservation until the combined
+runtime and consent UI are integrated.

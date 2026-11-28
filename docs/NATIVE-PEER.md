@@ -270,3 +270,17 @@ discovery or relay-only input. The window owns focus and requires a fresh
 selection; the canvas receives only the existing normalized events.
 Android still permits a single foreground session at a time. No claim of
 system-wide input or physical KVM. See ANDROID.md, SECURITY.md.
+
+## Preview.20 app capability family
+
+RelayRoute::bind_native_app and dispatch_native_app register only
+NativeAppScopes { screen, canvas } and require explicit native mode.
+A BASE with neither scope registers no incoming ALPN. Screen and
+canvas consume distinct one-shot receivers, require pinned identities,
+and carry separate irreversible direct-admission tokens. The canvas
+worker refuses an unguarded or wrong-ALPN RoutedConnection. App
+acceptance expiry closes only pending unused scopes; an admitted sibling
+keeps its connection. No physical input/3 or relay-only fallback.
+Existing standalone Android screen and canvas use the common router;
+Android's combined runtime/UI remains unimplemented. Test evidence is
+in benchmarks/native-app-preview20-20261128.txt.

@@ -129,7 +129,7 @@ async fn serve_approved(
     use intralink_core::adaptive::ViewProtocol;
     use intralink_transport::{
         desktop::{serve_bound_connection, serve_view_with_protocol},
-        online::{Scopes, dispatch_with_policy},
+        online::{NativeAppScopes, dispatch_native_app},
     };
     match &approved.route {
         Route::Lan(_) => {
@@ -143,13 +143,12 @@ async fn serve_approved(
             .await
         }
         Route::Native { binding, .. } => {
-            let scopes = Scopes {
+            let scopes = NativeAppScopes {
                 screen: true,
-                input: false,
+                canvas: false,
             };
-            let (mut lanes, routing) =
-                dispatch_with_policy(endpoint.clone(), approved.peer, scopes, true);
-            ensure!(lanes.input.is_none(), "Unexpected input scope");
+            let (mut lanes, routing) = dispatch_native_app(endpoint.clone(), approved.peer, scopes);
+            ensure!(lanes.canvas.is_none(), "Unexpected canvas scope");
             let screen = lanes.screen.take().context("Missing screen scope")?;
             let ((), stats) = tokio::try_join!(routing, async {
                 serve_bound_connection(
@@ -182,7 +181,7 @@ pub(crate) fn run_screen(
     use intralink_core::adaptive::ViewProtocol;
     use intralink_transport::{
         desktop::{Capture, CaptureRequest, bind_view_with_protocol},
-        online::Scopes,
+        online::NativeAppScopes,
     };
     use intralink_vault::Vault;
     use std::time::{Duration, Instant};
@@ -199,7 +198,7 @@ pub(crate) fn run_screen(
         .build()?;
     let started = Instant::now();
     let stats = runtime.block_on(async {
-        let scopes = Scopes { screen: true, input: false };
+        let scopes = NativeAppScopes { screen: true, canvas: false };
         let native = matches!(approved.route, Route::Native { .. });
         let bind_wait = Duration::from_secs(if native {25} else {10});
         let endpoint = tokio::select! {
@@ -208,7 +207,7 @@ pub(crate) fn run_screen(
             result = timeout(bind_wait, async {
                 match &approved.route {
                     Route::Lan(address) => bind_view_with_protocol(profile.secret_key(), *address, ViewProtocol::Bounded).await,
-                    Route::Native { origin, .. } => origin.bind(profile.secret_key(), scopes).await,
+                    Route::Native { origin, .. } => origin.bind_native_app(profile.secret_key(), scopes).await,
                 }
             }) => result.context("Screen endpoint bind deadline")??,
         };

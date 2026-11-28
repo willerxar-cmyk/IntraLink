@@ -363,3 +363,17 @@ unsupported HID usages, invalid sequences, duplicate transitions and events
 after End; scroll axes remain independent. Native transport ACK, pinning,
 ownership and routing are unchanged. Host policy tests do not certify
 physical Android timing or OS-level input.
+
+## Preview.20 native app transport and readiness
+
+The app capability family cannot dispatch physical input/3. Each
+selected screen/canvas receiver consumes at most one pinned connection,
+with an independent irreversible direct admission. Expired unused
+scopes do not cancel a consumed sibling, and an aborted pending
+admission closes its owned connection. A canvas worker requires both
+the canvas ALPN and direct-admission token. No scope revival, fallback
+or implicit approval. The local ready callback is bound to the existing
+per-approval target, only after endpoint bind; a canceled target
+rejects the notice and closes its endpoint. Readiness never activates
+input. Android remains one foreground native session and exclusive
+vault lease; no system permission change.
