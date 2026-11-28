@@ -46,3 +46,21 @@ Linux staged Rust comparison to exact functional revision passed; PID 262345 str
 Preview.20 hosted candidate download verification PID 29568 exit 0, all archives and Android ten hashes verified.
 Exact Preview.21 CI run IDs: Rust 46191263835; Android 46191296449; portable 46191298848; X11 46191300992; paired fixture 46191303716. All dispatched; not yet qualified.
 Physical Android, dual-window usability, WAN, sustained 1080p60, signature and legal-review gates remain open.
+
+Final local desktop follow-up (28 November 2026):
+Windows PID 30104 exit 0 (458.54s), 260 tests passed, 17 ignored,
+strict Clippy and optimized production build passed. Linux exact source
+PID 262345 exit 0 (343.76s): 241 Release tests passed, 11 ignored,
+strict full and input-only Clippy. No failures in executed tests.
+Windows package PID 20348 exit 0 (4.17s), clean detached packaging
+worktree 9d81261db79685f3bb6d4bee7950c223c8fd94b0.
+618 verified payload entries, 619 total, 320 dependency packages,
+8137014 archive bytes; binary SHA256
+5aa04ec764db33df654a8f9e7043f2552101f14cc5b4effbd33117e0c3ef84db,
+archive SHA256 caeec774c80ca966260d2422ac30b987466008b46b850ec4a4f5895140a8ba97.
+Retained dist/windows-shared-app-preview21-final-20261128.
+No production signature; enum-assoc legal review remains.
+Linux exact 9d81261 production build/package PID 274096 running;
+recheck both X11 and portable archive verification.
+Hosted paired fixture passed; remaining exact CI workflows pending
+at observation. No physical Android or actual WAN proof.

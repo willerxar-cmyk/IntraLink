@@ -93,10 +93,11 @@ internal class PortableFrameSource(
         sharedFinish = callback
     }
 
-    fun finishSharedScreen(success: Boolean, frames: Long, bytes: Long) {
-        var clean = success
+    fun finishSharedScreen(success: Boolean, frames: Long, bytes: Long): Boolean {
+        var clean = true
         try { close() } catch (_: Exception) { clean = false }
-        finally { sharedFinish?.invoke(clean, frames, bytes) }
+        finally { sharedFinish?.invoke(success && clean, frames, bytes) }
+        return clean
     }
 
     override fun close() {

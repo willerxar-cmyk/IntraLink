@@ -1,0 +1,23 @@
+IntraLink Android Preview.22 capture fencing and generated acceptance
+Base 3afbf4b8c36e798b5fe333e755d48138ff0d3028.
+Android 0.22.0-preview.22 (220022). No desktop production source,
+wire revision, permission, dependency, JNI export or Cargo.lock change.
+Production JNI rechecks live capture permission before every success;
+combined screen cleanup callback signature (ZJJ)Z reports resource
+release and unexpected failure cancels group. Exact test manifest runner
+and scope description fixed. New sharedNative=true test-only generated
+Surface + real app canvas on actual JNI combined runtime, BASE example,
+explicit Python owner device/HTTPS runner, eight input records, exact
+changed marker after successful canvas End; no personal screen/OS input.
+
+Host PID 22432: Android 14 tests passed, strict Clippy; optimized example
+build pending at observation. PID 25744 exit 0 (12.87s): four candidate
+validation tests, transport strict Clippy, production Compact encoder
+oracle exact initial/changed/repeat and corrupted pixel rejection passed.
+PID 26020 exit 0: shared native origin tests, previous input CLI and
+candidate policy passed. Android final strict native/Gradle/JVM build
+PID 25912 running. No Android attached; compiled device test not physical.
+Preview.21 Windows 260 / Linux 241 tests passed, Windows release ZIP
+verified. Linux local production packaging PID 274096 pending.
+Preview.21 hosted exact CI paired fixture passed, other workflows pending.
+See shared-app-preview21-20261128.txt. No public release or signing.

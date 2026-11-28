@@ -365,3 +365,17 @@ The explicit sharedConsent=true instrumentation is compiled with the
 normal test APK; requires a dedicated Android 12L+ device, no capture,
 vault or network. Require SHARED_CONSENT_PASSED. Actual dual-window
 and projection acceptance requires separate local owner consent.
+
+## Preview.22 generated combined JNI fixture
+
+Run the host exact-pixel oracle using the production Compact encoder:
+cargo test --locked -p intralink-transport --example android_shared_acceptance.
+Run Python route and manifest tests. Candidate validator verifies exact test
+APK package, exactly one OnboardingInstrumentation runner and target package,
+in addition to the existing ABI, strip hash, signatures, five-permission,
+notice and fixture isolation gates. Check the actual compiled callback
+finishSharedScreen(ZJJ)Z, finishSharedCanvas(Z)V and acceptRecord(IIIII)Z.
+The new explicit physical generated-data runner is described in ANDROID.md.
+It is not a substitute for owner-operated MediaProjection and real-device
+screen/canvas independent stop acceptance. Require actual output; no mock
+or inferred pass. Preserve original candidate hashes.

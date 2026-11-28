@@ -43,7 +43,7 @@ class Process:
             match = re.search(pattern, line)
             if match:
                 return match
-            if "LAN_ANDROID_FAILED" in line or "INPUT_ANDROID_FAILED" in line:
+            if any(marker in line for marker in ("LAN_ANDROID_FAILED", "INPUT_ANDROID_FAILED", "SHARED_ANDROID_FAILED")):
                 raise RuntimeError(line)
             if line.startswith("Error:") or "Error type" in line:
                 print(f"{label}: {line}")

@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased - Android preview.22 capture fencing and acceptance
+
+- Recheck local capture authority before every successful portable JNI response, including Repeat, NoUpdate and End.
+- Propagate combined screen cleanup failure to the native group owner instead of reporting normal lane success.
+- Add explicit generated dual-lane Android JNI acceptance, exact pixels following app-canvas End, eight app-only records, disposable identity and strict result validation.
+- Verify instrumentation package/runner/target precisely and describe the combined app scope in candidate metadata. No new permission, dependency or JNI export.
+
 ## Unreleased - Android preview.21 combined app runtime
 
 - Add typed combined reservation, exact matching native peer/origin review, one exclusive vault/endpoint and independent screen/canvas cancellation.

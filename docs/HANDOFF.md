@@ -1254,3 +1254,27 @@ Linux staged Rust comparison to exact functional revision passed; PID 262345 str
 Preview.20 hosted candidate download verification PID 29568 exit 0, all archives and Android ten hashes verified.
 Exact Preview.21 CI run IDs: Rust 46191263835; Android 46191296449; portable 46191298848; X11 46191300992; paired fixture 46191303716. All dispatched; not yet qualified.
 Physical Android, dual-window usability, WAN, sustained 1080p60, signature and legal-review gates remain open.
+
+## 28 November 2026 - Preview.22 capture fencing and native Android fixture
+
+Preview.21 Windows optimized Release and 260 tests, Linux 241 Release
+tests all passed, strict Clippy passed. Exact Windows 618-entry package
+verified at dist/windows-shared-app-preview21-final-20261128. Linux local
+production build/package PID 274096 still running. Preview.21 hosted
+paired fixture passed, other jobs pending. See prior benchmark.
+
+Preview.22 production Android capture adapter checks all successful
+responses including Repeat/NoUpdate/End before delivery; combined
+screen finish callback (ZJJ)Z reports actual cleanup, failure cancels
+the group. Correct combined scope metadata and exact instrumentation
+package/runner/target verification. New sharedNative=true fixture:
+explicit test device and trusted native route, disposable vault,
+generated 960x540 pixels and actual app canvas over production combined
+JNI; eight ordered records, exact changed marker after canvas End,
+cleanup/revocation. Controller example android_shared_acceptance and
+tools/verify_android_shared.py --confirm-test-device. Host oracle and
+Python checks passed; Android 14 host tests passed. Check final Android
+PID 25912, exact optimized controller PID 22432, prior Linux PID 274096
+and CI. No Android attached, generated fixture and actual MediaProjection
+not run. No system-wide input, real WAN, sustained 1080p60 or signed
+production claim. See benchmarks/shared-native-preview22-20261128.txt.

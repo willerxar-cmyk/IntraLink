@@ -539,7 +539,7 @@ pub extern "system" fn Java_org_intralink_android_NativeBridge_runSharedApp<'loc
                     let finish = env.call_method(
                         source.as_obj(),
                         "finishSharedScreen",
-                        "(ZJJ)V",
+                        "(ZJJ)Z",
                         &[
                             JValue::Bool(u8::from(result.is_ok())),
                             JValue::Long(stats.map_or(0, |s| s.frames as i64)),
@@ -550,7 +550,7 @@ pub extern "system" fn Java_org_intralink_android_NativeBridge_runSharedApp<'loc
                         env.exception_clear()?;
                         bail!("Local screen cleanup failed");
                     }
-                    finish?;
+                    ensure!(finish?.z()?, "Local screen resource cleanup failed");
                     Ok(result)
                 })
             },

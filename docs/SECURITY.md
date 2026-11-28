@@ -393,3 +393,15 @@ Screen service releases projection resources before dropping the
 foreground notification. No new Android permissions, accessibility
 service, OS input, navigation or relay fallback. Physical platform
 lifecycle and owner-approved WAN acceptance remain mandatory.
+
+## Preview.22 all capture outcomes and cleanup
+
+Portable JNI capture checks its live approval at entry and after any
+successful response, including no-update, repeat and End. This closes the
+early-return gap but does not retract an already sent record or make OS
+events atomic with transport. The independent combined projection callback
+returns resource-cleanup success as a boolean; unexpected false or Java
+exception invokes group cancellation rather than reporting normal success.
+The generated Android combined JNI fixture uses only a disposable test vault,
+visible app-local canvas and generated Surface, explicitly selected device
+and native origin. No system input, personal screen or added permissions.

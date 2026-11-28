@@ -31,6 +31,10 @@ class OnboardingInstrumentation : Instrumentation() {
             DashboardFixture.run(this)
             return
         }
+        if (testArguments.getString("sharedNative") == "true") {
+            SharedNativeFixture.run(this, testArguments)
+            return
+        }
         if (testArguments.getString("sharedConsent") == "true") {
             SharedConsentFixture.run(this)
             return

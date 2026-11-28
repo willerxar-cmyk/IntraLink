@@ -300,3 +300,35 @@ The actual Android UI and MediaProjection lifecycle require physical
 qualification. sharedConsent=true instrumentation checks the real activity
 and local registry without network, vault or projection; it is not a
 physical media/input acceptance. Use the owner-operated option 15 on BASE.
+
+## Preview.22 capture response fencing and generated dual-lane JNI acceptance
+
+Every successful portable capture result (including Repeat, NoUpdate and
+End) checks the current capture approval again before returning to Rust
+transport. This is a local checkpoint, not an atomic OS/network revocation
+guarantee. The combined screen worker's finishSharedScreen(ZJJ)Z callback
+returns actual resource-cleanup success separately from the lane outcome.
+A failed cleanup revokes the whole combined reservation. No extra permission,
+JNI export, wire format, dependency or Android system input.
+
+Use exact Preview.22 debug and instrumentation APKs on an explicitly
+owner-approved dedicated Android test device. The new sharedNative=true
+instrumentation path uses the production combined JNI entry, a disposable
+vault/temporary pinned identities, real Surface/ImageReader with generated
+960x540 pixels, and a visible local app canvas. No MediaProjection or
+personal display content. The BASE uses a single explicit native endpoint,
+verifies the first exact frame, sends eight ordered app-canvas records and
+ends the input lane. The successful local canvas-finish callback permits a
+changed 32x32 marker; BASE verifies every pixel in each changed frame and
+requires the changed screen after canvas closure. Both sides require clean
+completion, matching frame count and released/revoked canvas state.
+
+    cargo build --locked --release -p intralink-transport --example android_shared_acceptance
+    python -B tools/verify_android_shared.py --serial OWNER_ADB_SERIAL --online-relay https://OWNER_RENDEZVOUS --controller PATH_TO_EXAMPLE --confirm-test-device
+
+Require ANDROID_SHARED_GENERATED_PASS with matching changed-frame count,
+eight records and exact pixels. The HTTPS rendezvous must be owner-controlled
+and admit the temporary fixture identities; do not weaken a real allowlist
+or modify firewall/trust settings to force success. This test is separate
+from actual MediaProjection/local consent, system input and physical KVM.
+Build and host oracle success alone do not certify real Android execution.

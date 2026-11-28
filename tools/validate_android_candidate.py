@@ -179,6 +179,19 @@ def verify_notice_graphs(notices):
     print(f"Verified exact JVM ({len(expected_jvm)} artifacts) and both native notice graphs")
 
 
+def verify_test_manifest(badging, xml):
+    if not re.search(r"(?m)^package: name='org\.intralink\.android\.test'\s", badging):
+        raise ValueError("Unexpected instrumentation application identity")
+    blocks = re.split(r"(?m)^\s*E: ", xml)
+    runners = [block for block in blocks if block.startswith("instrumentation (")]
+    if len(runners) != 1:
+        raise ValueError("Expected exactly one instrumentation runner")
+    runner = runners[0]
+    if (not re.search(r'android:name[^=]*="org\.intralink\.android\.OnboardingInstrumentation"', runner)
+            or not re.search(r'android:targetPackage[^=]*="org\.intralink\.android"', runner)):
+        raise ValueError("Unexpected instrumentation runner or target package")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("output", type=Path)
@@ -213,9 +226,11 @@ def main():
     for apk in (debug, release, test):
         run(zipalign, "-c", "-P", "16", "4", apk)
         badging = run(aapt, "dump", "badging", apk)
-        if "org.intralink.android" not in badging:
-            raise ValueError("Unexpected Android application identity")
-        if apk != test:
+        if apk == test:
+            verify_test_manifest(badging, run(aapt, "dump", "xmltree", apk, "AndroidManifest.xml"))
+        else:
+            if not re.search(r"(?m)^package: name='org\.intralink\.android'\s", badging):
+                raise ValueError("Unexpected Android application identity")
             if f"versionCode='{version_code}'" not in badging or f"versionName='{version}'" not in badging or "sdkVersion:'26'" not in badging or "targetSdkVersion:'36'" not in badging:
                 raise ValueError("Unexpected application version or SDK")
             permissions = set(re.findall(r"uses-permission:\s+name='([^']+)'", run(aapt, "dump", "permissions", apk)))
@@ -270,7 +285,7 @@ def main():
         shutil.copy2(source, args.output / name)
     info = {
         "version": version, "version_code": version_code,
-        "scope": "encrypted onboarding, manual and signed v1/v2 pairing with local QR display/image import, foreground private IPv4 and explicitly approved native P2P diagnostics, local AVC diagnostic, separately consented v12 LAN and v13 native read-only screen preview and bounded entire-display navigation (Android 12L+); separate foreground LAN and native P2P app-canvas input preview; no system-wide input", "abis": list(ABIS),
+        "scope": "encrypted onboarding, manual and signed v1/v2 pairing with local QR display/image import, foreground private IPv4 and explicitly approved native P2P diagnostics, local AVC diagnostic, separately consented v12 LAN and v13 native read-only screen preview and bounded entire-display navigation (Android 12L+); separate foreground LAN and native P2P app-canvas input preview; explicitly approved simultaneous native read-only screen (15 seconds) and app canvas (60 seconds), independently stoppable; no system-wide input", "abis": list(ABIS),
         "validation_source_revision": validation_revision,
         "source_clean_at_validation": validation_clean,
         "native_library_sha256": {"build": native_digests, "debug_apk": debug_digests,

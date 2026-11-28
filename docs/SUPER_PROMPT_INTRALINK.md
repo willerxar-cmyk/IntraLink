@@ -1,5 +1,26 @@
 # SUPER PROMPT — INTRALINK: CONTINUIDADE, KVM UNIVERSAL E QUALIFICAÇÃO PARA PRODUÇÃO
 
+## Latest checkpoint - 28 November 2026 - Android Preview.22
+
+Read latest HANDOFF and benchmarks/shared-native-preview22-20261128.txt.
+Preview.21 Windows 260 and Linux 241 tests passed, optimized Windows ZIP
+verified, Linux production archives pending PID 274096. Preview.22 checks
+all successful Android capture returns against live approval, reports actual
+combined projection cleanup via (ZJJ)Z, cancels group on cleanup failure,
+updates candidate scope and verifies exact instrumentation target. New
+explicit generated sharedNative JNI fixture and BASE example
+android_shared_acceptance, tools/verify_android_shared.py with
+--confirm-test-device. Host Android 14 tests, exact production Compact
+pixel oracle and Python policy regressions passed. Check exact final
+Android PID 25912 and optimized controller PID 22432; package and
+qualify current source. No Android attached; run sharedConsent, canvasLifecycle,
+nativeInput and sharedNative on an authorized dedicated test device, then
+actual MediaProjection and independent stops, physical KVM and trusted
+WAN. Keep one shared endpoint, separate typed grants, direct-only
+admission, exclusive vault and foreground fences. No host firewall/DNS/
+routes changes, system-wide input without appropriate explicit OS and
+owner authorization, physical WAN/1080p60 or signing claim.
+
 ## Latest checkpoint - 28 November 2026 - Android Preview.21
 
 Read latest HANDOFF and benchmarks/shared-app-preview21-20261128.txt.

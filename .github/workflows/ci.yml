@@ -22,6 +22,7 @@ jobs:
           python3 -B tools/test_native_peer_deploy.py
           python3 -B tools/test_android_candidate_validation.py
           python3 -B tools/test_android_input_acceptance.py
+          python3 -B tools/test_android_shared_acceptance.py
           bash -n tools/headscale-isolated-acceptance.sh
   media-core:
     strategy:
@@ -77,6 +78,7 @@ jobs:
         run: |
           cargo clippy --locked -p intralink-android --features lan-fixture --all-targets -- -D warnings
           cargo test --locked -p intralink-android --features lan-fixture
+          cargo test --locked -p intralink-transport --example android_shared_acceptance
       - name: Verify recovered generated AVC with a CPU decoder
         if: runner.os == 'Linux'
         shell: bash
