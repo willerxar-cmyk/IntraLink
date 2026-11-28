@@ -1,0 +1,71 @@
+# Unified spatial layout and physical KVM phase (2026-11-28)
+
+Initial HEAD 81199a2824707944fa4c2715d49fcf5d63c35bde, clean main/origin/main.
+Source commit 4079033949bf60a95193e5d417255becb7dee5f5, pushed and verified.
+No new dependencies or Cargo.lock changes. Preserve previous standalone input
+workspaces, portable software path, signed pairing and capability leases.
+
+The multi-CLIENT overview now shares the identity-bound .kvm-topology store,
+authenticated geometry editor and proportional map. LAYOUT requires every
+selected bound input/3 lane to be live and every visual gate SAFE. Save is
+explicit, current BASE geometry and full per-session bindings must match;
+session/monitor changes clear review and disable KVM. MAP/CARDS navigation
+does not grant input; BASE/gaps inert. The KVM button starts a separate
+explicit ARM EDGES indicator using the existing compact Raw Input foreground
+engine and already-approved slots. All visual gates SAFE; no visual input
+during the physical phase; screen workers stay connected at background
+priority, preview presentation paused. Normal stop destroys capture first,
+then acknowledges Deactivate before allowing worker reuse. Any uncertain
+ownership aborts all input workers before waiting on cleanup. Parent
+close/minimize or local stop terminates the physical mode; wheel activity
+blocks handoff, and every selected slot must be connected at ACK barriers.
+Combined workspace shutdown releases the selected owner before passive End.
+No new OS privilege, global hook, persistence of grants/nonces or native
+capture/injection in the qualification. Single BASE primary as before.
+
+Local validation:
+PID 18328 exit 0: two topology/toolbar unit tests, full portable strict Clippy.
+PID 23340 exit 0: NATIVE_MULTI_CLIENT_PASS generated native window, two distinct
+pinned QUIC CLIENTs, persisted map, physical admission denied while a visual
+owner is active, ACK loss and input disconnect invalidate review, memory-only
+events. PID 14752 exit 0: NATIVE_SHUTDOWN_OWNER_FIRST_PASS, actual pinned QUIC
+selected second CLIENT Deactivate observed before first passive End.
+PID 18608 interrupted regression by an intermediate source alias collision;
+corrected alias before final validation. PID 20300 final exit 0 (34.85s):
+100 desktop tests pass (15 ignored by default), 22 CLI, six explicitly invoked
+safe native fixtures: NATIVE_MULTI_CLIENT_PASS, NATIVE_SHUTDOWN_OWNER_FIRST_PASS,
+NATIVE_UNIFIED_WORKERS_PASS, NATIVE_BOUND_VIEWER_PASS,
+NATIVE_DESKTOP_EDGE_STATUS_PASS, AUTHENTICATED_DISPLAY_NATIVE_PASS.
+Full portable Windows, desktop-only, no-default strict Clippy and fmt pass.
+Core/vault/transport unchanged; preserve earlier verified regression.
+Native generated fixtures do not establish physical KVM, Raw Input hardware
+latency, OS injection, capture or sustained 1080p60. PID 22272 exit 0: four
+Python packaging verifier tests after source commit, both archive formats and
+source binding, invalid path/hash/document rejection. The package now includes
+six additional KVM/combined session manuals, historical verification selects
+the documentation list from the exact source revision.
+
+Prior source 06217b57f42ce6bdddf54e98549767d0d19a1997:
+Rust 46143583055 SUCCESS; portable 46143632075 SUCCESS; X11 46143634421 SUCCESS.
+PIDs 20700 and 21988 exit 0: independently downloaded/verified exact prior
+candidate archives (outer/inner SHA256, exact Git docs, dependencies):
+dist/multi-client-ci-46143632075/windows/intralink-0.22.0-windows-x64-06217b57f42c-candidate.zip
+7785777 bytes SHA256 bb42993aa51cf23c51e868bd6bdab470951d1e1a73684f0b541570364eee9328
+605 payloads, binary 16707072 bytes SHA256 95644ab16e23fce98204796a2ae7838ab3f339cff31db96e78c9efb6ab3efa1b.
+dist/multi-client-ci-46143632075/linux/intralink-0.22.0-linux-x64-06217b57f42c-candidate.tar.gz
+7996347 bytes SHA256 dd2a9d23f6d7d02a7cb7859e4c5cc31575bfcf257f9755c2d37b6de902ce12df
+687 payloads, binary 19047376 bytes SHA256 8f8da12737036e0c6a6e539a0932f880d0e0e3fe79074dfa34622ac13b63deb8.
+dist/multi-client-x11-ci-46143634421/intralink-0.22.0-linux-x64-x11-input-06217b57f42c-candidate.tar.gz
+8128070 bytes SHA256 3e777d6cc844eff5ec3612cfd31712a954fcce655b578d41c531a7c83e872aa3
+687 payloads, binary 19380280 bytes SHA256 bb173d3307745b67e9be7535f343f6cd27dc4178ef4a222de08a18aa79226161.
+These archives are prior source, not the integrated spatial revision.
+Preserve notice provenance review markers enum-assoc 1.4.2 and drm-fourcc 2.2.0.
+
+New exact source CI Rust 46144916640, portable 46144937270,
+Linux X11 46144939643 in progress at observation. Android Preview.15 unchanged
+(see prior benchmark SHA256), no new build/signing or Android system authority.
+No new public release.
+
+### Windows x64 local candidate, exact revision 4079033949bf60a95193e5d417255becb7dee5f5
+- Build/packaging PID 18112 exited 0 (303.90 s). Release EXE version 0.22.0, CLI help checked. `dist/windows-unified-spatial-local-20261128-4079033949bf/intralink.exe`: 16,744,448 bytes; SHA-256 `06744976cc6d54784efa18e604f3b0a16ae20f6fb81a96b194bb6744d5438fd7`.
+- `dist/windows-unified-spatial-zip-local-20261128-4079033949bf/intralink-0.22.0-windows-x64-4079033949bf-candidate.zip`: 7,831,472 bytes; SHA-256 `4370e8c98157526c086cc6955c5584cb4382542a8ddf4ef1ef294ec643e487c2`; verifier accepted 611/612 archive entries (one manifest), 320 dependency packages, 589 notice files. Notice inventory under `dist/windows-unified-spatial-notices-local-20261128-4079033949bf/`. Independent enum-assoc 1.4.2 notice review still required. Candidate only; no public release or physical qualification.
