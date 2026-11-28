@@ -39,6 +39,10 @@ class OnboardingInstrumentation : Instrumentation() {
             SharedConsentFixture.run(this)
             return
         }
+        if (testArguments.getString("screenLifecycle") == "true") {
+            ScreenLifecycleFixture.run(this)
+            return
+        }
         if (testArguments.getString("canvasLifecycle") == "true") {
             CanvasLifecycleFixture.run(this)
             return

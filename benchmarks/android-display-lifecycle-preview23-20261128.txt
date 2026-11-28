@@ -1,0 +1,26 @@
+# Android Preview.23 reviewed display lifecycle - 2026-11-28
+
+Starting revision 0b85cb5ed700c2bb6ae5b84236eadf9cde0aab7a; main clean.
+Previous exact Preview.22 physical LAN input and MediaProjection evidence
+remains in preview22-physical-qualification-20261128.txt. ADB physical
+TB373FU API36 ARM64 still available at initial inspection.
+
+New source: all screen routes require reviewed full default-display
+observation, validate local dimensions/density/scale/rotation, reject
+mismatch at service admission and attach, watch display changes and
+check at existing Rust/JNI frame entry and exit. Optional navigation or
+app-canvas checkbox consumed before OS permission. Local screenLifecycle
+instrumentation and verifier flag added. Native Rust and permissions,
+wire protocol and Cargo.lock unchanged. No automatic reconnect or
+system-wide input. Observation checks cannot atomically retract media.
+
+PID 27924 exit0: actual newly compiled Kotlin host class (valid() verified
+with javap), host policy tests, cargo fmt and 31 Python regressions passed.
+PID 23736: initial 18 Android Python tests passed; Gradle Kotlin compilation
+and native rebuild started; complete Debug/test, lint and host results
+not yet observed. Native build uses D:/IntraLink-validation-v020/target,
+which did not previously contain the exact Android target outputs.
+No final Preview.23 APK hash or device execution claimed at this point.
+Previous candidate remains installed and preserved. Existing Gradle lint
+advisory and production signing/legal gates are still open.
+Rust CI 46196169575 for prior 0b85cb5 was in progress at last check.

@@ -13,9 +13,14 @@ internal data class NativeDisplayObservation(
     val monitor: Int, val width: Int, val height: Int, val density: Int,
     val scale: Int, val rotation: Int
 ) {
+    fun valid(): Boolean = monitor == Display.DEFAULT_DISPLAY &&
+        width in 2..16384 && height in 2..16384 && density > 0 &&
+        scale in 50..400 && scale.toLong() == (density.toLong() * 100 + 80) / 160 &&
+        rotation in listOf(0, 90, 180, 270)
+
     fun matchesWindow(displayId: Int?, windowWidth: Int, windowHeight: Int,
                       windowDensity: Int): Boolean =
-        displayId == monitor && windowWidth == width && windowHeight == height &&
+        valid() && displayId == monitor && windowWidth == width && windowHeight == height &&
             windowDensity == density
 
     fun json(): JSONObject = JSONObject().put("monitor", monitor)
@@ -40,10 +45,8 @@ internal data class NativeDisplayObservation(
                 Surface.ROTATION_270 -> 270
                 else -> error("Unsupported display rotation")
             }
-            check(metrics.widthPixels in 2..16384 && metrics.heightPixels in 2..16384 &&
-                density > 0 && scale in 50..400)
             return NativeDisplayObservation(display.displayId, metrics.widthPixels,
-                metrics.heightPixels, density, scale, rotation)
+                metrics.heightPixels, density, scale, rotation).also { check(it.valid()) }
         }
     }
 }

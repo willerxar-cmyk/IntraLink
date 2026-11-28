@@ -379,3 +379,15 @@ The new explicit physical generated-data runner is described in ANDROID.md.
 It is not a substitute for owner-operated MediaProjection and real-device
 screen/canvas independent stop acceptance. Require actual output; no mock
 or inferred pass. Preserve original candidate hashes.
+
+## Preview.23 display review and one-shot optional scope
+
+Run actual compiled Android JVM policy tests, including invalid display ID,
+rotation, dimension and inconsistent scale checks. Build matching debug and
+instrumentation packages. Require SCREEN_LIFECYCLE_PASSED from explicit
+screenLifecycle=true on a dedicated authorized test device and repeat the
+existing sharedConsent and canvasLifecycle cases. This is local registry and
+real-display observation evidence, not capture or rotation acceptance.
+Use the full candidate verifier with --with-screen-lifecycle only for an
+appropriate exact-version candidate. Repeat real owner-approved LAN capture
+and deliberate rotation/lock/Stop tests separately before promoting.

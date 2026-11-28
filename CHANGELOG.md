@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased - Android preview.23 reviewed display lifecycle
+
+- Require reviewed full default-display geometry before and after OS consent for LAN and native capture, with continuous capture-boundary and display-event checks.
+- Consume optional canvas/navigation approval when requesting OS consent; retries require fresh selection.
+- Add local device screen lifecycle regression and stricter compiled geometry policy tests, with opt-in verification of the new fixture.
+
 ## Unreleased - Preview.22 physical Android qualification
 
 - Verify the exact installed ordinary Android candidate and bounded local physical fixtures with strict evidence and cleanup checks.

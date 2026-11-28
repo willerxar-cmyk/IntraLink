@@ -1,5 +1,27 @@
 # INTRALINK - SUPER PROMPT DE CONTINUIDADE | PREVIEW.22
 
+## 2026-11-28 - Preview.23 reviewed-display lifecycle
+
+Android versionCode 220023, Preview.23 source extends the prior native
+full-display observation to all LAN screen requests and navigation.
+It validates the default display, geometry, density, scale and rotation
+before OS consent and before service admission; watches display events,
+rechecks at virtual display creation and existing JNI capture boundaries.
+Optional navigation or canvas consent is consumed at each permission
+request. No Rust runtime, Cargo.lock, wire or permission change.
+New screenLifecycle=true fixture uses actual device geometry and checks
+local registry mismatch, cancellation before claim, stale isolation,
+navigation attachment and cleanup ownership; no projection or network.
+Compiled Kotlin host policy and all 31 Python tests, cargo fmt passed.
+At this checkpoint full Android Debug/test build PID 23736 was still
+running; inspect exact outcome and validate both APKs before installing
+on the authorized tablet. No physical Preview.23 pass or new signed
+candidate claimed. Preserve Preview.22 artifacts and physical evidence.
+See benchmarks/android-display-lifecycle-preview23-20261128.txt.
+Next: finish exact-source build, local fixture and real owner-approved
+screen/rotation/lock tests, then native shared runtime with an explicitly
+owner-trusted HTTPS rendezvous, sustained media and OS-input policy.
+
 ## 2026-11-28 - Preview.22 physical Android qualification
 
 Supersedes the earlier ADB blocker. Exact ordinary Preview.22 debug/test

@@ -24,6 +24,7 @@ COMMON = {
 FIXTURES = {
     "sharedConsent": ("SHARED_CONSENT_PASSED default_unchecked=true secure_review=true independent_stops=true exclusive_reservation=true",),
     "canvasLifecycle": ("CANVAS_LIFECYCLE_PASSED stale_targets=true expired_delivery=true release=true horizontal_scroll=true",),
+    "screenLifecycle": ("SCREEN_LIFECYCLE_PASSED reviewed_geometry=true cancel_before_claim=true stale_isolation=true navigation_after_attach=true cleanup_exclusive=true",),
     "default": (
         "IntraLink JNI onboarding: PASSED",
         "IntraLink AVC buffer boundary: PASSED",
@@ -162,6 +163,8 @@ def main():
     parser.add_argument("--candidate", required=True, type=Path)
     parser.add_argument("--revision", required=True)
     parser.add_argument("--confirm-test-device", action="store_true", required=True)
+    parser.add_argument("--with-screen-lifecycle", action="store_true",
+                        help="Require the Preview.23+ local screen lifecycle fixture")
     parser.add_argument("--with-encoder", action="store_true",
                         help="Also require the device's generated 1080p AVC encoder fixture")
     args = parser.parse_args()
@@ -179,6 +182,8 @@ def main():
     device.verify_installed(manifest)
     device.require_idle()
     modes = ["sharedConsent", "canvasLifecycle", "default"]
+    if args.with_screen_lifecycle:
+        modes.append("screenLifecycle")
     if args.with_encoder:
         modes.append("encoderFixture")
     try:

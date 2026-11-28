@@ -405,3 +405,18 @@ exception invokes group cancellation rather than reporting normal success.
 The generated Android combined JNI fixture uses only a disposable test vault,
 visible app-local canvas and generated Surface, explicitly selected device
 and native origin. No system input, personal screen or added permissions.
+
+## Preview.23 reviewed display authority for every screen route
+
+The Android screen producer requires a non-optional local default-display
+observation on every LAN or native screen reservation, including navigation.
+Geometry is observed before OS consent, compared before service admission,
+checked at virtual-display creation and before/after native capture response.
+Display callbacks provide independent cancellation on removal or observed
+geometry changes. A mismatch stops the current ticket; restoring geometry
+does not resurrect a canceled session. This is a fail-closed local boundary,
+not an atomic guarantee against a change between observations.
+
+The navigation or canvas checkbox is consumed when a system consent request
+starts; reattempts require explicit selection. No new Android permission,
+system-wide input, new wire record or change to authenticated peer admission.

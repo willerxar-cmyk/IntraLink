@@ -365,3 +365,33 @@ preview on TB373FU API36 ARM64. See
 benchmarks/preview22-physical-qualification-20261128.txt. Native combined
 fixture and actual combined projection/control, WAN, Android OS input,
 sustained 1080p60 and production signing are separate open gates.
+
+## Preview.23 unified reviewed-display authority
+
+All Android portable screen approvals, including LAN v12 and entire-display
+navigation, now retain the observed default display before requesting OS
+consent. The Activity rechecks the observation before handing the session
+to the service. The local registry requires matching width, height and
+density; invalid default-display IDs, unsupported rotation, dimensions
+and scale are rejected. The projection producer watches display removal
+and change for both routes, rechecks before and after creating the virtual
+display and at the existing JNI capture boundaries. Observed geometry
+mismatch irreversibly cancels the screen lane. Combined native mode retains
+the independently authorized canvas policy. A display observation cannot
+make OS callbacks or delivery atomic; data already sent cannot be recalled.
+
+The optional navigation or app-canvas checkbox is consumed when requesting
+the OS screen permission. Denial, expiration or retry cannot implicitly
+reuse that optional approval. The next attempt must check it explicitly.
+No change to native wire binding, LAN payload, permissions, session
+duration, or OS-wide input policy.
+
+Run the new explicit screenLifecycle=true instrumentation on an authorized
+idle physical Android test device using the matching Preview.23 APKs.
+It reads actual local geometry and verifies rejection of inconsistent
+dimensions, cancellation before claim, password cleanup, stale ticket
+isolation, navigation only after attachment, and local service exclusivity
+through cleanup. It does not start projection, network or a vault.
+The candidate verifier accepts --with-screen-lifecycle to require this
+fixture in addition to the existing checks. A real owner-approved
+MediaProjection rotation and navigation-stop acceptance remains separate.

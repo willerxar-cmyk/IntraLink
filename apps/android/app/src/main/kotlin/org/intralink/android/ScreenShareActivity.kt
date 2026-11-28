@@ -225,6 +225,7 @@ class ScreenShareActivity : Activity() {
         request = null
         consent = null
         approvedDisplay = null
+        approvedNavigation = false
         asking = false
         handler.removeCallbacks(expiry)
     }
@@ -265,7 +266,8 @@ class ScreenShareActivity : Activity() {
             status.setText(R.string.pair_invalid)
             return
         }
-        val observed = if (nativeMode) try {
+        // Both LAN and native modes capture the reviewed full default display.
+        val observed = try {
             NativeDisplayObservation.read(this).also {
                 val bounds = windowManager.maximumWindowMetrics.bounds
                 check(it.matchesWindow(display?.displayId, bounds.width(),
@@ -275,7 +277,7 @@ class ScreenShareActivity : Activity() {
             password.text.clear()
             status.setText(R.string.native_display_changed)
             return
-        } else null
+        }
         val secret = takePassword()
         if (secret.size !in 12..1024) {
             secret.fill(0)
@@ -286,12 +288,15 @@ class ScreenShareActivity : Activity() {
         val payload = JSONObject().put("name", name).put("peer_id", identity)
             .put("height", 1080).put("fps", 60)
             .put("seconds", if (approvedNavigation) 90 else 15)
-        if (nativeMode) payload.put("online_relay", origin).put("display", requireNotNull(observed).json())
+        if (nativeMode) payload.put("online_relay", origin).put("display", observed.json())
         else payload.put("host", ip).put("port", udp)
         approvedDisplay = observed
         request = if (combinedMode) JSONObject().put("screen", payload)
             .put("canvas", JSONObject().put("name", name).put("peer_id", identity)
                 .put("online_relay", origin)).toString() else payload.toString()
+        // An optional scope is one-shot even if system consent is denied or
+        // expires. The next attempt must explicitly check it again.
+        if (combinedMode) canvasConsent.isChecked = false else navigation.isChecked = false
         pass = secret
         session = 0
         approvedAt = SystemClock.elapsedRealtime()
@@ -345,18 +350,16 @@ class ScreenShareActivity : Activity() {
         }
         val bounds = windowManager.maximumWindowMetrics.bounds
         val observed = approvedDisplay
-        if (nativeMode) {
-            val unchanged = try {
-                observed != null && NativeDisplayObservation.read(this) == observed &&
-                    observed.matchesWindow(display?.displayId, bounds.width(),
-                        bounds.height(), resources.displayMetrics.densityDpi)
-            } catch (_: Exception) { false }
-            if (!unchanged) {
-                clearPending()
-                status.setText(R.string.native_display_changed)
-                refresh()
-                return
-            }
+        val unchanged = try {
+            observed != null && NativeDisplayObservation.read(this) == observed &&
+                observed.matchesWindow(display?.displayId, bounds.width(),
+                    bounds.height(), resources.displayMetrics.densityDpi)
+        } catch (_: Exception) { false }
+        if (!unchanged || observed == null) {
+            clearPending()
+            status.setText(R.string.native_display_changed)
+            refresh()
+            return
         }
         var approvalId = 0L
         val combined = if (combinedMode) ScreenShareRun.Combined(canvas.begin(

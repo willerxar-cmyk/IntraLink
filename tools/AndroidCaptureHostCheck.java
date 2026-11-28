@@ -85,7 +85,15 @@ class AndroidCaptureHostCheck {
         check(new CaptureSize(960, 540).equals(profiles.fit(1920, 1080, 540, 960, 2, 2)), "540p fallback");
 
         var reviewed = new NativeDisplayObservation(0, 1080, 2400, 400, 250, 0);
-        check(reviewed.matchesWindow(0, 1080, 2400, 400), "reviewed full display");
+        check(reviewed.valid() && reviewed.matchesWindow(0, 1080, 2400, 400), "reviewed full display");
+        check(!new NativeDisplayObservation(1, 1080, 2400, 400, 250, 0).valid(),
+              "non-default display rejected");
+        check(!new NativeDisplayObservation(0, 1080, 2400, 400, 251, 0).valid(),
+              "inconsistent scale rejected");
+        check(!new NativeDisplayObservation(0, 1080, 2400, 400, 250, 45).valid(),
+              "unsupported rotation rejected");
+        check(!new NativeDisplayObservation(0, 1, 2400, 400, 250, 0).valid(),
+              "invalid geometry rejected");
         check(!reviewed.matchesWindow(null, 1080, 2400, 400), "missing display");
         check(!reviewed.matchesWindow(1, 1080, 2400, 400), "different monitor");
         check(!reviewed.matchesWindow(0, 1080, 2200, 400), "partial app window");

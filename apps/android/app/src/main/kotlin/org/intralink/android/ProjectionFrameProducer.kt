@@ -23,17 +23,18 @@ internal class ProjectionFrameProducer(
     private val displayListener = object : DisplayManager.DisplayListener {
         override fun onDisplayAdded(displayId: Int) = Unit
         override fun onDisplayRemoved(displayId: Int) {
-            if (displayId == approval.nativeDisplay?.monitor) ScreenShareRun.cancelScreen(approval.id)
+            if (displayId == approval.reviewedDisplay.monitor) ScreenShareRun.cancelScreen(approval.id)
         }
         override fun onDisplayChanged(displayId: Int) {
-            if (displayId == approval.nativeDisplay?.monitor) approvalCurrent()
+            if (displayId == approval.reviewedDisplay.monitor) approvalCurrent()
         }
     }
 
     // A delayed display event is not sufficient proof that the reviewed
     // geometry is still current. Recheck at the JNI capture boundaries.
     override fun approvalCurrent(): Boolean {
-        val reviewed = approval.nativeDisplay ?: return true
+        if (!ScreenShareRun.screenActive(approval.id)) return false
+        val reviewed = approval.reviewedDisplay
         val unchanged = try {
             NativeDisplayObservation.read(context) == reviewed
         } catch (_: Exception) { false }
@@ -65,11 +66,9 @@ internal class ProjectionFrameProducer(
         projection = token
         try {
             token.registerCallback(callback, Handler(Looper.getMainLooper()))
-            if (approval.nativeDisplay != null) {
-                displayManager.registerDisplayListener(displayListener, Handler(Looper.getMainLooper()))
-                displayListenerRegistered = true
-                verifyDisplay()
-            }
+            displayManager.registerDisplayListener(displayListener, Handler(Looper.getMainLooper()))
+            displayListenerRegistered = true
+            verifyDisplay()
         } catch (error: Exception) {
             try {
                 unregisterDisplayListener()
@@ -90,9 +89,12 @@ internal class ProjectionFrameProducer(
             "IntraLink approved screen preview", width, height, approval.density,
             DisplayManager.VIRTUAL_DISPLAY_FLAG_AUTO_MIRROR, surface, null, null
         ) ?: error("Cannot create approved virtual display")
+        verifyDisplay()
         ScreenShareRun.markAttached(approval.id)
     }
 
+    // JNI checks full geometry before and after each capture. Avoid a third
+    // display query for every demand on the same synchronous owner.
     override fun demand() { check(ScreenShareRun.screenActive(approval.id)) }
     override fun complete(): Boolean = false
 
