@@ -1,0 +1,33 @@
+IntraLink 0.22.0 - real two-Windows acceptance, 2026-11-28
+Scope: separate authorized machines, Windows 11 Pro build 26200, distinct private /24 networks, public Windows network profiles. No machine-specific address, identity, credential or private content committed.
+
+Previous exact source 9f4aa743101a7b7c4c3887dd93994b6fa37b295d:
+Rust 46154559672, X11 46154560679 and portable 46154563220 SUCCESS.
+Portable Windows archive verified independently on BASE; identical archive verified on CLIENT and extracted binary checked.
+ZIP 7852984 bytes SHA256 dd56a9e4133fde4856ec488571e43f177f76df73369ead1e8db3d2373daf7a70.
+EXE 16768000 bytes SHA256 afad5e4bca448f7b027028ea92b08018086cce4c5c1d3e0c91ce853a6e754fa9.
+611 verified payloads. No new public release.
+
+Actual owned-window local WGC diagnostics (not desktop capture or WAN FPS):
+desktop-media-check --wgc --height 1080 --samples 60 --codec compact
+BASE PID 18788 exit 0; source 3336x1878; 60 samples, 54 changed; 42.13 capture / 37.92 changed FPS; 1.424s; capture p50/p95/p99 11.478/14.642/23.620ms; encode 9.634/14.483/18.395ms; pipeline 22.556/28.420/40.054ms; readback 1503601920 bytes.
+CLIENT PID 4988 exit 0; source 3812x2146; 60 samples, 60 changed; 29.22 capture/changed FPS; 2.053s; capture 17.881/19.791/70.959ms; encode 15.088/19.788/32.445ms; pipeline 33.297/37.099/108.329ms; readback 1963332480 bytes.
+desktop-media-check --wgc --gpu-scale --height 1080 --samples 120 --codec compact
+BASE PID 23088 exit 0; 116 native/4 no-update/113 changed; 52.70 capture/51.34 changed FPS; 2.201s; capture 8.718/26.154/29.309ms; encode 1.901/3.243/3.703ms; pipeline 11.880/30.103/32.439ms; readback 961148160 bytes.
+CLIENT PID 22248 exit 0; 105 native/15 no-update/105 changed; 30.13 capture/changed FPS; 3.485s; capture 25.068/28.743/30.669ms; encode 5.538/9.905/10.295ms; pipeline 32.156/37.786/41.120ms; readback 870004800 bytes.
+GPU-scaled native samples 1918x1080, output Full HD. Different sample counts and windows; not controlled performance ratios; sustained 60 FPS remains unqualified.
+
+Transport exact source dde0db47441da29adea08ecc0c7eadccbacc0cfd:
+Opt-in lan-fixture paired_network_acceptance; local release builds BASE PID 20616 exit 0, CLIENT PID 15500 exit 0.
+BASE SHA256 9d3e8d13aaf427d5cc3904c1baba3a9e480ff755912b6125a706aefe5bf47e46.
+CLIENT SHA256 fa2471915b803dac09c61f19a65348f524bcd5db51368deada79f10ae9f522cd.
+Distinct independent builds at same source; no distributed fixture executable or persistent identity. Public IDs exchanged through authenticated remote tool, never commit.
+Strict transport Clippy and full transport test suite PID 20592 exit 0; includes bound identity/ALPN, separate capability stop, multi-host and relay router tests.
+LAN BASE PID 25268 ready then deadline elapsed exit 1, runtime 42.48s. CLIENT PID 21868 ready then deadline elapsed exit 1, runtime 95.34s. ICMP also timed out. No positive direct LAN path; does not identify exact router/firewall cause. No firewall/routing changes. Both bounded fixture processes ended.
+Relay explicit HTTPS European Iroh default origin, no IP transport/address lookup/fallback. BASE PID 22320 exit 0 runtime 18.78s, CLIENT PID 11600 exit 0 runtime 13.71s.
+BASE_PASS changed_frames=60 bytes=45276 checked_pixels=124416000 elapsed_s=7.798 memory_input_only=true
+INPUT_ACK_MS samples=12 p50=85.764 p95=99.897 p99=99.897
+CLIENT_PASS changed_frames=60 bytes=45276 ordered_input_records=25 memory_sink_only=true
+This is actual encrypted QUIC across two machines via an external explicitly selected relay, generated pixel equality and ordered in-memory input, NOT real desktop remote viewing, native input injection, physical KVM, sustained WAN FPS or end-to-end input-to-photon latency. External relay sees ephemeral endpoint identity and connection metadata.
+
+Next: same-subnet positive direct test without public firewall changes; locally unlock/pair with explicit owner approval and verify exact new app candidate for actual LAN/online screen+input on both machines, local stop and release, then repeat sustained WGC tests and desktop-wide KVM. Remote command shell lacks interactive terminal; no bypass. Android/Wayland/terminal-free setup remain open.

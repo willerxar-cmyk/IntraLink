@@ -101,6 +101,12 @@ impl Permit {
     }
 }
 
+enum Listener {
+    Direct(iroh::Endpoint),
+    #[cfg(target_os = "windows")]
+    Routed(oneshot::Receiver<iroh::endpoint::Connection>),
+}
+
 pub(super) struct ScreenLane {
     permit: Arc<Permit>,
     stop: Option<oneshot::Sender<()>>,
@@ -136,7 +142,7 @@ impl ScreenLane {
         let config = approved.config;
         let protocol = approved.protocol;
         Ok(Self::attach(
-            endpoint,
+            Listener::Direct(endpoint),
             peer,
             config,
             protocol,
@@ -163,7 +169,7 @@ impl ScreenLane {
         let permit = Arc::new(Permit::new(grant));
         permit.check()?;
         let lane = Self::attach(
-            endpoint,
+            Listener::Direct(endpoint),
             peer,
             approved.config,
             approved.protocol,
@@ -174,8 +180,32 @@ impl ScreenLane {
         Ok((lane, address))
     }
 
+    #[cfg(target_os = "windows")]
+    pub(super) fn start_routed(
+        connection: oneshot::Receiver<iroh::endpoint::Connection>,
+        peer: EndpointId,
+        approved: ApprovedMedia,
+        indicator: Indicator,
+    ) -> Result<Self> {
+        ensure!(
+            approved.binding.is_some() && approved.protocol == ViewProtocol::Bounded,
+            "Online screen requires a current v13 binding"
+        );
+        let permit = Arc::new(Permit::new(indicator));
+        permit.check()?;
+        Ok(Self::attach(
+            Listener::Routed(connection),
+            peer,
+            approved.config,
+            approved.protocol,
+            approved.binding,
+            permit,
+            move |requests, permit| capture_loop(&approved, requests, permit),
+        ))
+    }
+
     fn attach(
-        endpoint: iroh::Endpoint,
+        listener: Listener,
         peer: EndpointId,
         config: VideoConfig,
         protocol: ViewProtocol,
@@ -186,16 +216,32 @@ impl ScreenLane {
         let (source, requests) = mpsc::channel::<CaptureRequest>(1);
         let (stop, mut stopped) = oneshot::channel();
         let network = tokio::spawn(async move {
-            let result = tokio::select! {
-                biased;
-                _=&mut stopped=>Ok(None),
-                result=async{
-                    if let Some(binding)=binding{serve_bound_view(&endpoint,peer,config,source,binding).await}
-                    else{serve_view_with_protocol(&endpoint,peer,config,source,protocol).await}
-                }=>result.map(Some),
-            };
-            endpoint.close().await;
-            result
+            match listener {
+                Listener::Direct(endpoint) => {
+                    let result = tokio::select! {
+                        biased;
+                        _=&mut stopped=>Ok(None),
+                        result=async{
+                            if let Some(binding)=binding{serve_bound_view(&endpoint,peer,config,source,binding).await}
+                            else{serve_view_with_protocol(&endpoint,peer,config,source,protocol).await}
+                        }=>result.map(Some),
+                    };
+                    endpoint.close().await;
+                    result
+                }
+                #[cfg(target_os = "windows")]
+                Listener::Routed(connection) => {
+                    tokio::select! {
+                        biased;
+                        _=&mut stopped=>Ok(None),
+                        result=async{
+                            let binding=binding.context("Missing online screen binding")?;
+                            let connection=connection.await.context("Online screen approval ended")?;
+                            intralink_transport::desktop::serve_bound_connection(connection,peer,config,source,binding).await
+                        }=>result.map(Some),
+                    }
+                }
+            }
         });
         let local = permit.clone();
         let capture = tokio::task::spawn_blocking(move || producer(requests, &local));
@@ -232,7 +278,7 @@ impl ScreenLane {
             .context("Missing generated screen route")?;
         let permit = Arc::new(Permit::new(indicator));
         let lane = Self::attach(
-            endpoint,
+            Listener::Direct(endpoint),
             peer,
             config,
             protocol,

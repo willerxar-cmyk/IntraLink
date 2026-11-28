@@ -225,6 +225,19 @@ pub(crate) fn start_bound_slot(
     })
 }
 
+#[cfg(all(target_os = "windows", feature = "input-preview"))]
+pub(crate) fn start_bound_slot_online(
+    endpoint: &Endpoint,
+    name: String,
+    identity: EndpointId,
+    relay: intralink_transport::online::RelayRoute,
+) -> Slot {
+    let endpoint = endpoint.clone();
+    spawn_slot(name, async move {
+        InputConnection::connect_bound_online(&endpoint, identity, &relay).await
+    })
+}
+
 fn spawn_slot(
     name: String,
     connect: impl std::future::Future<Output = Result<InputConnection>> + Send + 'static,

@@ -699,6 +699,7 @@ fn main() -> Result<()> {
             device,
             choose,
             input_port,
+            online_relay,
             bound_display,
             adaptive_resolution,
             negotiate_codec,
@@ -711,7 +712,9 @@ fn main() -> Result<()> {
             } else {
                 mode
             };
-            run_async(|| desktop::control::run(&path, device, choose, input_port, mode))
+            run_async(|| {
+                desktop::control::run(&path, device, choose, input_port, mode, online_relay)
+            })
         }
         #[cfg(all(
             target_os = "linux",

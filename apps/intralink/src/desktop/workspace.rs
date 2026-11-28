@@ -1,7 +1,6 @@
 //! One foreground window; independent authorized view sessions and decoder workers.
 use anyhow::{Context, Result, anyhow, ensure};
 use intralink_core::{
-    adaptive::is_keyframe,
     desktop::{CodecMode, ViewPriority},
     overview::{self, Action},
     presentation::PresentationSurface,
@@ -10,7 +9,7 @@ use intralink_core::{
 };
 use intralink_transport::{
     bind_workspace_controller,
-    desktop::{Stats, VideoFrame, ViewMode, view_with_observations},
+    desktop::{Stats, ViewMode},
 };
 use intralink_vault::{Direction, Route, SessionKind, SessionVault};
 use iroh::{Endpoint, EndpointId};
@@ -23,19 +22,15 @@ use std::{
     },
     time::{Duration, Instant},
 };
-use tokio::{
-    sync::{mpsc, oneshot},
-    task::JoinHandle,
-};
+use tokio::{sync::oneshot, task::JoinHandle};
 
 use super::{
-    codec::Decoder,
     monitors,
     overview::{CardState, Overview},
     require_graphical_terminal,
     source_status::SourceStatus,
 };
-use crate::{local::prompt_password, routing};
+use crate::local::prompt_password;
 
 const KEYS: [Key; MAX_DEVICES] = [
     Key::F1,
@@ -90,204 +85,19 @@ impl Session {
     }
 }
 
-// Each session has a bounded ordered queue and one independent decode worker.
-// Only fully decoded pixels are shared with the foreground window; no delta is dropped.
+#[path = "workspace_worker.rs"]
+mod worker;
 pub(super) fn start(target: &Target, endpoint: Endpoint, priority: ViewPriority) -> Session {
-    let mode = target.mode;
-    let identity = target.identity;
-    let route = target.route.clone();
-    let (stop, mut cancelled) = oneshot::channel();
-    let surface = Arc::new(Mutex::new(PresentationSurface::default()));
-    let decode_surface = surface.clone();
-    #[cfg(any(
-        all(target_os = "windows", feature = "input-preview"),
-        all(target_os = "linux", feature = "input-x11-preview")
-    ))]
-    let binding = Arc::new(std::sync::OnceLock::new());
-    #[cfg(any(
-        all(target_os = "windows", feature = "input-preview"),
-        all(target_os = "linux", feature = "input-x11-preview")
-    ))]
-    let decoded_binding = binding.clone();
-    #[cfg(any(
-        all(target_os = "windows", feature = "input-preview"),
-        all(target_os = "linux", feature = "input-x11-preview")
-    ))]
-    let geometry_epoch = Arc::new(std::sync::atomic::AtomicU64::new(0));
-    #[cfg(any(
-        all(target_os = "windows", feature = "input-preview"),
-        all(target_os = "linux", feature = "input-x11-preview")
-    ))]
-    let decoded_epoch = geometry_epoch.clone();
-    let background = Arc::new(AtomicBool::new(priority == ViewPriority::Background));
-    let feedback = background.clone();
-    let counters = Arc::new(SessionCounters::default());
-    let receive_counters = counters.clone();
-    let decode_counters = counters.clone();
-    let source_status = Arc::new(SourceStatus::default());
-    let observed = source_status.clone();
-    let started = Instant::now();
-    let task = tokio::spawn(async move {
-        let candidates = tokio::select! {
-            biased;
-            _ = &mut cancelled => return Ok(None),
-            result = routing::resolve(&route) => result?,
-        };
-        let (frames, mut pending) = mpsc::channel::<VideoFrame>(1);
-        let (recycle, mut recycled) = mpsc::channel::<Vec<u8>>(2);
-        let mut decoder_task = tokio::task::spawn_blocking(move || -> Result<()> {
-            let mut decoder = Decoder::default();
-            #[cfg(any(
-                all(target_os = "windows", feature = "input-preview"),
-                all(target_os = "linux", feature = "input-x11-preview")
-            ))]
-            let (mut previous_dimensions, mut epoch) = (None, 0u64);
-            while let Some(mut frame) = pending.blocking_recv() {
-                let mut surface = decode_surface
-                    .lock()
-                    .map_err(|_| anyhow!("Media surface lock poisoned"))?;
-                let dimensions = (
-                    frame.config.width() as usize,
-                    frame.config.height() as usize,
-                );
-                // Suspend visual input before a new coordinate mapping is decoded.
-                // Ordinary same-geometry frames do not disturb the active region.
-                #[cfg(any(
-                    all(target_os = "windows", feature = "input-preview"),
-                    all(target_os = "linux", feature = "input-x11-preview")
-                ))]
-                if previous_dimensions != Some(dimensions) {
-                    decoded_epoch.store(0, Ordering::Release);
-                    epoch = epoch
-                        .checked_add(1)
-                        .context("Presentation geometry epoch exhausted")?;
-                    previous_dimensions = Some(dimensions);
-                }
-                let decoding = Instant::now();
-                let decode = |pixels: &mut Vec<u32>| {
-                    decoder.decode_into_protocol(
-                        frame.config,
-                        &frame.payload,
-                        pixels,
-                        mode.protocol,
-                    )
-                };
-                let result = if mode.protocol.is_adaptive()
-                    && is_keyframe(frame.config.mode(), &frame.payload)
-                {
-                    surface.update_keyframe(frame.sequence, dimensions, decode)
-                } else {
-                    surface.update(frame.sequence, dimensions, decode)
-                };
-                #[cfg(any(
-                    all(target_os = "windows", feature = "input-preview"),
-                    all(target_os = "linux", feature = "input-x11-preview")
-                ))]
-                if result.is_err() {
-                    decoded_epoch.store(0, Ordering::Release);
-                }
-                result?;
-                #[cfg(any(
-                    all(target_os = "windows", feature = "input-preview"),
-                    all(target_os = "linux", feature = "input-x11-preview")
-                ))]
-                {
-                    if mode.bound_display {
-                        let valid = frame.binding.is_some_and(|metadata| {
-                            *decoded_binding.get_or_init(|| metadata) == metadata
-                        });
-                        if !valid {
-                            decoded_epoch.store(0, Ordering::Release);
-                            anyhow::bail!("Missing or changed authenticated display binding");
-                        }
-                    }
-                    // Publish under the surface lock so the presenter can
-                    // read one coherent snapshot and its mapping generation.
-                    decoded_epoch.store(epoch, Ordering::Release);
-                }
-                drop(surface);
-                decode_counters.decoded(decoding.elapsed());
-                frame.payload.clear();
-                let _ = recycle.try_send(frame.payload);
-            }
-            #[cfg(any(
-                all(target_os = "windows", feature = "input-preview"),
-                all(target_os = "linux", feature = "input-x11-preview")
-            ))]
-            decoded_epoch.store(0, Ordering::Release);
-            Ok(())
-        });
-        let (result, worker_done) = {
-            let network = view_with_observations(
-                &endpoint,
-                identity,
-                &candidates,
-                mode,
-                || recycled.try_recv().unwrap_or_default(),
-                move |frame| {
-                    receive_counters.received(frame.payload.len());
-                    let frames = frames.clone();
-                    async move {
-                        frames
-                            .send(frame)
-                            .await
-                            .map_err(|_| anyhow!("Workspace decoder stopped"))
-                    }
-                },
-                move |record| {
-                    observed.observe(record);
-                    if feedback.load(Ordering::Relaxed) {
-                        ViewPriority::Background
-                    } else {
-                        ViewPriority::Foreground
-                    }
-                },
-            );
-            tokio::pin!(network);
-            tokio::select! {
-                biased;
-                _ = &mut cancelled => (Ok(None), false),
-                result = &mut network => (result.map(Some), false),
-                result = &mut decoder_task => {
-                    let error = match result {
-                        Ok(Err(error)) => error,
-                        Err(error) => anyhow!("Decoder worker failed: {error}"),
-                        Ok(Ok(())) => anyhow!("Decoder stopped before transport completed"),
-                    };
-                    (Err(error), true)
-                }
-            }
-        }; // dropping network releases its sender and any in-progress operation
-        // The viewer guard closes only its connection. The workspace owns
-        // the shared endpoint; stopping this slot must never close it.
-        if !worker_done {
-            decoder_task
-                .await
-                .context("Workspace decoder join failed")??;
-        }
-        result
-    });
-    Session {
-        stop: Some(stop),
-        task,
-        surface,
-        #[cfg(any(
-            all(target_os = "windows", feature = "input-preview"),
-            all(target_os = "linux", feature = "input-x11-preview")
-        ))]
-        binding,
-        #[cfg(any(
-            all(target_os = "windows", feature = "input-preview"),
-            all(target_os = "linux", feature = "input-x11-preview")
-        ))]
-        geometry_epoch,
-        background,
-        counters,
-        source_status,
-        sampler: RateSampler::new(Duration::ZERO, Counters::default()),
-        started,
-        last_presented_sequence: 0,
-    }
+    worker::start(target, endpoint, priority, None)
+}
+#[cfg(all(target_os = "windows", feature = "input-preview"))]
+pub(super) fn start_online(
+    target: &Target,
+    endpoint: Endpoint,
+    priority: ViewPriority,
+    relay: intralink_transport::online::RelayRoute,
+) -> Session {
+    worker::start(target, endpoint, priority, Some(relay))
 }
 
 #[derive(Clone, Copy)]

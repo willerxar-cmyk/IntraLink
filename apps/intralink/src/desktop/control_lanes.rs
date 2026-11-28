@@ -2,6 +2,8 @@
 use super::*;
 
 pub(super) struct ScreenLane {
+    #[cfg(target_os = "windows")]
+    pub(super) online: Option<OnlineBase>,
     pub(super) endpoint: Option<Endpoint>,
     pub(super) worker: Option<Session>,
     pub(super) status: Lane,
@@ -9,6 +11,8 @@ pub(super) struct ScreenLane {
 impl ScreenLane {
     pub(super) fn new() -> Self {
         Self {
+            #[cfg(target_os = "windows")]
+            online: None,
             endpoint: None,
             worker: None,
             status: Lane::Idle,
@@ -19,6 +23,18 @@ impl ScreenLane {
             self.status.can_start() && self.worker.is_none() && self.endpoint.is_none(),
             "Screen lane already owns a session"
         );
+        #[cfg(target_os = "windows")]
+        if let Some(online) = &self.online {
+            ensure!(target.mode.bound_display, "Online screen requires v13");
+            self.worker = Some(workspace::start_online(
+                target,
+                online.endpoint.clone(),
+                ViewPriority::Foreground,
+                online.relay.clone(),
+            ));
+            self.status = Lane::Connecting;
+            return Ok(());
+        }
         match bind_workspace_controller(secret.clone()).await {
             Ok(endpoint) => {
                 self.worker = Some(workspace::start(
@@ -103,6 +119,8 @@ impl ScreenLane {
 }
 
 pub(super) struct InputLane {
+    #[cfg(target_os = "windows")]
+    pub(super) online: Option<OnlineBase>,
     pub(super) endpoint: Option<Endpoint>,
     pub(super) slot: Option<Slot>,
     pub(super) status: Lane,
@@ -110,6 +128,8 @@ pub(super) struct InputLane {
 impl InputLane {
     pub(super) fn new() -> Self {
         Self {
+            #[cfg(target_os = "windows")]
+            online: None,
             endpoint: None,
             slot: None,
             status: Lane::Idle,
@@ -125,6 +145,18 @@ impl InputLane {
             self.status.can_start() && self.slot.is_none() && self.endpoint.is_none(),
             "Input lane already owns a session"
         );
+        #[cfg(target_os = "windows")]
+        if let Some(online) = &self.online {
+            ensure!(target.mode.bound_display, "Online input requires input/3");
+            self.slot = Some(crate::input_slots::start_bound_slot_online(
+                &online.endpoint,
+                target.name.clone(),
+                target.identity,
+                online.relay.clone(),
+            ));
+            self.status = Lane::Connecting;
+            return Ok(());
+        }
         match bind_workspace_controller(secret.clone()).await {
             Ok(endpoint) => {
                 #[cfg(target_os = "windows")]

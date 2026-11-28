@@ -39,6 +39,11 @@ use tokio::time::sleep;
 #[cfg(test)]
 use tokio::{sync::oneshot, time::timeout};
 
+#[derive(Clone)]
+struct OnlineBase {
+    endpoint: Endpoint,
+    relay: intralink_transport::online::RelayRoute,
+}
 const TICK: Duration = Duration::from_millis(8);
 const PRESENT: Duration = Duration::from_millis(16);
 
@@ -545,11 +550,23 @@ pub(crate) async fn run(
     path: &Path,
     device: Option<String>,
     choose: bool,
-    input_port: u16,
+    input_port: Option<u16>,
     mode: ViewMode,
+    relay: Option<intralink_transport::online::RelayRoute>,
 ) -> Result<()> {
     super::require_graphical_terminal()?;
-    ensure!(input_port != 0, "Input port must be nonzero");
+    ensure!(
+        relay.is_some() != input_port.is_some(),
+        "Select exactly one online or LAN route"
+    );
+    ensure!(
+        relay.is_none() || mode.bound_display && !choose,
+        "Online preview requires one explicit paired CLIENT and bound display"
+    );
+    ensure!(
+        input_port.is_none_or(|p| p != 0),
+        "Input port must be nonzero"
+    );
     // Fixed nonblocking order. These leases also serialize the legacy
     // separate desktop commands and forbid any profile mutation.
     let screen_vault = SessionVault::lock(path, SessionKind::Screen)?;
@@ -577,10 +594,10 @@ pub(crate) async fn run(
         let peer = profile.peer(&name, Direction::Outbound)?;
         let route = peer.route().context("Missing saved screen route")?.clone();
         ensure!(
-            route.port() != input_port,
+            input_port.is_none_or(|p| route.port() != p),
             "Use a distinct input listener port"
         );
-        let input_route = input_route(&route, Some(input_port))?;
+        let input_route = input_route(&route, input_port)?;
         let identity = peer.identity()?;
         ensure!(identities.insert(identity), "Duplicate CLIENT identity");
         targets.push((
@@ -599,17 +616,28 @@ pub(crate) async fn run(
         return multi::run(path, targets, &secret).await;
     }
     let (target, input_route) = targets.pop().context("Missing selected CLIENT")?;
-    println!(
-        "CLIENT: {} ({})\nScreen route: {}:{}\nInput/2 route: {}:{}\nThe window starts SAFE; click each capability separately. The CLIENT must separately approve both. For direct image control, independently verify that the shared monitor is the input/2 primary display. F12 releases; Escape closes.",
-        target.name,
-        target.identity,
-        target.route.host(),
-        target.route.port(),
-        input_route.host(),
-        input_route.port()
-    );
+    if let Some(relay) = &relay {
+        crate::local::approve(&format!(
+            "ONLINE BASE: {} ({}) via {relay}. The selected relay sees endpoint identity and connection metadata; QUIC peer authentication and encryption remain end-to-end. No LAN fallback. The CLIENT must approve each capability locally. F12 releases; Escape closes.",
+            target.name, target.identity
+        ))?;
+    } else {
+        println!(
+            "CLIENT: {} ({})\nScreen route: {}:{}\nInput route: {}:{}\nStarts SAFE; click each capability separately. CLIENT must approve both. F12 releases; Escape closes.",
+            target.name,
+            target.identity,
+            target.route.host(),
+            target.route.port(),
+            input_route.host(),
+            input_route.port()
+        );
+    }
     let mut window = Window::new(
-        "IntraLink | Screen + Input / SAFE",
+        if relay.is_some() {
+            "IntraLink | ONLINE / Screen + Input / SAFE"
+        } else {
+            "IntraLink | Screen + Input / SAFE"
+        },
         1280,
         720,
         WindowOptions {
@@ -630,6 +658,33 @@ pub(crate) async fn run(
         .update_with_buffer(&viewer.canvas.pixels, canvas::WIDTH, canvas::HEIGHT)
         .map_err(|e| anyhow::anyhow!("Unified window: {e}"))?;
     viewer.last_chrome = Some(chrome);
+    // The shared relay registration is owner-approved and outbound only.
+    // Keep the visible BASE responsive while registering.
+    let online = if let Some(relay) = relay {
+        let registration = relay.bind(
+            secret.clone(),
+            intralink_transport::online::Scopes::default(),
+        );
+        tokio::pin!(registration);
+        let endpoint = loop {
+            tokio::select! {
+                result=&mut registration=>break result?,
+                _=sleep(TICK)=>{
+                    window.update();
+                    if !window.is_open()||stop_key(&window){return Ok(());}
+                }
+            }
+        };
+        let online = OnlineBase {
+            endpoint,
+            relay: relay.clone(),
+        };
+        viewer.screen.online = Some(online.clone());
+        viewer.input.online = Some(online.clone());
+        Some(online)
+    } else {
+        None
+    };
     let result = async {
         loop {
             if !viewer
@@ -649,6 +704,9 @@ pub(crate) async fn run(
     viewer.disarm(&mut window).await;
     viewer.input.end(&mut window).await;
     viewer.screen.close().await;
+    if let Some(online) = online {
+        online.endpoint.close().await;
+    }
     result
 }
 

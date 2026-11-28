@@ -98,3 +98,8 @@ native decoration worker never delays the ACK on graphical I/O or grants
 additional scope. The stop window is excluded, pointer input passes
 through, and loss of local consent ends the cue. See INPUT-SHARING.md for
 the shape requirements, limits and cleanup policy.
+
+
+## 2026-11-28 - Two-device online acceptance
+
+Windows combined CLIENT also supports explicit single-CLIENT online routing through one shared relay registration. LAN binding and input-port flags are mutually exclusive with the online option. Per-capability approval and stop remain mandatory. See [ONLINE-REMOTE-PREVIEW.md](ONLINE-REMOTE-PREVIEW.md).

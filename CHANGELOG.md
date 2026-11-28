@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased - explicit Windows online screen and input
+
+- Add explicit HTTPS relay-only routing with one registration per identity, pinned QUIC and separate v13 screen/input/3 capability lanes, preserving direct LAN defaults.
+- Integrate single-CLIENT online selection into the existing locally approved combined dashboard and SAFE viewer. No automatic relay, unattended access or public release.
+- Add an opt-in paired network fixture: actual two-Windows relay exchange passed exact generated Full HD pixel comparison and ordered memory input; direct private connection across the current two subnets timed out. Real personal desktop approval and input remain to be qualified.
+
 ## Unreleased - optional native X11 CLIENT transition cue
 
 - Share the accepted-input one-shot arrival/release gate with Windows. Enable optional local FULL/REDUCED/OFF on the bound Linux CLIENT and standalone host; default OFF.

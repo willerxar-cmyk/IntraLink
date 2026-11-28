@@ -269,3 +269,8 @@ Current Windows input-preview supports `client-desktop --controller BASE --bind 
 ## Authenticated display binding (2026-11-28)
 
 Current Windows unified BASE/CLIENT supports explicit `--bound-display` on both endpoints, requiring v13 bounded video and input/3 with one fresh pinned display assertion. Direct visual control no longer requires manual matching in this mode; independent local approval and explicit ARM INPUT remain mandatory. Previous modes unchanged. See [DISPLAY-BINDING.md](DISPLAY-BINDING.md) for exact wire, trust boundary, safety and evidence; physical acceptance and other platform/multi-device workflows remain open.
+
+
+## 2026-11-28 - Two-device online acceptance
+
+An explicit HTTPS relay-only Windows combined preview is now available; no default relay or background registration. Local owner consent remains mandatory, with pinned peer authentication, exact display binding, independently approved lanes and bounded routing. The chosen relay observes endpoint identities and connection metadata, not decrypted QUIC payloads. See [ONLINE-REMOTE-PREVIEW.md](ONLINE-REMOTE-PREVIEW.md).

@@ -170,3 +170,8 @@ Dedicated Xvfb fixtures exercise native managed geometry, scoped warp, and
 generated QUIC memory input recipients; see exact CI results. Real hardware,
 window-manager behavior, latency/FPS and physical cross-OS acceptance remain
 separate gates.
+
+
+## 2026-11-28 - Two-device online acceptance
+
+Windows BASE can explicitly select a single paired CLIENT and HTTPS relay in bound mode, with the existing SAFE viewer and independent capability activation. No default relay, multi-CLIENT online selection or LAN fallback. See [ONLINE-REMOTE-PREVIEW.md](ONLINE-REMOTE-PREVIEW.md).

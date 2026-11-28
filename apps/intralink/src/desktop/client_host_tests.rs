@@ -177,8 +177,8 @@ async fn scenario(dashboard: &mut Dashboard, input_first: bool, bound: bool) -> 
             },
         },
         physical,
-        screen_address,
-        input_address,
+        screen_address: Some(screen_address),
+        input_address: Some(input_address),
         peer,
         portal: None,
     };
