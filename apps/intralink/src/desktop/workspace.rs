@@ -90,7 +90,10 @@ mod worker;
 pub(super) fn start(target: &Target, endpoint: Endpoint, priority: ViewPriority) -> Session {
     worker::start(target, endpoint, priority, None)
 }
-#[cfg(all(target_os = "windows", feature = "input-preview"))]
+#[cfg(any(
+    all(target_os = "windows", feature = "input-preview"),
+    all(target_os = "linux", feature = "input-x11-preview")
+))]
 pub(super) fn start_online(
     target: &Target,
     endpoint: Endpoint,

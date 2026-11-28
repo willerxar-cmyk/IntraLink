@@ -16,38 +16,29 @@ use self::{
     canvas::{Action, Canvas, Chrome, InputState, Lane},
     events::{Gesture, SIZE},
     gate::{Decision, Gate, TargetRegion},
-    lanes::{InputLane, ScreenLane},
+    lanes::{InputLane, OnlineBase, ScreenLane},
 };
 use super::{
-    device_picker::{self, Kind},
     overview::{CardState, Overview},
     workspace::{self, Session, Target},
 };
 use crate::{
     MediaMode,
-    input_slots::{Slot, input_route, start_bound_slot},
-    local::prompt_password,
+    input_slots::{Slot, start_bound_slot},
 };
 use anyhow::{Context, Result, ensure};
 use intralink_core::{
-    adaptive::ViewProtocol,
     desktop::ViewPriority,
     display_binding::{DisplayBinding, same_session},
     display_geometry::Display,
     input::Event,
     overview,
-    profile_limits::ReceiverLimits,
-    workspace::MAX_DEVICES,
 };
 use intralink_input_x11::{Pad as Window, PadEvent, Poll};
-use intralink_transport::{
-    bind_workspace_controller, desktop::ViewMode, input_queue::INTERACTIVE_BUDGET,
-};
-use intralink_vault::{Direction, Route, SessionKind, SessionVault};
+use intralink_transport::{bind_workspace_controller, input_queue::INTERACTIVE_BUDGET};
+use intralink_vault::Route;
 use iroh::{Endpoint, SecretKey};
 use std::{
-    collections::BTreeSet,
-    path::Path,
     sync::{TryLockError, atomic::Ordering},
     time::{Duration, Instant},
 };
@@ -69,8 +60,11 @@ pub(crate) struct Args {
     #[arg(long)]
     choose: bool,
     /// Independent input/3 listener port; saved screen route unchanged.
-    #[arg(long,value_parser=clap::value_parser!(u16).range(1..=65535))]
-    input_port: u16,
+    #[arg(long,required_unless_present="online_relay",conflicts_with="online_relay",value_parser=clap::value_parser!(u16).range(1..=65535))]
+    input_port: Option<u16>,
+    /// Explicit HTTPS relay origin; one paired bound CLIENT, no LAN fallback.
+    #[arg(long, requires = "bound_display", conflicts_with = "choose")]
+    online_relay: Option<intralink_transport::online::RelayRoute>,
     /// Require v13/input/3; no fallback or manual source verification.
     #[arg(long)]
     bound_display: bool,
@@ -411,7 +405,7 @@ impl Control {
                 self.current().priority(ViewPriority::Foreground);
                 self.reset_presentation();
             }
-            Action::Devices if !self.in_overview => {
+            Action::Devices if !self.in_overview && self.current().screen.online.is_none() => {
                 self.current().priority(ViewPriority::Background);
                 self.in_overview = true;
                 self.overview.clear();
@@ -484,7 +478,9 @@ impl Control {
                         .action(&poll, window, |p| panel.hit(layout, p, selected))?
                 }
             } else if !self.in_overview {
-                let chrome = self.current().chrome(InputState::Safe, true);
+                let chrome = self
+                    .current()
+                    .chrome(InputState::Safe, self.current().screen.online.is_none());
                 if self.chrome == Some(chrome) && self.current().region() == self.painted {
                     self.gesture
                         .action(&poll, window, |p| chrome.hit(events::chrome_point(p)))?
@@ -546,7 +542,9 @@ impl Control {
         if self.gate.state() != InputState::Safe && self.current().region() != self.painted {
             self.disarm(window).await?;
         }
-        let chrome = self.current().chrome(self.gate.state(), true);
+        let chrome = self
+            .current()
+            .chrome(self.gate.state(), self.current().screen.online.is_none());
         if self.chrome != Some(chrome) {
             self.gesture = Gesture::default();
             self.canvas
@@ -656,90 +654,8 @@ fn render_overview(view: &mut Overview, entries: &mut [Entry], selected: usize) 
         );
     }
 }
-impl Args {
-    pub(crate) async fn run(self, path: &Path) -> Result<()> {
-        super::require_graphical_terminal()?;
-        ensure!(
-            self.bound_display,
-            "Linux control-desktop requires explicit --bound-display"
-        );
-        let limits = ReceiverLimits::new(self.max_height, self.max_fps)
-            .context("Receiver limits require 540/720/1080 and 1-60 FPS")?;
-        let mode = ViewMode::new(self.codec.into(), ViewProtocol::Bounded)
-            .with_limits(limits)
-            .with_display_binding();
-        // Check the actual local X11 boundary before vault unlock or GUI selection.
-        intralink_input_x11::observe_primary()?;
-        let vault = SessionVault::lock(path, SessionKind::Screen)?;
-        let _input_vault = SessionVault::lock(path, SessionKind::Input)?;
-        let password = prompt_password()?;
-        let profile = vault.load(password.as_bytes())?;
-        drop(password);
-        ensure!(
-            profile.role().can_initiate(),
-            "Profile cannot initiate sessions"
-        );
-        let names = if self.choose {
-            device_picker::choose(&profile, Kind::Control).await?.0
-        } else {
-            self.device
-        };
-        ensure!(
-            (1..=MAX_DEVICES).contains(&names.len()),
-            "Select 1-8 paired CLIENTs"
-        );
-        let mut entries = Vec::with_capacity(names.len());
-        let mut identities = BTreeSet::new();
-        for name in names {
-            let peer = profile.peer(&name, Direction::Outbound)?;
-            let identity = peer.identity()?;
-            ensure!(identities.insert(identity), "Duplicate CLIENT identity");
-            let route = peer.route().context("Missing saved screen route")?.clone();
-            ensure!(
-                route.port() != self.input_port,
-                "Use a distinct input listener port"
-            );
-            let input = input_route(&route, Some(self.input_port))?;
-            println!(
-                "CLIENT: {name} ({identity}) / screen {}:{} / input {}:{}",
-                route.host(),
-                route.port(),
-                input.host(),
-                input.port()
-            );
-            entries.push(Entry::new(
-                Target {
-                    name,
-                    identity,
-                    route,
-                    mode,
-                },
-                input,
-            ));
-        }
-        let secret = profile.secret_key();
-        drop(profile);
-        println!(
-            "Choose each capability locally. CLIENT must approve separately. ARM INPUT, enter content. F12 releases; Escape closes. No global input."
-        );
-        let mut window = Window::open_visual()?;
-        let mut control = Control::new(entries)?;
-        control.spatial.set_path(path);
-        control.present(&mut window).await?;
-        let run = async {
-            loop {
-                if !control.tick(&mut window, &secret).await? {
-                    break;
-                }
-                sleep(TICK).await;
-            }
-            Ok::<(), anyhow::Error>(())
-        }
-        .await;
-        let cleanup = control.shutdown(&mut window, run.is_err()).await;
-        run.and(cleanup)
-    }
-}
+#[path = "control_x11_launch.rs"]
+mod launch;
 
 #[cfg(test)]
 #[path = "control_x11_tests.rs"]

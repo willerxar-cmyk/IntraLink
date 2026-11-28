@@ -79,12 +79,16 @@ async fn send(
     Ok(())
 }
 
-async fn scenario(input_first: bool) -> Result<()> {
+async fn scenario(input_first: bool, routed: bool) -> Result<()> {
     let observed = observe_primary()?;
     let base_secret = SecretKey::generate();
     let host_secret = SecretKey::generate();
     let base = bind_workspace_controller(base_secret.clone()).await?;
-    let input_base = bind_workspace_controller(base_secret).await?;
+    let input_base = if routed {
+        base.clone()
+    } else {
+        bind_workspace_controller(base_secret).await?
+    };
     let mut panel = ClientPanel::open(
         observed,
         ClientDetails {
@@ -129,25 +133,76 @@ async fn scenario(input_first: bool) -> Result<()> {
         config,
         protocol: ViewProtocol::Bounded,
     };
-    let (screen, screen_address) = ScreenLane::fixture_x11(
-        host_secret.clone(),
-        base.id(),
-        approved,
-        panel.grant(Lane::Screen).context("Screen grant")?,
-    )
-    .await?;
-    let native = NativeInput::open_bound_with_grant(
-        observed,
-        panel.grant(Lane::Input).context("Input grant")?,
-    )?;
-    let endpoint = bind_input_bound(host_secret, "127.0.0.1:0".parse()?).await?;
-    let input_address = endpoint
-        .bound_sockets()
-        .into_iter()
-        .find(SocketAddr::is_ipv4)
-        .context("Fixture input route")?;
-    let expected = endpoint.id();
-    let input = InputLane::attach(endpoint, base.id(), 30, binding, native);
+    // Exercise production routed lane attachment using a private isolated
+    // QUIC endpoint, without relying on a public relay in hosted CI.
+    let mut shared = None;
+    let mut router = None;
+    let (screen, screen_address, input, input_address, expected) = if routed {
+        use intralink_core::display_binding::{INPUT_ALPN, VIEW_ALPN};
+        use iroh::{RelayMode, endpoint::presets};
+        let endpoint = Endpoint::builder(presets::Minimal)
+            .relay_mode(RelayMode::Disabled)
+            .clear_relay_transports()
+            .clear_address_lookup()
+            .clear_ip_transports()
+            .secret_key(host_secret)
+            .alpns(vec![VIEW_ALPN.to_vec(), INPUT_ALPN.to_vec()])
+            .bind_addr("127.0.0.1:0".parse::<SocketAddr>()?)?
+            .bind()
+            .await?;
+        let address = endpoint
+            .bound_sockets()
+            .into_iter()
+            .find(SocketAddr::is_ipv4)
+            .context("Shared fixture address")?;
+        let expected = endpoint.id();
+        let (mut incoming, route) = dispatch(
+            endpoint.clone(),
+            base.id(),
+            Scopes {
+                screen: true,
+                input: true,
+            },
+        );
+        router = Some(tokio::spawn(route));
+        shared = Some(endpoint);
+        let screen = ScreenLane::start_routed(
+            incoming.screen.take().context("Missing routed screen")?,
+            base.id(),
+            approved,
+            panel.grant(Lane::Screen).context("Screen grant")?,
+        )?;
+        let input = InputLane::start_routed(
+            incoming.input.take().context("Missing routed input")?,
+            base.id(),
+            30,
+            (observed, binding),
+            panel.grant(Lane::Input).context("Input grant")?,
+            PortalStyle::default(),
+        )?;
+        (screen, address, input, address, expected)
+    } else {
+        let (screen, screen_address) = ScreenLane::fixture_x11(
+            host_secret.clone(),
+            base.id(),
+            approved,
+            panel.grant(Lane::Screen).context("Screen grant")?,
+        )
+        .await?;
+        let native = NativeInput::open_bound_with_grant(
+            observed,
+            panel.grant(Lane::Input).context("Input grant")?,
+        )?;
+        let endpoint = bind_input_bound(host_secret, "127.0.0.1:0".parse()?).await?;
+        let input_address = endpoint
+            .bound_sockets()
+            .into_iter()
+            .find(SocketAddr::is_ipv4)
+            .context("Fixture input route")?;
+        let expected = endpoint.id();
+        let input = InputLane::attach(endpoint, base.id(), 30, binding, native);
+        (screen, screen_address, input, input_address, expected)
+    };
     let mut live = Live {
         screen: Some(screen),
         input: Some(input),
@@ -230,8 +285,17 @@ async fn scenario(input_first: bool) -> Result<()> {
     }
     .await;
     let closed = live.close(&mut panel).await;
+    if let Some(task) = router {
+        task.abort();
+        let _ = task.await;
+    }
+    if let Some(endpoint) = shared {
+        endpoint.close().await;
+    }
     base.close().await;
-    input_base.close().await;
+    if !routed {
+        input_base.close().await;
+    }
     let _ = timeout(Duration::from_secs(5), view).await?;
     run?;
     closed?;
@@ -247,10 +311,27 @@ async fn native_xvfb_combined_client_native_bound_lanes() -> Result<()> {
         "Dedicated Xvfb display required"
     );
     for order in [false, true] {
-        timeout(Duration::from_secs(30), scenario(order)).await??;
+        timeout(Duration::from_secs(30), scenario(order, false)).await??;
     }
     println!(
         "NATIVE_X11_COMBINED_CLIENT_PASS actual native root via shared encoder and v13, input/3 same binding; both stop orders in Xvfb"
+    );
+    Ok(())
+}
+
+#[tokio::test]
+#[ignore = "requires a dedicated authenticated Xvfb display and fixture xdotool"]
+async fn native_xvfb_combined_client_routed_bound_lanes() -> Result<()> {
+    let display = std::env::var("DISPLAY")?;
+    ensure!(
+        std::env::var("INTRALINK_X11_TEST_DISPLAY").as_deref() == Ok(display.as_str()),
+        "Dedicated Xvfb display required"
+    );
+    for order in [false, true] {
+        timeout(Duration::from_secs(30), scenario(order, true)).await??;
+    }
+    println!(
+        "NATIVE_X11_ROUTED_CLIENT_PASS shared endpoint; independent native screen/input stop orders; isolated Xvfb"
     );
     Ok(())
 }

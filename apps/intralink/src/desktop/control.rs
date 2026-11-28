@@ -39,17 +39,12 @@ use tokio::time::sleep;
 #[cfg(test)]
 use tokio::{sync::oneshot, time::timeout};
 
-#[derive(Clone)]
-struct OnlineBase {
-    endpoint: Endpoint,
-    relay: intralink_transport::online::RelayRoute,
-}
 const TICK: Duration = Duration::from_millis(8);
 const PRESENT: Duration = Duration::from_millis(16);
 
 #[path = "control_lanes.rs"]
 mod lanes;
-use lanes::{InputLane, ScreenLane};
+use lanes::{InputLane, OnlineBase, ScreenLane};
 
 #[path = "control_workspace.rs"]
 mod multi;

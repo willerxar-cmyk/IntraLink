@@ -103,7 +103,6 @@ impl Permit {
 
 enum Listener {
     Direct(iroh::Endpoint),
-    #[cfg(target_os = "windows")]
     Routed(oneshot::Receiver<iroh::endpoint::Connection>),
 }
 
@@ -180,7 +179,6 @@ impl ScreenLane {
         Ok((lane, address))
     }
 
-    #[cfg(target_os = "windows")]
     pub(super) fn start_routed(
         connection: oneshot::Receiver<iroh::endpoint::Connection>,
         peer: EndpointId,
@@ -229,7 +227,6 @@ impl ScreenLane {
                     endpoint.close().await;
                     result
                 }
-                #[cfg(target_os = "windows")]
                 Listener::Routed(connection) => {
                     tokio::select! {
                         biased;

@@ -2,13 +2,14 @@
 //! driver is not part of the production controller or a product dependency.
 use super::*;
 use intralink_core::{
+    adaptive::ViewProtocol,
     desktop::{CodecMode, VideoConfig},
     display_binding::DisplayBinding,
     input::{Key, State},
     media::{MAX_DELTA_BYTES, encode_keyframe},
 };
 use intralink_transport::{
-    desktop::{Capture, CaptureRequest, bind_bound_view, serve_bound_view},
+    desktop::{Capture, CaptureRequest, ViewMode, bind_bound_view, serve_bound_view},
     input::{Delivery, bind_input_bound, serve_input_bound},
 };
 use std::{

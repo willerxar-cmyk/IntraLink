@@ -225,7 +225,14 @@ pub(crate) fn start_bound_slot(
     })
 }
 
-#[cfg(all(target_os = "windows", feature = "input-preview"))]
+#[cfg(any(
+    all(target_os = "windows", feature = "input-preview"),
+    all(
+        target_os = "linux",
+        feature = "input-x11-preview",
+        feature = "desktop-preview"
+    )
+))]
 pub(crate) fn start_bound_slot_online(
     endpoint: &Endpoint,
     name: String,

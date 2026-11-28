@@ -4,7 +4,7 @@ use super::*;
 use crate::topology_store::{Observed, Store};
 use intralink_core::overview::Rect;
 use intralink_input_x11::DisplayObservation;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 #[path = "control_x11_spatial_edit.rs"]
 mod edit;

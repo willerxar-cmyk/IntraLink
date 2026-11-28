@@ -13,11 +13,18 @@ use intralink_input_x11::{
     ClientDetails, ClientGrant, ClientPanel, DisplayObservation, Lane, NativeInput, PortalStyle,
     Status, observe_primary,
 };
-use intralink_transport::input::{Delivery, bind_input_bound, serve_input_bound};
+use intralink_transport::{
+    input::{Delivery, bind_input_bound, serve_bound_connection, serve_input_bound},
+    online::{RelayRoute, Scopes, dispatch},
+};
 use intralink_vault::{Direction, SessionKind, SessionVault};
 use iroh::{Endpoint, EndpointId, SecretKey};
 use std::{net::SocketAddr, path::Path, time::Duration};
-use tokio::{sync::mpsc, task::JoinHandle, time::sleep};
+use tokio::{
+    sync::{mpsc, oneshot},
+    task::JoinHandle,
+    time::sleep,
+};
 
 const TICK: Duration = Duration::from_millis(8);
 
@@ -27,11 +34,18 @@ pub(crate) struct Args {
     #[arg(long)]
     controller: String,
     /// Explicit private IPv4 screen listener address.
-    #[arg(long)]
-    bind: SocketAddr,
+    #[arg(
+        long,
+        required_unless_present = "online_relay",
+        conflicts_with = "online_relay"
+    )]
+    bind: Option<SocketAddr>,
     /// Independently approved input/3 UDP port.
-    #[arg(long,value_parser=clap::value_parser!(u16).range(1..=65535))]
-    input_port: u16,
+    #[arg(long,required_unless_present="online_relay",conflicts_with="online_relay",value_parser=clap::value_parser!(u16).range(1..=65535))]
+    input_port: Option<u16>,
+    /// Explicit HTTPS relay origin, no LAN fallback.
+    #[arg(long, requires = "bound_display")]
+    online_relay: Option<RelayRoute>,
     /// Linux combined mode requires v13/input/3; no legacy downgrade.
     #[arg(long)]
     bound_display: bool,
@@ -66,7 +80,7 @@ fn addresses(screen: SocketAddr, port: u16) -> Result<SocketAddr> {
 }
 
 struct InputLane {
-    endpoint: Endpoint,
+    endpoint: Option<Endpoint>,
     task: JoinHandle<Result<u32>>,
     deliveries: mpsc::Receiver<Delivery>,
     native: NativeInput,
@@ -86,6 +100,15 @@ impl InputLane {
     ) -> Result<Self> {
         let (observed, binding) = approved;
         ensure!(private_lan(address), "Combined input requires private IPv4");
+        let native = Self::native(observed, grant, portal)?;
+        let endpoint = bind_input_bound(secret, address).await?;
+        Ok(Self::attach(endpoint, peer, seconds, binding, native))
+    }
+    fn native(
+        observed: DisplayObservation,
+        grant: ClientGrant,
+        portal: PortalStyle,
+    ) -> Result<NativeInput> {
         let mut native = NativeInput::open_bound_with_grant(observed, grant)?;
         native.verify_bound()?;
         ensure!(
@@ -93,8 +116,32 @@ impl InputLane {
             "Local input grant unavailable before listener"
         );
         native.enable_entry_portal(portal);
-        let endpoint = bind_input_bound(secret, address).await?;
-        Ok(Self::attach(endpoint, peer, seconds, binding, native))
+        Ok(native)
+    }
+    fn start_routed(
+        connection: oneshot::Receiver<iroh::endpoint::Connection>,
+        peer: EndpointId,
+        seconds: u16,
+        approved: (DisplayObservation, DisplayBinding),
+        grant: ClientGrant,
+        portal: PortalStyle,
+    ) -> Result<Self> {
+        let (observed, binding) = approved;
+        let native = Self::native(observed, grant, portal)?;
+        let (tx, deliveries) = mpsc::channel(1);
+        let task = tokio::spawn(async move {
+            let connection = connection.await.context("Online input approval ended")?;
+            serve_bound_connection(connection, peer, seconds, tx, binding).await
+        });
+        Ok(Self {
+            endpoint: None,
+            task,
+            deliveries,
+            native,
+            ready: false,
+            active: false,
+            failed: false,
+        })
     }
     fn attach(
         endpoint: Endpoint,
@@ -110,7 +157,7 @@ impl InputLane {
                 async move { serve_input_bound(&listener, peer, seconds, tx, binding).await },
             );
         Self {
-            endpoint,
+            endpoint: Some(endpoint),
             task,
             deliveries,
             native,
@@ -172,7 +219,9 @@ impl InputLane {
         drop(self.native);
         tokio::spawn(async move {
             let joined = self.task.await;
-            self.endpoint.close().await;
+            if let Some(endpoint) = self.endpoint {
+                endpoint.close().await;
+            }
             release?;
             if completed {
                 joined??;
@@ -325,7 +374,12 @@ impl Args {
             self.bound_display,
             "Linux client-desktop requires explicit --bound-display"
         );
-        let input_address = addresses(self.bind, self.input_port)?;
+        let (screen_address, input_address) = match (&self.online_relay, self.bind, self.input_port)
+        {
+            (Some(_), None, None) => (None, None),
+            (None, Some(screen), Some(port)) => (Some(screen), Some(addresses(screen, port)?)),
+            _ => anyhow::bail!("Select explicit private LAN ports or bound online relay"),
+        };
         let portal: PortalStyle = self.entry_portal.map(Into::into).unwrap_or_default();
         ensure!(
             self.capture == CaptureBackend::Snapshot,
@@ -358,13 +412,27 @@ impl Args {
             self.controller,
             observed.describe()
         );
+        let (screen_route, input_route) = if let Some(relay) = &self.online_relay {
+            println!(
+                "ONLINE RELAY: {relay} / no LAN fallback. The relay sees endpoint identity and connection metadata; QUIC peer authentication and encryption remain end-to-end. Review SCREEN and INPUT independently."
+            );
+            (
+                "ONLINE HTTPS RELAY (see terminal)".into(),
+                "SAME RELAY / NO LAN FALLBACK".into(),
+            )
+        } else {
+            (
+                screen_address.context("Missing screen route")?.to_string(),
+                input_address.context("Missing input route")?.to_string(),
+            )
+        };
         let mut panel = ClientPanel::open(
             observed,
             ClientDetails {
                 name: self.controller,
                 identity: peer.to_string(),
-                screen_route: self.bind.to_string(),
-                input_route: input_address.to_string(),
+                screen_route,
+                input_route,
                 profile: format!(
                     "{}P / {} FPS / {} SEC / {:?} / V13+INPUT3 / CUE {}",
                     config.height(),
@@ -404,11 +472,71 @@ impl Args {
             protocol: ViewProtocol::Bounded,
         };
         let mut live = Live::default();
+        let mut relay_endpoint = None;
+        let mut router = None;
         let run = async {
+            if let Some(relay) = &self.online_relay {
+                let scopes = Scopes { screen: selection.screen, input: selection.input };
+                // Keep the visible grant alive while registration is pending.
+                // Stop both before registration completes -> cancel immediately.
+                let registration = relay.bind(secret.clone(), scopes);
+                tokio::pin!(registration);
+                let endpoint = loop {
+                    tokio::select! {
+                        result=&mut registration=>break result?,
+                        _=sleep(TICK)=>{
+                            panel.poll()?;
+                            if panel.closed() || panel.grant(Lane::Screen).is_none() && panel.grant(Lane::Input).is_none() { return Ok(()); }
+                        }
+                    }
+                };
+                relay_endpoint = Some(endpoint.clone());
+                panel.poll()?;
+                if panel.closed() { return Ok(()); }
+                ensure!(observe_primary()? == observed, "Approved X11 geometry changed during registration");
+                // A scope revoked during registration is never dispatched.
+                let scopes = Scopes {
+                    screen: panel.grant(Lane::Screen).is_some(),
+                    input: panel.grant(Lane::Input).is_some(),
+                };
+                let (mut incoming, routing) = dispatch(endpoint, peer, scopes);
+                router = Some(tokio::spawn(routing));
+                if let Some(connection) = incoming.screen.take()
+                    && let Some(grant) = panel.grant(Lane::Screen)
+                {
+                    match ScreenLane::start_routed(connection, peer, approved.clone(), grant) {
+                        Ok(screen) => live.screen = Some(screen),
+                        Err(e) => {
+                            eprintln!("Online screen: {e:#}");
+                            panel.revoke(Lane::Screen);
+                            live.screen_end = Status::Failed;
+                        }
+                    }
+                }
+                if let Some(connection) = incoming.input.take()
+                    && let Some(grant) = panel.grant(Lane::Input)
+                {
+                    match InputLane::start_routed(connection, peer, self.seconds, (observed, binding), grant, portal) {
+                        Ok(input) => live.input = Some(input),
+                        Err(e) => {
+                            eprintln!("Online input: {e:#}");
+                            panel.revoke(Lane::Input);
+                            live.input_end = Status::Failed;
+                        }
+                    }
+                }
+                while live.step(&mut panel).await? {
+                    if live.screen.is_none() && live.input.is_none() && live.input_cleanup.is_none() {
+                        break;
+                    }
+                    sleep(TICK).await;
+                }
+                return Ok(());
+            }
             if selection.screen
                 && let Some(grant) = panel.grant(Lane::Screen)
             {
-                match ScreenLane::start(secret.clone(), self.bind, peer, approved, grant).await {
+                match ScreenLane::start(secret.clone(), screen_address.context("Missing LAN screen route")?, peer, approved, grant).await {
                     Ok(s) => live.screen = Some(s),
                     Err(e) => {
                         eprintln!("Screen listener: {e:#}");
@@ -426,7 +554,7 @@ impl Args {
             {
                 match InputLane::start(
                     secret,
-                    input_address,
+                    input_address.context("Missing LAN input route")?,
                     peer,
                     self.seconds,
                     (observed, binding),
@@ -449,7 +577,14 @@ impl Args {
             Ok::<(), anyhow::Error>(())
         }
         .await;
+        if let Some(task) = router.take() {
+            task.abort();
+            let _ = task.await;
+        }
         let cleanup = live.close(&mut panel).await;
+        if let Some(endpoint) = relay_endpoint {
+            endpoint.close().await;
+        }
         run?;
         cleanup
     }
