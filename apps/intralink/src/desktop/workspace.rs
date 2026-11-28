@@ -12,7 +12,7 @@ use intralink_transport::{
     desktop::{Stats, ViewMode},
     online::{RelayRoute, Scopes},
 };
-use intralink_vault::{Direction, Route, SessionKind, SessionVault};
+use intralink_vault::{Direction, Profile, Route, SessionKind, SessionVault};
 use iroh::{Endpoint, EndpointId};
 use minifb::{Key, KeyRepeat, MouseButton, MouseMode, ScaleMode, Window, WindowOptions};
 use std::{
@@ -86,6 +86,9 @@ impl Session {
     }
 }
 
+#[cfg(test)]
+#[path = "workspace_guided_tests.rs"]
+mod guided_tests;
 #[path = "workspace_worker.rs"]
 mod worker;
 pub(super) fn start(target: &Target, endpoint: Endpoint, priority: ViewPriority) -> Session {
@@ -272,9 +275,9 @@ fn show_selection(window: &mut Window, targets: &[Target], policy: &WorkspacePol
     let slot = policy.selected();
     let name = &targets[slot].name;
     let active = if policy.is_active(slot) {
-        "active"
+        "requested"
     } else {
-        "inactive"
+        "stopped"
     };
     let title = format!(
         "IntraLink | F{}: {name} ({active}) | TAB devices, F9 toggle, F10 all-live, F11 fullscreen, F12 local display, ESC exit",
@@ -308,13 +311,26 @@ pub enum Targets {
     },
 }
 
+#[derive(Clone, Copy)]
+struct WindowSettings {
+    fullscreen: bool,
+    monitor_id: Option<u32>,
+    all_live: bool,
+}
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum ReviewChannel {
+    Terminal,
+    Graphical,
+}
+
 /// Every target is drawn from an existing outbound grant. Hold the screen
 /// lane and shared profile lease until all owned sessions have closed.
 pub async fn run(
     path: &Path,
     selected: Targets,
-    mut fullscreen: bool,
-    mut monitor_id: Option<u32>,
+    fullscreen: bool,
+    monitor_id: Option<u32>,
     all_live: bool,
 ) -> Result<()> {
     if let Targets::Explicit(names, modes) = &selected {
@@ -329,6 +345,85 @@ pub async fn run(
     let password = prompt_password()?;
     let profile = vault.load(password.as_bytes())?;
     drop(password);
+    run_loaded(
+        vault,
+        profile,
+        selected,
+        WindowSettings {
+            fullscreen,
+            monitor_id,
+            all_live,
+        },
+        ReviewChannel::Terminal,
+    )
+    .await
+}
+
+/// Called only by the local guided home after its explicit screen action.
+/// Reload under the screen lease before selecting devices, never trust a
+/// stale menu snapshot across the exclusive-to-shared lock transition.
+pub(super) async fn run_graphical(
+    path: &Path,
+    password: zeroize::Zeroizing<String>,
+    expected_identity: EndpointId,
+    expected_role: intralink_core::Role,
+    native: Option<RelayRoute>,
+) -> Result<()> {
+    super::require_graphical_environment()?;
+    let vault = SessionVault::lock(path, SessionKind::Screen)?;
+    let profile = vault.load(password.as_bytes())?;
+    drop(password);
+    ensure!(
+        profile.public_id() == expected_identity
+            && profile.role() == expected_role
+            && profile.role().can_initiate(),
+        "Local identity or role changed; unlock and review again"
+    );
+    if let Some(route) = &native {
+        ensure!(route.is_native(), "Choose a direct native route");
+    }
+    let names = super::device_picker::choose_graphical_screen(&profile, native.is_some()).await?;
+    let mode = ViewMode::new(
+        CodecMode::Compact,
+        intralink_core::adaptive::ViewProtocol::Bounded,
+    );
+    let selected = match native {
+        Some(route) => Targets::Native {
+            names: Some(names),
+            mode: mode.with_display_binding(),
+            route,
+        },
+        None => {
+            let modes = vec![mode; names.len()];
+            Targets::Explicit(names, modes)
+        }
+    };
+    run_loaded(
+        vault,
+        profile,
+        selected,
+        WindowSettings {
+            fullscreen: false,
+            monitor_id: None,
+            all_live: false,
+        },
+        ReviewChannel::Graphical,
+    )
+    .await
+}
+
+async fn run_loaded(
+    vault: SessionVault,
+    profile: Profile,
+    selected: Targets,
+    settings: WindowSettings,
+    review: ReviewChannel,
+) -> Result<()> {
+    let WindowSettings {
+        mut fullscreen,
+        mut monitor_id,
+        all_live,
+    } = settings;
     ensure!(
         profile.role().can_initiate(),
         "This profile cannot initiate sessions"
@@ -366,6 +461,10 @@ pub async fn run(
             (names, modes, Some(route))
         }
     };
+    ensure!(
+        names.len() == modes.len(),
+        "Missing workspace receiver profiles"
+    );
     let mut policy =
         WorkspacePolicy::new(names.len(), all_live).context("Select 1-8 distinct hosts")?;
     let mut targets: Vec<Target> = Vec::with_capacity(names.len());
@@ -385,9 +484,11 @@ pub async fn run(
             mode,
         });
     }
-    let secret = profile.secret_key();
-    drop(profile);
-    if let Some(route) = &native {
+    // The graphical review must finish before deriving the session key,
+    // creating the workspace window or binding any network endpoint.
+    if review == ReviewChannel::Graphical {
+        super::screen_review::approve(&targets, native.as_ref())?;
+    } else if let Some(route) = &native {
         println!("Selected native screen-only rendezvous: {route}");
         for target in &targets {
             println!("{} ({})", target.name, target.identity);
@@ -396,6 +497,8 @@ pub async fn run(
             "Start these read-only native v13 sessions? The selected HTTPS rendezvous sees public identities and encrypted connection metadata. No input, address fallback or automatic reconnect.",
         )?;
     }
+    let secret = profile.secret_key();
+    drop(profile);
     let mut overview_panel =
         Overview::new(targets.len()).context("Invalid device overview layout")?;
     let mut window = open_window(fullscreen, monitor_id)?;
@@ -411,23 +514,15 @@ pub async fn run(
             target.mode.limits.fps()
         );
     }
-    let endpoint = if let Some(route) = &native {
-        let registration = route.bind(secret, Scopes::default());
-        tokio::pin!(registration);
-        loop {
-            tokio::select! {
-                biased;
-                result = &mut registration => break result?,
-                _ = tokio::time::sleep(Duration::from_millis(33)) => {
-                    window.update();
-                    if !window.is_open() || window.is_key_down(Key::Escape) {
-                        return Ok(());
-                    }
-                }
-            }
-        }
-    } else {
-        bind_workspace_controller(secret).await?
+    let Some(endpoint) = worker::register_viewer(
+        &mut window,
+        secret,
+        native.as_ref(),
+        review == ReviewChannel::Graphical,
+    )
+    .await?
+    else {
+        return Ok(());
     };
     let open_session = |target: &Target, priority| {
         if let Some(route) = &native {
@@ -450,25 +545,25 @@ pub async fn run(
     let black = [0u32; 4];
     let mut presented: Option<(usize, usize, (usize, usize), bool)> = None;
     let mut banner_pixels = Vec::new();
-    let mut overview_open = false;
+    // The guided home begins with the actual per-device waiting/live
+    // overview instead of an unexplained black screen.
+    let mut overview_open = review == ReviewChannel::Graphical;
     let mut last_overview_paint: Option<Instant> = None;
     let mut last_metrics_sample = Instant::now();
-    let mut left_down = false;
+    let mut click = super::overview::ReleaseClick::<Action>::default();
     let result = async {
         while window.is_open() {
             let tick = Instant::now();
             let mut overview_dirty = false;
-            let down = window.get_mouse_down(MouseButton::Left);
-            let click = down && !left_down;
-            left_down = down;
-            // Only the local overview interprets pointer actions. It never forwards input.
-            let action = if overview_open && click {
+            // Local overview actions require a complete focused gesture.
+            let at=if overview_open {
                 window.get_unscaled_mouse_pos(MouseMode::Discard)
-                    .and_then(|point| overview::map_point(window.get_size(), point))
-                    .and_then(|(x, y)| overview_panel.layout.hit(x, y))
+                    .and_then(|point| overview::map_point(window.get_size(),point))
+                    .and_then(|(x,y)|overview_panel.layout.hit(x,y))
             } else { None };
+            let action=click.step(overview_open && window.is_active(),window.get_mouse_down(MouseButton::Left),at);
             if window.is_key_pressed(Key::Escape, KeyRepeat::No) {
-                if overview_open {
+                if overview_open && review==ReviewChannel::Terminal {
                     overview_open = false;
                     overview_panel.clear();
                     presented = None;
@@ -570,7 +665,11 @@ pub async fn run(
                     policy.set_active(index, false);
                     overview_panel.invalidate(index);
                     overview_dirty = true;
-                    if index == selected { presented = None; show_selection(&mut window, &targets, &policy); }
+                    if index == selected {
+                        presented = None;
+                        if review == ReviewChannel::Graphical { overview_open = true; }
+                        show_selection(&mut window, &targets, &policy);
+                    }
                 }
             }
             // Sample local observations once per second, not every UI tick.

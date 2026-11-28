@@ -8,6 +8,70 @@ use intralink_transport::{
 };
 use tokio::sync::mpsc;
 
+/// Keep the viewer's foreground window cancellable during route
+/// registration. No application stream is opened until this returns.
+pub(super) async fn register_viewer(
+    window: &mut Window,
+    secret: iroh::SecretKey,
+    native: Option<&RelayRoute>,
+    guided: bool,
+) -> Result<Option<Endpoint>> {
+    if guided {
+        let mut pending = vec![0x101923; overview::WIDTH * overview::HEIGHT];
+        super::super::overview::text(
+            &mut pending,
+            (48, 120),
+            "PREPARING SCREEN CONNECTION",
+            3,
+            45,
+            0xeff5fa,
+        );
+        super::super::overview::text(
+            &mut pending,
+            (48, 180),
+            "WAITING FOR THE APPROVED ROUTE",
+            2,
+            65,
+            0xa8b9ca,
+        );
+        super::super::overview::text(
+            &mut pending,
+            (48, 220),
+            "ESC OR CLOSE TO CANCEL",
+            2,
+            65,
+            0x63ddc2,
+        );
+        window
+            .update_with_buffer(&pending, overview::WIDTH, overview::HEIGHT)
+            .map_err(|error| anyhow!("Workspace registration: {error}"))?;
+    }
+    let registration = async {
+        if let Some(route) = native {
+            route.bind(secret, Scopes::default()).await
+        } else {
+            bind_workspace_controller(secret).await
+        }
+    };
+    tokio::pin!(registration);
+    let endpoint = loop {
+        tokio::select! {
+            biased;
+            result=&mut registration=>break result?,
+            _=tokio::time::sleep(Duration::from_millis(33))=>{
+                window.update();
+                if !window.is_open() || window.is_key_down(Key::Escape) {return Ok(None);}
+            }
+        }
+    };
+    window.update();
+    if !window.is_open() || window.is_key_down(Key::Escape) {
+        endpoint.close().await;
+        return Ok(None);
+    }
+    Ok(Some(endpoint))
+}
+
 // Each session has a bounded ordered queue and one independent decode worker.
 // Only fully decoded pixels are shared with the foreground window; no delta is dropped.
 pub(super) fn start(

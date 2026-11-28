@@ -1,5 +1,35 @@
 # SUPER PROMPT — INTRALINK: CONTINUIDADE, KVM UNIVERSAL E QUALIFICAÇÃO PARA PRODUÇÃO
 
+## 2026-11-29 - Guided desktop screen home
+
+Starting clean main 07ac0321867a6e788d6bfc7cf26977130e0f64fd.
+Prior 62e72e7 exact Linux pinned Clippy and complete tests passed:
+103 unit +17 CLI +6 online +4 X11 =130; 10 ignored. Hosted Rust
+46200962546 success. New guided launcher opens Your Devices and
+integrates existing read-only BASE workspace for 1-8 paired CLIENTs.
+Private IPv4 LAN or explicit trusted HTTPS native P2P; no automatic
+origin, fallback, listener, input, wire or dependency change.
+Reload authenticated profile under fresh screen lease and reject
+identity/role change; choose actual pinned peers, complete full
+identity/route review, then register. Existing v12/v13 Compact worker,
+1080p60 ceiling, adaptive priority, independent stops. Guided
+overview opens first, visible registration state and cancellation,
+local focused complete-click guard, return to locked home. Static
+forms redraw on changes. Existing CLI TTY guards preserved.
+Windows desktop strict and full Windows WGC/input Clippy passed.
+Desktop tests 74 unit +13 CLI +1 duration passed, 4 ignored before
+final generated test addition. Final full Windows Clippy passed;
+two explicit real native generated tests passed: 3 review pages/
+24 submissions and 2 pinned loopback 540p Compact sources, 2 exact
+frames and cleanup. 33 Python tests and final full Windows suite
+123 unit +26 CLI +1 duration +6 online =156 passed, 18 ignored.
+Optimized Windows build pending at observation; inspect PID 22132.
+See benchmarks/desktop-guided-screen-home-20261129.txt.
+Next: finish exact Windows and Linux/CI checks, complete graphical
+CLIENT share and combined input/KVM with fresh scope approval,
+owner-operated bilateral pairing and physical screen/WAN. Existing
+Android Preview.25 unchanged, no OS-wide input or 60 FPS claim.
+
 ## 2026-11-29 - Exact desktop candidate follow-up
 
 Functional 62e72e72ede82ea6c5e74ef4a78073f8786abe11 pushed to main.

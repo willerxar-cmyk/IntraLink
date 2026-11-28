@@ -9,7 +9,7 @@ use intralink_core::{
     input::MAX_SLOTS,
     overview::{self, HEIGHT, Rect, WIDTH},
 };
-use intralink_vault::{Direction, Profile};
+use intralink_vault::{Direction, Peer, Profile};
 use iroh::EndpointId;
 use minifb::{Key, MouseButton, MouseMode, Window, WindowOptions};
 use std::collections::BTreeSet;
@@ -151,35 +151,7 @@ impl Selection {
     }
 }
 
-/// A complete local click is required; focus loss cancels pending gestures.
-#[derive(Default)]
-struct Click {
-    neutral: bool,
-    down: bool,
-    pressed: Option<Action>,
-}
-
-impl Click {
-    fn step(&mut self, focused: bool, down: bool, hit: Option<Action>) -> Option<Action> {
-        if !focused {
-            *self = Self::default();
-            return None;
-        }
-        if !self.neutral {
-            self.neutral = !down;
-            self.down = down;
-            return None;
-        }
-        let mut action = None;
-        if down && !self.down {
-            self.pressed = hit;
-        } else if !down && self.down {
-            action = self.pressed.take().filter(|a| Some(*a) == hit);
-        }
-        self.down = down;
-        action
-    }
-}
+type Click = super::overview::ReleaseClick<Action>;
 
 #[derive(Clone, Copy)]
 enum Scan {
@@ -319,6 +291,15 @@ fn render(
                 MUTED
             },
         );
+        let identity = device.id.to_string();
+        label(
+            canvas,
+            rect.x + 14,
+            rect.y + 57,
+            &format!("PAIRED ID / {}", &identity[56..]),
+            1,
+            MUTED,
+        );
         if selected {
             label(canvas, rect.x + rect.w - 26, rect.y + 12, "X", 2, ACCENT);
         }
@@ -354,6 +335,7 @@ fn render(
 #[derive(Clone, Copy)]
 pub(crate) enum Kind {
     Screen,
+    PrivateScreen,
     NativeScreen,
     #[cfg(any(
         all(target_os = "windows", feature = "input-preview"),
@@ -381,7 +363,7 @@ impl Kind {
 
     fn scan(self, _devices: &[Device]) -> Option<JoinHandle<Result<Hints>>> {
         match self {
-            Self::Screen | Self::NativeScreen => None,
+            Self::Screen | Self::PrivateScreen | Self::NativeScreen => None,
             #[cfg(any(
                 all(target_os = "windows", feature = "input-preview"),
                 all(target_os = "linux", feature = "input-x11-preview")
@@ -398,20 +380,61 @@ impl Kind {
     }
 }
 
+pub(super) fn supports_private_screen(peer: &Peer) -> bool {
+    peer.direction() == Direction::Outbound
+        && peer.route().is_some_and(|route| {
+            route
+                .host()
+                .parse::<std::net::Ipv4Addr>()
+                .is_ok_and(|ip| ip.is_private())
+        })
+}
+
+fn eligible(peer: &Peer, kind: Kind) -> bool {
+    peer.direction() == Direction::Outbound
+        && if matches!(kind, Kind::PrivateScreen) {
+            supports_private_screen(peer)
+        } else {
+            peer.route().is_some() || kind.allows_native()
+        }
+}
+
 /// The caller holds the appropriate profile/capability lease. No session
 /// endpoint is created by the selector; each capability keeps its own policy.
 pub(crate) async fn choose(profile: &Profile, kind: Kind) -> Result<(Vec<String>, Hints)> {
     super::require_graphical_terminal()?;
+    choose_inner(profile, kind, false).await
+}
+
+/// Only the guided screen viewer uses this entry. It never starts a
+/// discovery worker or enables input and is followed by explicit review.
+pub(super) async fn choose_graphical_screen(
+    profile: &Profile,
+    native: bool,
+) -> Result<Vec<String>> {
+    super::require_graphical_environment()?;
+    let kind = if native {
+        Kind::NativeScreen
+    } else {
+        Kind::PrivateScreen
+    };
+    Ok(choose_inner(profile, kind, true).await?.0)
+}
+
+async fn choose_inner(
+    profile: &Profile,
+    kind: Kind,
+    bounded: bool,
+) -> Result<(Vec<String>, Hints)> {
     let devices = profile
         .peers()
         .iter()
-        .filter(|p| p.direction() == Direction::Outbound)
-        .filter(|p| p.route().is_some() || kind.allows_native())
+        .filter(|p| eligible(p, kind))
         .map(|p| {
             Ok(Device {
                 name: p.name().to_owned(),
                 id: p.identity()?,
-                native: p.pairing_route().is_some_and(|route| route.is_native()),
+                native: kind.allows_native(),
             })
         })
         .collect::<Result<Vec<_>>>()?;
@@ -445,8 +468,12 @@ pub(crate) async fn choose(profile: &Profile, kind: Kind) -> Result<(Vec<String>
     };
     let mut click = Click::default();
     let mut dirty = true;
-    let result = async {
-        while window.is_open() && !window.is_key_down(Key::Escape) {
+    let started = std::time::Instant::now();
+    let result: Result<Vec<String>> = async {
+        while window.is_open()
+            && !window.is_key_down(Key::Escape)
+            && (!bounded || started.elapsed().as_secs() < 300)
+        {
             if worker.as_ref().is_some_and(|task| task.is_finished()) {
                 match worker.take().context("Missing discovery worker")?.await {
                     Ok(Ok(found)) => {
@@ -515,7 +542,10 @@ pub(crate) async fn choose(profile: &Profile, kind: Kind) -> Result<(Vec<String>
             }
             tokio::task::yield_now().await;
         }
-        anyhow::bail!("Device selection canceled; no session was opened")
+        Err(
+            super::pairing_form::Canceled("Device selection canceled; no session was opened")
+                .into(),
+        )
     }
     .await;
     drop(window);
@@ -643,6 +673,49 @@ mod tests {
     }
 
     #[test]
+    fn guided_lan_filters_only_saved_private_ipv4_outbound_peers() -> Result<()> {
+        use intralink_vault::{PairingRoute, Route};
+        let id = SecretKey::from_bytes(&[8; 32]).public();
+        for address in [
+            "192.168.1.4",
+            "10.0.0.9",
+            "172.16.1.3",
+            "8.8.8.8",
+            "127.0.0.1",
+            "host.example.org",
+            "fd00::1",
+        ] {
+            let peer = Peer::new(
+                "test",
+                id,
+                Direction::Outbound,
+                Some(Route::new(address, 45100)?),
+            )?;
+            assert_eq!(
+                eligible(&peer, Kind::PrivateScreen),
+                address
+                    .parse::<std::net::Ipv4Addr>()
+                    .is_ok_and(|ip| ip.is_private())
+            );
+            assert!(eligible(&peer, Kind::NativeScreen));
+            assert!(eligible(&peer, Kind::Screen));
+        }
+        let peer = Peer::new_with_route(
+            "native",
+            id,
+            Direction::Outbound,
+            Some(PairingRoute::native_peer()),
+        )?;
+        assert!(!eligible(&peer, Kind::PrivateScreen));
+        assert!(eligible(&peer, Kind::NativeScreen));
+        assert!(!eligible(
+            &Peer::new("base", id, Direction::Inbound, None)?,
+            Kind::NativeScreen
+        ));
+        Ok(())
+    }
+
+    #[test]
     fn screen_mode_never_starts_input_discovery_or_displays_refresh() {
         let devices = vec![Device {
             name: "screen".into(),
@@ -650,6 +723,7 @@ mod tests {
             native: false,
         }];
         assert!(Kind::Screen.scan(&devices).is_none());
+        assert!(Kind::PrivateScreen.scan(&devices).is_none());
         assert!(Kind::NativeScreen.scan(&devices).is_none());
         let mut canvas = vec![0; WIDTH * HEIGHT];
         let selection = Selection::new(1);

@@ -38,3 +38,19 @@ the original CLI remains available for other supported names or input
 methods. One action per unlock; credentials and decrypted profile are
 dropped before QR display. A local form has a five-minute deadline,
 and losing focus clears a password field.
+
+## Guided desktop home (2026-11-29)
+
+The same graphical launcher now opens Your Devices after local setup or
+unlock. It displays saved inbound/outbound counts, not online presence.
+Pair a Device is always available; BASE/HYBRID additionally see only
+the screen route actions supported by their saved outbound grants.
+For the guided LAN action, select private numeric IPv4 CLIENT routes.
+For internet/direct P2P, type or explicitly paste the owner-trusted HTTPS
+rendezvous; no automatic provider, saved credentials or route downgrade.
+Select up to eight paired CLIENTs and complete the separate review
+before registration. The existing receiver workspace opens with its
+waiting/live/stopped overview, not an assumed connection. Each CLIENT
+still approves sharing separately. Close/Escape ends the guided
+workspace, then choose Return to Home and unlock again. CLIENT sharing
+and KVM startup are not yet integrated into this home.

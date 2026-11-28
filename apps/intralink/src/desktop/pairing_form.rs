@@ -56,6 +56,7 @@ pub(super) enum Kind {
     Offer,
     Reply,
     PrivateRoute,
+    Rendezvous,
 }
 
 impl Kind {
@@ -66,6 +67,7 @@ impl Kind {
             Self::BaseCard => MAX_CARD_BYTES,
             Self::Offer | Self::Reply => MAX_CODE_BYTES,
             Self::PrivateRoute => 21,
+            Self::Rendezvous => 512,
         }
     }
 
@@ -73,7 +75,10 @@ impl Kind {
         matches!(self, Self::Password)
     }
     fn can_paste(self) -> bool {
-        matches!(self, Self::BaseCard | Self::Offer | Self::Reply)
+        matches!(
+            self,
+            Self::BaseCard | Self::Offer | Self::Reply | Self::Rendezvous
+        )
     }
 
     fn allows(self, c: char) -> bool {
@@ -84,6 +89,9 @@ impl Kind {
             Self::BaseCard => c.is_ascii_graphic(),
             Self::Offer | Self::Reply => c.is_ascii_alphanumeric() || matches!(c, '.' | '_' | '-'),
             Self::PrivateRoute => c.is_ascii_digit() || matches!(c, '.' | ':'),
+            Self::Rendezvous => {
+                c.is_ascii_alphanumeric() || matches!(c, '.' | ':' | '/' | '-' | '[' | ']')
+            }
         }
     }
 
@@ -103,6 +111,7 @@ impl Kind {
                 (value.starts_with("IL1A.") || value.starts_with("IL2A.")) && value.len() > 5
             }
             Self::PrivateRoute => private_route(value).is_some(),
+            Self::Rendezvous => rendezvous(value).is_ok(),
         }
     }
 
@@ -148,6 +157,23 @@ pub(super) fn private_route(value: &str) -> Option<SocketAddrV4> {
         route
     };
     (route.ip().is_private() && route.port() != 0).then_some(route)
+}
+
+pub(super) fn rendezvous(value: &str) -> Result<intralink_transport::online::RelayRoute> {
+    // Validate through the exact existing TLS/route parser. Also restrict the
+    // GUI to characters that the local review renderer can display faithfully
+    // (DNS names/IPv4/IPv6, including the optional explicit port).
+    ensure!(
+        value.len() <= 512 && value.chars().all(|c| Kind::Rendezvous.allows(c)),
+        "Use an HTTPS origin with a DNS name or IP and optional port"
+    );
+    let route: intralink_transport::online::RelayRoute = value.parse()?;
+    let canonical = route.to_string();
+    ensure!(
+        canonical.len() <= 512 && canonical.chars().all(|c| Kind::Rendezvous.allows(c)),
+        "Unsupported graphical rendezvous origin"
+    );
+    Ok(route.native_peer())
 }
 
 fn clipboard(slot: &mut Option<arboard::Clipboard>) -> Result<&mut arboard::Clipboard> {
@@ -209,35 +235,16 @@ enum Hit {
     Choice(usize),
 }
 
-#[derive(Default)]
-struct Click {
-    ready: bool,
-    down: bool,
-    pressed: Option<Hit>,
-}
-impl Click {
-    fn step(&mut self, focused: bool, down: bool, hit: Option<Hit>) -> Option<Hit> {
-        if !focused {
-            *self = Self::default();
-            return None;
-        }
-        if !self.ready {
-            self.ready = !down;
-            self.down = down;
-            return None;
-        }
-        let result = if down && !self.down {
-            self.pressed = hit;
-            None
-        } else if !down && self.down {
-            self.pressed.take().filter(|value| Some(*value) == hit)
-        } else {
-            None
-        };
-        self.down = down;
-        result
+type Click = super::overview::ReleaseClick<Hit>;
+
+#[derive(Debug)]
+pub(super) struct Canceled(pub(super) &'static str);
+impl std::fmt::Display for Canceled {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(self.0)
     }
 }
+impl std::error::Error for Canceled {}
 
 fn label(canvas: &mut [u32], x: usize, y: usize, s: &str, scale: usize, color: u32) {
     text(canvas, (x, y), s, scale, (WIDTH - x) / (6 * scale), color);
@@ -285,56 +292,88 @@ pub(super) fn entry(
     let mut click = Click::default();
     let mut focused_before = false;
     let mut status = "";
+    let mut dirty = true;
     let start = Instant::now();
     while window.is_open() && !window.is_key_down(Key::Escape) && start.elapsed().as_secs() < 300 {
-        canvas.fill(BG);
-        label(&mut canvas, 48, 22, "INTRALINK / SECURE PAIRING", 2, ACCENT);
-        label(&mut canvas, 48, 65, title, 3, INK);
-        label(&mut canvas, 48, 116, hint, 2, MUTED);
-        overview::fill(
-            &mut canvas,
-            Rect {
-                x: 48,
-                y: 173,
-                w: 864,
-                h: 82,
-            },
-            CARD,
-        );
-        label(&mut canvas, 64, 201, &kind.display(&value), 2, INK);
-        label(&mut canvas, 48, 353, status, 2, ACCENT);
-        label(
-            &mut canvas,
-            48,
-            391,
-            "TYPE LOCALLY / BACKSPACE EDIT / ESC CANCEL",
-            1,
-            MUTED,
-        );
-        if kind.can_paste() {
-            button(&mut canvas, PASTE, "PASTE CONNECTION CODE", CARD);
+        if dirty {
+            canvas.fill(BG);
+            label(&mut canvas, 48, 22, "INTRALINK / SECURE PAIRING", 2, ACCENT);
+            label(&mut canvas, 48, 65, title, 3, INK);
+            label(&mut canvas, 48, 116, hint, 2, MUTED);
+            overview::fill(
+                &mut canvas,
+                Rect {
+                    x: 48,
+                    y: 173,
+                    w: 864,
+                    h: 82,
+                },
+                CARD,
+            );
+            if matches!(kind, Kind::Rendezvous) {
+                // Four complete rows are sufficient for the bounded 512 ASCII bytes.
+                for (index, row) in value.as_bytes().chunks(128).enumerate() {
+                    label(
+                        &mut canvas,
+                        64,
+                        184 + index * 16,
+                        std::str::from_utf8(row).context("Invalid origin text")?,
+                        1,
+                        INK,
+                    );
+                }
+            } else {
+                label(&mut canvas, 64, 201, &kind.display(&value), 2, INK);
+            }
+            label(&mut canvas, 48, 353, status, 2, ACCENT);
+            label(
+                &mut canvas,
+                48,
+                391,
+                "TYPE LOCALLY / BACKSPACE EDIT / ESC CANCEL",
+                1,
+                MUTED,
+            );
+            if kind.can_paste() {
+                button(
+                    &mut canvas,
+                    PASTE,
+                    if matches!(kind, Kind::Rendezvous) {
+                        "PASTE HTTPS ORIGIN"
+                    } else {
+                        "PASTE CONNECTION CODE"
+                    },
+                    CARD,
+                );
+            }
+            button(&mut canvas, CLEAR, "CLEAR", CARD);
+            button(&mut canvas, BACK, "CANCEL", CARD);
+            button(
+                &mut canvas,
+                NEXT,
+                "CONTINUE",
+                if kind.valid(&value) { PRIMARY } else { CARD },
+            );
+            present(&mut window, &canvas)?;
+            dirty = false;
+        } else {
+            window.update();
         }
-        button(&mut canvas, CLEAR, "CLEAR", CARD);
-        button(&mut canvas, BACK, "CANCEL", CARD);
-        button(
-            &mut canvas,
-            NEXT,
-            "CONTINUE",
-            if kind.valid(&value) { PRIMARY } else { CARD },
-        );
-        present(&mut window, &canvas)?;
         if !window.is_open() || window.is_key_down(Key::Escape) {
             break;
         }
         let focused = window.is_active();
         let pending = chars.replace(Zeroizing::new(String::new()));
         if focused && focused_before {
+            let before = value.len();
             kind.append(&mut value, &pending);
-            if window.is_key_pressed(Key::Backspace, KeyRepeat::Yes) {
-                value.pop();
+            if window.is_key_pressed(Key::Backspace, KeyRepeat::Yes) && value.pop().is_some() {
+                dirty = true;
             }
-        } else if kind.secret() {
+            dirty |= before != value.len() || !pending.is_empty();
+        } else if kind.secret() && !value.is_empty() {
             value.zeroize();
+            dirty = true;
         }
         focused_before = focused;
         let hit = pointer(&window).and_then(|(x, y)| {
@@ -350,7 +389,9 @@ pub(super) fn entry(
                 None
             }
         });
-        match click.step(focused, window.get_mouse_down(MouseButton::Left), hit) {
+        let action = click.step(focused, window.get_mouse_down(MouseButton::Left), hit);
+        dirty |= action.is_some();
+        match action {
             Some(Hit::Back) => break,
             Some(Hit::Clear) => {
                 value.zeroize();
@@ -371,7 +412,7 @@ pub(super) fn entry(
             _ => {}
         }
     }
-    anyhow::bail!("Local entry canceled or expired")
+    Err(Canceled("Local entry canceled or expired").into())
 }
 
 pub(super) fn choose(title: &str, detail: &str, actions: &[&str]) -> Result<usize> {
@@ -389,21 +430,22 @@ pub(super) fn choose(title: &str, detail: &str, actions: &[&str]) -> Result<usiz
         w: 864,
         h: 49,
     };
+    canvas.fill(BG);
+    label(&mut canvas, 48, 22, "INTRALINK / SECURE PAIRING", 2, ACCENT);
+    label(&mut canvas, 48, 65, title, 3, INK);
+    label(&mut canvas, 48, 116, detail, 2, MUTED);
+    for (i, action) in actions.iter().enumerate() {
+        button(
+            &mut canvas,
+            rect(i),
+            action,
+            if i == 0 { PRIMARY } else { CARD },
+        );
+    }
+    button(&mut canvas, BACK, "CLOSE", CARD);
+    present(&mut window, &canvas)?;
     while window.is_open() && !window.is_key_down(Key::Escape) && start.elapsed().as_secs() < 300 {
-        canvas.fill(BG);
-        label(&mut canvas, 48, 22, "INTRALINK / SECURE PAIRING", 2, ACCENT);
-        label(&mut canvas, 48, 65, title, 3, INK);
-        label(&mut canvas, 48, 116, detail, 2, MUTED);
-        for (i, action) in actions.iter().enumerate() {
-            button(
-                &mut canvas,
-                rect(i),
-                action,
-                if i == 0 { PRIMARY } else { CARD },
-            );
-        }
-        button(&mut canvas, BACK, "CLOSE", CARD);
-        present(&mut window, &canvas)?;
+        window.update();
         if !window.is_open() || window.is_key_down(Key::Escape) {
             break;
         }
@@ -426,7 +468,7 @@ pub(super) fn choose(title: &str, detail: &str, actions: &[&str]) -> Result<usiz
             _ => {}
         }
     }
-    anyhow::bail!("Local selection canceled or expired")
+    Err(Canceled("Local selection canceled or expired").into())
 }
 
 #[cfg(test)]
@@ -468,6 +510,32 @@ mod tests {
             assert!(private_route(invalid).is_none(), "{invalid}");
         }
     }
+    #[test]
+    fn origin_is_bounded_and_uses_existing_tls_policy() {
+        for value in [
+            "https://relay.example.org",
+            "https://relay.example.org:8443/",
+            "https://[fd00::1]:8443",
+        ] {
+            assert!(Kind::Rendezvous.valid(value));
+            assert!(rendezvous(value).unwrap().is_native());
+        }
+        for invalid in [
+            "http://relay.example.org",
+            "https://user:pass@relay.example.org",
+            "https://relay.example.org/private",
+            "https://relay.example.org/?x=1",
+            "https://relay.example.org/#x",
+            "https://relay.example.org\\path",
+            " https://relay.example.org",
+        ] {
+            assert!(!Kind::Rendezvous.valid(invalid), "{invalid}");
+        }
+        assert!(!Kind::Rendezvous.valid(&format!("https://{}.example", "a".repeat(512))));
+        assert!(Kind::Rendezvous.can_paste());
+        assert!(!Kind::Password.can_paste());
+    }
+
     #[test]
     fn focused_complete_click_required() {
         let mut click = Click::default();

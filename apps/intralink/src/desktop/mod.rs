@@ -51,6 +51,7 @@ mod setup;
 pub(crate) use setup::choose_setup_role;
 mod receive_limits;
 mod resize;
+mod screen_review;
 pub use receive_limits::ReceiveProfileArgs;
 mod source_status;
 #[cfg(any(test, all(target_os = "windows", feature = "wgc-preview")))]
@@ -101,8 +102,9 @@ fn require_graphical_terminal() -> Result<()> {
     require_graphical_environment()
 }
 
-// The local-only rendering diagnostic needs a graphical environment, not
-// an interactive consent terminal. Actual sharing still requires both.
+// Local windows require an actual graphical environment. Legacy CLI
+// sessions also require an interactive terminal; the guided read-only
+// viewer supplies its own explicit graphical review instead.
 fn require_graphical_environment() -> Result<()> {
     #[cfg(target_os = "linux")]
     {

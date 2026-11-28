@@ -15,6 +15,46 @@ const MUTED: u32 = 0xaabccc;
 const ACTIVE: u32 = 0x176c55;
 const INACTIVE: u32 = 0x4a5563;
 
+/// Shared local complete-click policy. A press held when entering a
+/// window, a drag across controls or a focus transition cannot activate it.
+pub(super) struct ReleaseClick<A> {
+    ready: bool,
+    down: bool,
+    pressed: Option<A>,
+}
+impl<A> Default for ReleaseClick<A> {
+    fn default() -> Self {
+        Self {
+            ready: false,
+            down: false,
+            pressed: None,
+        }
+    }
+}
+impl<A: Copy + PartialEq> ReleaseClick<A> {
+    pub(super) fn step(&mut self, focused: bool, down: bool, at: Option<A>) -> Option<A> {
+        if !focused {
+            *self = Self::default();
+            return None;
+        }
+        if !self.ready {
+            self.ready = !down;
+            self.down = down;
+            return None;
+        }
+        let result = if down && !self.down {
+            self.pressed = at;
+            None
+        } else if !down && self.down {
+            self.pressed.take().filter(|a| Some(*a) == at)
+        } else {
+            None
+        };
+        self.down = down;
+        result
+    }
+}
+
 pub(super) struct Overview {
     pub layout: Layout,
     pixels: Vec<u32>,
@@ -432,6 +472,8 @@ pub(super) fn glyph(c: char) -> [u8; 7] {
         '/' => [1, 2, 2, 4, 8, 8, 16],
         '.' => [0, 0, 0, 0, 0, 12, 12],
         ':' => [0, 12, 12, 0, 12, 12, 0],
+        '[' => [14, 8, 8, 8, 8, 8, 14],
+        ']' => [14, 2, 2, 2, 2, 2, 14],
         '%' => [24, 25, 2, 4, 8, 19, 3],
         _ => [14, 17, 1, 2, 4, 0, 4],
     }

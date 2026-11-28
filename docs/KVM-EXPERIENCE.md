@@ -260,3 +260,17 @@ The next UI integration is a graphical device/session home that
 selects actual capabilities and an explicitly trusted rendezvous,
 without terminal credentials. Real bilateral GUI and clipboard
 qualification remain separate from generated-window and vault tests.
+
+## Guided desktop device home (2026-11-29)
+
+The existing setup/pairing launcher now opens a role-aware device home
+and starts the existing BASE screen-only workspace through explicit
+local or internet route selection and graphical review. Up to eight
+saved CLIENTs; visible identity suffix in selector cards, complete
+identity in review. No online badge inferred from pairing. The normal
+workspace overview shows independent waiting/live/stopped slots and
+local focus/fullscreen controls. Return to home requires fresh unlock.
+Static forms now redraw only on content changes, and shared local
+complete-click policy prevents stale gestures. CLIENT share/input and
+physical combined KVM still require existing separately approved
+flows; integrating those into the graphical home is the next step.

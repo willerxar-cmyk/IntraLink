@@ -431,3 +431,22 @@ must retain clipboard-win original upstream license provenance.
 Physical clipboard use, end-to-end bilateral graphical pairing and
 X11 execution remain separate gates. Do not qualify these merely
 from a native QR presentation or host test.
+
+## Guided desktop read-only screen home
+
+Run strict Clippy for desktop-preview and full platform feature sets,
+desktop and CLI tests, and the two explicit generated native tests:
+
+    cargo test --locked -p intralink --features desktop-preview --bin intralink desktop::screen_review::tests::generated_screen_review_presents_native_pages -- --ignored --exact --nocapture
+    cargo test --locked -p intralink --features desktop-preview --bin intralink desktop::workspace::guided_tests::guided_registration_decodes_and_presents_two_pinned_sources -- --ignored --exact --nocapture
+
+The first presents three generated review pages, including eight
+identities and the complete HTTPS origin; it opens no socket. The
+second exercises actual viewer registration, two pinned loopback
+hosts, bounded v12 transport, Compact decoding, exact generated pixels,
+native window submission and endpoint closure. It does not qualify
+an owner-operated end-to-end graphical session, physical capture,
+WAN or KVM. All fixture content and identities are generated.
+Tests also reject wrong/local public routes, native fallback, stale
+clicks, unreviewable origin/receiver modes and inappropriate role
+actions. Keep exact-source release/package and CI results separate.

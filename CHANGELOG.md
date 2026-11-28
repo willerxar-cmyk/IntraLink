@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased - Guided desktop screen home
+
+- Connect the graphical setup/pairing launcher to the existing screen-only workspace. Offer private LAN and explicit native P2P choices based on saved outbound grants, with up to eight pinned devices.
+- Add full graphical route and identity review, typed HTTPS rendezvous input, visible connection preparation, cancelable endpoint registration and return to the locked home.
+- Share the focused complete-click gate across forms, selectors and screen overview; avoid unnecessary static form redraws.
+- Reuse the existing bounded v12 LAN / v13 native screen worker, receiver limits and independent lifecycle. No input grant, implicit connection, new permission, dependency or wire change.
+
 ## Unreleased - Guided desktop pairing wizard
 
 - Add a graphical first-run identity and role-specific signed pairing wizard on Windows/X11, with hidden local password entry and explicit typed card/offer/reply paste.

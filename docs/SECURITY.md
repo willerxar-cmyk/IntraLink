@@ -467,3 +467,26 @@ may allocate before the application-level bound. Copy is explicit,
 subject to display expiry, requests Windows monitoring exclusion,
 and never claims protection from other apps on X11 or deletion of
 previously transferred copies. No system-wide input changes.
+
+## Guided graphical screen admission (2026-11-29)
+
+The desktop wizard only enters the guided BASE screen path after local
+vault authentication and explicit route selection. The old exclusive
+wizard lock is dropped, and the actual screen command reacquires its
+shared screen/profile lease and reauthenticates with the local password.
+It rejects changed identity or role; device selection is drawn from
+the freshly loaded pinned grants while that lease remains held.
+The password is dropped before device selection. A graphical-only
+entry point is limited to read-only screen sessions; CLI TTY and native
+terminal review remain mandatory for the original CLI commands.
+The guided LAN route accepts only saved private IPv4 literals.
+The native route uses the existing canonical HTTPS parser, forbids
+credentials, query/fragment and non-root paths, and never uses address
+fallback. No implicit trust, origin discovery, background clipboard
+read, listener, input, permission or new protocol. Complete selected
+peer identity and route reviews occur before extracting the session
+secret or registering an endpoint. The same distinct verification and
+confirmation gate rejects held/mixed gestures, and each page loses
+verification on observed focus loss. Registration cancellation is
+checked again before workers start. The remote CLIENT still independently
+approves its own screen scope; the UI does not supersede that boundary.

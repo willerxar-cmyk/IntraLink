@@ -1,0 +1,34 @@
+# Guided desktop screen home - 2026-11-29
+
+Starting revision 07ac0321867a6e788d6bfc7cf26977130e0f64fd.
+Prior exact 62e72e7 Linux PID 316085 exit0: 103 unit (10 ignored),
+17 CLI, 6 online, 4 X11 =130 passed. Prior hosted Rust run
+46200962546 completed successfully. Android Preview.25 unchanged.
+
+New graphical home opens from pairing-wizard; role-aware saved grant
+actions, private IPv4 LAN and explicit native HTTPS/direct P2P,
+bounded selection of up to eight actual pinned outbound peers,
+full graphical per-page identity and route review before endpoint,
+fresh shared screen lease with reauthentication and identity/role
+fence, existing v12/v13 bounded Compact screen engine, initial
+overview and registration cancellation. Local focused release-click
+policy shared; redraw static forms only when changed. No new
+dependency, permission, wire, capture or input authority.
+
+PID 30748 exit0: initial desktop-preview strict Clippy.
+Intermediate refactor PID 25532 failed on Result type inference;
+fixed explicit Result<Vec<String>>. No suppressed diagnostics.
+PID 14196 exit0: full Windows WGC/input/resource-monitor strict
+Clippy and desktop-only suite 74 unit +13 CLI +1 duration passed,
+4 ignored. PID 33180 exit0: final full Windows strict Clippy,
+two explicit native tests. GUIDED_VIEWER_NATIVE_PASS sources=2
+frames=2 exact_pixels=true cleanup=true (actual registration,
+loopback v12 QUIC, production decoder and native window).
+SCREEN_REVIEW_NATIVE_PASS pages=3 submissions=24 network=false.
+Generated identities/frames only; no actual remote screen,
+owner-operated bilateral graphical pairing or production WAN.
+PID 22132 final full Windows suite completed: 123 unit +26 CLI
++1 duration +6 online =156 passed, 18 ignored. Release build compiling
+at checkpoint. PID 29876 exit0: 33 Python tests, Rustfmt and diff checks.
+No new candidate packaged yet.
+No dependency/lockfile or Android source change.

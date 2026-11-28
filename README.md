@@ -315,3 +315,14 @@ display includes a Copy Code action; compare full identities locally
 and explicitly confirm. No terminal credential or code entry is required
 for this wizard. Existing CLI and graphical session commands remain
 available; the wizard does not automatically start screen or input access.
+
+The graphical pairing-wizard launcher now also opens the guided screen
+home. After local unlock, BASE chooses View Screens / Local Wi-Fi or LAN
+or Internet Direct P2P, selects 1-8 saved CLIENTs and reviews all pinned
+identities and the exact route. The LAN action accepts saved private
+numeric IPv4 routes only; native P2P requires an explicitly owner-trusted
+HTTPS origin. Each CLIENT must separately approve screen sharing.
+The existing read-only workspace opens its per-device overview first.
+Close the window or press Escape to stop the guided workspace; return
+to the home and unlock again for another action. Input/KVM and desktop
+CLIENT sharing still use their existing separately authorized flows.

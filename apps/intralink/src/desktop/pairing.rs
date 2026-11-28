@@ -9,24 +9,24 @@ use std::time::Instant;
 
 use crate::enrollment::{Review, ReviewTime, now};
 
-const BG: u32 = 0x101923;
-const SURFACE: u32 = 0x223245;
-const INK: u32 = 0xeff5fa;
-const MUTED: u32 = 0xa8b9ca;
-const ACCENT: u32 = 0x63ddc2;
-const APPROVE: Rect = Rect {
+pub(super) const BG: u32 = 0x101923;
+pub(super) const SURFACE: u32 = 0x223245;
+pub(super) const INK: u32 = 0xeff5fa;
+pub(super) const MUTED: u32 = 0xa8b9ca;
+pub(super) const ACCENT: u32 = 0x63ddc2;
+pub(super) const APPROVE: Rect = Rect {
     x: 656,
     y: 465,
     w: 256,
     h: 48,
 };
-const CANCEL: Rect = Rect {
+pub(super) const CANCEL: Rect = Rect {
     x: 48,
     y: 465,
     w: 172,
     h: 48,
 };
-const VERIFIED: Rect = Rect {
+pub(super) const VERIFIED: Rect = Rect {
     x: 48,
     y: 401,
     w: 864,
@@ -40,7 +40,7 @@ const CLOSE: Rect = Rect {
 };
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
-enum Action {
+pub(super) enum Action {
     Verify,
     Approve,
     Cancel,
@@ -58,15 +58,15 @@ enum Held {
 }
 
 #[derive(Default)]
-struct ReviewInput {
-    verified: bool,
+pub(super) struct ReviewInput {
+    pub(super) verified: bool,
     neutral: bool,
     held: Held,
     pressed: Option<Action>,
 }
 
 impl ReviewInput {
-    fn step(
+    pub(super) fn step(
         &mut self,
         focused: bool,
         down: bool,
@@ -129,7 +129,7 @@ impl ReviewInput {
     }
 }
 
-fn hit(x: usize, y: usize) -> Option<Action> {
+pub(super) fn hit(x: usize, y: usize) -> Option<Action> {
     [
         (VERIFIED, Action::Verify),
         (APPROVE, Action::Approve),
@@ -140,7 +140,7 @@ fn hit(x: usize, y: usize) -> Option<Action> {
     .map(|(_, action)| action)
 }
 
-fn label(canvas: &mut [u32], x: usize, y: usize, value: &str, scale: usize, color: u32) {
+pub(super) fn label(canvas: &mut [u32], x: usize, y: usize, value: &str, scale: usize, color: u32) {
     text(
         canvas,
         (x, y),
@@ -151,7 +151,7 @@ fn label(canvas: &mut [u32], x: usize, y: usize, value: &str, scale: usize, colo
     );
 }
 
-fn button(canvas: &mut [u32], rect: Rect, value: &str, color: u32) {
+pub(super) fn button(canvas: &mut [u32], rect: Rect, value: &str, color: u32) {
     overview::fill(canvas, rect, color);
     let count = value.len().min(rect.w / 12);
     text(
@@ -277,20 +277,20 @@ fn render_review(canvas: &mut [u32], review: &Review<'_>, remaining: u64, verifi
     );
 }
 
-fn window(title: &str) -> Result<Window> {
+pub(super) fn window(title: &str) -> Result<Window> {
     let mut window = Window::new(title, WIDTH, HEIGHT, WindowOptions::default())
         .map_err(|error| anyhow::anyhow!("Pairing window: {error}"))?;
     window.set_target_fps(30);
     Ok(window)
 }
 
-fn position(window: &Window) -> Option<(usize, usize)> {
+pub(super) fn position(window: &Window) -> Option<(usize, usize)> {
     window
         .get_mouse_pos(MouseMode::Discard)
         .and_then(|point| overview::map_point(window.get_size(), point))
 }
 
-fn present(window: &mut Window, canvas: &[u32]) -> Result<()> {
+pub(super) fn present(window: &mut Window, canvas: &[u32]) -> Result<()> {
     window
         .update_with_buffer(canvas, WIDTH, HEIGHT)
         .map_err(|error| anyhow::anyhow!("Pairing window: {error}"))

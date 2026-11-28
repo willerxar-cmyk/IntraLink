@@ -96,3 +96,35 @@ Registration can be canceled locally while the window is open. Explicit
 slot restart requires a new CLIENT approval; no automatic reconnect.
 This source preview does not qualify native Android physical capture,
 physical WAN, or sustained 1080p60.
+
+## Guided read-only desktop screen home (2026-11-29)
+
+The desktop-preview pairing-wizard launcher integrates the existing
+workspace without requiring terminal input from BASE. Role-aware home
+actions use authenticated saved grants; a saved device is not online.
+On the private LAN route, only existing outbound numeric RFC1918 IPv4
+grants are listed. Public/DNS/IPv6 saved-address CLI routes are not
+changed or reclassified. Explicit native P2P permits saved outbound
+identities, never falls back to their addresses, and requires the
+existing strict trusted HTTPS origin parser. No default rendezvous.
+The guided picker holds a fresh shared profile/screen lease and uses a
+bounded five-minute local selection, no discovery or input. Every
+selected name, full pinned identity and route is reviewed in pages,
+with a separate origin page where needed. All review pages share a
+five-minute deadline and require distinct focused verify/confirm.
+No endpoint or application stream opens before the last approval.
+The exact receiver ceiling is Compact negotiated v12 LAN / bound v13
+native, 1080p/60 FPS maximum, adaptive foreground/background priority
+by default. The normal workers, per-slot queues and independent
+stop/restart semantics remain. No automatic reconnect. A new
+CLIENT approval is required for every restarted session.
+
+Native and LAN registration keep the window responsive to Escape/close;
+the guided path paints a preparation state. After registration the
+existing waiting/live/stopped overview appears first. Full local
+press/release and neutral/focus checks apply to pointer controls.
+Escape or close ends all guided viewer lanes, joins workers and
+releases the shared lease. Legacy terminal commands keep their
+terminal preflight and original authorization. Read-only BASE
+viewing only: no CLIENT listener, physical input or combined
+control launch was added by this home.

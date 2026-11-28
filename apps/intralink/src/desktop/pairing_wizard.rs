@@ -236,13 +236,73 @@ fn receive_code(
     }
 }
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum HomeAction {
+    LocalScreens,
+    NativeScreens,
+    Pair,
+}
+
+fn home_actions(profile: &Profile) -> Vec<HomeAction> {
+    let mut choices = Vec::new();
+    if profile.role().can_initiate() {
+        if profile
+            .peers()
+            .iter()
+            .any(super::device_picker::supports_private_screen)
+        {
+            choices.push(HomeAction::LocalScreens);
+        }
+        if profile
+            .peers()
+            .iter()
+            .any(|peer| peer.direction() == Direction::Outbound)
+        {
+            choices.push(HomeAction::NativeScreens);
+        }
+    }
+    choices.push(HomeAction::Pair);
+    choices
+}
+
+impl HomeAction {
+    fn label(self) -> &'static str {
+        match self {
+            Self::LocalScreens => "VIEW SCREENS / LOCAL WI-FI OR LAN",
+            Self::NativeScreens => "VIEW SCREENS / INTERNET DIRECT P2P",
+            Self::Pair => "PAIR A DEVICE / SECURE QR AND CODES",
+        }
+    }
+}
+
 pub(crate) fn run(path: &Path) -> Result<()> {
     super::require_graphical_environment()?;
     let mut cb = None;
+    loop {
+        match run_action(path, &mut cb) {
+            Ok(()) => {}
+            Err(error) if error.is::<pairing_form::Canceled>() => return Ok(()),
+            Err(error) => return Err(error),
+        }
+        // Do not retain an unlocked vault across code display or a session.
+        // X11 clipboard ownership stays with the application until exit.
+        match pairing_form::choose(
+            "INTRALINK / HOME",
+            "ACTION FINISHED / UNLOCK AGAIN FOR ANOTHER ACTION",
+            &["RETURN TO HOME"],
+        ) {
+            Ok(_) => {}
+            Err(error) if error.is::<pairing_form::Canceled>() => return Ok(()),
+            Err(error) => return Err(error),
+        }
+    }
+}
+
+fn run_action(path: &Path, cb: &mut Option<arboard::Clipboard>) -> Result<()> {
     // Exactly one local action per unlock. No second unlock after creating
     // an identity, and no decrypted profile/password while displaying a code.
     let (vault, mut profile, pass) = if path.try_exists()? {
-        let pass = password(&mut cb)?;
+        let pass = password(cb)?;
         let vault = Vault::lock(path)?;
         let profile = match vault.load(pass.as_bytes()) {
             Ok(profile) => profile,
@@ -259,8 +319,56 @@ pub(crate) fn run(path: &Path) -> Result<()> {
         };
         (vault, profile, pass)
     } else {
-        setup(path, &mut cb)?
+        setup(path, cb)?
     };
+    let home = home_actions(&profile);
+    let labels = home.iter().map(|action| action.label()).collect::<Vec<_>>();
+    let role = match profile.role() {
+        Role::Controller => "BASE",
+        Role::Host => "CLIENT",
+        Role::Hybrid => "HYBRID",
+    };
+    let clients = profile
+        .peers()
+        .iter()
+        .filter(|peer| peer.direction() == Direction::Outbound)
+        .count();
+    let bases = profile.peers().len() - clients;
+    let detail = format!("{role} / {clients} SAVED CLIENTS / {bases} SAVED BASES / NOT CONNECTED");
+    let selection = home[pairing_form::choose("YOUR DEVICES", &detail, &labels)?];
+    if selection != HomeAction::Pair {
+        let native = if selection == HomeAction::NativeScreens {
+            let origin = pairing_form::entry(
+                "TRUSTED HTTPS RENDEZVOUS",
+                "USE THE SAME OWNER-TRUSTED HTTPS ORIGIN AS YOUR CLIENTS",
+                Kind::Rendezvous,
+                cb,
+            )?;
+            Some(pairing_form::rendezvous(&origin)?)
+        } else {
+            None
+        };
+        let identity = profile.public_id();
+        let role = profile.role();
+        drop(profile);
+        drop(vault);
+        let result = crate::local::run_async(|| {
+            super::workspace::run_graphical(path, pass, identity, role, native)
+        });
+        match result {
+            Ok(()) => {}
+            Err(error) if error.is::<pairing_form::Canceled>() => {}
+            Err(error) => {
+                eprintln!("Guided screen session: {error:#}");
+                pairing_form::choose(
+                    "SCREEN SESSION NOT AVAILABLE",
+                    "CHECK PEER APPROVAL / SELECTED ROUTE / LOCAL VAULT",
+                    &["BACK"],
+                )?;
+            }
+        }
+        return Ok(());
+    }
     let choices = actions(profile.role());
     let labels: Vec<_> = choices.iter().map(|a| a.label()).collect();
     let action = choices[pairing_form::choose(
@@ -275,7 +383,7 @@ pub(crate) fn run(path: &Path) -> Result<()> {
             Some((code, panel, None, "PUBLIC BASE QR", "SEND TO THE CLIENT"))
         }
         Action::NativeInvite | Action::LanInvite => {
-            let (code, panel, expires) = create_invite(&mut profile, action, &mut cb)?;
+            let (code, panel, expires) = create_invite(&mut profile, action, cb)?;
             vault.save(&profile, pass.as_bytes())?;
             Some((
                 code,
@@ -286,7 +394,7 @@ pub(crate) fn run(path: &Path) -> Result<()> {
             ))
         }
         Action::Accept | Action::Confirm => {
-            let result = receive_code(&mut profile, action, &mut cb)?;
+            let result = receive_code(&mut profile, action, cb)?;
             vault.save(&profile, pass.as_bytes())?;
             result.map(|(code, panel, expires)| {
                 (
@@ -303,7 +411,7 @@ pub(crate) fn run(path: &Path) -> Result<()> {
     drop(pass);
     drop(vault);
     if let Some((code, panel, expires, heading, detail)) = output {
-        if let Err(error) = panel.show_copy(&code, heading, detail, expires, &mut cb) {
+        if let Err(error) = panel.show_copy(&code, heading, detail, expires, cb) {
             return Err(
                 error.context("Code display failed; any saved grant or invitation is unchanged")
             );
@@ -335,6 +443,48 @@ mod tests {
         );
         assert_eq!(actions(Role::Hybrid).len(), 5);
         assert!(base_card(&Profile::new(Role::Host)).is_err());
+    }
+    #[test]
+    fn home_route_actions_reflect_saved_grants_without_claiming_connectivity() -> Result<()> {
+        let mut base = Profile::new(Role::Controller);
+        let client = Profile::new(Role::Host);
+        assert_eq!(home_actions(&base), vec![HomeAction::Pair]);
+        assert_eq!(home_actions(&client), vec![HomeAction::Pair]);
+        base.add_peer(Peer::new_with_route(
+            "native",
+            client.public_id(),
+            Direction::Outbound,
+            Some(PairingRoute::native_peer()),
+        )?)?;
+        assert_eq!(
+            home_actions(&base),
+            vec![HomeAction::NativeScreens, HomeAction::Pair]
+        );
+        base.add_peer(Peer::new(
+            "public",
+            Profile::new(Role::Host).public_id(),
+            Direction::Outbound,
+            Some(Route::new("8.8.8.8", 45100)?),
+        )?)?;
+        assert_eq!(
+            home_actions(&base),
+            vec![HomeAction::NativeScreens, HomeAction::Pair]
+        );
+        base.add_peer(Peer::new(
+            "lan",
+            Profile::new(Role::Host).public_id(),
+            Direction::Outbound,
+            Some(Route::new("192.168.1.10", 45100)?),
+        )?)?;
+        assert_eq!(
+            home_actions(&base),
+            vec![
+                HomeAction::LocalScreens,
+                HomeAction::NativeScreens,
+                HomeAction::Pair
+            ]
+        );
+        Ok(())
     }
     #[test]
     fn public_card_matches_android_and_signed_native_exchange() -> Result<()> {
