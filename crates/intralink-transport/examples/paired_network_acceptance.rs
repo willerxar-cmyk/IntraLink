@@ -20,7 +20,7 @@ use std::{
     time::{Duration, Instant},
 };
 use tokio::{
-    sync::mpsc,
+    sync::{mpsc, oneshot},
     time::{sleep, timeout},
 };
 const LIMIT: Duration = Duration::from_secs(90);
@@ -122,7 +122,52 @@ fn events() -> Vec<Event> {
         Event::Deactivate,
     ]
 }
-async fn client(endpoint: &Endpoint, peer: EndpointId) -> Result<()> {
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Scenario {
+    Normal,
+    ScreenFirst,
+    InputDrop,
+}
+impl Scenario {
+    fn parse(value: Option<&str>) -> Result<Self> {
+        match value {
+            None | Some("normal") => Ok(Self::Normal),
+            Some("screen-first") => Ok(Self::ScreenFirst),
+            Some("input-drop") => Ok(Self::InputDrop),
+            _ => anyhow::bail!("Expected normal, screen-first or input-drop"),
+        }
+    }
+    fn after_video(self) -> Vec<Event> {
+        if self == Self::ScreenFirst {
+            vec![
+                Event::Activate,
+                Event::Move { x: 32000, y: 42000 },
+                Event::Deactivate,
+            ]
+        } else {
+            Vec::new()
+        }
+    }
+    fn held_events(self) -> Vec<Event> {
+        if self == Self::InputDrop {
+            vec![
+                Event::Activate,
+                Event::Key {
+                    key: Key::new(4).unwrap(),
+                    down: true,
+                },
+                Event::Button {
+                    button: Button::Left,
+                    down: true,
+                },
+            ]
+        } else {
+            Vec::new()
+        }
+    }
+}
+
+async fn client(endpoint: &Endpoint, peer: EndpointId, scenario: Scenario) -> Result<()> {
     let approved = Scopes {
         screen: true,
         input: true,
@@ -143,14 +188,22 @@ async fn client(endpoint: &Endpoint, peer: EndpointId) -> Result<()> {
             .take()
             .context("Missing input approval")?
             .await?;
-        serve_bound_connection(connection, peer, 30, tx, binding()).await
+        let result = serve_bound_connection(connection, peer, 30, tx, binding()).await;
+        if scenario == Scenario::InputDrop {
+            ensure!(result.is_err(), "Disconnected input unexpectedly completed");
+            Ok(0)
+        } else {
+            result
+        }
     };
     let consume = async {
         let mut state = State::default();
         let mut observed = Vec::new();
+        let mut records = 0u32;
         while let Some(delivery) = rx.recv().await {
             let event = delivery.record.event;
             state.commit(delivery.record)?;
+            records += 1;
             if event != Event::Heartbeat {
                 observed.push(event);
             }
@@ -163,22 +216,71 @@ async fn client(endpoint: &Endpoint, peer: EndpointId) -> Result<()> {
             }
         }
         let mut expected = events();
-        expected.push(Event::End);
-        ensure!(
-            observed == expected && !state.active(),
-            "Ordered input mismatch: {observed:?}"
-        );
-        Ok::<(), anyhow::Error>(())
+        expected.extend(scenario.held_events());
+        expected.extend(scenario.after_video());
+        if scenario == Scenario::InputDrop {
+            ensure!(
+                observed == expected && state.active(),
+                "Disconnected held-input sequence mismatch"
+            );
+            let releases = state.releases();
+            ensure!(
+                releases
+                    == vec![
+                        Event::Key {
+                            key: Key::new(4).unwrap(),
+                            down: false
+                        },
+                        Event::Button {
+                            button: Button::Left,
+                            down: false
+                        },
+                    ],
+                "Wrong owned-input release plan"
+            );
+            // This is a memory sink. Commit a local cleanup transition, not
+            // a wire record or native keyboard/mouse injection.
+            state.commit(state.next_record(Event::Deactivate)?)?;
+            ensure!(
+                !state.active() && state.releases().is_empty(),
+                "Memory cleanup failed"
+            );
+            println!(
+                "CLIENT_DISCONNECT_RELEASE_PASS owned_releases={}",
+                releases.len()
+            );
+        } else {
+            expected.push(Event::End);
+            ensure!(
+                observed == expected && !state.active() && state.releases().is_empty(),
+                "Ordered input mismatch: {observed:?}"
+            );
+        }
+        Ok::<u32, anyhow::Error>(records)
     };
-    let (video, records, (), ()) = tokio::try_join!(video, input, consume, router)?;
+    let (video, sent, records, ()) = tokio::try_join!(video, input, consume, router)?;
+    ensure!(
+        scenario == Scenario::InputDrop || sent == records,
+        "Input transport and sink counts differ"
+    );
     println!(
         "CLIENT_PASS changed_frames={} bytes={} ordered_input_records={records} memory_sink_only=true",
         video.frames, video.media_bytes
     );
     Ok(())
 }
-async fn base(endpoint: &Endpoint, peer: EndpointId, route: &Route) -> Result<()> {
-    let video = media_fixture::view_bound(endpoint, peer, route.view(), binding());
+async fn base(
+    endpoint: &Endpoint,
+    peer: EndpointId,
+    route: &Route,
+    scenario: Scenario,
+) -> Result<()> {
+    let (video_done, mut video_finished) = oneshot::channel();
+    let video = async {
+        let stats = media_fixture::view_bound(endpoint, peer, route.view(), binding()).await?;
+        let _ = video_done.send(());
+        Ok::<_, anyhow::Error>(stats)
+    };
     let input = async {
         let mut connection = route.input(endpoint, peer).await?;
         ensure!(
@@ -194,13 +296,51 @@ async fn base(endpoint: &Endpoint, peer: EndpointId, route: &Route) -> Result<()
             samples.push(start.elapsed().as_secs_f64() * 1000.0);
             sleep(Duration::from_millis(30)).await;
         }
-        // Hold input lane alive while media is still streaming, without
-        // holding remote keys/buttons or an active owner.
-        for _ in 0..12 {
-            connection.send(Event::Heartbeat).await?;
-            sleep(Duration::from_millis(150)).await;
+        match scenario {
+            Scenario::Normal => {
+                // Hold input alive while the independent media stream continues.
+                for _ in 0..12 {
+                    connection.send(Event::Heartbeat).await?;
+                    sleep(Duration::from_millis(150)).await;
+                }
+                connection.send(Event::End).await?;
+            }
+            Scenario::ScreenFirst => {
+                // Wait for the exact screen FIN and continue the independent
+                // input lane without reconnecting the shared endpoint.
+                loop {
+                    tokio::select! {
+                        result=&mut video_finished=>{result?;break;}
+                        _=sleep(Duration::from_millis(250))=>connection.send(Event::Heartbeat).await?,
+                    }
+                }
+                for event in scenario.after_video() {
+                    connection
+                        .send_with_budget(event, Duration::from_millis(500))
+                        .await?;
+                }
+                connection.send(Event::End).await?;
+                println!("BASE_SCREEN_FIRST_PASS input_ack_after_video_end=true");
+            }
+            Scenario::InputDrop => {
+                for event in scenario.held_events() {
+                    connection
+                        .send_with_budget(event, Duration::from_millis(500))
+                        .await?;
+                }
+                // Drop without End while owning one key and button. The
+                // memory sink must see cancellation and release only those.
+                drop(connection);
+                ensure!(
+                    matches!(
+                        video_finished.try_recv(),
+                        Err(oneshot::error::TryRecvError::Empty)
+                    ),
+                    "Input disconnect did not occur before media completion"
+                );
+                println!("BASE_INPUT_DROP_SENT");
+            }
         }
-        connection.send(Event::End).await?;
         samples.sort_by(f64::total_cmp);
         let percentile = |p: usize| samples[(samples.len() * p).div_ceil(100).saturating_sub(1)];
         println!(
@@ -247,6 +387,7 @@ async fn main() -> Result<()> {
         _ => anyhow::bail!("No automatic fallback"),
     };
     let peer_path = std::path::PathBuf::from(args.next().context("Public peer ID file")?);
+    let scenario = Scenario::parse(args.next().as_deref())?;
     ensure!(
         args.next().is_none() && !peer_path.exists(),
         "Use a fresh peer ID file"
@@ -259,13 +400,13 @@ async fn main() -> Result<()> {
     io::stdout().flush()?;
     let peer = peer_file(&peer_path, id).await?;
     let endpoint = route.bind(secret, is_client).await?;
-    println!("FIXTURE_READY {role} {mode}");
+    println!("FIXTURE_READY {role} {mode} {scenario:?}");
     io::stdout().flush()?;
     let result = timeout(LIMIT, async {
         if is_client {
-            client(&endpoint, peer).await
+            client(&endpoint, peer, scenario).await
         } else {
-            base(&endpoint, peer, &route).await
+            base(&endpoint, peer, &route, scenario).await
         }
     })
     .await;

@@ -172,7 +172,8 @@ async fn route(
     mut input: Option<oneshot::Sender<Connection>>,
 ) -> Result<()> {
     let deadline = Instant::now() + ACCEPT;
-    for _ in 0..ATTEMPTS {
+    let mut attempts = 0;
+    while attempts < ATTEMPTS {
         if screen.as_ref().is_some_and(oneshot::Sender::is_closed) {
             screen = None;
         }
@@ -184,10 +185,16 @@ async fn route(
         }
         let remaining = deadline.saturating_duration_since(Instant::now());
         ensure!(!remaining.is_zero(), "Online approval expired");
-        let incoming = timeout(remaining, endpoint.accept())
-            .await
-            .context("No approved online connection before deadline")?
-            .context("Online endpoint closed")?;
+        // Wake promptly on local revocation even when no peer is dialing.
+        // A closed receiver can never consume an acceptance attempt or
+        // resurrect its capability on the shared registration.
+        let incoming = tokio::select! {
+            biased;
+            _=receiver_closed(&mut screen)=>{screen=None;continue;}
+            _=receiver_closed(&mut input)=>{input=None;continue;}
+            result=timeout(remaining,endpoint.accept())=>result.context("No approved online connection before deadline")?.context("Online endpoint closed")?,
+        };
+        attempts += 1;
         let connection = match timeout(remaining.min(HANDSHAKE_LIMIT), incoming).await {
             Ok(Ok(connection)) => connection,
             _ => continue,
@@ -214,6 +221,13 @@ async fn route(
         "Online acceptance attempt budget exhausted"
     );
     Ok(())
+}
+
+async fn receiver_closed(sender: &mut Option<oneshot::Sender<Connection>>) {
+    match sender {
+        Some(sender) => sender.closed().await,
+        None => std::future::pending::<()>().await,
+    }
 }
 
 #[cfg(test)]
@@ -248,6 +262,42 @@ mod tests {
             .alpns(),
             vec![VIEW_ALPN.to_vec(), INPUT_ALPN.to_vec()]
         );
+    }
+    #[tokio::test]
+    async fn revoked_pending_scopes_wake_router_without_peer_or_timeout() -> Result<()> {
+        let host = Endpoint::builder(presets::Minimal)
+            .relay_mode(RelayMode::Disabled)
+            .clear_relay_transports()
+            .clear_address_lookup()
+            .clear_ip_transports()
+            .secret_key(SecretKey::generate())
+            .alpns(
+                Scopes {
+                    screen: true,
+                    input: true,
+                }
+                .alpns(),
+            )
+            .bind_addr("127.0.0.1:0")?
+            .bind()
+            .await?;
+        let (mut receivers, routing) = dispatch(
+            host.clone(),
+            SecretKey::generate().public(),
+            Scopes {
+                screen: true,
+                input: true,
+            },
+        );
+        let task = tokio::spawn(routing);
+        tokio::task::yield_now().await;
+        drop(receivers.screen.take());
+        tokio::task::yield_now().await;
+        assert!(!task.is_finished(), "Sibling scope must remain available");
+        drop(receivers.input.take());
+        timeout(Duration::from_secs(1), task).await???;
+        host.close().await;
+        Ok(())
     }
     #[tokio::test]
     async fn router_rejects_unpinned_and_dispatches_each_scope_once() -> Result<()> {
