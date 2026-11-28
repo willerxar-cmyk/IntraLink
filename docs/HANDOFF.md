@@ -1311,3 +1311,24 @@ current authorized test-device serial/IP:port; a trusted owner-provided
 HTTPS rendezvous is still required for native fixture testing.
 Gradle advisory, legal review, actual MediaProjection, OS input, WAN,
 physical KVM, sustained 1080p60 and production signing remain open.
+
+## 2026-11-28 - Preview.22 physical Android qualification
+
+Supersedes the earlier ADB blocker. Exact ordinary Preview.22 debug/test
+APKs installed on authorized TB373FU (API36 ARM64); hashes checked on
+device. Both sharedConsent and canvasLifecycle, JNI/AVC/SPS/Surface
+fixtures, and local generated hardware encoder passed. Four physical
+LAN app-canvas sessions each confirmed 17 records, release and revocation.
+Actual owner-approved LAN MediaProjection and Windows viewer passed:
+802 changed/802 presented frames, first 159ms, total 15085ms, active
+14909ms, 5579281 bytes, no withheld frame, projection/service closure.
+Not native WAN, combined runtime, OS-wide control or sustained 1080p60.
+Fixed bounded app-only dashboard scroll in physical screen acceptance;
+added exact installed-candidate verification and regression tests
+to CI. 18 Android Python tests and four-device-fixture final rerun passed.
+See benchmarks/preview22-physical-qualification-20261128.txt for details,
+hashes, failures and scope. Runtime source and Cargo.lock unchanged.
+Retain exact candidate and do not alter its manifest or promote release.
+Next: obtain owner-controlled HTTPS Iroh origin for nativeInput and
+sharedNative, qualify actual combined session and both stop orders,
+rotation/lock/cancel, then physical KVM/WAN and legal/signing gates.

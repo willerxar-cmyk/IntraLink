@@ -332,3 +332,36 @@ and admit the temporary fixture identities; do not weaken a real allowlist
 or modify firewall/trust settings to force success. This test is separate
 from actual MediaProjection/local consent, system input and physical KVM.
 Build and host oracle success alone do not certify real Android execution.
+
+## Preview.22 physical local acceptance
+
+Use the exact previously validated candidate and explicitly selected
+authorized physical test device. Install its matching debug and test
+APKs without clearing any existing user data. The local verifier checks
+the manifest and all ten hashes, the installed base APKs before and
+after, physical platform, exact fixture results and clean service state:
+
+    python -B tools/verify_android_physical_candidate.py --serial OWNER_ADB_SERIAL --candidate PATH_TO_EXACT_CANDIDATE --revision fd1780d0d5b065edaf083836030e762617971f31 --confirm-test-device --with-encoder
+
+The optional encoder flag requires the advertised generated 1080p AVC
+mode; omit for consent/canvas/default JNI fixtures only. No user profile
+read, installation, network session, projection, or OS input by this
+verifier. Use a dedicated idle device; do not run on a user's active
+session. The fixture APK and candidate metadata remain immutable.
+
+Actual screen acceptance uses the separately built desktop-preview
+emulator_screen_acceptance example with the owner-assisted
+verify_android_screen_physical.py script. It requires no existing
+IntraLink profile and a private Wi-Fi serial matching the selected
+tablet address; it opens a disposable app identity. The helper now
+searches the paired dashboard with bounded scroll gestures restricted
+to the app itself. All system capture and notification approvals must
+be performed by the owner. The known test preview, not personal apps,
+is presented in Windows; no media stored.
+
+The exact Preview.22 debug/test pair passed the local verifier, four
+LAN app-canvas runs and one actual owner-approved 15-second LAN screen
+preview on TB373FU API36 ARM64. See
+benchmarks/preview22-physical-qualification-20261128.txt. Native combined
+fixture and actual combined projection/control, WAN, Android OS input,
+sustained 1080p60 and production signing are separate open gates.

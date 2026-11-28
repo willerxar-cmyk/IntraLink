@@ -21,6 +21,41 @@ from verify_android_screen_emulator import create_pair, field, hide_keyboard, AP
 UI_PATH = "/data/local/tmp/intralink-physical-acceptance.xml"
 
 
+def bounds(node):
+    match = re.fullmatch(r"\[(\d+),(\d+)\]\[(\d+),(\d+)\]", node.get("bounds", ""))
+    if not match:
+        raise RuntimeError("Invalid UI bounds")
+    left, top, right, bottom = map(int, match.groups())
+    if left >= right or top >= bottom:
+        raise RuntimeError("Empty UI bounds")
+    return left, top, right, bottom
+
+
+def dashboard_swipe(tree):
+    # Restrict gestures to the sole foreground app window and its own scroll
+    # view. Never swipe a permission dialog, other app or system window.
+    roots = tree.findall("node")
+    if len(roots) != 1 or roots[0].get("package") != PACKAGE:
+        return None
+    candidates = [
+        node for node in roots[0].iter("node")
+        if node.get("package") == PACKAGE
+        and node.get("class") == "android.widget.ScrollView"
+        and node.get("scrollable") == "true"
+        and node.get("enabled") == "true"
+    ]
+    if len(candidates) != 1:
+        return None
+    left, top, right, bottom = bounds(candidates[0])
+    rl, rt, rr, rb = bounds(roots[0])
+    if not (rl <= left < right <= rr and rt <= top < bottom <= rb
+            and right - left >= 100 and bottom - top >= 200):
+        return None
+    x = (left + right) // 2
+    height = bottom - top
+    return x, top + height * 4 // 5, x, top + height // 5
+
+
 class Device:
     def __init__(self, serial, address):
         if not re.fullmatch(r"\d+\.\d+\.\d+\.\d+:\d+", serial):
@@ -85,18 +120,42 @@ class Device:
             raise RuntimeError("Only the owner may operate system consent")
         if node.get("enabled") != "true":
             raise RuntimeError("Test UI element not enabled")
-        match = re.fullmatch(r"\[(\d+),(\d+)\]\[(\d+),(\d+)\]", node.get("bounds", ""))
-        if not match:
-            raise RuntimeError("Invalid test UI bounds")
-        left, top, right, bottom = map(int, match.groups())
+        left, top, right, bottom = bounds(node)
         self.shell("input", "tap", str((left+right)//2), str((top+bottom)//2))
 
     def click(self, label, packages={PACKAGE}):
         if packages != {PACKAGE}:
             raise RuntimeError("System dialogs require the physical owner")
-        self.tap_node(self.find(label, packages))
+        if label == "Share screen preview":
+            self.tap_node(self.find_dashboard_screen())
+        else:
+            self.tap_node(self.find(label, packages))
         if label == "Create local identity":
             self.created = True
+
+    def find_dashboard_screen(self):
+        """Search the paired-device dashboard with bounded app-only swipes."""
+        deadline = time.monotonic() + 35
+        confirmed = False
+        swipes = 0
+        while time.monotonic() < deadline:
+            tree = self.ui()
+            nodes = [node for node in tree.iter("node") if node.get("package") == PACKAGE]
+            matches = [node for node in nodes if node.get("text") == "Share screen preview"
+                       and node.get("class") == "android.widget.Button"]
+            if len(matches) == 1:
+                return matches[0]
+            if len(matches) > 1:
+                raise RuntimeError("Ambiguous paired-device screen action")
+            if any(node.get("text") in ("Connect a device", "Your devices", "local-base")
+                   for node in nodes):
+                confirmed = True
+            gesture = dashboard_swipe(tree) if confirmed else None
+            if gesture and swipes < 6:
+                self.shell("input", "swipe", *(str(n) for n in gesture), "350")
+                swipes += 1
+            time.sleep(0.25)
+        raise RuntimeError("Expected paired-device screen action within bounded dashboard scroll")
 
     def notifications(self):
         info = self.shell("dumpsys", "package", PACKAGE)

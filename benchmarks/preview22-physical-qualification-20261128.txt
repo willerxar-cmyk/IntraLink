@@ -1,0 +1,79 @@
+# Preview.22 physical Android qualification - 2026-11-28
+
+Owner-selected TB373FU EEA, Android 16/API36, ARM64, authorized ADB
+Wi-Fi. No device addresses, identities, or test passphrases retained
+in committed evidence. Installed the exact local ordinary debug and
+instrumentation candidate from functional revision
+fd1780d0d5b065edaf083836030e762617971f31, versionCode 220022,
+versionName 0.22.0-preview.22, using install -r; no application data
+clear. Previous version was Preview.13. Actual installed APK hashes
+were checked on device, not inferred from versionName:
+Debug 542076352855ca2b3b1095508105f10333032c0c876fdee39be555c2b36ec847
+Test cbfebc0fec0aeb4487cdb7acbfe26f75bbe5e0f0f55a7ace6d9c7d270e1029ab.
+Candidate dist/android-shared-native-preview22-final-20261128
+preserved, unsigned Release, no public release.
+
+Physical instrumented local fixtures passed:
+- sharedConsent: default unchecked, secure review, independent stops
+  and exclusive native reservation.
+- canvasLifecycle: stale target rejection, expiration, release, H scroll.
+- Default JNI onboarding, AVC/SPS boundaries, Android software decoder
+  known stream: 6+4 frames, 12441600 recovered YUV bytes, exact hashes,
+  sampled error <=12; Surface RGBA/JPEG passed.
+- Generated AVC encoder c2.mtk.avc.encoder at 1920x1080 configured 60
+  fps, three runs: 118/120 pictures in 2030ms, 120/120 in 2017ms,
+  119/120 in 2017ms. Final 36768 bytes, 3 IDRs, zero unparsed or
+  non-increasing PTS, sync observed in 29ms. This is generated-pixel
+  local encoding, not real remote AVC transmission or sustained FPS.
+- signedPairing intentionally refused a physical tablet because that
+  fixture requires a disposable emulator; its restriction was preserved.
+  dashboardUx emulator-only fixture was not executed on the tablet.
+
+Physical LAN app-input acceptance, four independent runs, each 17
+ordered records, 68 total. Maximum ACK observations 54004, 43098,
+86037 and 114471 us respectively. Cursor, exact text, both scroll axes,
+release and revocation all confirmed. BASE controller SHA-256
+f572b0e9cd1afefcaff272196dd87bad9282fe4a08a289c5e92478d8543b9d96.
+No OS-wide input, WAN or combined native runtime qualification.
+
+Actual MediaProjection / v12 Windows viewer:
+Release emulator_screen_acceptance built --locked with desktop-preview,
+PID 27628 exit0; viewer SHA-256
+9482d0ce6d26559c96a4f8436c212cd9fe5f067233918fffb2e37e25e3332572.
+First physical attempt PID 30400 exit1: old dashboard automation
+could not locate Share screen preview. No projection started; temporary
+profile cleaned. Added bounded app-only dashboard scroll with exact
+button matching; negative tests reject invalid/empty bounds, foreign
+windows, disabled, ambiguous and out-of-bounds scroll regions.
+Retest PID 4408 exit0: actual app UI pairing completed; OWNER_CONSENT
+accepted by tablet owner; real foreground projection observed.
+PHYSICAL SCREEN PREVIEW PASS: frames=802 bytes=5579281 repeats=0
+no_updates=1 changed=802 fixture=802 first_ms=159 total_ms=15085
+decode_us=51560 presented=802 active_span_ms=14909
+presentation_us=12677437 withheld=0.
+Approximate 53.8 presented FPS over the measured active span, 2.96
+Mbit/s encoded payload over the whole measured session. Projection and
+foreground service closure passed; no personal media saved, no automated
+system permission actions. Only approved preview content; not 1080p60
+certification, entire-display navigation, concurrent physical screen and
+input, native direct WAN, or production performance.
+
+Added tools/verify_android_physical_candidate.py and parser regressions:
+verify all ten candidate hashes and exact clean revision metadata, physical
+ABI and API, exact installed unsplit debug/test APK hashes before and
+after, idle projection/services, exact assertions and successful
+instrumentation exit, bounded timeouts. Local final PID 31576 exit0:
+18 Android Python tests, and exact candidate requalification with four
+physical fixtures, cleanup=true. New regression tests are included in
+Rust and Android hosted workflows, but hosted runs of this source are
+not yet qualified. No runtime Rust, Android permission, wire or lockfile
+change. The immutable candidate manifest conservatively retains
+physical_runtime_qualified=false; this evidence describes only exact
+debug/test physical cases. No new production package.
+
+Remaining: nativeInput/sharedNative require explicitly owner-trusted
+HTTPS Iroh origin admitting temporary test identities; actual combined
+MediaProjection and app canvas lifecycle, rotations, lock, cancellation,
+independent stop in both orders, physical desktop KVM/WAN, sustained
+1080p60, system-wide Android input, legal notices and signing remain open.
+No firewall, network, OS permission or trust-store changes.

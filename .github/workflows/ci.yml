@@ -21,6 +21,8 @@ jobs:
           python3 -B tools/test_headscale_policy.py
           python3 -B tools/test_native_peer_deploy.py
           python3 -B tools/test_android_candidate_validation.py
+          python3 -B tools/test_android_physical_candidate.py
+          python3 -B tools/test_android_screen_physical.py
           python3 -B tools/test_android_input_acceptance.py
           python3 -B tools/test_android_shared_acceptance.py
           bash -n tools/headscale-isolated-acceptance.sh

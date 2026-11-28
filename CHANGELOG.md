@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased - Preview.22 physical Android qualification
+
+- Verify the exact installed ordinary Android candidate and bounded local physical fixtures with strict evidence and cleanup checks.
+- Locate the paired screen action using bounded app-only dashboard scroll; never automate physical system consent.
+- Add Python acceptance regressions to Rust and Android CI; record actual physical LAN app input and owner-approved screen preview measurements without claiming WAN or production qualification.
+
 ## Unreleased - Preview.22 qualification follow-up
 
 - Verify exact hosted Rust, Android and portable desktop CI artifacts and candidate manifests; preserve earlier candidates.
