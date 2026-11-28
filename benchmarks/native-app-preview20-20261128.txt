@@ -32,3 +32,46 @@ passed, zero failures, 17 ignored, PID 31164; optimized build pending.
 Preview.19 hosted Android candidate PID 22140 exit 0, all ten checksums
 and exact source manifest verified at dist/preview19-exact-ci-569702e.
 Linux strict Clippy passed (PID 241941); Release tests/lab pending.
+
+Functional revision 8da57e60188e5d0953b071a3f79e7380b4c14f38 published,
+remote main verified PID 7300 exit 0. Windows final 255 tests, 17
+ignored, three strict Clippy profiles; optimized build/acceptance
+example PID 31164 pending. Linux staged apps/crates/Cargo source
+matched exact revision, strict Clippy and 236 Release tests passed,
+11 ignored (PID 241941). The expanded ignored HTTPS lab subsequently
+failed at the third screen demand with "Screen demand canceled",
+after shared app admission, relay stop, second exact screen frame,
+20 raw payload ACKs and canvas heartbeat exchange. Do not claim
+complete lab success. Likely sparse test producer left a capture
+demand unanswered while other lane close work completed. Replace
+only the test producer with a continuously serviced generated source,
+NoUpdate for unchanged shade and three exact changed frame markers.
+No production timeout or admission policy changed. Windows strict
+Clippy PID 18148 exit 0; Linux correction patch SHA256
+3db7281ca8ddfd7f81fe8ca4ba8b089bf96de4aca0609d675f82c6e3f424fb34,
+retest PID 249836 pending at observation.
+
+Android final PID 28348 exit 0 (337.56s): both ABI strict Clippy/Release,
+Gradle Debug, instrumentation, unsigned Release APK/AAB, lint and JVM
+policy passed. javap confirmed markListening()Z, isListening()Z and
+acceptRecord(IIIII)Z on the actual compiled per-approval target.
+Candidate PID 33612 exit 0 (7.02s), clean exact-source revision 8da57e6,
+all 10 checksums verified. Retained dist/android-native-app-preview20-final-20261128.
+Native generated / reproducibly stripped hashes:
+ARM64 6d8f901479ce355c3572ea4f657cbf6d74c0de4fc648a3a2dbf8672bd4d83fdc
+      3e14b1f66635380ed21248e1f7b3d286b17900ac5837ac3001a6f4b38be7239b
+x86_64 ef9959a0f9939b2ca23254ec38550c8821832a1bced1780ed10c5f6bf3b02a5e
+       112d12a0b9fe18bb8f75728519d42a656d4f2b7613346a9c111a3ca5f77e24c4
+Debug APK d18de711898af7e8a02197bfe6e6238136f979a0adb2b802b448a81184b9f187
+Instrumentation 6f2c2f319e72cf6040641030a6e41fbb03cc493d3be323ae8e596dabcdbffdea
+Unsigned Release APK b17c348eb789d24935ba6d6e75eab147e7397c6a17fac061b2ec1f75eb2501cd
+Unsigned Release AAB 8836382d66e8a808c747173c34175bd4d48012616310d75f6972fa0b8e34816d
+All three runtime archives match exact stripped binaries and 16KiB
+alignment; unchanged five permissions, existing AGP advisory.
+No physical Android connected; instrumentation compiled not run.
+
+Exact 8da57e6 hosted workflow IDs in progress:
+Rust 46189048271, Android 46189068667, portable 46189071257,
+Linux X11 46189073692, paired network 46189076225.
+Preview.19 both exact hosted workflows now passed; Android download
+PID 22140 exit 0, all ten hashes verified. No public release.

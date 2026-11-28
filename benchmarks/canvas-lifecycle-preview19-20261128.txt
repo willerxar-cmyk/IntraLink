@@ -47,3 +47,9 @@ Existing AGP advisory and unsigned release. Exact hosted Android run
 Preview.18 Linux X11 and portable production packages also independently
 verified (see previous benchmark). No desktop source changes in
 Preview.19, retain exact previous desktop binaries. No public release.
+
+Final hosted follow-up: both exact 569702e CI workflows completed
+successfully (Android 46187646995, Rust 46187614159). Hosted Android
+candidate download PID 22140 exit 0 (75.43s); source manifest and all
+ten checksums verified, retained dist/preview19-exact-ci-569702e.
+No physical lifecycle fixture execution or production signing claimed.

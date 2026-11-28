@@ -2,21 +2,25 @@
 
 ## Latest checkpoint - 28 November 2026 - Android Preview.20
 
+Functional revision 8da57e60188e5d0953b071a3f79e7380b4c14f38 published.
 Read newest HANDOFF and benchmarks/native-app-preview20-20261128.txt.
-Preview.18 all five hosted workflows and exact candidate archives
-verified. Preview.20 implements native-only shared screen/canvas
-transport family, independent direct admission and pending scope
-expiry, actual ready callback after endpoint bind and new native/LAN
-17-event Android acceptance. Existing standalone Android modes use the
-new router. Five targeted QUIC tests and actual screen worker generated
-pixel regression passed. Final Windows PID 31164, Android PID 28348,
-Linux PID 241941 full tests and real HTTPS lab pending at observation.
-Do not claim simultaneous Android UI/runtime or OS-level input.
-Next integrate separate local capability consent and independently
-cancellable shared endpoint ownership in Android runtime, then qualify
-on actual authorized Android devices and trusted public rendezvous.
-Keep existing per-ticket fencing, vault locking and MediaProjection
-approval; no additional permissions or implicit fallback.
+Preview.18 and Preview.19 hosted CI and candidates verified. Preview.20
+native-only shared screen/canvas transport, independent direct admission,
+pending scope expiry, actual ready callback after endpoint bind and
+explicit native/LAN 17-event acceptance. Existing standalone Android
+modes use new router. Windows 255 and Linux 236 tests, strict Clippy
+passed; Android both ABI, Gradle/lint/JVM and all ten candidate hashes
+passed (dist/android-native-app-preview20-final-20261128, unsigned).
+Expanded HTTPS lab initially failed third screen demand; test-only
+continuous generated-source correction and strict lint passed on Windows,
+Linux retest PID 249836 pending. Recheck that and Windows PID 31164,
+notice PID 29632 and five exact hosted workflows. Do not claim the lab
+passed, simultaneous Android UI/runtime or OS-level input prematurely.
+Next integrate independent local capability consent and shared endpoint
+ownership in Android runtime, then qualify on actual authorized devices
+and trusted public rendezvous. Preserve per-ticket fencing, exclusive
+vault mutation locking and MediaProjection approval. No network setting
+changes, physical WAN/1080p60/signing or public release claim.
 
 ## Latest checkpoint - 28 November 2026 - Android Preview.19
 

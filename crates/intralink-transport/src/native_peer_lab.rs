@@ -3,14 +3,10 @@
 use super::*;
 use crate::{
     desktop::{
-        CaptureRequest, VideoFrame, ViewMode, serve_bound_connection as serve_screen,
+        Capture, CaptureRequest, VideoFrame, ViewMode, serve_bound_connection as serve_screen,
         view_bound_online,
     },
-    input::{
-        Delivery, InputConnection,
-        native_app_tests::{end_screen, frame},
-        serve_bound_connection, serve_native_canvas_connection,
-    },
+    input::{Delivery, InputConnection, serve_bound_connection, serve_native_canvas_connection},
     input_queue::INTERACTIVE_BUDGET,
     online::{NativeAppScopes, RelayRoute, Scopes, dispatch_native_app, dispatch_with_policy},
 };
@@ -20,6 +16,7 @@ use intralink_core::{
     display_binding::{DisplayBinding, INPUT_ALPN},
     display_geometry::Display,
     input::{Button, Event, Key, State},
+    media::{MAX_DELTA_BYTES, apply_keyframe, encode_keyframe},
     profile_limits::ReceiverLimits,
 };
 use iroh::{Endpoint, SecretKey, tls::CaTlsConfig};
@@ -30,7 +27,76 @@ use std::{
     path::PathBuf,
     process::{Child, Command, Stdio},
 };
-use tokio::{sync::mpsc, time::Instant};
+use tokio::{
+    sync::{mpsc, watch},
+    time::Instant,
+};
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum GeneratedScreen {
+    Shade(u8),
+    End,
+}
+
+async fn generated_screen(
+    mut requests: mpsc::Receiver<CaptureRequest>,
+    commands: watch::Receiver<GeneratedScreen>,
+) -> Result<()> {
+    let mut previous = None;
+    while let Some(req) = requests.recv().await {
+        let command = *commands.borrow();
+        let mut data = req.buffer;
+        let capture = match command {
+            GeneratedScreen::End => Capture::End,
+            GeneratedScreen::Shade(shade) if previous == Some(shade) => {
+                data.clear();
+                Capture::NoUpdate(data)
+            }
+            GeneratedScreen::Shade(shade) => {
+                let config = req
+                    .desktop_config
+                    .context("Missing generated screen config")?;
+                let rgb = vec![shade; config.width() as usize * config.height() as usize * 3];
+                ensure!(
+                    encode_keyframe(config, &rgb, &mut data, MAX_DELTA_BYTES)
+                        .map_err(|error| anyhow::anyhow!("{error:?}"))?,
+                    "Generated screen keyframe"
+                );
+                previous = Some(shade);
+                Capture::AdaptiveFrame {
+                    height: config.height() as u16,
+                    data,
+                }
+            }
+        };
+        let end = matches!(capture, Capture::End);
+        ensure!(
+            req.reply.send(Ok(capture)).is_ok(),
+            "Generated screen demand canceled"
+        );
+        if end {
+            break;
+        }
+    }
+    Ok(())
+}
+
+async fn expect_screen(
+    frames: &mut mpsc::Receiver<VideoFrame>,
+    binding: DisplayBinding,
+    shade: u8,
+) -> Result<()> {
+    let frame = tokio::time::timeout(Duration::from_secs(5), frames.recv())
+        .await?
+        .context("Missing generated screen frame")?;
+    assert_eq!(frame.binding, Some(binding));
+    let mut pixels = Vec::new();
+    apply_keyframe(frame.config, &frame.payload, &mut pixels)
+        .map_err(|error| anyhow::anyhow!("{error:?}"))?;
+    assert_eq!(pixels.len(), 960 * 540);
+    assert!(pixels.iter().all(|p| *p == u32::from(shade) * 0x010101));
+    Ok(())
+}
 
 struct RelayChild(Child);
 impl RelayChild {
@@ -373,7 +439,12 @@ manual_key_path = "server.key"
     let app_config = VideoConfig::new(540, 30, 75, 60)
         .context("Invalid app screen config")?
         .with_mode(CodecMode::Compact);
-    let (source, mut requests) = mpsc::channel::<CaptureRequest>(1);
+    let (source, requests) = mpsc::channel::<CaptureRequest>(1);
+    let (screen_command, commands) = watch::channel(GeneratedScreen::Shade(17));
+    // Keep the real local capture worker responsive throughout the other
+    // lanes' exchanges and close handshakes. The previous sparse fixture
+    // could leave a demand unanswered for its unchanged five-second budget.
+    let producer = tokio::spawn(generated_screen(requests, commands));
     let screen_lane = app_lanes
         .screen
         .take()
@@ -414,7 +485,7 @@ manual_key_path = "server.key"
         .await
     });
     app_router.await??;
-    frame(&mut requests, &mut frames, app_binding, 1, 17).await?;
+    expect_screen(&mut frames, app_binding, 17).await?;
     println!("NATIVE_APP_SHARED_SCREEN_CANVAS_ADMITTED_PASS");
 
     // Both endpoint IDs were reached using only the selected relay origin,
@@ -423,7 +494,8 @@ manual_key_path = "server.key"
     relay.stop()?;
     ensure!(relay.0.try_wait()?.is_some(), "Relay child did not exit");
     println!("NATIVE_BOOTSTRAP_STOPPED");
-    frame(&mut requests, &mut frames, app_binding, 2, 51).await?;
+    screen_command.send(GeneratedScreen::Shade(51))?;
+    expect_screen(&mut frames, app_binding, 51).await?;
     let exchange = async {
         let (mut tx, mut rx) = out.open_bi().await?;
         for n in 0..20u8 {
@@ -485,8 +557,10 @@ manual_key_path = "server.key"
     );
     // After the real relay is stopped and the canvas lane ended, the
     // original screen lane still delivers a new exact generated frame.
-    frame(&mut requests, &mut frames, app_binding, 3, 83).await?;
-    end_screen(&mut requests).await?;
+    screen_command.send(GeneratedScreen::Shade(83))?;
+    expect_screen(&mut frames, app_binding, 83).await?;
+    screen_command.send(GeneratedScreen::End)?;
+    producer.await??;
     assert_eq!(screen_worker.await??.frames, 3);
     assert_eq!(screen_view.await??.frames, 3);
     println!("NATIVE_APP_SHARED_SCREEN_AFTER_CANVAS_END_AND_RELAY_STOP_PASS frames=3");

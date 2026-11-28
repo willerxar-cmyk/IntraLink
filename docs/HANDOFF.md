@@ -1189,3 +1189,22 @@ passed, zero failures, 17 ignored, PID 31164; optimized build pending.
 Preview.19 hosted Android candidate PID 22140 exit 0, all ten checksums
 and exact source manifest verified at dist/preview19-exact-ci-569702e.
 Linux strict Clippy passed (PID 241941); Release tests/lab pending.
+
+Preview.20 functional 8da57e60188e5d0953b071a3f79e7380b4c14f38
+published. Windows 255 tests and all strict Clippy profiles passed.
+Linux exact 236 Release tests and strict Clippy passed; extended real
+HTTPS lab failed on third video demand after successful shared
+admission and relay-stop second frame. Test-only correction continuously
+services generated capture requests while other lanes complete, without
+changing production timeouts. Windows correction strict Clippy passed;
+Linux retest PID 249836 running at observation. Do not count lab as
+passed until actual retest completion. Android final PID 28348 exit 0
+and archive validation PID 33612 exit 0, all ten checksums; retained
+dist/android-native-app-preview20-final-20261128, exact clean revision
+8da57e6. Both ABI, Gradle, lint, JVM and compiled JNI signatures passed.
+Unsigned Release and existing AGP advisory. Exact hosted five CI IDs
+in benchmarks/native-app-preview20-20261128.txt, still in progress.
+Preview.19 hosted Android archive and both workflows passed.
+Recheck Windows production build/example PID 31164, notice PID 29632,
+Linux retest PID 249836 and complete exact desktop packaging. No Android
+attached and no combined runtime, system input, WAN or public release.

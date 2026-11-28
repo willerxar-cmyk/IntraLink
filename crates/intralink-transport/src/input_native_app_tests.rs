@@ -35,7 +35,7 @@ async fn endpoints(scopes: NativeAppScopes) -> Result<(Endpoint, Endpoint, Socke
     Ok((host, base, address))
 }
 
-pub(crate) async fn frame(
+async fn frame(
     requests: &mut mpsc::Receiver<CaptureRequest>,
     frames: &mut mpsc::Receiver<VideoFrame>,
     binding: DisplayBinding,
@@ -76,7 +76,7 @@ pub(crate) async fn frame(
     Ok(())
 }
 
-pub(crate) async fn end_screen(requests: &mut mpsc::Receiver<CaptureRequest>) -> Result<()> {
+async fn end_screen(requests: &mut mpsc::Receiver<CaptureRequest>) -> Result<()> {
     let req = timeout(WAIT, requests.recv())
         .await?
         .context("Missing screen end demand")?;

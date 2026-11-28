@@ -633,4 +633,4 @@ mod tests;
 
 #[cfg(test)]
 #[path = "input_native_app_tests.rs"]
-pub(crate) mod native_app_tests;
+mod native_app_tests;
