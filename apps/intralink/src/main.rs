@@ -92,7 +92,7 @@ use iroh::EndpointId;
 #[derive(Parser)]
 #[command(
     version,
-    about = "IntraLink direct-only authenticated development preview"
+    about = "IntraLink authenticated development preview (direct by default)"
 )]
 struct Cli {
     /// Local encrypted profile file. Defaults to the OS user data directory.

@@ -23,3 +23,40 @@ Replace the placeholder with the same explicit relay on each side. Use local int
 ## Physical qualification boundary
 
 2026-11-28: real two-Windows relay transport succeeded using ephemeral generated identities, 60 generated Full HD frames, exact pixel comparison and an ordered memory input sink. Direct private UDP across the current two distinct subnets timed out on both endpoints. This is not proof of same-subnet LAN reachability or actual personal desktop/input acceptance. Owned WGC test windows were captured independently on both devices. No firewall changes, port forwarding, background access, saved grant creation or real desktop input occurred. Full native screen + input online acceptance requires the explicit interactive workflow above. See the benchmark for results, and continue with positive same-subnet LAN and native two-device testing.
+
+## Owner-operated two-device acceptance menu
+
+The verified candidate includes the optional PowerShell menu
+tools/windows-two-device-acceptance.ps1. Open a local interactive PowerShell
+terminal in the extracted candidate directory. Supply the expected executable
+SHA-256 from the independently verified archive manifest, not a hash obtained
+from an untrusted executable:
+
+    .\tools\windows-two-device-acceptance.ps1 -Role client -Executable .\intralink.exe -ExpectedSha256 VERIFIED_EXE_SHA256
+
+On BASE use -Role base. Choose 1 only if the isolated test profile does not
+exist; create a local passphrase in the actual IntraLink prompt. Use 2 to
+show full identity, then CLIENT 3 to issue a signed offer targeting BASE,
+BASE 3 to accept it, and CLIENT 4 to confirm the signed acceptance. Both
+operators must verify the full IDs using a trusted independent channel.
+Choose 5 to inspect the paired records. Pairing is not a screen or input
+grant. Choose 6 for direct LAN or 7 for explicit relay, starting CLIENT
+first. Use the same chosen ports for LAN and same relay for online.
+Choose 8 for a local owned-window WGC diagnostic. The menu verifies the
+binary hash before each operation and never supplies a password, simulates
+approval, changes the firewall or overwrites a production profile. It
+creates its own local OwnerAcceptance vault only by explicit choice.
+Do not change PowerShell execution policy or security controls to run it;
+use the manual CLI workflow when local policy does not permit scripts.
+
+## 2026-11-28 - Independent online lane lifecycle
+
+Pending local scope revocation now wakes the shared router without waiting
+for a peer or spending an acceptance attempt. The opt-in non-distributed
+paired-network fixture adds screen-first (exact screen FIN, then independent
+input activation/move/release/End) and input-drop (acknowledged held key and
+button, disconnect without End, exact memory release plan while all 60
+generated Full HD frames still arrive). Both scenarios passed on the two
+real Windows machines over the explicitly selected relay. These are network
+and memory state tests, not proof of native input release or live desktop
+presentation. No additional permission or wire changes.

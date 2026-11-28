@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased - two-device online lane lifecycle
+
+- Wake the online router immediately when a pending local capability receiver is revoked, without consuming another connection attempt.
+- Add two real-network fixture scenarios: screen completion followed by independent input, and input disconnect with an exact owned key/button memory release plan while video continues.
+- Include an optional local owner-operated Windows acceptance menu, with a verified executable hash, separate test vault, signed pairing workflow and explicit LAN/online selection. Never supply credentials or consent automatically.
+
+
 ## Unreleased - explicit Windows online screen and input
 
 - Add explicit HTTPS relay-only routing with one registration per identity, pinned QUIC and separate v13 screen/input/3 capability lanes, preserving direct LAN defaults.
