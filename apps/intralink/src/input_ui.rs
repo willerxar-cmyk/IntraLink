@@ -42,8 +42,7 @@ pub(crate) mod topology_canvas;
 pub(crate) mod topology_editor;
 #[path = "input_topology_pad.rs"]
 mod topology_pad;
-#[path = "input_topology_store.rs"]
-pub(super) mod topology_store;
+pub(crate) use crate::topology_store;
 #[path = "input_workspace.rs"]
 mod workspace_run;
 pub(super) use workspace_run::{WorkspaceMode, configure_topology, workspace};

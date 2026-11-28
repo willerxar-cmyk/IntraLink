@@ -43,3 +43,13 @@ an ordered XKB event source, checked XCB presentation, exact displayed
 content mapping and one acknowledged input owner. See UNIFIED-CONTROL.md.
 Fixed native X11 geometry only; physical spatial KVM, Wayland, Android
 and real-device acceptance remain separate work.
+
+## Linux spatial review source checkpoint
+
+The native X11 combined BASE adds a SAFE-only local display editor and
+proportional reviewed map, sharing the Windows identity-bound geometry
+preference format. Current authenticated input/3 geometry is required;
+the saved arrangement cannot grant control. The editor supports bounded
+snapped placement, explicit save and fresh session invalidation. Native
+Linux physical edge transfer, transparent capture, multiple local outputs,
+Wayland and actual hardware acceptance remain separate gates.

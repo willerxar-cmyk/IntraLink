@@ -400,3 +400,109 @@ fn overview_only_selects_real_cards_or_back() {
         None
     );
 }
+
+/// Exercise the actual local editor and reviewed map, using pinned QUIC
+/// fixtures rather than physical desktop input/capture on other devices.
+#[tokio::test]
+#[ignore = "requires a dedicated authenticated Xvfb display and fixture xdotool"]
+async fn native_xvfb_combined_base_spatial_review() -> Result<()> {
+    let display = std::env::var("DISPLAY")?;
+    ensure!(
+        std::env::var("INTRALINK_X11_TEST_DISPLAY").as_deref() == Ok(display.as_str()),
+        "Dedicated Xvfb display required"
+    );
+    let base = SecretKey::generate();
+    let history = History::default();
+    let (a, ha) = fixture(0, &base, history.clone(), [19, 31, 71], false, true).await?;
+    let (b, hb) = fixture(1, &base, history.clone(), [71, 29, 13], false, true).await?;
+    let directory = tempfile::tempdir()?;
+    let path = directory.path().join("fixture.vault");
+    let saved = directory.path().join("fixture.vault.kvm-topology");
+    let mut c = Control::new(vec![a, b])?;
+    c.spatial.set_path(&path);
+    let mut w = Window::open_visual()?;
+    let window = xdo(&[
+        "search",
+        "--onlyvisible",
+        "--name",
+        r"^IntraLink CONTROL \| SAFE$",
+    ])?;
+    ensure!(
+        window.lines().count() == 1 && !window.is_empty(),
+        "Missing visual window"
+    );
+    xdo(&["windowfocus", "--sync", &window])?;
+    c.present(&mut w).await?;
+    let result = async {
+        until(&mut c, &mut w, &base, |c| {
+            c.entries.iter().all(|e| e.input.status == Lane::Live)
+        })
+        .await?;
+        click(&mut c, &mut w, &base, &window, (600, 26)).await?;
+        assert!(c.spatial.editing() && c.gate.state() == InputState::Safe);
+        assert!(!saved.exists());
+        let before = c.spatial.fixture_rect(1).context("Missing draft CLIENT")?;
+        let origin = (before.x + before.w / 2, before.y + before.h / 2);
+        mouse(&window, origin)?;
+        for _ in 0..3 {
+            ensure!(c.tick(&mut w, &base).await?, "Editor closed");
+            sleep(TICK).await;
+        }
+        xdo(&["mousedown", "1"])?;
+        ensure!(c.tick(&mut w, &base).await?, "Editor closed while pressed");
+        mouse(&window, (origin.0, origin.1 + 18))?;
+        xdo(&["mouseup", "1"])?;
+        ensure!(c.tick(&mut w, &base).await?, "Editor closed after drop");
+        assert_ne!(
+            c.spatial.fixture_rect(1).context("Missing moved CLIENT")?,
+            before
+        );
+        click(&mut c, &mut w, &base, &window, (220, 506)).await?;
+        assert!(!saved.exists(), "Editing must not write the preference");
+        click(&mut c, &mut w, &base, &window, (865, 506)).await?;
+        assert!(c.spatial.is_spatial() && !c.spatial.editing() && saved.is_file());
+        let bytes = std::fs::read(&saved)?;
+        assert!(std::str::from_utf8(&bytes)?.contains("\nREDUCED\n"));
+        let local = c.spatial.fixture_rect(0).context("Missing BASE map")?;
+        click(&mut c, &mut w, &base, &window, (local.x + 1, local.y + 1)).await?;
+        assert!(c.in_overview && c.gate.state() == InputState::Safe);
+        let peer = c
+            .spatial
+            .fixture_rect(2)
+            .context("Missing reviewed CLIENT")?;
+        click(&mut c, &mut w, &base, &window, (peer.x + 1, peer.y + 1)).await?;
+        assert!(!c.in_overview && c.selected == 1 && c.gate.state() == InputState::Safe);
+        until(&mut c, &mut w, &base, |c| c.current().frame.is_some()).await?;
+        click(&mut c, &mut w, &base, &window, (865, 525)).await?;
+        assert!(c.in_overview && c.spatial.is_spatial());
+        // A stopped lane invalidates the in-memory review, not the saved preference.
+        c.entries[1].input.end(&mut w).await;
+        ensure!(
+            c.tick(&mut w, &base).await?,
+            "Controller stopped after passive lane ended"
+        );
+        assert!(!c.spatial.is_spatial() && c.spatial.fixture_rect(2).is_none());
+        assert_eq!(std::fs::read(&saved)?, bytes);
+        assert!(
+            !history
+                .lock()
+                .unwrap()
+                .iter()
+                .any(|(_, e)| *e == Event::Activate)
+        );
+        c.shutdown(&mut w, false).await?;
+        Ok::<(), anyhow::Error>(())
+    }
+    .await;
+    if result.is_err() {
+        let _ = c.shutdown(&mut w, true).await;
+    }
+    drop(w);
+    let ca = ha.close().await;
+    let cb = hb.close().await;
+    result.and(ca).and(cb)?;
+    println!(
+        "NATIVE_X11_SPATIAL_REVIEW_PASS drag, save, map selection, invalidation and no activation"
+    );
+    Ok(())
+}

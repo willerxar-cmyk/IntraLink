@@ -8,6 +8,8 @@ mod events;
 mod gate;
 #[path = "control_lanes.rs"]
 mod lanes;
+#[path = "control_x11_spatial.rs"]
+mod spatial;
 use self::{
     canvas::{Action, Canvas, Chrome, InputState, Lane},
     events::{Gesture, SIZE},
@@ -268,6 +270,7 @@ struct Control {
     placeholder: Option<(Lane, Option<Display>)>,
     gesture: Gesture,
     last_present: Option<Instant>,
+    spatial: spatial::Panel,
 }
 impl Control {
     fn new(entries: Vec<Entry>) -> Result<Self> {
@@ -284,6 +287,7 @@ impl Control {
             placeholder: None,
             gesture: Gesture::default(),
             last_present: None,
+            spatial: spatial::Panel::default(),
         })
     }
     fn current(&self) -> &Entry {
@@ -430,6 +434,11 @@ impl Control {
                 }
                 self.reset_presentation();
             }
+            Action::Layout | Action::Map | Action::LayoutEdit(_) if self.in_overview => {
+                self.spatial.action(action, &self.entries, secret);
+                self.gesture = Gesture::default();
+                self.last_present = None;
+            }
             Action::Arm if !self.in_overview => {
                 if let Some(region) = self.current().region().filter(|r| self.painted == Some(*r))
                     && window.neutral()?
@@ -449,11 +458,20 @@ impl Control {
         let prior = self.gate.state();
         self.drive_input(window, &poll).await?;
         if prior == InputState::Safe && self.gate.state() == InputState::Safe {
-            let action = if self.in_overview && self.last_present.is_some() {
-                let layout = self.overview.layout;
-                let selected = self.selected;
-                self.gesture
-                    .action(&poll, window, |p| overview_action(layout, p, selected))?
+            let action = if self.in_overview {
+                self.spatial.sync(&self.entries);
+                if !self.spatial.current() || self.last_present.is_none() {
+                    self.gesture = Gesture::default();
+                    None
+                } else if self.spatial.editing() {
+                    self.spatial.edit_event(&poll, window)?
+                } else {
+                    let layout = self.overview.layout;
+                    let selected = self.selected;
+                    let panel = &self.spatial;
+                    self.gesture
+                        .action(&poll, window, |p| panel.hit(layout, p, selected))?
+                }
             } else if !self.in_overview {
                 let chrome = self
                     .current()
@@ -488,12 +506,26 @@ impl Control {
     }
     async fn present(&mut self, window: &mut Window) -> Result<()> {
         if self.in_overview {
-            if self
-                .last_present
-                .is_none_or(|t| t.elapsed() >= OVERVIEW_REFRESH)
+            self.spatial.sync(&self.entries);
+            if !self.spatial.current()
+                || self.last_present.is_none()
+                || (!self.spatial.is_spatial()
+                    && self
+                        .last_present
+                        .is_some_and(|t| t.elapsed() >= OVERVIEW_REFRESH))
             {
-                render_overview(&mut self.overview, &mut self.entries, self.selected);
+                if !self.spatial.current() {
+                    self.gesture = Gesture::default();
+                }
+                if self.spatial.is_spatial() {
+                    self.overview.begin_control();
+                } else {
+                    render_overview(&mut self.overview, &mut self.entries, self.selected);
+                }
+                self.spatial
+                    .paint(&mut self.overview, &self.entries, self.selected);
                 window.present_visual(self.overview.pixels(), SIZE)?;
+                self.spatial.mark_painted();
                 self.last_present = Some(Instant::now());
             }
             return Ok(());
@@ -685,6 +717,7 @@ impl Args {
         );
         let mut window = Window::open_visual()?;
         let mut control = Control::new(entries)?;
+        control.spatial.set_path(path);
         control.present(&mut window).await?;
         let run = async {
             loop {

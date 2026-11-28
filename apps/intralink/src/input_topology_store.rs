@@ -1,6 +1,6 @@
 //! Identity-bound, local-only geometry preference. The exclusive input lane
 //! and shared profile lease are held by the caller; no routes or grants.
-use super::portal::Mode;
+use crate::topology_portal_mode::Mode;
 use anyhow::{Context, Result, ensure};
 use intralink_core::{
     display_geometry::{self, Display, Placement, Viewport},
@@ -25,6 +25,7 @@ pub(crate) struct Observed {
 
 /// Read only metadata for the single primary monitor, never capture pixels.
 /// Dimensions and scale are the OS/backend's reported values.
+#[cfg(target_os = "windows")]
 pub(crate) fn observe_base() -> Result<Observed> {
     let monitors = xcap::Monitor::all().map_err(|e| anyhow::anyhow!("Monitor enumeration: {e}"))?;
     let mut selected = None;
@@ -78,7 +79,7 @@ pub(crate) fn observe_base() -> Result<Observed> {
 #[derive(Clone)]
 pub(crate) struct Config {
     pub placements: Vec<Placement>,
-    pub(in crate::input_ui) portal: Mode,
+    pub(crate) portal: Mode,
 }
 
 pub(crate) struct Store {
@@ -126,7 +127,7 @@ impl Store {
         })
     }
 
-    /// Only the current authenticated input/2 session can supply this list.
+    /// Only the current authenticated input session can supply this list.
     /// It is never restored as trusted from the preference file.
     pub fn with_displays(mut self, displays: Vec<Display>) -> Result<Self> {
         ensure!(
@@ -142,6 +143,7 @@ impl Store {
         Ok(self)
     }
 
+    #[cfg(any(test, target_os = "windows"))]
     pub fn authenticated(&self) -> bool {
         self.displays.is_some()
     }
@@ -201,6 +203,7 @@ impl Store {
         })
     }
 
+    #[cfg(target_os = "windows")]
     pub fn observed(&self) -> Observed {
         self.observed
     }
@@ -330,7 +333,7 @@ impl Store {
         Ok(Some(config))
     }
 
-    fn validate(&self, config: &Config) -> Result<()> {
+    pub(crate) fn validate(&self, config: &Config) -> Result<()> {
         ensure!(
             config.placements.len() == self.identities.len(),
             "Topology peer set mismatch"

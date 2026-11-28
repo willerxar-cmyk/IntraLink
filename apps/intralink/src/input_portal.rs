@@ -3,31 +3,9 @@
 pub(super) const DURATION_MS: u128 = 220;
 const RADIUS: isize = 44;
 
-#[derive(Clone, Copy, Default, PartialEq, Eq)]
-pub(super) enum Mode {
-    #[default]
-    Full,
-    Reduced,
-    Off,
-}
+pub(super) use crate::topology_portal_mode::Mode;
 
 impl Mode {
-    pub(super) fn next(self) -> Self {
-        match self {
-            Self::Full => Self::Reduced,
-            Self::Reduced => Self::Off,
-            Self::Off => Self::Full,
-        }
-    }
-
-    pub(super) fn label(self) -> &'static str {
-        match self {
-            Self::Full => "FULL",
-            Self::Reduced => "REDUCED",
-            Self::Off => "OFF",
-        }
-    }
-
     fn settings(self) -> Option<(isize, f32)> {
         match self {
             Self::Full => Some((RADIUS, 1.0)),

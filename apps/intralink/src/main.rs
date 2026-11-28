@@ -44,6 +44,25 @@ mod pair_card;
 #[cfg(feature = "resource-monitor")]
 mod resources;
 mod routing;
+#[cfg(any(
+    all(target_os = "windows", feature = "input-preview"),
+    all(
+        target_os = "linux",
+        feature = "input-x11-preview",
+        feature = "desktop-preview"
+    )
+))]
+mod topology_portal_mode;
+#[cfg(any(
+    all(target_os = "windows", feature = "input-preview"),
+    all(
+        target_os = "linux",
+        feature = "input-x11-preview",
+        feature = "desktop-preview"
+    )
+))]
+#[path = "input_topology_store.rs"]
+mod topology_store;
 #[cfg(all(feature = "vaapi-probe", target_os = "linux"))]
 mod vaapi;
 

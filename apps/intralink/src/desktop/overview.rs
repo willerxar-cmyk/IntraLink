@@ -95,7 +95,10 @@ impl Overview {
         button(&mut self.pixels, overview::BACK, "BACK", BUTTON);
     }
 
-    #[cfg(all(target_os = "windows", feature = "input-preview"))]
+    #[cfg(any(
+        all(target_os = "windows", feature = "input-preview"),
+        all(target_os = "linux", feature = "input-x11-preview")
+    ))]
     pub fn control_pixels(&mut self) -> &mut [u32] {
         &mut self.pixels
     }

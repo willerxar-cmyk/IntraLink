@@ -71,12 +71,12 @@ pub(super) enum Action {
     Close,
     Devices,
     Select(usize),
-    #[cfg(target_os = "windows")]
     Layout,
-    #[cfg(target_os = "windows")]
     Map,
     #[cfg(target_os = "windows")]
     Physical,
+    #[cfg(target_os = "linux")]
+    LayoutEdit(super::spatial::EditAction),
 }
 const SCREEN: Rect = Rect {
     x: 12,
@@ -140,9 +140,11 @@ impl Chrome {
             Action::Arm => self.arm_allowed || self.state != InputState::Safe,
             Action::Close => true,
             Action::Devices => self.workspace && self.state == InputState::Safe,
-            Action::Select(_) => false,
+            Action::Select(_) | Action::Layout | Action::Map => false,
             #[cfg(target_os = "windows")]
-            Action::Layout | Action::Map | Action::Physical => false,
+            Action::Physical => false,
+            #[cfg(target_os = "linux")]
+            Action::LayoutEdit(_) => false,
         }
     }
     pub fn hit(self, point: Option<(usize, usize)>) -> Option<Action> {

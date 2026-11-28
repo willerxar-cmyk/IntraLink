@@ -84,7 +84,39 @@ local clicks. Both profile capability reservations are retained until close.
 
 Initial scope: one verified local identity-transform RandR output, fixed
 native TrueColor 32bpp controller window; no global physical edge capture,
-no persistent spatial integration on Linux yet, no Wayland/XWayland fallback
-and no terminal-free setup. Native Xvfb tests use generated pixel sources and
+no Wayland/XWayland fallback and no terminal-free setup. Native Xvfb tests use generated pixel sources and
 memory input sinks with real pinned QUIC, not physical-device acceptance.
 See the current exact-source CI and benchmark for qualification results.
+
+## Linux reviewed spatial layout (source preview)
+
+The multi-CLIENT Linux BASE now offers LAYOUT and MAP/CARDS in its SAFE
+overview. Start each independently approved input/3 lane first. LAYOUT opens
+a native local-only editor in the same window. The BASE stays anchored; the
+actual current RandR observation and pinned CLIENT oriented pixel dimensions,
+coordinate scale and rotation are read-only. Drag a CLIENT inside the map;
+its position changes on release, snapping to nearby shared edges. Invalid
+or overlapping drops preserve the previous position. Disconnected positions
+can be edited, but SAVE requires a connected, bounded and displayable
+topology. RESET restores default positions; CANCEL discards the unsaved draft.
+The CUE PREF selector stores the same FULL/REDUCED/OFF preference as Windows;
+it does not enable a Linux physical cursor effect yet.
+
+The shared identity-bound .kvm-topology format is used without a new schema,
+routes or grants. A valid persisted preference is only a draft until locally
+reviewed and explicitly saved with current native metadata. The full local
+RandR observation and exact live binding set (including session nonces)
+are retained only in memory. Session change, disconnection or local display
+change invalidates the reviewed map and any draft. A failed save cannot
+authorize a new review. A saved preference is not deleted on invalidation.
+The visible revision gates fresh local clicks and native drag gestures.
+The editor and map have no input owner; selecting a CLIENT only opens its
+ordinary visual viewer, where independent ARM INPUT and ACK barriers remain
+mandatory. BASE and gaps are inert. No capture outside the focused window,
+no physical edge transfer or multi-output support is implied by this work.
+
+The shared store and preference enumeration are reused by the existing
+Windows physical KVM modes. Native Xvfb acceptance covers the editor gesture,
+saved preferences, map selection and invalidation only with generated
+sources, not physical displays or real input delivery. Consult the exact
+CI and benchmark for the actual qualification status.

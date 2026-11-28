@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased - native Linux reviewed spatial layout
+
+- Add SAFE-only native X11 LAYOUT and MAP/CARDS controls for the combined multi-CLIENT BASE; drag authenticated CLIENT rectangles, snap to nearby edges, reject overlapping drops, require a connected topology and explicit save.
+- Share the existing identity-bound topology store and portal preference enum with Windows; preserve the format, read-only dimensions, role boundaries and previous modes.
+- Invalidate drafts and reviewed maps on changed full native observation, missing lanes or fresh binding nonces; map selection never grants or arms input. Add native Xvfb review/drag/save/navigation/invalidation fixture and pure geometry/preference regressions.
+
+
 ## Unreleased - native bound Linux combined BASE
 
 - Add explicit Linux `control-desktop --bound-display` for up to eight paired CLIENTs, independent screen/input lanes and a single acknowledged foreground owner.

@@ -122,3 +122,12 @@ graphical setup and real-device performance are open. See
 ### Transition feedback
 
 The saved BASE portal preference now applies to the physical phase. An acknowledged-entry diagram animates only local panel pixels; returning to BASE shows an optional native arrival cue after the capture is destroyed. The CLIENT may independently enable expanding arrival and contracting release cues with `--entry-portal full|reduced`. See [KVM experience](KVM-EXPERIENCE.md) for the exact semantics, clipping, cleanup and physical qualification limitations.
+
+## Native Linux reviewed map (source preview)
+
+The X11 combined BASE now shares the identity-bound persisted topology
+preference and exposes LAYOUT plus MAP/CARDS for multi-CLIENT workspaces.
+See [UNIFIED-CONTROL.md](UNIFIED-CONTROL.md) for the native local drag editor,
+current binding validation, SAFE-only navigation and invalidation rules.
+Linux physical edge ownership remains pending; choosing a map card does not
+arm input. The existing Windows physical mode and portal remain independent.
