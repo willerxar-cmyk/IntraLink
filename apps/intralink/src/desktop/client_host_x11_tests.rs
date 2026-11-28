@@ -6,6 +6,7 @@ use intralink_core::{
     desktop::{CodecMode, ViewPriority},
     display_binding::same_session,
 };
+use intralink_transport::online::dispatch;
 use intralink_transport::{
     bind_workspace_controller,
     desktop::{ViewMode, view_with_observations},

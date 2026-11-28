@@ -15,6 +15,9 @@ impl SharedRoute {
             edges: false,
         }
     }
+    pub(super) fn native_peer(&self) -> bool {
+        matches!(self, Self::Relay(route) if route.is_native())
+    }
     pub(super) fn permits_edges(&self) -> bool {
         matches!(self, Self::Tailnet { edges: true, .. })
     }
@@ -37,6 +40,10 @@ impl SharedRoute {
 impl fmt::Display for SharedRoute {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
+            Self::Relay(relay) if relay.is_native() => write!(
+                f,
+                "NATIVE P2P via {relay} / ephemeral UDP / direct IP required; relay may see encrypted bootstrap"
+            ),
             Self::Relay(relay) => write!(f, "HTTPS relay {relay}"),
             Self::Tailnet { address, edges } => write!(
                 f,

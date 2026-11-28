@@ -1809,6 +1809,7 @@ dependencies = [
  "intralink-vault",
  "iroh",
  "tokio",
+ "tokio-stream",
 ]
 
 [[package]]

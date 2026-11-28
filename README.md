@@ -248,3 +248,11 @@ signed peer pinning and independent local approvals. See
 [Headscale/Tailscale setup](docs/HEADSCALE.md) for the dedicated policy generator,
 operator workflow and qualification boundaries. Existing LAN and explicit
 relay modes remain independent.
+
+### Native direct peer preview
+
+The explicit --native-peer flag uses the existing Rust QUIC rendezvous and
+NAT traversal on a selected HTTPS Iroh bootstrap service, without an external
+VPN. See [native peer connectivity](docs/NATIVE-PEER.md) for mode boundaries,
+direct admission and self-hosting requirements. Headscale/Tailscale remains a
+separate supported overlay.

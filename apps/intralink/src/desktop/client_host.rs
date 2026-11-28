@@ -58,6 +58,9 @@ pub(crate) struct Args {
     /// Use an enrolled Tailscale/Headscale IPv4 socket for both bound lanes.
     #[arg(long, requires_all=["bound_display","bind"], conflicts_with="online_relay")]
     tailnet: bool,
+    /// Native P2P via the explicitly selected Iroh relay bootstrap; require a direct IP path.
+    #[arg(long, requires_all=["online_relay","bound_display"], conflicts_with="tailnet")]
+    native_peer: bool,
     /// Concrete native capture backend. Auto calibration remains in share-desktop.
     #[arg(long, value_enum, default_value = "snapshot")]
     capture: CaptureBackend,

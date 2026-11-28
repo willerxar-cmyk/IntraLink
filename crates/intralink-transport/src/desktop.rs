@@ -598,7 +598,7 @@ where
     view_with_target(
         endpoint,
         expected,
-        direct_target(expected, candidates)?,
+        (direct_target(expected, candidates)?, false),
         mode.into(),
         take_buffer,
         display,
@@ -610,7 +610,7 @@ where
 async fn view_with_target<F, Fut, B, P>(
     endpoint: &Endpoint,
     expected: EndpointId,
-    target: EndpointAddr,
+    target: (EndpointAddr, bool),
     mode: ViewMode,
     take_buffer: B,
     mut display: F,
@@ -677,7 +677,7 @@ where
     Box::pin(view_media(
         endpoint,
         expected,
-        direct_target(expected, candidates)?,
+        (direct_target(expected, candidates)?, false),
         RequestedMode::H264(profile),
         Vec::new,
         move |frame| {

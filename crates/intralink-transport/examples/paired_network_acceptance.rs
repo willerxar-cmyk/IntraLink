@@ -10,7 +10,7 @@ use intralink_core::{
 use intralink_transport::{
     input::{Delivery, InputConnection, serve_bound_connection},
     media_fixture::{self, FixtureRoute},
-    online::{RelayRoute, Scopes, bind_fixture_lan, bind_tailnet, dispatch},
+    online::{RelayRoute, Scopes, bind_fixture_lan, bind_tailnet},
 };
 use iroh::{Endpoint, EndpointId, SecretKey};
 use std::{
@@ -201,7 +201,12 @@ fn cohort_binding(host: EndpointId) -> DisplayBinding {
     DisplayBinding::new(*host.as_bytes(), binding().monitor(), binding().display()).unwrap()
 }
 
-async fn client(endpoint: &Endpoint, peer: EndpointId, scenario: Scenario) -> Result<()> {
+async fn client(
+    endpoint: &Endpoint,
+    peer: EndpointId,
+    scenario: Scenario,
+    native: bool,
+) -> Result<()> {
     let display_binding = if scenario.cohort() {
         cohort_binding(endpoint.id())
     } else {
@@ -211,7 +216,8 @@ async fn client(endpoint: &Endpoint, peer: EndpointId, scenario: Scenario) -> Re
         screen: true,
         input: true,
     };
-    let (mut incoming, router) = dispatch(endpoint.clone(), peer, approved);
+    let (mut incoming, router) =
+        intralink_transport::online::dispatch_with_policy(endpoint.clone(), peer, approved, native);
     let video = async {
         let connection = incoming
             .screen
@@ -424,72 +430,9 @@ async fn wait_for_peer(
     }
 }
 
-/// Exercise production topology and relative pointer math; the native UI
-/// is deliberately absent in this generated network-only test.
-fn spatial_events(right: bool) -> Result<Vec<Event>> {
-    use intralink_core::{
-        screen_topology::{Edge, Screen, Topology},
-        virtual_pointer::{Motion, VirtualPointer},
-    };
-    let display = binding().display();
-    let t = Topology::new(&[
-        Screen {
-            id: 0,
-            x: 0,
-            y: 0,
-            width: 1920,
-            height: 1080,
-        },
-        Screen {
-            id: 1,
-            x: 1920,
-            y: 0,
-            width: 1920,
-            height: 1080,
-        },
-        Screen {
-            id: 2,
-            x: -1920,
-            y: 0,
-            width: 1920,
-            height: 1080,
-        },
-    ])
-    .context("Invalid spatial fixture topology")?;
-    ensure!(t.connected(), "Fixture topology disconnected");
-    let (edge, id, dx) = if right {
-        (Edge::Right, 1, 64)
-    } else {
-        (Edge::Left, 2, -64)
-    };
-    let entry = t.cross(0, edge, 540).context("Missing shared edge")?;
-    ensure!(entry.target == id, "Wrong spatial fixture destination");
-    let mut pointer = VirtualPointer::enter(&t, entry, Duration::ZERO)
-        .context("Invalid spatial fixture entry")?;
-    let Some(Motion::Move { x, y }) =
-        pointer.motion(&t, display, (dx, 0), true, Duration::from_millis(100))
-    else {
-        anyhow::bail!("Expected in-screen relative movement");
-    };
-    let Some(Motion::Cross(returned)) =
-        pointer.motion(&t, display, (-dx * 2, 0), true, Duration::from_millis(200))
-    else {
-        anyhow::bail!("Expected return to BASE");
-    };
-    ensure!(
-        returned.target == 0 && pointer.id() == id,
-        "Crossing proposal must not commit ownership"
-    );
-    Ok(vec![
-        Event::Activate,
-        Event::Move {
-            x: entry.x,
-            y: entry.y,
-        },
-        Event::Move { x, y },
-        Event::Deactivate,
-    ])
-}
+#[path = "paired_fixture/spatial.rs"]
+mod spatial;
+use spatial::spatial_events;
 
 /// Use exactly one BASE endpoint for two simultaneously pinned
 /// generated video sessions and two independent input lanes. Only one lane
@@ -502,7 +445,7 @@ async fn base_multi(
 ) -> Result<()> {
     let sockets = endpoint.bound_sockets();
     let shared = match (routes[0], routes[1]) {
-        (Route::Relay(a), Route::Relay(b)) => a == b && sockets.is_empty(),
+        (Route::Relay(a), Route::Relay(b)) => a == b && sockets.is_empty() != a.is_native(),
         (
             Route::Tailnet {
                 local: a,
@@ -646,7 +589,7 @@ async fn base_multi(
 #[tokio::main]
 async fn main() -> Result<()> {
     let mut args = std::env::args().skip(1);
-    let role=args.next().context("Usage: paired_network_acceptance BASE|CLIENT lan|tailnet LOCAL REMOTE PEER_FILE | relay HTTPS_ORIGIN PEER_FILE; BASE_MULTI relay HTTPS_ORIGIN PEER_FILE PEER_FILE | tailnet LOCAL REMOTE1 PEER_FILE1 REMOTE2 PEER_FILE2")?;
+    let role=args.next().context("Usage: paired_network_acceptance BASE|CLIENT lan|tailnet LOCAL REMOTE PEER_FILE | relay|native HTTPS_ORIGIN PEER_FILE; BASE_MULTI relay|native HTTPS_ORIGIN PEER_FILE PEER_FILE | tailnet LOCAL REMOTE1 PEER_FILE1 REMOTE2 PEER_FILE2")?;
     ensure!(
         matches!(role.as_str(), "BASE" | "CLIENT" | "BASE_MULTI"),
         "Invalid fixture role"
@@ -654,7 +597,7 @@ async fn main() -> Result<()> {
     let is_client = role == "CLIENT";
     let mode = args
         .next()
-        .context("Select lan, tailnet or relay explicitly")?;
+        .context("Select lan, tailnet, native or relay explicitly")?;
     let route = match mode.as_str() {
         "lan" => {
             let local: SocketAddr = args.next().context("Local private socket")?.parse()?;
@@ -681,6 +624,12 @@ async fn main() -> Result<()> {
             Route::Tailnet { local, remote }
         }
         "relay" => Route::Relay(args.next().context("Explicit relay origin")?.parse()?),
+        "native" => Route::Relay(
+            args.next()
+                .context("Explicit bootstrap origin")?
+                .parse::<RelayRoute>()?
+                .native_peer(),
+        ),
         _ => anyhow::bail!("No automatic fallback"),
     };
     let peer_path = std::path::PathBuf::from(args.next().context("Public peer ID file")?);
@@ -762,7 +711,13 @@ async fn main() -> Result<()> {
     io::stdout().flush()?;
     let result = timeout(LIMIT, async {
         if is_client {
-            client(&endpoint, peer, scenario).await
+            client(
+                &endpoint,
+                peer,
+                scenario,
+                matches!(&route, Route::Relay(r) if r.is_native()),
+            )
+            .await
         } else if let Some(second) = second {
             base_multi(
                 &endpoint,

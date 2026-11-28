@@ -4,7 +4,7 @@ use super::*;
 pub(super) async fn view_media<F, Fut, B, P>(
     endpoint: &Endpoint,
     expected: EndpointId,
-    target: EndpointAddr,
+    target: (EndpointAddr, bool),
     mode: RequestedMode,
     mut take_buffer: B,
     mut display: F,
@@ -16,6 +16,7 @@ where
     B: FnMut() -> Vec<u8>,
     P: FnMut(Record) -> ViewPriority,
 {
+    let (target, native) = target;
     ensure!(target.id == expected, "View target identity mismatch");
     let connection = timeout(HANDSHAKE_LIMIT, endpoint.connect(target, mode.alpn())).await??;
     let guard = ViewConnectionGuard(Some(&connection));
@@ -23,6 +24,9 @@ where
         connection.remote_id() == expected,
         "Remote identity mismatch"
     );
+    if native {
+        crate::native_peer::admit(&connection).await?;
+    }
     let result = timeout(Duration::from_secs(MAX_SECONDS + 20), async {
         let (mut tx, mut rx) = timeout(REQUEST_LIMIT, connection.open_bi()).await??;
         let config = handshake::viewer(&mut tx, &mut rx, mode).await?;

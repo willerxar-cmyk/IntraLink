@@ -68,7 +68,7 @@ where
     view_with_target(
         endpoint,
         expected,
-        relay.target(expected),
+        (relay.target(expected), relay.is_native()),
         mode,
         take_buffer,
         display,

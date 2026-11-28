@@ -330,6 +330,7 @@ impl InputConnection {
             expected,
             direct_target(expected, candidates)?,
             version,
+            false,
         )
         .await
     }
@@ -339,7 +340,14 @@ impl InputConnection {
         expected: EndpointId,
         relay: &crate::online::RelayRoute,
     ) -> Result<Self> {
-        Self::connect_target(endpoint, expected, relay.target(expected), Version::Bound).await
+        Self::connect_target(
+            endpoint,
+            expected,
+            relay.target(expected),
+            Version::Bound,
+            relay.is_native(),
+        )
+        .await
     }
 
     async fn connect_target(
@@ -347,6 +355,7 @@ impl InputConnection {
         expected: EndpointId,
         target: EndpointAddr,
         version: Version,
+        native: bool,
     ) -> Result<Self> {
         ensure!(target.id == expected, "Input target identity mismatch");
         let (alpn, hello, ready) = version.wire();
@@ -355,6 +364,10 @@ impl InputConnection {
             connection.remote_id() == expected,
             "Input host identity mismatch"
         );
+        if native && let Err(error) = crate::native_peer::admit(&connection).await {
+            connection.close(2u32.into(), b"direct input unavailable");
+            return Err(error);
+        }
         let handshake = timeout(IO_LIMIT, async {
             let (mut tx, mut rx) = connection.open_bi().await?;
             tx.write_all(hello).await?;

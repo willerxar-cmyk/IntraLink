@@ -68,6 +68,9 @@ pub(crate) struct Args {
     /// Use local enrolled Tailscale/Headscale networking; saved literal IPv4 routes only.
     #[arg(long, requires = "bound_display", conflicts_with = "online_relay")]
     tailnet: bool,
+    /// Native P2P via the explicitly selected Iroh relay bootstrap; require a direct IP path.
+    #[arg(long, requires_all=["online_relay","bound_display"], conflicts_with="tailnet")]
+    native_peer: bool,
     /// Opt-in Tailnet physical KVM preview; requires local layout review and fresh ARM.
     #[arg(long, requires_all=["tailnet","bound_display"], conflicts_with_all=["online_relay","input_port"])]
     tailnet_edges: bool,

@@ -18,6 +18,7 @@ impl Args {
             .or_else(|| {
                 self.online_relay
                     .clone()
+                    .map(|r| if self.native_peer { r.native_peer() } else { r })
                     .map(super::super::shared_route::SharedRoute::Relay)
             });
         let (screen_address, input_address) = match (&self.online_relay, self.bind, self.input_port)
@@ -98,10 +99,20 @@ impl Args {
             );
             (format!("TAILNET {address}"), "SAME TAILNET SOCKET".into())
         } else if let Some(relay) = &self.online_relay {
-            println!(
-                "ONLINE RELAY: {relay} / no LAN fallback. The relay sees endpoint identity and connection metadata; end-to-end QUIC is still pinned and encrypted. Review local SCREEN and INPUT independently."
-            );
-            (format!("ONLINE {relay}"), format!("ONLINE {relay}"))
+            if self.native_peer {
+                println!(
+                    "NATIVE PEER: {relay} / rendezvous only before direct admission. Ephemeral IPv4/IPv6 UDP sockets; no Tailscale daemon. Loss of direct path closes the lane."
+                );
+                (
+                    "NATIVE P2P (see terminal)".into(),
+                    "DIRECT IP REQUIRED".into(),
+                )
+            } else {
+                println!(
+                    "ONLINE RELAY: {relay} / no LAN fallback. The relay sees endpoint identity and connection metadata; end-to-end QUIC is still pinned and encrypted. Review local SCREEN and INPUT independently."
+                );
+                (format!("ONLINE {relay}"), format!("ONLINE {relay}"))
+            }
         } else {
             (
                 screen_address.context("Missing screen route")?.to_string(),
@@ -213,8 +224,12 @@ impl Args {
                     "Local CLIENT approval ended during registration"
                 );
                 approved.verify_primary()?;
-                let (mut incoming, routing) =
-                    intralink_transport::online::dispatch(endpoint, peer, scopes);
+                let (mut incoming, routing) = intralink_transport::online::dispatch_with_policy(
+                    endpoint,
+                    peer,
+                    scopes,
+                    route.native_peer(),
+                );
                 router = Some(tokio::spawn(routing));
                 if let Some(connection) = incoming.screen.take() {
                     match ScreenLane::start_routed(

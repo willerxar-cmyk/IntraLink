@@ -56,6 +56,7 @@ impl Args {
             })
         } else {
             self.online_relay
+                .map(|r| if self.native_peer { r.native_peer() } else { r })
                 .map(crate::desktop::shared_route::SharedRoute::Relay)
         };
         let limits = ReceiverLimits::new(self.max_height, self.max_fps)

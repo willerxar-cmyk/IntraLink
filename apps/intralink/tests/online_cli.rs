@@ -364,3 +364,104 @@ fn tailnet_edges_are_opt_in_only_and_need_multiple_paired_clients() {
         assert_eq!(std::fs::read_dir(directory.path()).unwrap().count(), 0);
     }
 }
+
+#[test]
+fn native_peer_requires_explicit_https_bootstrap_bound_lanes_and_local_review() {
+    let dir = tempfile::tempdir().unwrap();
+    let vault = dir.path().join("profile.vault");
+    for (args, expected) in [
+        (
+            vec![
+                "control-desktop",
+                "--choose",
+                "--native-peer",
+                "--bound-display",
+            ],
+            "--online-relay",
+        ),
+        (
+            vec![
+                "control-desktop",
+                "--choose",
+                "--native-peer",
+                "--online-relay",
+                "https://relay.example.org",
+            ],
+            "--bound-display",
+        ),
+        (
+            vec![
+                "control-desktop",
+                "--choose",
+                "--native-peer",
+                "--online-relay",
+                "http://relay.example.org",
+                "--bound-display",
+            ],
+            "HTTPS",
+        ),
+        (
+            vec![
+                "control-desktop",
+                "--choose",
+                "--native-peer",
+                "--tailnet",
+                "--online-relay",
+                "https://relay.example.org",
+                "--bound-display",
+            ],
+            "cannot be used with",
+        ),
+        (
+            vec![
+                "control-desktop",
+                "--choose",
+                "--native-peer",
+                "--online-relay",
+                "https://relay.example.org",
+                "--bound-display",
+            ],
+            "interactive graphical terminal",
+        ),
+        (
+            vec![
+                "client-desktop",
+                "--controller",
+                "base",
+                "--native-peer",
+                "--online-relay",
+                "https://relay.example.org",
+                "--bound-display",
+            ],
+            "interactive graphical terminal",
+        ),
+        (
+            vec![
+                "client-desktop",
+                "--controller",
+                "base",
+                "--native-peer",
+                "--online-relay",
+                "https://relay.example.org",
+                "--bound-display",
+                "--bind",
+                "192.168.0.2:45100",
+            ],
+            "cannot be used with",
+        ),
+    ] {
+        let result = Command::new(env!("CARGO_BIN_EXE_intralink"))
+            .arg("--vault")
+            .arg(&vault)
+            .args(&args)
+            .output()
+            .unwrap();
+        assert!(!result.status.success(), "{args:?}");
+        assert!(
+            String::from_utf8_lossy(&result.stderr).contains(expected),
+            "{args:?}: {}",
+            String::from_utf8_lossy(&result.stderr)
+        );
+        assert_eq!(std::fs::read_dir(dir.path()).unwrap().count(), 0);
+    }
+}

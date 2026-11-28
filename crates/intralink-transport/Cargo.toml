@@ -12,6 +12,7 @@ lan-fixture = []
 anyhow.workspace = true
 iroh.workspace = true
 tokio.workspace = true
+tokio-stream = "=0.1.19"
 intralink-core.workspace = true
 
 [lints]

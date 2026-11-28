@@ -1,6 +1,6 @@
-//! Explicit owner-selected relay-only transport for bound v13/input/3.
-//! One relay registration per local identity. No discovery, public IP bind,
-//! automatic relay fallback, or additional session authority.
+//! Explicit owner-selected relay bootstrap and bound v13/input/3 transport.
+//! Relay-only remains default. Explicit native peer mode enables UDP path
+//! negotiation with the same pinned identity and independently approved scopes.
 use crate::HANDSHAKE_LIMIT;
 use anyhow::{Context, Result, ensure};
 use intralink_core::display_binding::{INPUT_ALPN, VIEW_ALPN};
@@ -21,7 +21,10 @@ const ATTEMPTS: usize = 8;
 /// A single explicit HTTPS relay origin, no credentials or URL parameters.
 /// Identifies a route, not a trusted peer or permission.
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub struct RelayRoute(RelayUrl);
+pub struct RelayRoute {
+    origin: RelayUrl,
+    native: bool,
+}
 impl FromStr for RelayRoute {
     type Err = anyhow::Error;
     fn from_str(value: &str) -> Result<Self> {
@@ -44,40 +47,73 @@ impl FromStr for RelayRoute {
                 && url.fragment().is_none(),
             "Use an explicit HTTPS relay origin without credentials, path or query"
         );
-        Ok(Self(url))
+        Ok(Self {
+            origin: url,
+            native: false,
+        })
     }
 }
 impl fmt::Display for RelayRoute {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        self.0.fmt(f)
+        self.origin.fmt(f)
     }
 }
 impl RelayRoute {
+    /// Use only this explicit origin for bootstrap, then require a selected
+    /// direct IP path before opening either application stream.
+    pub fn native_peer(mut self) -> Self {
+        self.native = true;
+        self
+    }
+    pub fn is_native(&self) -> bool {
+        self.native
+    }
     pub(crate) fn target(&self, peer: EndpointId) -> EndpointAddr {
-        EndpointAddr::new(peer).with_relay_url(self.0.clone())
+        EndpointAddr::new(peer).with_relay_url(self.origin.clone())
     }
     pub async fn bind(&self, secret: SecretKey, scopes: Scopes) -> Result<Endpoint> {
-        let endpoint = Endpoint::builder(presets::Minimal)
+        self.bind_with_ca(secret, scopes, None).await
+    }
+
+    // Test-only callers can supply a disposable private lab CA. Production
+    // always uses the default trusted TLS verifier; never skip verification.
+    pub(crate) async fn bind_with_ca(
+        &self,
+        secret: SecretKey,
+        scopes: Scopes,
+        ca: Option<iroh::tls::CaTlsConfig>,
+    ) -> Result<Endpoint> {
+        let mut builder = Endpoint::builder(presets::Minimal)
             .clear_ip_transports()
             .clear_address_lookup()
             .clear_relay_transports()
-            .relay_mode(RelayMode::custom([self.0.clone()]))
+            .relay_mode(RelayMode::custom([self.origin.clone()]))
             .secret_key(secret)
-            .alpns(scopes.alpns())
-            .bind()
-            .await?;
+            .alpns(scopes.alpns());
+        if self.native {
+            use iroh::endpoint::BindOpts;
+            // These ephemeral UDP sockets exist only after explicit local
+            // route/capability review. No system VPN or privileged operation.
+            builder = builder
+                .bind_addr_with_opts("0.0.0.0:0", BindOpts::default().set_is_required(false))?
+                .bind_addr_with_opts("[::]:0", BindOpts::default().set_is_required(false))?;
+        }
+        if let Some(ca) = ca {
+            builder = builder.ca_tls_config(ca);
+        }
+        let endpoint = builder.bind().await?;
         // The caller may keep its visible approval surface responsive while
         // this registration is pending. No IP socket or alternate relay.
         if let Err(error) = async {
             ensure!(
-                endpoint.bound_sockets().is_empty(),
-                "Unexpected online IP transport"
+                endpoint.bound_sockets().is_empty() != self.native,
+                "Unexpected IP transport availability for selected online mode"
             );
             timeout(REGISTRATION, endpoint.online())
                 .await
                 .context("Relay registration timed out")?;
             ensure!(
-                endpoint.addr().relay_urls().any(|r| r == &self.0),
+                endpoint.addr().relay_urls().any(|r| r == &self.origin),
                 "Selected relay not registered"
             );
             Ok::<(), anyhow::Error>(())
@@ -178,6 +214,20 @@ pub fn dispatch(
     Receivers,
     impl std::future::Future<Output = Result<()>> + Send + 'static,
 ) {
+    dispatch_with_policy(endpoint, approved, scopes, false)
+}
+
+/// Native peer routes wait for a direct selected path on each locally
+/// approved, pinned connection before dispatching the application lane.
+pub fn dispatch_with_policy(
+    endpoint: Endpoint,
+    approved: EndpointId,
+    scopes: Scopes,
+    native: bool,
+) -> (
+    Receivers,
+    impl std::future::Future<Output = Result<()>> + Send + 'static,
+) {
     let (screen, screen_rx) = if scopes.screen {
         let (tx, rx) = oneshot::channel();
         (Some(tx), Some(rx))
@@ -195,7 +245,7 @@ pub fn dispatch(
             screen: screen_rx,
             input: input_rx,
         },
-        route(endpoint, approved, screen, input),
+        route(endpoint, approved, screen, input, native),
     )
 }
 async fn route(
@@ -203,6 +253,7 @@ async fn route(
     approved: EndpointId,
     mut screen: Option<oneshot::Sender<Connection>>,
     mut input: Option<oneshot::Sender<Connection>>,
+    native: bool,
 ) -> Result<()> {
     let deadline = Instant::now() + ACCEPT;
     let mut attempts = 0;
@@ -241,7 +292,21 @@ async fn route(
             INPUT_ALPN => input.take(),
             _ => None,
         };
-        if let Some(tx) = destination {
+        if let Some(mut tx) = destination {
+            if native {
+                let admitted = tokio::select! {
+                    biased;
+                    _=tx.closed()=>false,
+                    result=crate::native_peer::admit(&connection)=>result.is_ok(),
+                };
+                if !admitted {
+                    connection.close(
+                        2u32.into(),
+                        b"direct path unavailable or local scope stopped",
+                    );
+                    continue;
+                }
+            }
             if let Err(connection) = tx.send(connection) {
                 connection.close(2u32.into(), b"local scope stopped");
             }
@@ -282,6 +347,8 @@ mod tests {
         }
         let relay: RelayRoute = "https://relay.example.net".parse().unwrap();
         let peer = SecretKey::generate().public();
+        assert!(!relay.is_native());
+        assert!(relay.clone().native_peer().is_native());
         let target = relay.target(peer);
         assert_eq!(target.id, peer);
         assert_eq!(target.relay_urls().count(), 1);

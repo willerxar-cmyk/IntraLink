@@ -19,6 +19,7 @@ jobs:
         run: |
           python3 -B tools/test_headscale_deploy.py
           python3 -B tools/test_headscale_policy.py
+          python3 -B tools/test_native_peer_deploy.py
           bash -n tools/headscale-isolated-acceptance.sh
   media-core:
     strategy:

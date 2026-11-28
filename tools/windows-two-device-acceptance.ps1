@@ -88,11 +88,11 @@ function Read-Relay {
     if (![Uri]::TryCreate($value,[UriKind]::Absolute,[ref]$uri) -or
         $uri.Scheme -ne 'https' -or $uri.UserInfo -or $uri.Query -or $uri.Fragment -or
         $uri.AbsolutePath -ne '/') { throw 'Use an HTTPS origin without credentials, path, query or fragment.' }
-    Write-Host 'The selected relay sees public identities and connection metadata. No direct fallback.'
+    Write-Host 'The selected HTTPS service sees public identities and connection metadata.'
     return $value
 }
 function Start-Acceptance {
-    param([ValidateSet('lan','relay','tailnet')][string]$Network)
+    param([ValidateSet('lan','relay','tailnet','native')][string]$Network)
     Require-Vault
     if ($Network -eq 'tailnet') {
         Check-Tailnet
@@ -103,9 +103,13 @@ function Start-Acceptance {
             $route += @('--bind',"$($address):$port")
         }
         Write-Host 'Only Tailscale routes; no automatic LAN or Iroh relay fallback.'
-    } elseif ($Network -eq 'relay') {
+    } elseif ($Network -in @('relay','native')) {
         $relay = Read-Relay
         $route = @('--online-relay',$relay)
+        if ($Network -eq 'native') {
+            $route += @('--native-peer')
+            Write-Host 'Native P2P uses ephemeral UDP sockets and requires a direct IP path before screen/input. No Tailscale installation.'
+        }
     } else {
         $inputPort = Read-Port 'Input UDP port (same on selected LAN machines)' 45101
         if ($Role -eq 'client') {
@@ -145,6 +149,7 @@ while ($true) {
     Write-Host '8  Native 20-second owned-window WGC check (no remote connection)'
     Write-Host '9  Start Tailscale / Headscale screen and input session'
     Write-Host '10 Check local Tailscale membership (no vault or listener)'
+    Write-Host '11 Start native P2P (direct IP required, explicit bootstrap)'
     Write-Host '0  Exit'
     try {
         switch ((Read-Host 'Select').Trim()) {
@@ -193,6 +198,7 @@ while ($true) {
             '8' { Invoke-IntraLink @('desktop-media-check','--wgc','--height','1080','--seconds','20','--codec','compact') }
             '9' { Start-Acceptance 'tailnet' }
             '10' { Check-Tailnet }
+            '11' { Start-Acceptance 'native' }
             default { Write-Warning 'Unknown choice.' }
         }
     } catch { Write-Warning $_.Exception.Message }

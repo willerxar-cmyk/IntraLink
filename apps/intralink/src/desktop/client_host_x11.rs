@@ -15,7 +15,7 @@ use intralink_input_x11::{
 };
 use intralink_transport::{
     input::{Delivery, bind_input_bound, serve_bound_connection, serve_input_bound},
-    online::{RelayRoute, Scopes, dispatch},
+    online::{RelayRoute, Scopes},
 };
 use intralink_vault::{Direction, SessionKind, SessionVault};
 use iroh::{Endpoint, EndpointId, SecretKey};
@@ -49,6 +49,9 @@ pub(crate) struct Args {
     /// Use an enrolled Tailscale/Headscale IPv4 socket for both bound lanes.
     #[arg(long, requires_all=["bound_display","bind"], conflicts_with="online_relay")]
     tailnet: bool,
+    /// Native P2P via the explicitly selected Iroh relay bootstrap; require a direct IP path.
+    #[arg(long, requires_all=["online_relay","bound_display"], conflicts_with="tailnet")]
+    native_peer: bool,
     /// Linux combined mode requires v13/input/3; no legacy downgrade.
     #[arg(long)]
     bound_display: bool,
@@ -391,6 +394,7 @@ impl Args {
             .or_else(|| {
                 self.online_relay
                     .clone()
+                    .map(|r| if self.native_peer { r.native_peer() } else { r })
                     .map(super::shared_route::SharedRoute::Relay)
             });
         let (screen_address, input_address) = match (&self.online_relay, self.bind, self.input_port)
@@ -438,13 +442,23 @@ impl Args {
             );
             (format!("TAILNET {address}"), "SAME TAILNET SOCKET".into())
         } else if let Some(relay) = &self.online_relay {
-            println!(
-                "ONLINE RELAY: {relay} / no LAN fallback. The relay sees endpoint identity and connection metadata; QUIC peer authentication and encryption remain end-to-end. Review SCREEN and INPUT independently."
-            );
-            (
-                "ONLINE HTTPS RELAY (see terminal)".into(),
-                "SAME RELAY / NO LAN FALLBACK".into(),
-            )
+            if self.native_peer {
+                println!(
+                    "NATIVE PEER: {relay} / rendezvous only before direct admission. Ephemeral IPv4/IPv6 UDP sockets; no Tailscale daemon. Loss of direct path closes the lane."
+                );
+                (
+                    "NATIVE P2P (see terminal)".into(),
+                    "DIRECT IP REQUIRED".into(),
+                )
+            } else {
+                println!(
+                    "ONLINE RELAY: {relay} / no LAN fallback. The relay sees endpoint identity and connection metadata; QUIC peer authentication and encryption remain end-to-end. Review SCREEN and INPUT independently."
+                );
+                (
+                    "ONLINE HTTPS RELAY (see terminal)".into(),
+                    "SAME RELAY / NO LAN FALLBACK".into(),
+                )
+            }
         } else {
             (
                 screen_address.context("Missing screen route")?.to_string(),
@@ -524,7 +538,7 @@ impl Args {
                     screen: panel.grant(Lane::Screen).is_some(),
                     input: panel.grant(Lane::Input).is_some(),
                 };
-                let (mut incoming, routing) = dispatch(endpoint, peer, scopes);
+                let (mut incoming, routing) = intralink_transport::online::dispatch_with_policy(endpoint, peer, scopes, route.native_peer());
                 router = Some(tokio::spawn(routing));
                 if let Some(connection) = incoming.screen.take()
                     && let Some(grant) = panel.grant(Lane::Screen)

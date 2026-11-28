@@ -712,6 +712,7 @@ fn main() -> Result<()> {
             choose,
             input_port,
             online_relay,
+            native_peer,
             tailnet,
             tailnet_edges,
             bound_display,
@@ -733,7 +734,7 @@ fn main() -> Result<()> {
                     choose,
                     input_port,
                     mode,
-                    online_relay,
+                    online_relay.map(|r| if native_peer { r.native_peer() } else { r }),
                     desktop::tailnet::Mode::new(tailnet, tailnet_edges),
                 )
             })
