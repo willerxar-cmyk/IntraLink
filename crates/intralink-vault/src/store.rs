@@ -12,8 +12,7 @@ use crate::{Profile, RoleChange, envelope};
 
 pub struct Vault {
     path: PathBuf,
-    // Lock released automatically when the file handle is dropped.
-    _lock: File,
+    _lock: HeldLock,
 }
 
 /// A read-only profile lease for one explicitly approved desktop capability.
@@ -39,8 +38,34 @@ impl SessionKind {
 pub struct SessionVault {
     path: PathBuf,
     // Drop the capability lease before releasing the shared profile lease.
-    _capability: File,
-    _profile: File,
+    _capability: HeldLock,
+    _profile: HeldLock,
+}
+
+/// Own a successfully acquired lock. Explicit unlock before closing the
+/// descriptor also releases the flock if a concurrent process spawn briefly
+/// duplicated its open file description before close-on-exec. Never unlock
+/// a file for which acquisition failed.
+struct HeldLock(File);
+impl HeldLock {
+    fn shared(file: File) -> Result<Self> {
+        fs2::FileExt::try_lock_shared(&file)
+            .context("Vault is being edited or used by an exclusive command")?;
+        Ok(Self(file))
+    }
+
+    fn exclusive(file: File) -> Result<Self> {
+        fs2::FileExt::try_lock_exclusive(&file)?;
+        Ok(Self(file))
+    }
+}
+impl Drop for HeldLock {
+    fn drop(&mut self) {
+        if let Err(error) = fs2::FileExt::unlock(&self.0) {
+            eprintln!("Local vault unlock failed: {error}");
+        }
+        // The handle is still closed by File's destructor.
+    }
 }
 
 struct LockPaths {
@@ -109,18 +134,16 @@ impl SessionVault {
         let paths = LockPaths::resolve(path)?;
         // All callers acquire the original profile lock first. A mutating
         // command can never interleave between capability admission and read.
-        let profile = open_lock(&paths.profile)?;
-        fs2::FileExt::try_lock_shared(&profile)
-            .context("Vault is being edited or used by an exclusive command")?;
+        let profile = HeldLock::shared(open_lock(&paths.profile)?)?;
         // Do not create a session lane for an uninitialized profile.
         ensure!(
             paths.path.is_file(),
             "Could not open vault; initialize it first"
         );
-        let capability = open_lock(&sidecar(&paths.path, kind.suffix())?)?;
-        fs2::FileExt::try_lock_exclusive(&capability).with_context(|| {
-            format!("{kind:?} capability already in use; stop the other local command")
-        })?;
+        let capability = HeldLock::exclusive(open_lock(&sidecar(&paths.path, kind.suffix())?)?)
+            .with_context(|| {
+                format!("{kind:?} capability already in use; stop the other local command")
+            })?;
         Ok(Self {
             path: paths.path,
             _capability: capability,
@@ -136,8 +159,7 @@ impl SessionVault {
 impl Vault {
     pub fn lock(path: &Path) -> Result<Self> {
         let paths = LockPaths::resolve(path)?;
-        let lock = open_lock(&paths.profile)?;
-        fs2::FileExt::try_lock_exclusive(&lock).context(
+        let lock = HeldLock::exclusive(open_lock(&paths.profile)?).context(
             "Vault already in use; close active screen/input sessions or the other local command",
         )?;
         Ok(Self {
@@ -235,6 +257,24 @@ mod tests {
     use super::*;
     use crate::{Direction, Peer, Route};
     use intralink_core::Role;
+
+    #[cfg(unix)]
+    #[test]
+    fn explicit_unlock_releases_even_a_duplicated_open_description() -> Result<()> {
+        let dir = tempfile::tempdir()?;
+        let path = dir.path().join("profile.lock");
+        let shared = HeldLock::shared(open_lock(&path)?)?;
+        let duplicate = shared.0.try_clone()?;
+        assert!(HeldLock::exclusive(open_lock(&path)?).is_err());
+        drop(shared);
+        let exclusive = HeldLock::exclusive(open_lock(&path)?)?;
+        let other_duplicate = exclusive.0.try_clone()?;
+        assert!(HeldLock::shared(open_lock(&path)?).is_err());
+        drop(exclusive);
+        let next = HeldLock::shared(open_lock(&path)?)?;
+        drop((next, duplicate, other_duplicate));
+        Ok(())
+    }
 
     #[test]
     fn pending_offer_and_replay_state_survive_vault_reopen() -> Result<()> {

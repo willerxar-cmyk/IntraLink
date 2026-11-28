@@ -41,3 +41,7 @@ Current Windows input-preview adds `control-desktop --choose --input-port PORT` 
 ## Unified Windows CLIENT (2026-11-28)
 
 Current Windows input-preview supports `client-desktop --controller BASE --bind PRIVATE_IPV4:SCREEN_PORT --input-port INPUT_PORT` with one local review/unlock, separate capability approvals and stop-only session dashboard. See [UNIFIED-CLIENT.md](UNIFIED-CLIENT.md) for one-primary-monitor scope, independent worker lifecycle, guards and evidence. This supersedes the earlier separate-CLIENT-command requirement for Windows. The BASE still explicitly verifies the primary because the existing screen protocol has no authenticated monitor binding. Linux/Android, multi-monitor, terminal-free and physical acceptance remain open.
+
+## Explicit lock release regression
+
+Successful profile and capability lock acquisitions now use an RAII owner that explicitly unlocks before closing the handle, including partial admission errors. This addresses a possible transient inherited/duplicated open-file-description lifetime during concurrent process spawning on Unix. Capability unlock still precedes the shared profile unlock; failed acquisition never unlocks another owner. The Unix regression retains duplicate descriptors across owner drop and verifies that independent locks can then be acquired. Existing cross-process exclusivity and invalid-sidecar tests remain mandatory; CI results must be recorded separately.
