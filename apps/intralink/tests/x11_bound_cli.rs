@@ -134,3 +134,67 @@ fn combined_x11_client_is_explicit_and_unattended_review_is_rejected() {
         assert!(String::from_utf8_lossy(&result.stderr).contains("interactive graphical terminal"));
     }
 }
+
+#[cfg(feature = "desktop-preview")]
+#[test]
+fn combined_x11_base_requires_explicit_local_interaction_and_distinct_selection() {
+    let help = stdout(&["control-desktop", "--help"]);
+    assert!(
+        help.contains("--bound-display")
+            && help.contains("--choose")
+            && help.contains("--device")
+            && help.contains("--max-height")
+    );
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("profile.vault");
+    for args in [
+        vec![
+            "control-desktop",
+            "--choose",
+            "--input-port",
+            "45101",
+            "--bound-display",
+        ],
+        vec![
+            "control-desktop",
+            "--device",
+            "a",
+            "--device",
+            "b",
+            "--input-port",
+            "45101",
+            "--bound-display",
+        ],
+        vec!["control-desktop", "--device", "a", "--input-port", "45101"],
+        vec![
+            "control-desktop",
+            "--choose",
+            "--device",
+            "a",
+            "--input-port",
+            "45101",
+            "--bound-display",
+        ],
+        vec![
+            "control-desktop",
+            "--choose",
+            "--input-port",
+            "0",
+            "--bound-display",
+        ],
+    ] {
+        let result = Command::new(env!("CARGO_BIN_EXE_intralink"))
+            .arg("--vault")
+            .arg(&path)
+            .args(&args)
+            .output()
+            .unwrap();
+        assert!(!result.status.success(), "{args:?}");
+        assert_eq!(std::fs::read_dir(dir.path()).unwrap().count(), 0);
+        if !args.contains(&"0") && !(args.contains(&"--choose") && args.contains(&"--device")) {
+            assert!(
+                String::from_utf8_lossy(&result.stderr).contains("interactive graphical terminal")
+            );
+        }
+    }
+}

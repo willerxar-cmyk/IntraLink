@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased - native bound Linux combined BASE
+
+- Add explicit Linux `control-desktop --bound-display` for up to eight paired CLIENTs, independent screen/input lanes and a single acknowledged foreground owner.
+- Reuse the bounded v13 decoder, toolbar, exact matching display binding and geometry epoch; present the canvas through a checked native XCB pixmap on the existing ordered focused XKB event source.
+- Validate entire ordered input batches and exact projected content geometry before forwarding; local-only controls, fresh ARM, release ACK before another owner, and fail-closed lost ACK/focus/visibility/geometry handling.
+- Add disposable native Xvfb presentation, ordered-input/mismatch/ownership and CLI fixtures. Preserve Windows and standalone Linux modes; no global capture or Wayland fallback.
+
+
 ## Unreleased - native bound Linux combined CLIENT
 
 - Add one native XCB CLIENT review/stop panel for explicit v13 screen and input/3 with one fresh approved RandR assertion, independent local scopes, irreversible revocation, visibility and UI lease checks.

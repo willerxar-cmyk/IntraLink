@@ -249,6 +249,13 @@ pub(super) enum DesktopCommand {
         #[arg(long, value_enum, default_value = "compact")]
         codec: MediaMode,
     },
+    /// Open one native X11 combined BASE for up to eight paired CLIENTs.
+    #[cfg(all(
+        target_os = "linux",
+        feature = "desktop-preview",
+        feature = "input-x11-preview"
+    ))]
+    ControlDesktop(desktop::control_x11::Args),
     /// Open a view-only workspace of paired hosts, each locally authorized.
     #[cfg(all(
         feature = "desktop-preview",

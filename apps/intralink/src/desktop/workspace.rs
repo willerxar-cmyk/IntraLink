@@ -59,9 +59,15 @@ pub(super) struct Session {
     stop: Option<oneshot::Sender<()>>,
     pub(super) task: JoinHandle<Result<Option<Stats>>>,
     pub(super) surface: Arc<Mutex<PresentationSurface>>,
-    #[cfg(all(target_os = "windows", feature = "input-preview"))]
+    #[cfg(any(
+        all(target_os = "windows", feature = "input-preview"),
+        all(target_os = "linux", feature = "input-x11-preview")
+    ))]
     pub(super) binding: Arc<std::sync::OnceLock<intralink_core::display_binding::DisplayBinding>>,
-    #[cfg(all(target_os = "windows", feature = "input-preview"))]
+    #[cfg(any(
+        all(target_os = "windows", feature = "input-preview"),
+        all(target_os = "linux", feature = "input-x11-preview")
+    ))]
     pub(super) geometry_epoch: Arc<std::sync::atomic::AtomicU64>,
     background: Arc<AtomicBool>,
     counters: Arc<SessionCounters>,
@@ -93,13 +99,25 @@ pub(super) fn start(target: &Target, endpoint: Endpoint, priority: ViewPriority)
     let (stop, mut cancelled) = oneshot::channel();
     let surface = Arc::new(Mutex::new(PresentationSurface::default()));
     let decode_surface = surface.clone();
-    #[cfg(all(target_os = "windows", feature = "input-preview"))]
+    #[cfg(any(
+        all(target_os = "windows", feature = "input-preview"),
+        all(target_os = "linux", feature = "input-x11-preview")
+    ))]
     let binding = Arc::new(std::sync::OnceLock::new());
-    #[cfg(all(target_os = "windows", feature = "input-preview"))]
+    #[cfg(any(
+        all(target_os = "windows", feature = "input-preview"),
+        all(target_os = "linux", feature = "input-x11-preview")
+    ))]
     let decoded_binding = binding.clone();
-    #[cfg(all(target_os = "windows", feature = "input-preview"))]
+    #[cfg(any(
+        all(target_os = "windows", feature = "input-preview"),
+        all(target_os = "linux", feature = "input-x11-preview")
+    ))]
     let geometry_epoch = Arc::new(std::sync::atomic::AtomicU64::new(0));
-    #[cfg(all(target_os = "windows", feature = "input-preview"))]
+    #[cfg(any(
+        all(target_os = "windows", feature = "input-preview"),
+        all(target_os = "linux", feature = "input-x11-preview")
+    ))]
     let decoded_epoch = geometry_epoch.clone();
     let background = Arc::new(AtomicBool::new(priority == ViewPriority::Background));
     let feedback = background.clone();
@@ -119,7 +137,10 @@ pub(super) fn start(target: &Target, endpoint: Endpoint, priority: ViewPriority)
         let (recycle, mut recycled) = mpsc::channel::<Vec<u8>>(2);
         let mut decoder_task = tokio::task::spawn_blocking(move || -> Result<()> {
             let mut decoder = Decoder::default();
-            #[cfg(all(target_os = "windows", feature = "input-preview"))]
+            #[cfg(any(
+                all(target_os = "windows", feature = "input-preview"),
+                all(target_os = "linux", feature = "input-x11-preview")
+            ))]
             let (mut previous_dimensions, mut epoch) = (None, 0u64);
             while let Some(mut frame) = pending.blocking_recv() {
                 let mut surface = decode_surface
@@ -131,7 +152,10 @@ pub(super) fn start(target: &Target, endpoint: Endpoint, priority: ViewPriority)
                 );
                 // Suspend visual input before a new coordinate mapping is decoded.
                 // Ordinary same-geometry frames do not disturb the active region.
-                #[cfg(all(target_os = "windows", feature = "input-preview"))]
+                #[cfg(any(
+                    all(target_os = "windows", feature = "input-preview"),
+                    all(target_os = "linux", feature = "input-x11-preview")
+                ))]
                 if previous_dimensions != Some(dimensions) {
                     decoded_epoch.store(0, Ordering::Release);
                     epoch = epoch
@@ -155,12 +179,18 @@ pub(super) fn start(target: &Target, endpoint: Endpoint, priority: ViewPriority)
                 } else {
                     surface.update(frame.sequence, dimensions, decode)
                 };
-                #[cfg(all(target_os = "windows", feature = "input-preview"))]
+                #[cfg(any(
+                    all(target_os = "windows", feature = "input-preview"),
+                    all(target_os = "linux", feature = "input-x11-preview")
+                ))]
                 if result.is_err() {
                     decoded_epoch.store(0, Ordering::Release);
                 }
                 result?;
-                #[cfg(all(target_os = "windows", feature = "input-preview"))]
+                #[cfg(any(
+                    all(target_os = "windows", feature = "input-preview"),
+                    all(target_os = "linux", feature = "input-x11-preview")
+                ))]
                 {
                     if mode.bound_display {
                         let valid = frame.binding.is_some_and(|metadata| {
@@ -180,7 +210,10 @@ pub(super) fn start(target: &Target, endpoint: Endpoint, priority: ViewPriority)
                 frame.payload.clear();
                 let _ = recycle.try_send(frame.payload);
             }
-            #[cfg(all(target_os = "windows", feature = "input-preview"))]
+            #[cfg(any(
+                all(target_os = "windows", feature = "input-preview"),
+                all(target_os = "linux", feature = "input-x11-preview")
+            ))]
             decoded_epoch.store(0, Ordering::Release);
             Ok(())
         });
@@ -238,9 +271,15 @@ pub(super) fn start(target: &Target, endpoint: Endpoint, priority: ViewPriority)
         stop: Some(stop),
         task,
         surface,
-        #[cfg(all(target_os = "windows", feature = "input-preview"))]
+        #[cfg(any(
+            all(target_os = "windows", feature = "input-preview"),
+            all(target_os = "linux", feature = "input-x11-preview")
+        ))]
         binding,
-        #[cfg(all(target_os = "windows", feature = "input-preview"))]
+        #[cfg(any(
+            all(target_os = "windows", feature = "input-preview"),
+            all(target_os = "linux", feature = "input-x11-preview")
+        ))]
         geometry_epoch,
         background,
         counters,

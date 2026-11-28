@@ -100,7 +100,10 @@ impl Overview {
         &mut self.pixels
     }
 
-    #[cfg(all(target_os = "windows", feature = "input-preview"))]
+    #[cfg(any(
+        all(target_os = "windows", feature = "input-preview"),
+        all(target_os = "linux", feature = "input-x11-preview")
+    ))]
     pub fn begin_control(&mut self) {
         self.pixels.resize(WIDTH * HEIGHT, BACKGROUND);
         overview::fill(
@@ -132,7 +135,10 @@ impl Overview {
         button(&mut self.pixels, overview::BACK, "BACK", BUTTON);
     }
 
-    #[cfg(all(target_os = "windows", feature = "input-preview"))]
+    #[cfg(any(
+        all(target_os = "windows", feature = "input-preview"),
+        all(target_os = "linux", feature = "input-x11-preview")
+    ))]
     pub fn control_card(
         &mut self,
         index: usize,

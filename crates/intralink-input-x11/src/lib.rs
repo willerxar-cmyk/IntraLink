@@ -17,5 +17,6 @@ pub use native::NativeInput;
 
 mod source;
 mod source_roster;
+mod source_visual;
 pub use source::{Pad, PadEvent, Poll};
 pub use source_roster::{DeviceState, DeviceStatus};

@@ -1,0 +1,401 @@
+//! Generated native Xvfb UI, pinned QUIC and memory input only. The fixture
+//! driver is not part of the production controller or a product dependency.
+use super::*;
+use intralink_core::{
+    desktop::{CodecMode, VideoConfig},
+    display_binding::DisplayBinding,
+    input::{Key, State},
+    media::{MAX_DELTA_BYTES, encode_keyframe},
+};
+use intralink_transport::{
+    desktop::{Capture, CaptureRequest, bind_bound_view, serve_bound_view},
+    input::{Delivery, bind_input_bound, serve_input_bound},
+};
+use std::{
+    net::SocketAddr,
+    process::Command,
+    sync::{Arc, Mutex},
+};
+use tokio::{sync::mpsc, task::JoinHandle};
+
+type History = Arc<Mutex<Vec<(usize, Event)>>>;
+struct Hosts {
+    screen: Endpoint,
+    input: Endpoint,
+    screen_task: JoinHandle<Result<intralink_transport::desktop::Stats>>,
+    input_task: JoinHandle<Result<u32>>,
+    producer: JoinHandle<Result<()>>,
+    consumer: JoinHandle<Result<()>>,
+}
+fn address(endpoint: &Endpoint) -> Result<SocketAddr> {
+    endpoint
+        .bound_sockets()
+        .into_iter()
+        .find(SocketAddr::is_ipv4)
+        .context("Fixture IPv4")
+}
+async fn fixture(
+    index: usize,
+    base: &SecretKey,
+    history: History,
+    color: [u8; 3],
+    fail_release: bool,
+    matched: bool,
+) -> Result<(Entry, Hosts)> {
+    let host = SecretKey::generate();
+    let screen = bind_bound_view(host.clone(), "127.0.0.1:0".parse()?).await?;
+    let input = bind_input_bound(host, "127.0.0.1:0".parse()?).await?;
+    let sa = address(&screen)?;
+    let ia = address(&input)?;
+    let display = Display {
+        width: 1920,
+        height: 1080,
+        scale: 100,
+        rotation: 0,
+    };
+    let binding = DisplayBinding::new([index as u8 + 1; 32], 42, display).unwrap();
+    let input_binding = if matched {
+        binding
+    } else {
+        DisplayBinding::new([99; 32], 42, display).unwrap()
+    };
+    let config = VideoConfig::new(540, 30, 75, 30)
+        .unwrap()
+        .with_mode(CodecMode::Compact);
+    let approved = base.public();
+    let target = Target {
+        name: format!("generated-{index}"),
+        identity: screen.id(),
+        route: Route::new("127.0.0.1", sa.port())?,
+        mode: ViewMode::new(CodecMode::Compact, ViewProtocol::Bounded).with_display_binding(),
+    };
+    let mut entry = Entry::new(target, Route::new("127.0.0.1", ia.port())?);
+    let (source, mut requests) = mpsc::channel::<CaptureRequest>(1);
+    let listener = screen.clone();
+    let screen_task = tokio::spawn(async move {
+        serve_bound_view(&listener, approved, config, source, binding).await
+    });
+    let producer = tokio::spawn(async move {
+        let mut previous = None;
+        while let Some(request) = requests.recv().await {
+            let selected = request.desktop_config.context("Fixture profile")?;
+            let mut data = request.buffer;
+            let response = if previous != Some(selected) {
+                let rgb = color.repeat(selected.width() as usize * selected.height() as usize);
+                ensure!(
+                    encode_keyframe(selected, &rgb, &mut data, MAX_DELTA_BYTES)
+                        .map_err(|e| anyhow::anyhow!("{e:?}"))?,
+                    "Fixture frame overflow"
+                );
+                previous = Some(selected);
+                Capture::AdaptiveFrame {
+                    height: selected.height() as u16,
+                    data,
+                }
+            } else {
+                Capture::Repeat(data)
+            };
+            if request.reply.send(Ok(response)).is_err() {
+                break;
+            }
+        }
+        Ok::<(), anyhow::Error>(())
+    });
+    let (sink, mut deliveries) = mpsc::channel::<Delivery>(1);
+    let listener = input.clone();
+    let input_task = tokio::spawn(async move {
+        serve_input_bound(&listener, approved, 30, sink, input_binding).await
+    });
+    let consumer = tokio::spawn(async move {
+        let mut state = State::default();
+        while let Some(d) = deliveries.recv().await {
+            state.commit(d.record)?;
+            if d.record.event != Event::Heartbeat {
+                history.lock().unwrap().push((index, d.record.event));
+            }
+            if fail_release && d.record.event == Event::Deactivate {
+                drop(d.accepted);
+                break;
+            }
+            ensure!(d.accepted.send(Ok(())).is_ok(), "Fixture ACK canceled");
+        }
+        Ok::<(), anyhow::Error>(())
+    });
+    entry.screen.start(&entry.target, base).await?;
+    entry.priority(ViewPriority::Background);
+    let endpoint = bind_workspace_controller(base.clone()).await?;
+    entry.input.slot = Some(crate::input_slots::fixture_slot(
+        &endpoint,
+        entry.target.name.clone(),
+        entry.target.identity,
+        ia,
+        true,
+    ));
+    entry.input.endpoint = Some(endpoint);
+    entry.input.status = Lane::Connecting;
+    Ok((
+        entry,
+        Hosts {
+            screen,
+            input,
+            screen_task,
+            input_task,
+            producer,
+            consumer,
+        },
+    ))
+}
+impl Hosts {
+    async fn close(self) -> Result<()> {
+        self.screen.close().await;
+        self.input.close().await;
+        let _ = timeout(Duration::from_secs(5), self.screen_task).await??;
+        let _ = timeout(Duration::from_secs(5), self.input_task).await??;
+        timeout(Duration::from_secs(5), self.producer).await???;
+        timeout(Duration::from_secs(5), self.consumer).await???;
+        Ok(())
+    }
+}
+fn xdo(args: &[&str]) -> Result<String> {
+    let output = Command::new("xdotool").args(args).output()?;
+    ensure!(
+        output.status.success(),
+        "Fixture native driver: {}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    Ok(String::from_utf8(output.stdout)?.trim().to_owned())
+}
+fn mouse(window: &str, p: (usize, usize)) -> Result<()> {
+    xdo(&[
+        "mousemove",
+        "--window",
+        window,
+        &p.0.to_string(),
+        &p.1.to_string(),
+    ])?;
+    Ok(())
+}
+async fn until(
+    c: &mut Control,
+    w: &mut Window,
+    base: &SecretKey,
+    done: impl Fn(&Control) -> bool,
+) -> Result<()> {
+    timeout(Duration::from_secs(8), async {
+        while !done(c) {
+            ensure!(c.tick(w, base).await?, "Generated controller closed");
+            sleep(TICK).await;
+        }
+        Ok::<(), anyhow::Error>(())
+    })
+    .await??;
+    Ok(())
+}
+async fn click(
+    c: &mut Control,
+    w: &mut Window,
+    base: &SecretKey,
+    window: &str,
+    p: (usize, usize),
+) -> Result<()> {
+    mouse(window, p)?;
+    for _ in 0..3 {
+        ensure!(c.tick(w, base).await?, "Fixture closed");
+        sleep(TICK).await;
+    }
+    xdo(&["click", "1"])?;
+    ensure!(c.tick(w, base).await?, "Fixture closed after click");
+    Ok(())
+}
+async fn arm(c: &mut Control, w: &mut Window, base: &SecretKey, window: &str) -> Result<()> {
+    let region = c.painted.context("No painted bound control region")?;
+    click(c, w, base, window, (700, 72)).await?;
+    assert_eq!(c.gate.state(), InputState::Waiting);
+    mouse(
+        window,
+        (
+            region.rect.x + region.rect.w / 2,
+            region.rect.y + region.rect.h / 2,
+        ),
+    )?;
+    until(c, w, base, |c| c.gate.state() == InputState::Active).await
+}
+fn assert_color(c: &Control, color: u32) -> Result<()> {
+    let image = canvas::image_rect(c.current().frame.context("No fixture frame")?)
+        .context("Missing image")?;
+    assert_eq!(c.canvas.pixels[image.y * canvas::WIDTH + image.x], color);
+    Ok(())
+}
+async fn scenario(fail_release: bool, second_matches: bool) -> Result<()> {
+    let base = SecretKey::generate();
+    let history = History::default();
+    let (a, ha) = fixture(0, &base, history.clone(), [19, 31, 71], fail_release, true).await?;
+    let (b, hb) = fixture(
+        1,
+        &base,
+        history.clone(),
+        [71, 29, 13],
+        false,
+        second_matches,
+    )
+    .await?;
+    let mut c = Control::new(vec![a, b])?;
+    let mut w = Window::open_visual()?;
+    let window = xdo(&[
+        "search",
+        "--onlyvisible",
+        "--name",
+        r"^IntraLink CONTROL \| SAFE$",
+    ])?;
+    ensure!(
+        window.lines().count() == 1 && !window.is_empty(),
+        "Missing unique generated visual window"
+    );
+    xdo(&["windowfocus", "--sync", &window])?;
+    c.present(&mut w).await?;
+    let result = async {
+        until(&mut c, &mut w, &base, |c| {
+            c.entries
+                .iter()
+                .all(|e| e.screen.live() && e.input.binding().is_some())
+        })
+        .await?;
+        assert!(c.in_overview && c.gate.state() == InputState::Safe);
+        let card = c.overview.layout.card(0).unwrap().preview;
+        click(&mut c, &mut w, &base, &window, (card.x + 10, card.y + 10)).await?;
+        until(&mut c, &mut w, &base, |c| {
+            !c.in_overview && c.painted.is_some()
+        })
+        .await?;
+        assert_color(&c, 0x131f47)?;
+        arm(&mut c, &mut w, &base, &window).await?;
+        let key = Key::new(4).unwrap();
+        xdo(&["key", "a"])?;
+        until(&mut c, &mut w, &base, |_| {
+            history
+                .lock()
+                .unwrap()
+                .contains(&(0, Event::Key { key, down: false }))
+        })
+        .await?;
+        {
+            let h = history.lock().unwrap();
+            let down = h
+                .iter()
+                .position(|e| *e == (0, Event::Key { key, down: true }))
+                .context("Missing ordered down")?;
+            let up = h
+                .iter()
+                .position(|e| *e == (0, Event::Key { key, down: false }))
+                .context("Missing ordered up")?;
+            assert!(down < up);
+        }
+        let region = c.painted.context("Missing active region")?;
+        // Leave the content and return before the next native event pump.
+        mouse(&window, (20, 30))?;
+        mouse(&window, (region.rect.x + 10, region.rect.y + 10))?;
+        xdo(&["key", "b"])?;
+        let tick = c.tick(&mut w, &base).await;
+        if fail_release {
+            assert!(tick.is_err(), "Lost release ACK should fail closed");
+            assert!(c.shutdown(&mut w, true).await.is_err());
+            assert!(
+                !history
+                    .lock()
+                    .unwrap()
+                    .iter()
+                    .any(|(i, e)| *i == 1 && *e == Event::Activate)
+            );
+            return Ok::<(), anyhow::Error>(());
+        }
+        ensure!(tick?, "Fixture stopped");
+        assert_eq!(c.gate.state(), InputState::Safe);
+        assert!(
+            !history
+                .lock()
+                .unwrap()
+                .iter()
+                .any(|(_, e)| matches!(e,Event::Key{key,..} if key.usage()==5))
+        );
+        click(&mut c, &mut w, &base, &window, (865, 525)).await?;
+        until(&mut c, &mut w, &base, |c| c.in_overview).await?;
+        let card = c.overview.layout.card(1).unwrap().preview;
+        click(&mut c, &mut w, &base, &window, (card.x + 10, card.y + 10)).await?;
+        until(&mut c, &mut w, &base, |c| {
+            !c.in_overview && c.selected == 1 && c.current().frame.is_some()
+        })
+        .await?;
+        assert_color(&c, 0x471d0d)?;
+        if !second_matches {
+            assert!(c.painted.is_none() && !c.current().matched());
+            click(&mut c, &mut w, &base, &window, (700, 72)).await?;
+            assert_eq!(c.gate.state(), InputState::Safe);
+        } else {
+            arm(&mut c, &mut w, &base, &window).await?;
+            xdo(&["key", "F12"])?;
+            ensure!(c.tick(&mut w, &base).await?, "F12 should release only");
+            assert_eq!(c.gate.state(), InputState::Safe);
+            let h = history.lock().unwrap();
+            let release = h
+                .iter()
+                .position(|e| *e == (0, Event::Deactivate))
+                .context("Missing owner release")?;
+            let activation = h
+                .iter()
+                .position(|e| *e == (1, Event::Activate))
+                .context("Missing new owner activation")?;
+            assert!(release < activation);
+            drop(h);
+            click(&mut c, &mut w, &base, &window, (95, 72)).await?;
+            until(&mut c, &mut w, &base, |c| {
+                c.current().screen.status.can_start() && c.painted.is_some()
+            })
+            .await?;
+            assert!(c.current().input.binding().is_some());
+            assert!(c.painted.unwrap().video.is_none());
+        }
+        c.shutdown(&mut w, false).await?;
+        Ok(())
+    }
+    .await;
+    if result.is_err() {
+        let _ = c.shutdown(&mut w, true).await;
+    }
+    drop(w);
+    let ca = ha.close().await;
+    let cb = hb.close().await;
+    result.and(ca).and(cb)
+}
+
+#[tokio::test]
+#[ignore = "requires a dedicated authenticated Xvfb display and fixture xdotool"]
+async fn native_xvfb_combined_base_ordered_owner_and_binding() -> Result<()> {
+    let display = std::env::var("DISPLAY")?;
+    ensure!(
+        std::env::var("INTRALINK_X11_TEST_DISPLAY").as_deref() == Ok(display.as_str()),
+        "Dedicated Xvfb display required"
+    );
+    for (lost, matched) in [(false, true), (false, false), (true, true)] {
+        timeout(Duration::from_secs(35), scenario(lost, matched)).await??;
+    }
+    println!(
+        "NATIVE_X11_COMBINED_BASE_PASS two generated clients; native ordered input; release before promotion; mismatch/lost ACK fail closed; no physical desktop"
+    );
+    Ok(())
+}
+
+#[test]
+fn overview_only_selects_real_cards_or_back() {
+    let layout = overview::Layout::new(8).unwrap();
+    for i in 0..8 {
+        let p = layout.card(i).unwrap().preview;
+        assert_eq!(
+            overview_action(layout, (p.x, p.y), 0),
+            Some(Action::Select(i))
+        );
+    }
+    assert_eq!(
+        overview_action(layout, (overview::MODE.x, overview::MODE.y), 0),
+        None
+    );
+}

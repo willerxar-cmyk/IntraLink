@@ -36,3 +36,55 @@ Current Windows unified BASE/CLIENT supports explicit `--bound-display` on both 
 ## Multi-CLIENT extension
 
 The current Windows source extends `--choose` to select up to eight paired CLIENTs in the same BASE window. Single-device operation is preserved. The selected slot owns the foreground interaction; nonselected live screen lanes are independent background previews. See [multi-CLIENT control](MULTI-CLIENT-CONTROL.md) for the new flow and its limits.
+
+
+## Native Linux X11 combined BASE (source preview)
+
+The optional Linux desktop and X11 input build now exposes
+`control-desktop --bound-display`. Select up to eight distinct paired CLIENTs
+graphically or by repeating the explicit device argument:
+
+    intralink control-desktop --choose --input-port 45101 --bound-display
+    intralink control-desktop --device client1 --device client2 --input-port 45101 --bound-display
+
+The current Linux combined mode requires v13 video and input/3 for matching
+visual control. No legacy combined fallback or manual override; existing
+standalone input/1, input/3 and screen commands remain available. Receiver
+ceilings are explicit `--max-height 540|720|1080` and `--max-fps 1..60`.
+Default 1080p/60 is a negotiated ceiling, not a measured performance result.
+
+Use a genuine local X11 login and the existing interactive vault unlock.
+The native fixed 960x540 focused window starts SAFE. Device selection does not
+connect or approve anything. Select a card, start SCREEN and INPUT separately,
+and wait for the independently locally approved CLIENT lanes. Both live lanes
+must have the exact same current pinned DisplayBinding for image control.
+Screen-only and explicitly armed input-only are also supported. In the combined
+view, ARM INPUT is a fresh complete local click; entering the actual displayed
+content while neutral requests Activate and the initial Move. Both must be
+acknowledged before input becomes ACTIVE. F12 releases; Escape closes. Moving
+outside the content, an interrupted native event batch, focus/visibility loss,
+stale video, changed frame epoch or a changed binding invalidates control.
+Reserved/unsupported keys are not forwarded; the native XKB source keeps
+ordered key/button/wheel events and rejects an entire batch containing even a
+short content exit followed by re-entry. The X11 focused window and its
+input controls have no global hooks or input grabs.
+
+The renderer uses the existing shared Rust decoder and local toolbar canvas,
+with a checked XCB offscreen pixmap upload and exact native visual channel
+masks/byte order. A complete image is copied to the owned window, and the
+control region is projected onto the actual sampled pixels, excluding both
+letterboxes. Fixed window resize or RandR changes stop the session. Background
+screen lanes keep independent bounded workers and background priority;
+there is only one selected foreground input owner. Returning to DEVICES is
+SAFE-only. Deactivate must be acknowledged before selecting another CLIENT.
+An uncertain release or activation cancels every input worker rather than
+promoting another owner. Closing stops both capability sets; ordinary
+shutdown releases the active owner first. New sessions require explicit
+local clicks. Both profile capability reservations are retained until close.
+
+Initial scope: one verified local identity-transform RandR output, fixed
+native TrueColor 32bpp controller window; no global physical edge capture,
+no persistent spatial integration on Linux yet, no Wayland/XWayland fallback
+and no terminal-free setup. Native Xvfb tests use generated pixel sources and
+memory input sinks with real pinned QUIC, not physical-device acceptance.
+See the current exact-source CI and benchmark for qualification results.

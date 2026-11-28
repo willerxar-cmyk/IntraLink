@@ -32,3 +32,14 @@ native root pixels (single-output, 32bpp TrueColor), CPU encoder and existing
 QUIC; no Wayland fallback or GPU requirement. Native Linux combined BASE,
 physical/multiple-monitor KVM, and production acceptance remain open. See
 UNIFIED-CLIENT.md and exact benchmark/CI evidence.
+
+
+## Linux combined BASE source checkpoint
+
+The optional desktop + X11 input build now offers a native focused
+`control-desktop --bound-display` workspace with up to eight independently
+approved pinned CLIENTs. It reuses v13 screen decoding and input/3, with
+an ordered XKB event source, checked XCB presentation, exact displayed
+content mapping and one acknowledged input owner. See UNIFIED-CONTROL.md.
+Fixed native X11 geometry only; physical spatial KVM, Wayland, Android
+and real-device acceptance remain separate work.

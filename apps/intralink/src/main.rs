@@ -686,6 +686,12 @@ fn main() -> Result<()> {
             run_async(|| desktop::control::run(&path, device, choose, input_port, mode))
         }
         #[cfg(all(
+            target_os = "linux",
+            feature = "desktop-preview",
+            feature = "input-x11-preview"
+        ))]
+        Command::Desktop(DesktopCommand::ControlDesktop(args)) => run_async(|| args.run(&path)),
+        #[cfg(all(
             feature = "desktop-preview",
             any(target_os = "windows", target_os = "linux")
         ))]

@@ -351,7 +351,10 @@ fn render(
 #[derive(Clone, Copy)]
 pub(crate) enum Kind {
     Screen,
-    #[cfg(all(target_os = "windows", feature = "input-preview"))]
+    #[cfg(any(
+        all(target_os = "windows", feature = "input-preview"),
+        all(target_os = "linux", feature = "input-x11-preview")
+    ))]
     Control,
     #[cfg(all(target_os = "windows", feature = "input-preview"))]
     Input(Protocol),
@@ -361,7 +364,10 @@ impl Kind {
     fn scan(self, _devices: &[Device]) -> Option<JoinHandle<Result<Hints>>> {
         match self {
             Self::Screen => None,
-            #[cfg(all(target_os = "windows", feature = "input-preview"))]
+            #[cfg(any(
+                all(target_os = "windows", feature = "input-preview"),
+                all(target_os = "linux", feature = "input-x11-preview")
+            ))]
             Self::Control => None,
             #[cfg(all(target_os = "windows", feature = "input-preview"))]
             Self::Input(protocol) => {
@@ -403,7 +409,10 @@ pub(crate) async fn choose(profile: &Profile, kind: Kind) -> Result<(Vec<String>
     window.set_target_fps(30);
     let mut canvas = vec![0; WIDTH * HEIGHT];
     let mut selection = Selection::new(devices.len());
-    #[cfg(all(target_os = "windows", feature = "input-preview"))]
+    #[cfg(any(
+        all(target_os = "windows", feature = "input-preview"),
+        all(target_os = "linux", feature = "input-x11-preview")
+    ))]
     if matches!(kind, Kind::Control) {
         selection.control = true;
     }

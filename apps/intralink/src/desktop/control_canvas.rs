@@ -71,8 +71,11 @@ pub(super) enum Action {
     Close,
     Devices,
     Select(usize),
+    #[cfg(target_os = "windows")]
     Layout,
+    #[cfg(target_os = "windows")]
     Map,
+    #[cfg(target_os = "windows")]
     Physical,
 }
 const SCREEN: Rect = Rect {
@@ -137,7 +140,9 @@ impl Chrome {
             Action::Arm => self.arm_allowed || self.state != InputState::Safe,
             Action::Close => true,
             Action::Devices => self.workspace && self.state == InputState::Safe,
-            Action::Select(_) | Action::Layout | Action::Map | Action::Physical => false,
+            Action::Select(_) => false,
+            #[cfg(target_os = "windows")]
+            Action::Layout | Action::Map | Action::Physical => false,
         }
     }
     pub fn hit(self, point: Option<(usize, usize)>) -> Option<Action> {
@@ -323,6 +328,7 @@ impl Canvas {
         }
     }
     /// Passive slots own their decoder surfaces, not a full composite canvas.
+    #[cfg(target_os = "windows")]
     pub fn empty() -> Self {
         Self {
             pixels: Vec::new(),

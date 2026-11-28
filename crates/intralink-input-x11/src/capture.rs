@@ -12,10 +12,10 @@ use xcb::{Connection, Extension, randr, x};
 const MAX_PIXELS: u64 = 33_177_600;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-struct PixelFormat {
+pub(crate) struct PixelFormat {
     order: x::ImageOrder,
     shifts: [u32; 3],
-    depth: u8,
+    pub(crate) depth: u8,
     visual: x::Visualid,
 }
 impl PixelFormat {
@@ -51,7 +51,7 @@ impl PixelFormat {
             visual,
         })
     }
-    fn read(setup: &x::Setup, screen: &x::Screen) -> Result<Self> {
+    pub(crate) fn read(setup: &x::Setup, screen: &x::Screen) -> Result<Self> {
         let depth = screen.root_depth();
         let visual = screen
             .allowed_depths()
@@ -79,6 +79,14 @@ impl PixelFormat {
             format.bits_per_pixel(),
             format.scanline_pad(),
         )
+    }
+    pub(crate) fn encode_rgb(self, rgb: u32) -> [u8; 4] {
+        let [r, g, b] = [(rgb >> 16) & 255, (rgb >> 8) & 255, rgb & 255];
+        let pixel = (r << self.shifts[0]) | (g << self.shifts[1]) | (b << self.shifts[2]);
+        match self.order {
+            x::ImageOrder::LsbFirst => pixel.to_le_bytes(),
+            x::ImageOrder::MsbFirst => pixel.to_be_bytes(),
+        }
     }
     fn decode(self, bytes: &[u8], size: (u16, u16), out: &mut Vec<u8>) -> Result<()> {
         let expected = byte_count(size)?;

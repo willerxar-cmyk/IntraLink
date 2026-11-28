@@ -127,7 +127,8 @@ impl InputLane {
         );
         match bind_workspace_controller(secret.clone()).await {
             Ok(endpoint) => {
-                self.slot = Some(if target.mode.bound_display {
+                #[cfg(target_os = "windows")]
+                let slot = if target.mode.bound_display {
                     start_bound_slot(
                         &endpoint,
                         target.name.clone(),
@@ -143,7 +144,21 @@ impl InputLane {
                         vec![],
                         true,
                     )
-                });
+                };
+                #[cfg(target_os = "linux")]
+                let slot = {
+                    ensure!(
+                        target.mode.bound_display,
+                        "Linux combined control requires input/3"
+                    );
+                    start_bound_slot(
+                        &endpoint,
+                        target.name.clone(),
+                        target.identity,
+                        route.clone(),
+                    )
+                };
+                self.slot = Some(slot);
                 self.endpoint = Some(endpoint);
                 self.status = Lane::Connecting;
             }

@@ -148,6 +148,11 @@ impl Slot {
             .flatten()
     }
 
+    #[cfg(all(target_os = "linux", feature = "desktop-preview"))]
+    pub(super) fn display(&self) -> Option<intralink_core::display_geometry::Display> {
+        self.binding().map(|binding| binding.display())
+    }
+
     pub(crate) fn binding(&self) -> Option<intralink_core::display_binding::DisplayBinding> {
         self.connected()
             .then(|| self.binding.get().copied())
@@ -292,7 +297,13 @@ fn spawn_slot(
 
 // Only the test executable may open this generated loopback transport.
 // The production entry point above always resolves and filters private LAN.
-#[cfg(all(test, target_os = "windows"))]
+#[cfg(all(
+    test,
+    any(
+        target_os = "windows",
+        all(target_os = "linux", feature = "desktop-preview")
+    )
+))]
 pub(crate) fn fixture_slot(
     endpoint: &Endpoint,
     name: String,

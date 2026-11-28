@@ -9,6 +9,8 @@ pub(crate) mod client_host_x11;
 mod codec;
 #[cfg(all(target_os = "windows", feature = "input-preview"))]
 pub(crate) mod control;
+#[cfg(all(target_os = "linux", feature = "input-x11-preview"))]
+pub(crate) mod control_x11;
 mod decoder;
 mod host_calibration;
 mod jpeg;

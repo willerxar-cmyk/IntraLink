@@ -8,9 +8,11 @@ use std::{
 use xcb::{Connection, Extension, Xid, x, xkb};
 
 use crate::{
+    geometry::{self, DisplayObservation},
     keyboard::Keyboard,
     native::require_local_x11,
     source_roster::{self, Card, DeviceStatus},
+    source_visual::{self, VisualFrame},
 };
 
 const WIDTH: u16 = 800;
@@ -44,6 +46,7 @@ pub struct Poll {
 /// or pointer boundary is latched even if focus returns within the same poll.
 pub struct Pad {
     conn: Connection,
+    root: x::Window,
     window: x::Window,
     gc: x::Gcontext,
     wm_protocols: x::Atom,
@@ -64,6 +67,7 @@ pub struct Pad {
     position: Option<(u16, u16)>,
     title: String,
     roster: Vec<Card>,
+    visual: Option<VisualFrame>,
 }
 
 fn normalized(x: i16, y: i16, width: u16, height: u16) -> Option<(u16, u16)> {
@@ -82,17 +86,53 @@ impl Pad {
     }
 
     fn open_display(display: &str) -> Result<Self> {
-        let (conn, index) =
-            Connection::connect_with_extensions(Some(display), &[Extension::Xkb], &[])?;
+        Self::open_mode(display, None)
+    }
+
+    /// Fixed native 960x540 visual controller with checked, ordered X11
+    /// events. No input/connection authority follows from opening it.
+    pub fn open_visual() -> Result<Self> {
+        let display = require_local_x11()?;
+        let observed = geometry::observe_primary()?;
+        Self::open_mode(&display, Some(observed))
+    }
+
+    fn open_mode(display: &str, observed: Option<DisplayObservation>) -> Result<Self> {
+        let extensions = if observed.is_some() {
+            vec![Extension::Xkb, Extension::RandR]
+        } else {
+            vec![Extension::Xkb]
+        };
+        let (conn, index) = Connection::connect_with_extensions(Some(display), &extensions, &[])?;
+        let (width, height) = if observed.is_some() {
+            (source_visual::WIDTH, source_visual::HEIGHT)
+        } else {
+            (WIDTH, HEIGHT)
+        };
         let screen = conn
             .get_setup()
             .roots()
             .nth(index as usize)
             .context("Missing X11 screen")?;
+        let root = screen.root();
         ensure!(
-            screen.width_in_pixels() >= WIDTH && screen.height_in_pixels() >= HEIGHT,
+            screen.width_in_pixels() >= width && screen.height_in_pixels() >= height,
             "X11 display is too small for the input pad"
         );
+        if let Some(approved) = observed {
+            geometry::reject_xwayland(&conn)?;
+            geometry::require_randr(&conn)?;
+            ensure!(
+                geometry::read(&conn, root)? == approved,
+                "Local X11 controller geometry changed"
+            );
+            conn.send_and_check_request(&xcb::randr::SelectInput {
+                window: root,
+                enable: xcb::randr::NotifyMask::SCREEN_CHANGE
+                    | xcb::randr::NotifyMask::CRTC_CHANGE
+                    | xcb::randr::NotifyMask::OUTPUT_CHANGE,
+            })?;
+        }
         let version = conn.wait_for_reply(conn.send_request(&xkb::UseExtension {
             wanted_major: 1,
             wanted_minor: 0,
@@ -136,8 +176,8 @@ impl Pad {
             parent: screen.root(),
             x: 24,
             y: 24,
-            width: WIDTH,
-            height: HEIGHT,
+            width,
+            height,
             border_width: 1,
             class: x::WindowClass::InputOutput,
             visual: screen.root_visual(),
@@ -172,10 +212,15 @@ impl Pad {
             value_list: &[
                 x::Gc::Foreground(screen.white_pixel()),
                 x::Gc::Background(screen.black_pixel()),
+                x::Gc::GraphicsExposures(false),
             ],
         })?;
+        let visual = observed
+            .map(|approved| VisualFrame::open(&conn, window, screen, approved))
+            .transpose()?;
         let mut pad = Self {
             conn,
+            root,
             window,
             gc,
             wm_protocols: atoms.wm_protocols,
@@ -190,13 +235,18 @@ impl Pad {
             mapped: false,
             closed: false,
             stop_reason: None,
-            width: WIDTH,
-            height: HEIGHT,
+            width,
+            height,
             position: None,
             title: String::new(),
             roster: Vec::new(),
+            visual,
         };
-        pad.set_title("IntraLink INPUT | LOCAL | connecting")?;
+        if pad.visual.is_some() {
+            pad.set_title("IntraLink CONTROL | SAFE")?;
+        } else {
+            pad.set_title("IntraLink INPUT | LOCAL | connecting")?;
+        }
         pad.conn.send_and_check_request(&x::MapWindow { window })?;
         // A window manager can map a managed window asynchronously.
         let started = Instant::now();
@@ -249,7 +299,24 @@ impl Pad {
         Ok(())
     }
 
+    /// Present a completed local canvas through a checked offscreen upload.
+    /// Only exact fixed geometry may be used for visual control.
+    pub fn present_visual(&mut self, pixels: &[u32], size: (usize, usize)) -> Result<()> {
+        ensure!(
+            !self.closed
+                && (self.width, self.height) == (source_visual::WIDTH, source_visual::HEIGHT),
+            "Visual controller size changed"
+        );
+        self.visual
+            .as_mut()
+            .context("Not a visual controller")?
+            .present(&self.conn, self.window, self.gc, pixels, size)
+    }
+
     fn paint(&self) -> Result<()> {
+        if let Some(visual) = &self.visual {
+            return visual.repaint(&self.conn, self.window, self.gc);
+        }
         self.conn.send_and_check_request(&x::ClearArea {
             exposures: false,
             window: self.window,
@@ -317,6 +384,10 @@ impl Pad {
             return;
         }
         let Some(key) = self.keyboard.key_for_code(code) else {
+            if self.visual.is_some() {
+                self.interrupt(output);
+                return;
+            }
             // An unsupported physical key may be held across activation.
             // Track it locally, but never translate it into an arbitrary code.
             if down {
@@ -332,6 +403,11 @@ impl Pad {
             }
             self.blocked_selections.remove(&code);
         } else if !self.keys.remove(&code) {
+            return;
+        }
+        if self.visual.is_some() && matches!(key.usage(), 57 | 66 | 71 | 83 | 226 | 227 | 230 | 231)
+        {
+            self.interrupt(output);
             return;
         }
         match key.usage() {
@@ -360,6 +436,10 @@ impl Pad {
                 return;
             }
         } else if !self.buttons.remove(&detail) {
+            return;
+        }
+        if self.visual.is_some() && !matches!(detail, 1..=7) {
+            self.interrupt(output);
             return;
         }
         match detail {
@@ -446,6 +526,9 @@ impl Pad {
                         self.width = e.width();
                         self.height = e.height();
                         self.interrupt(&mut output);
+                        if self.visual.is_some() {
+                            self.close("visual controller resized; reopen");
+                        }
                     }
                 }
                 xcb::Event::X(x::Event::KeyPress(e))
@@ -488,6 +571,9 @@ impl Pad {
                         self.close("window manager close");
                     }
                 }
+                xcb::Event::RandR(_) if self.visual.is_some() => {
+                    self.close("local display configuration changed")
+                }
                 xcb::Event::X(x::Event::MappingNotify(_)) | xcb::Event::Xkb(_) => {
                     mapping_notice = true;
                 }
@@ -502,6 +588,11 @@ impl Pad {
         }
         if !self.closed && mapping_notice && Keyboard::read(&self.conn)? != self.keyboard {
             self.close("native keyboard or pointer map changed");
+        }
+        if !self.closed
+            && let Some(visual) = self.visual.as_mut()
+        {
+            visual.verify(&self.conn, self.root)?;
         }
         if !self.closed {
             // Pipeline independent queries and confirm actual focus.
@@ -548,6 +639,9 @@ impl Pad {
 
 impl Drop for Pad {
     fn drop(&mut self) {
+        if let Some(visual) = &self.visual {
+            visual.close(&self.conn);
+        }
         let _ = self.conn.send_and_check_request(&x::FreeGc { gc: self.gc });
         let _ = self.conn.send_and_check_request(&x::DestroyWindow {
             window: self.window,
@@ -556,198 +650,5 @@ impl Drop for Pad {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    #[ignore = "run only under a disposable authenticated Xvfb display"]
-    fn native_xvfb_focused_source_and_boundary() -> Result<()> {
-        use intralink_core::input::Key;
-        use xcb::xtest;
-
-        let display = std::env::var("DISPLAY")?;
-        ensure!(
-            std::env::var("INTRALINK_X11_TEST_DISPLAY").as_deref() == Ok(display.as_str()),
-            "Native test must run on a dedicated Xvfb display"
-        );
-        let mut pad = Pad::open_display(&display)?;
-        let bound = intralink_core::display_binding::DisplayBinding::new(
-            [7; 32],
-            12,
-            intralink_core::display_geometry::Display {
-                width: 1024,
-                height: 768,
-                scale: 100,
-                rotation: 0,
-            },
-        )
-        .unwrap();
-        let eight: Vec<_> = (0..8)
-            .map(|_| DeviceStatus {
-                name: "Waiting client",
-                state: crate::DeviceState::Connecting,
-                binding: None,
-            })
-            .collect();
-        pad.set_roster(&eight, true)?;
-        assert_eq!(pad.roster.len(), 8);
-        let mut rows = [
-            DeviceStatus {
-                name: "Generated client",
-                state: crate::DeviceState::Connecting,
-                binding: None,
-            },
-            DeviceStatus {
-                name: "Waiting client",
-                state: crate::DeviceState::Connecting,
-                binding: None,
-            },
-        ];
-        pad.set_roster(&rows, true)?;
-        assert_eq!(pad.roster.len(), 2);
-        let (driver, index) =
-            Connection::connect_with_extensions(Some(&display), &[Extension::Test], &[])?;
-        let root = driver
-            .get_setup()
-            .roots()
-            .nth(index as usize)
-            .context("Missing test root")?
-            .root();
-        let version = driver.wait_for_reply(driver.send_request(&xtest::GetVersion {
-            major_version: 2,
-            minor_version: 2,
-        }))?;
-        ensure!(
-            (version.major_version(), version.minor_version()) >= (2, 2),
-            "XTEST unavailable"
-        );
-        let inject = |kind, detail, x, y| -> Result<()> {
-            driver.send_and_check_request(&xtest::FakeInput {
-                r#type: kind,
-                detail,
-                time: 0,
-                root,
-                root_x: x,
-                root_y: y,
-                deviceid: 0,
-            })?;
-            Ok(())
-        };
-        driver.send_and_check_request(&x::SetInputFocus {
-            revert_to: x::InputFocus::PointerRoot,
-            focus: pad.window,
-            time: x::CURRENT_TIME,
-        })?;
-        inject(6, 0, 200, 200)?;
-        let initial = pad.poll()?;
-        assert!(initial.ready && !initial.closed);
-        assert!(pad.neutral()?);
-        let key = Key::new(4).unwrap();
-        let a = pad.keyboard.code(key)?;
-        let f1_key = Key::new(58).unwrap();
-        let f1 = pad.keyboard.code(f1_key)?;
-        assert_eq!(pad.keyboard.key_for_code(f1), Some(f1_key));
-        inject(2, f1, 0, 0)?;
-        let _ = pad
-            .conn
-            .wait_for_reply(pad.conn.send_request(&x::GetInputFocus {}))?;
-        let held = pad.poll()?;
-        assert!(!held.events.contains(&PadEvent::Select(0)));
-        assert!(pad.keys.contains(&f1));
-        rows[0].state = crate::DeviceState::Ready;
-        rows[0].binding = Some(bound);
-        pad.set_roster(&rows, true)?;
-        inject(3, f1, 0, 0)?;
-        let _ = pad
-            .conn
-            .wait_for_reply(pad.conn.send_request(&x::GetInputFocus {}))?;
-        let stale = pad.poll()?;
-        assert!(!stale.events.contains(&PadEvent::Select(0)));
-        assert!(pad.neutral()?);
-        inject(2, f1, 0, 0)?;
-        inject(3, f1, 0, 0)?;
-        let _ = pad
-            .conn
-            .wait_for_reply(pad.conn.send_request(&x::GetInputFocus {}))?;
-        let select = pad.poll()?;
-        assert!(
-            select.events.contains(&PadEvent::Select(0)),
-            "selection missing; ready={}, interrupted={}, closed={}, stop_reason={:?}",
-            select.ready,
-            select.interrupted,
-            select.closed,
-            select.stop_reason
-        );
-        assert!(
-            !select
-                .events
-                .iter()
-                .any(|e| matches!(e, PadEvent::Input(Event::Key { .. })))
-        );
-        assert!(pad.neutral()?);
-
-        // A fast tap must preserve both transitions rather than collapse them
-        // into an empty held-state snapshot.
-        inject(2, a, 0, 0)?;
-        inject(3, a, 0, 0)?;
-        inject(4, 1, 0, 0)?;
-        inject(5, 1, 0, 0)?;
-        inject(4, 4, 0, 0)?;
-        inject(5, 4, 0, 0)?;
-        let _ = pad
-            .conn
-            .wait_for_reply(pad.conn.send_request(&x::GetInputFocus {}))?;
-        let events: Vec<_> = pad
-            .poll()?
-            .events
-            .into_iter()
-            .filter(|e| !matches!(e, PadEvent::Input(Event::Move { .. })))
-            .collect();
-        assert_eq!(
-            events,
-            vec![
-                PadEvent::Input(Event::Key { key, down: true }),
-                PadEvent::Input(Event::Key { key, down: false }),
-                PadEvent::Input(Event::Button {
-                    button: Button::Left,
-                    down: true
-                }),
-                PadEvent::Input(Event::Button {
-                    button: Button::Left,
-                    down: false
-                }),
-                PadEvent::Input(Event::Wheel {
-                    horizontal: false,
-                    steps: 1
-                }),
-            ]
-        );
-
-        // Leaving and re-entering before the next poll cannot hide the
-        // interruption or deliver an event from the same batch.
-        inject(6, 0, 1000, 750)?;
-        inject(6, 0, 200, 200)?;
-        inject(2, a, 0, 0)?;
-        inject(3, a, 0, 0)?;
-        let _ = pad
-            .conn
-            .wait_for_reply(pad.conn.send_request(&x::GetInputFocus {}))?;
-        let interrupted = pad.poll()?;
-        assert!(interrupted.interrupted && interrupted.events.is_empty());
-        assert!(pad.neutral()?);
-        driver.send_and_check_request(&x::UnmapWindow { window: pad.window })?;
-        assert!(pad.poll()?.closed);
-        println!(
-            "NATIVE_X11_ROSTER_SOURCE_PASS eight generated cards; observed held selection blocked on readiness change; fresh release accepted; no physical desktop"
-        );
-        Ok(())
-    }
-
-    #[test]
-    fn normalized_pointer_rejects_outside_and_preserves_edges() {
-        assert_eq!(normalized(0, 0, 800, 440), Some((0, 0)));
-        assert_eq!(normalized(799, 439, 800, 440), Some((65535, 65535)));
-        assert_eq!(normalized(-1, 0, 800, 440), None);
-        assert_eq!(normalized(800, 0, 800, 440), None);
-    }
-}
+#[path = "source_tests.rs"]
+mod tests;
