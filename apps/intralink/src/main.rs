@@ -713,6 +713,7 @@ fn main() -> Result<()> {
             input_port,
             online_relay,
             tailnet,
+            tailnet_edges,
             bound_display,
             adaptive_resolution,
             negotiate_codec,
@@ -733,7 +734,7 @@ fn main() -> Result<()> {
                     input_port,
                     mode,
                     online_relay,
-                    tailnet,
+                    desktop::tailnet::Mode::new(tailnet, tailnet_edges),
                 )
             })
         }

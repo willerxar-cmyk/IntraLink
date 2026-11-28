@@ -277,3 +277,90 @@ fn explicit_tailnet_requires_bound_mode_and_excludes_other_routes() {
         .unwrap();
     assert!(result.status.success());
 }
+
+#[test]
+fn tailnet_edges_are_opt_in_only_and_need_multiple_paired_clients() {
+    let directory = tempfile::tempdir().unwrap();
+    let vault = directory.path().join("profile.vault");
+    for (args, expected) in [
+        (
+            vec![
+                "control-desktop",
+                "--choose",
+                "--bound-display",
+                "--tailnet-edges",
+                "--input-port",
+                "45101",
+            ],
+            "cannot be used with",
+        ),
+        (
+            vec![
+                "control-desktop",
+                "--choose",
+                "--bound-display",
+                "--tailnet-edges",
+                "--online-relay",
+                "https://relay.example.org",
+            ],
+            "cannot be used with",
+        ),
+        (
+            vec![
+                "control-desktop",
+                "--choose",
+                "--bound-display",
+                "--tailnet-edges",
+            ],
+            "--tailnet",
+        ),
+        (
+            vec![
+                "control-desktop",
+                "--device",
+                "one",
+                "--tailnet",
+                "--bound-display",
+                "--tailnet-edges",
+            ],
+            "at least two selected CLIENTs",
+        ),
+        (
+            vec![
+                "control-desktop",
+                "--device",
+                "one",
+                "--device",
+                "two",
+                "--tailnet",
+                "--bound-display",
+                "--tailnet-edges",
+            ],
+            "interactive graphical terminal",
+        ),
+        (
+            vec![
+                "control-desktop",
+                "--choose",
+                "--tailnet",
+                "--bound-display",
+                "--tailnet-edges",
+            ],
+            "interactive graphical terminal",
+        ),
+    ] {
+        let result = Command::new(env!("CARGO_BIN_EXE_intralink"))
+            .arg("--vault")
+            .arg(&vault)
+            .args(&args)
+            .output()
+            .unwrap();
+        assert!(!result.status.success(), "{args:?}");
+        assert!(
+            String::from_utf8_lossy(&result.stderr).contains(expected),
+            "{args:?}: {}",
+            String::from_utf8_lossy(&result.stderr)
+        );
+        assert_eq!(std::fs::read_dir(directory.path()).unwrap().count(), 0);
+    }
+}

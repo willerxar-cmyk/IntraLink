@@ -1,6 +1,6 @@
 # Tailscale / Headscale private remote workspace
 
-IntraLink has three explicit route modes: existing private LAN, existing explicit Iroh HTTPS relay, and an enrolled Tailscale tailnet (including a self-hosted Headscale control plane). Prefer tailnet for remote deployments you administer. No automatic route selection, fallback, public bind or implicit trust is added. Headscale coordinates nodes; Tailscale/WireGuard carries the UDP traffic, direct where possible or via DERP when needed. IntraLink retains pinned end-to-end QUIC, signed pairing, fresh display binding and independent local screen/input approval. The BASE uses one outbound socket bound to its exact overlay IPv4; each CLIENT uses one explicit overlay UDP listener with two independent bound ALPNs. The existing direct LAN KVM remains unchanged; physical edge control on tailnet remains disabled until independently qualified.
+IntraLink has three explicit route modes: existing private LAN, existing explicit Iroh HTTPS relay, and an enrolled Tailscale tailnet (including a self-hosted Headscale control plane). Prefer tailnet for remote deployments you administer. No automatic route selection, fallback, public bind or implicit trust is added. Headscale coordinates nodes; Tailscale/WireGuard carries the UDP traffic, direct where possible or via DERP when needed. IntraLink retains pinned end-to-end QUIC, signed pairing, fresh display binding and independent local screen/input approval. The BASE uses one outbound socket bound to its exact overlay IPv4; each CLIENT uses one explicit overlay UDP listener with two independent bound ALPNs. The existing direct LAN KVM remains unchanged; physical edge control on tailnet remains disabled by default; the explicit preview below requires local review and recent input acknowledgments.
 
 ## Prepare a dedicated Headscale deployment
 
@@ -100,3 +100,30 @@ networks without a default route, making the lab relay the only reachable
 path. Requires namespace/TUN support, openssl, curl, Python/PyYAML and iproute2.
 No production keys or display capture. Test evidence is separate from the
 actual owner-operated deployment and physical WAN acceptance.
+
+## Explicit Tailnet physical KVM preview
+
+On an input-enabled BASE with at least two already paired, visible Tailnet
+CLIENTs, opt in using:
+
+    intralink control-desktop --choose --bound-display --tailnet --tailnet-edges
+
+Ordinary Tailnet card selection and explicit Iroh relay remain unchanged.
+Select 2-8 paired CLIENTs, start each locally approved bound input/3 lane,
+review and save the actual display geometry using LAYOUT, then choose KVM.
+A separate visible ARM EDGES action is still mandatory. The preview checks
+the most recent successful existing input ACK (at most 200 ms, sampled within
+1.5 seconds) for every selected peer at entry, fresh arm and first crossing
+from BASE. No additional polling packets are sent. If a sample becomes
+unsuitable before activation, the preview requires a fresh arm; it never
+queues a delayed activation. The existing 500 ms per-event budget, UI lease,
+neutral handoff, exact binding and release-before-activate guards are retained.
+F12/Escape and local stop remain available. Once active, the existing
+fail-closed input watchdogs and ACK barriers remain authoritative.
+
+This is explicitly a physical KVM preview, not global background interception
+or production WAN certification. Real tunnel tests use generated geometry
+and memory input; native graphical acceptance remains separate. Do not
+enable unattended control, bypass the visible local consent, or relax the
+latency and release guards to make a test pass. The Iroh relay path has no
+physical edge preview.

@@ -68,6 +68,9 @@ pub(crate) struct Args {
     /// Use local enrolled Tailscale/Headscale networking; saved literal IPv4 routes only.
     #[arg(long, requires = "bound_display", conflicts_with = "online_relay")]
     tailnet: bool,
+    /// Opt-in Tailnet physical KVM preview; requires local layout review and fresh ARM.
+    #[arg(long, requires_all=["tailnet","bound_display"], conflicts_with_all=["online_relay","input_port"])]
+    tailnet_edges: bool,
     /// Require v13/input/3; no fallback or manual source verification.
     #[arg(long)]
     bound_display: bool,
@@ -438,7 +441,14 @@ impl Control {
             }
             Action::Physical if self.in_overview => {
                 self.spatial.sync(&self.entries);
-                let review = self.spatial.physical_review(&self.entries)?;
+                let review = match self.spatial.physical_review(&self.entries) {
+                    Ok(review) => review,
+                    Err(error) => {
+                        eprintln!("Physical review rejected: {error:#}");
+                        self.reset_presentation();
+                        return Ok(true);
+                    }
+                };
                 for entry in &self.entries {
                     entry.priority(ViewPriority::Background);
                 }

@@ -86,7 +86,7 @@ fn bindings(entries: &[Entry]) -> Option<Vec<DisplayBinding>> {
         .iter()
         .map(|entry| {
             let v = &entry.viewer;
-            if v.input.online.is_some()
+            if !v.input.permits_spatial()
                 || !v.bound_mode
                 || v.unsafe_input
                 || v.gate.state() != InputState::Safe
@@ -122,6 +122,7 @@ pub(super) struct Toolbar {
     pub(super) ready: bool,
     pub(super) reviewed: bool,
     pub map: bool,
+    pub(super) physical_ready: bool,
 }
 
 #[derive(Default)]
@@ -156,6 +157,8 @@ impl Panel {
             ready: current.is_some(),
             reviewed: self.review.is_some(),
             map: self.map,
+            physical_ready: self.review.is_some()
+                && entries.iter().all(|e| e.viewer.input.spatial_entry_ready()),
         }
     }
 
@@ -289,17 +292,19 @@ impl Panel {
                 0xa8b9ca,
             );
         }
-        let caption =
-            self.notice
-                .unwrap_or(if entries.iter().any(|e| e.viewer.input.online.is_some()) {
-                    "ONLINE / CARD SELECTION / PHYSICAL KVM REQUIRES LAN"
-                } else if !state.ready {
-                    "START BOUND INPUT ON ALL CLIENTS TO REVIEW LAYOUT"
-                } else if state.reviewed {
-                    "LAYOUT REVIEWED / KVM IS INPUT ONLY / SAFE"
-                } else {
-                    "ALL INPUTS READY / REVIEW YOUR DISPLAY LAYOUT"
-                });
+        let caption = self.notice.unwrap_or(
+            if entries.iter().any(|e| !e.viewer.input.permits_spatial()) {
+                "REMOTE CARDS / TAILNET EDGES NEED EXPLICIT OPT-IN"
+            } else if !state.ready {
+                "START BOUND INPUT ON ALL CLIENTS TO REVIEW LAYOUT"
+            } else if state.reviewed && !state.physical_ready {
+                "TAILNET KVM WAITING FOR RECENT ACK <= 200MS"
+            } else if state.reviewed {
+                "LAYOUT REVIEWED / KVM IS INPUT ONLY / SAFE"
+            } else {
+                "ALL INPUTS READY / REVIEW YOUR DISPLAY LAYOUT"
+            },
+        );
         overview::fill(
             pixels,
             Rect {
@@ -318,7 +323,7 @@ impl Panel {
             if state.map { "CARDS" } else { "MAP" },
             state.reviewed,
         );
-        button(pixels, PHYSICAL, "KVM", state.reviewed);
+        button(pixels, PHYSICAL, "KVM", state.physical_ready);
     }
 
     pub fn hit(
@@ -337,7 +342,7 @@ impl Panel {
             return state.reviewed.then_some(Action::Map);
         }
         if PHYSICAL.contains(x, y) {
-            return state.reviewed.then_some(Action::Physical);
+            return state.physical_ready.then_some(Action::Physical);
         }
         if state.map {
             if overview::BACK.contains(x, y) {
@@ -359,6 +364,10 @@ impl Panel {
             .clone()
             .context("Review physical topology first")?;
         let current = bindings(entries).context("Current input sessions unavailable")?;
+        if !entries.iter().all(|e| e.viewer.input.spatial_entry_ready()) {
+            self.notice = Some("TAILNET KVM NEEDS RECENT ACK <= 200MS / RETRY");
+            return Ok(());
+        }
         ensure!(
             review.matches(topology_store::observe_base()?, &current),
             "Display or session changed; review topology again"
@@ -408,6 +417,7 @@ impl Panel {
         for entry in entries.iter() {
             entry.priority(ViewPriority::Background);
         }
+        let tailnet_preview = entries.iter().any(|e| e.viewer.input.online.is_some());
         let slots: Vec<Slot> = entries
             .iter_mut()
             .map(|e| {
@@ -424,6 +434,7 @@ impl Panel {
             &slots,
             SourceMode::CompactRaw,
             Some(window),
+            tailnet_preview,
         )
         .await;
         // Restore ownership of the workers before returning either result.
@@ -552,6 +563,7 @@ mod tests {
             ready: false,
             reviewed: false,
             map: false,
+            physical_ready: false,
         };
         assert_eq!(panel.hit(layout, at(LAYOUT), 0, off), None);
         assert_eq!(panel.hit(layout, at(PHYSICAL), 0, off), None);

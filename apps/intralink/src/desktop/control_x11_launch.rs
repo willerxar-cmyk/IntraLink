@@ -28,6 +28,10 @@ impl Args {
             self.device.iter().collect::<BTreeSet<_>>().len() == self.device.len(),
             "Duplicate CLIENT selection"
         );
+        ensure!(
+            !self.tailnet_edges || self.choose || self.device.len() >= 2,
+            "Tailnet edge preview requires at least two selected CLIENTs"
+        );
         require_graphical_terminal()?;
         ensure!(
             self.bound_display,
@@ -46,9 +50,10 @@ impl Args {
             None
         };
         let shared_route = if let Some(status) = &tailnet_status {
-            Some(crate::desktop::shared_route::SharedRoute::Tailnet(
-                std::net::SocketAddrV4::new(status.local, 0),
-            ))
+            Some(crate::desktop::shared_route::SharedRoute::Tailnet {
+                address: std::net::SocketAddrV4::new(status.local, 0),
+                edges: self.tailnet_edges,
+            })
         } else {
             self.online_relay
                 .map(crate::desktop::shared_route::SharedRoute::Relay)
@@ -77,6 +82,10 @@ impl Args {
         ensure!(
             (1..=MAX_DEVICES).contains(&names.len()),
             "Select 1-8 paired CLIENTs"
+        );
+        ensure!(
+            !self.tailnet_edges || names.len() >= 2,
+            "Tailnet edge preview requires at least two selected CLIENTs"
         );
         let mut entries = Vec::with_capacity(names.len());
         let mut identities = BTreeSet::new();

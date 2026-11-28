@@ -249,7 +249,7 @@ for n in 2 3; do
     if python3 - "$run/status1.json" "${ipaddr[$n]}" <<'PY'
 import json,sys
 j=json.load(open(sys.argv[1]))
-assert any(sys.argv[2] in (p.get("TailscaleIPs") or []) for p in (j.get("Peer") or {}).values())
+sys.exit(0 if any(sys.argv[2] in (p.get("TailscaleIPs") or []) for p in (j.get("Peer") or {}).values()) else 1)
 PY
     then break; fi
     sleep .3
@@ -288,4 +288,24 @@ wait "$base" || { grep -v '^FIXTURE_ID ' "$run/cohort-base.log"; exit 1; }
 wait "$c2" || { grep -v '^FIXTURE_ID ' "$run/cohort-client2.log"; exit 1; }
 wait "$c3" || { grep -v '^FIXTURE_ID ' "$run/cohort-client3.log"; exit 1; }
 grep -E '^(BASE_MULTI_PASS|COHORT_|CLIENT_PASS)' "$run/cohort-base.log" "$run/cohort-client2.log" "$run/cohort-client3.log" | sed "s|$run/||"
+for n in 2 3; do
+  nsenter -t "${holder[$n]}" -n "$fixture" CLIENT tailnet "${ipaddr[$n]}:45100" "${ipaddr[1]}:45101" "$run/spatial-peer$n.txt" "$([[ "$n" == 2 ]] && echo spatial-right || echo spatial-left)" >"$run/spatial-client$n.log" 2>&1 &
+  pids+=("$!")
+  if [[ "$n" == 2 ]]; then c2=$!; else c3=$!; fi
+done
+nsenter -t "${holder[1]}" -n "$fixture" BASE_MULTI tailnet "${ipaddr[1]}:0" "${ipaddr[2]}:45100" "$run/spatial-base2.txt" "${ipaddr[3]}:45100" "$run/spatial-base3.txt" spatial >"$run/spatial-base.log" 2>&1 &
+base=$!
+pids+=("$base")
+for _ in $(seq 1 50); do
+  if grep -q '^FIXTURE_ID ' "$run/spatial-base.log" && grep -q '^FIXTURE_ID ' "$run/spatial-client2.log" && grep -q '^FIXTURE_ID ' "$run/spatial-client3.log"; then break; fi
+  sleep .1
+done
+for n in 2 3; do
+  awk '/^FIXTURE_ID /{print $2; exit}' "$run/spatial-base.log" >"$run/spatial-peer$n.txt"
+  awk '/^FIXTURE_ID /{print $2; exit}' "$run/spatial-client$n.log" >"$run/spatial-base$n.txt"
+done
+wait "$base" || { grep -v '^FIXTURE_ID ' "$run/spatial-base.log"; exit 1; }
+wait "$c2" || { grep -v '^FIXTURE_ID ' "$run/spatial-client2.log"; exit 1; }
+wait "$c3" || { grep -v '^FIXTURE_ID ' "$run/spatial-client3.log"; exit 1; }
+grep -E '^(BASE_MULTI_PASS|COHORT_|SPATIAL_COHORT_PASS|CLIENT_PASS)' "$run/spatial-base.log" "$run/spatial-client2.log" "$run/spatial-client3.log" | sed "s|$run/||"
 echo "HEADSCALE_COHORT_PASS mode=$mode"

@@ -14,7 +14,7 @@ impl Args {
             None
         };
         let shared_route = tailnet
-            .map(super::super::shared_route::SharedRoute::Tailnet)
+            .map(super::super::shared_route::SharedRoute::tailnet_client)
             .or_else(|| {
                 self.online_relay
                     .clone()

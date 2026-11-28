@@ -15,6 +15,30 @@ use tokio::{io::AsyncReadExt, process::Command, time::timeout};
 const STATUS_LIMIT: u64 = 4 * 1024 * 1024;
 const STATUS_TIMEOUT: Duration = Duration::from_secs(5);
 
+#[cfg(target_os = "windows")]
+#[derive(Clone, Copy)]
+pub(crate) enum Mode {
+    Disabled,
+    Cards,
+    Edges,
+}
+#[cfg(target_os = "windows")]
+impl Mode {
+    pub(crate) fn new(enabled: bool, edges: bool) -> Self {
+        match (enabled, edges) {
+            (true, true) => Self::Edges,
+            (true, false) => Self::Cards,
+            _ => Self::Disabled,
+        }
+    }
+    pub(super) fn enabled(self) -> bool {
+        !matches!(self, Self::Disabled)
+    }
+    pub(super) fn edges(self) -> bool {
+        matches!(self, Self::Edges)
+    }
+}
+
 #[derive(Debug)]
 pub(super) struct Status {
     pub(super) local: Ipv4Addr,

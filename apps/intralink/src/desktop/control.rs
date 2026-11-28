@@ -548,8 +548,10 @@ pub(crate) async fn run(
     input_port: Option<u16>,
     mode: ViewMode,
     relay: Option<intralink_transport::online::RelayRoute>,
-    tailnet: bool,
+    tailnet_mode: super::tailnet::Mode,
 ) -> Result<()> {
+    let tailnet = tailnet_mode.enabled();
+    let edges = tailnet_mode.edges();
     ensure!(
         (choose && device.is_empty())
             || (!choose && (1..=intralink_core::workspace::MAX_DEVICES).contains(&device.len())),
@@ -558,6 +560,10 @@ pub(crate) async fn run(
     ensure!(
         device.iter().collect::<BTreeSet<_>>().len() == device.len(),
         "Duplicate CLIENT selection"
+    );
+    ensure!(
+        !edges || choose || device.len() >= 2,
+        "Tailnet edge preview requires at least two selected CLIENTs"
     );
     super::require_graphical_terminal()?;
     ensure!(
@@ -579,9 +585,10 @@ pub(crate) async fn run(
         None
     };
     let shared_route = if let Some(status) = &tailnet_status {
-        Some(super::shared_route::SharedRoute::Tailnet(
-            std::net::SocketAddrV4::new(status.local, 0),
-        ))
+        Some(super::shared_route::SharedRoute::Tailnet {
+            address: std::net::SocketAddrV4::new(status.local, 0),
+            edges,
+        })
     } else {
         relay.map(super::shared_route::SharedRoute::Relay)
     };
@@ -605,6 +612,10 @@ pub(crate) async fn run(
     ensure!(
         (1..=intralink_core::workspace::MAX_DEVICES).contains(&names.len()),
         "Select 1-8 paired CLIENTs"
+    );
+    ensure!(
+        !edges || names.len() >= 2,
+        "Tailnet edge preview requires at least two selected CLIENTs"
     );
     let mut targets = Vec::new();
     let mut identities = BTreeSet::new();

@@ -79,12 +79,14 @@ impl ScreenLane {
                     ViewPriority::Foreground,
                     relay.clone(),
                 ),
-                crate::desktop::shared_route::SharedRoute::Tailnet(_) => workspace::start_tailnet(
-                    target,
-                    online.endpoint.clone(),
-                    ViewPriority::Foreground,
-                    crate::desktop::tailnet::saved_address(&target.route)?,
-                ),
+                crate::desktop::shared_route::SharedRoute::Tailnet { .. } => {
+                    workspace::start_tailnet(
+                        target,
+                        online.endpoint.clone(),
+                        ViewPriority::Foreground,
+                        crate::desktop::tailnet::saved_address(&target.route)?,
+                    )
+                }
             });
             self.status = Lane::Connecting;
             return Ok(());
@@ -208,7 +210,7 @@ impl InputLane {
                         relay.clone(),
                     )
                 }
-                crate::desktop::shared_route::SharedRoute::Tailnet(_) => {
+                crate::desktop::shared_route::SharedRoute::Tailnet { .. } => {
                     crate::input_slots::start_bound_slot_tailnet(
                         &online.endpoint,
                         target.name.clone(),
@@ -263,6 +265,15 @@ impl InputLane {
             }
         }
         Ok(())
+    }
+    pub(super) fn permits_spatial(&self) -> bool {
+        self.online
+            .as_ref()
+            .is_none_or(|route| route.route.permits_edges())
+    }
+    pub(super) fn spatial_entry_ready(&self) -> bool {
+        self.permits_spatial()
+            && (self.online.is_none() || self.slot.as_ref().is_some_and(Slot::recent_spatial_ack))
     }
     pub(super) fn binding(&self) -> Option<DisplayBinding> {
         self.slot.as_ref().and_then(Slot::binding)

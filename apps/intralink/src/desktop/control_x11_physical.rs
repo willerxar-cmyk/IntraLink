@@ -267,7 +267,7 @@ impl Physical<'_> {
         if self.armed.is_none() {
             match self.gesture.action(&poll, window)? {
                 Some(Action::Close) => return Ok(false),
-                Some(Action::Arm) => {
+                Some(Action::Arm) if entries.iter().all(|e| e.input.spatial_entry_ready()) => {
                     self.armed = Some(Instant::now());
                     self.detector.reset();
                 }
@@ -356,6 +356,11 @@ impl Physical<'_> {
                 );
             }
             if let Some(proposal) = proposal {
+                if !entries.iter().all(|e| e.input.spatial_entry_ready()) {
+                    self.armed = None;
+                    self.detector.reset();
+                    return Ok(true);
+                }
                 self.transfer(entries, parent, window, proposal.transfer)
                     .await?;
             }

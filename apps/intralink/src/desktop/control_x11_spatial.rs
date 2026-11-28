@@ -49,7 +49,8 @@ impl PhysicalReview {
     pub fn valid(&self, entries: &[Entry]) -> bool {
         entries.len() == self.bindings.len()
             && entries.iter().zip(&self.bindings).all(|(e, b)| {
-                e.input.status == Lane::Live
+                e.input.permits_spatial()
+                    && e.input.status == Lane::Live
                     && e.target.mode.bound_display
                     && e.input.binding() == Some(*b)
             })
@@ -73,12 +74,13 @@ pub(super) struct Panel {
     notice: Option<&'static str>,
     revision: u64,
     painted: Option<u64>,
+    physical_ready: bool,
 }
 fn bindings(entries: &[Entry]) -> Option<Vec<DisplayBinding>> {
     entries
         .iter()
         .map(|e| {
-            if e.input.online.is_some()
+            if !e.input.permits_spatial()
                 || e.input.status != Lane::Live
                 || !e.target.mode.bound_display
             {
@@ -100,6 +102,7 @@ impl Panel {
     fn invalidate(&mut self) {
         if self.reviewed.is_some() || self.editing.is_some() || self.map {
             self.reviewed = None;
+            self.physical_ready = false;
             self.editing = None;
             self.map = false;
             self.notice = Some("DISPLAY OR SESSION CHANGED / REVIEW AGAIN");
@@ -115,6 +118,12 @@ impl Panel {
     }
     pub fn sync(&mut self, entries: &[Entry]) {
         self.sync_bindings(bindings(entries));
+        let ready =
+            self.reviewed.is_some() && entries.iter().all(|e| e.input.spatial_entry_ready());
+        if ready != self.physical_ready {
+            self.physical_ready = ready;
+            self.changed();
+        }
         if (self.editing.is_some() || self.reviewed.is_some())
             && self.checked.is_none_or(|t| t.elapsed() >= CHECK)
         {
@@ -175,7 +184,7 @@ impl Panel {
             return None;
         }
         if PHYSICAL.contains(p.0, p.1) {
-            return self.reviewed.is_some().then_some(Action::Physical);
+            return self.physical_ready.then_some(Action::Physical);
         }
         if LAYOUT.contains(p.0, p.1) {
             return self.ready().then_some(Action::Layout);
@@ -207,6 +216,10 @@ impl Panel {
             .as_ref()
             .context("Review and save the layout first")?;
         let current = Snapshot::new(bindings(entries).context("A bound input lane ended")?)?;
+        ensure!(
+            entries.iter().all(|e| e.input.spatial_entry_ready()),
+            "Tailnet KVM needs recent input ACKs within 200ms; retry with a stable route"
+        );
         ensure!(
             current == review.snapshot,
             "Display or session changed; review again"
@@ -253,6 +266,7 @@ impl Panel {
             layout: edit.draft.layout,
         });
         self.map = true;
+        self.physical_ready = entries.iter().all(|e| e.input.spatial_entry_ready());
         self.notice = Some("LAYOUT SAVED / SELECT A CLIENT / INPUT SAFE");
         Ok(())
     }
@@ -330,7 +344,7 @@ impl Panel {
                 0xa8b9ca,
             );
         }
-        button(canvas, PHYSICAL, "KVM", self.reviewed.is_some());
+        button(canvas, PHYSICAL, "KVM", self.physical_ready);
         button(canvas, LAYOUT, "LAYOUT", self.ready());
         button(
             canvas,
@@ -342,11 +356,19 @@ impl Panel {
             label(
                 canvas,
                 (12, 45),
-                if entries.iter().any(|e| e.input.online.is_some()) {
-                    "ONLINE / CARDS ONLY / KVM REQUIRES LAN"
+                if entries.iter().any(|e| !e.input.permits_spatial()) {
+                    "REMOTE CARDS / TAILNET EDGES NEED OPT-IN"
                 } else {
                     "START EVERY INPUT/3 LANE TO ARRANGE"
                 },
+                1,
+                0xffbd70,
+            );
+        } else if self.reviewed.is_some() && !self.physical_ready && !self.map {
+            label(
+                canvas,
+                (12, 45),
+                "TAILNET KVM WAITING FOR ACK <= 200MS",
                 1,
                 0xffbd70,
             );

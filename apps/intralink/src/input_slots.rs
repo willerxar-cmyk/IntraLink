@@ -29,6 +29,44 @@ use tokio::{sync::oneshot, task::JoinHandle, time::MissedTickBehavior};
 
 const HEARTBEAT: Duration = Duration::from_millis(500);
 const UI_LEASE: Duration = Duration::from_secs(1);
+#[cfg(any(
+    all(target_os = "windows", feature = "input-preview"),
+    all(
+        target_os = "linux",
+        feature = "input-x11-preview",
+        feature = "desktop-preview"
+    )
+))]
+#[derive(Default)]
+struct AckHealth(Mutex<Option<(Instant, Duration)>>);
+#[cfg(any(
+    all(target_os = "windows", feature = "input-preview"),
+    all(
+        target_os = "linux",
+        feature = "input-x11-preview",
+        feature = "desktop-preview"
+    )
+))]
+impl AckHealth {
+    fn record(&self, started: Instant) -> Result<()> {
+        let now = Instant::now();
+        *self
+            .0
+            .lock()
+            .map_err(|_| anyhow::anyhow!("Input ACK health poisoned"))? =
+            Some((now, now.saturating_duration_since(started)));
+        Ok(())
+    }
+    fn ready(&self, now: Instant) -> bool {
+        self.0.lock().is_ok_and(|value| {
+            value.is_some_and(|(at, elapsed)| {
+                now.saturating_duration_since(at) <= Duration::from_millis(1500)
+                    && elapsed <= Duration::from_millis(200)
+            })
+        })
+    }
+}
+
 type Target = (String, EndpointId, Route, Vec<SocketAddr>);
 
 pub(super) async fn load_targets(
@@ -130,6 +168,15 @@ pub(super) struct Slot {
     sender: input_queue::Sender,
     ready: Arc<AtomicBool>,
     last_ui: Arc<Mutex<Instant>>,
+    #[cfg(any(
+        all(target_os = "windows", feature = "input-preview"),
+        all(
+            target_os = "linux",
+            feature = "input-x11-preview",
+            feature = "desktop-preview"
+        )
+    ))]
+    ack_health: Arc<AckHealth>,
     pub(super) task: JoinHandle<Result<()>>,
     #[cfg(target_os = "windows")]
     display: Arc<std::sync::OnceLock<Display>>,
@@ -139,6 +186,18 @@ pub(super) struct Slot {
 impl Slot {
     pub(super) fn connected(&self) -> bool {
         self.ready.load(Ordering::Acquire) && !self.task.is_finished()
+    }
+
+    #[cfg(any(
+        all(target_os = "windows", feature = "input-preview"),
+        all(
+            target_os = "linux",
+            feature = "input-x11-preview",
+            feature = "desktop-preview"
+        )
+    ))]
+    pub(crate) fn recent_spatial_ack(&self) -> bool {
+        self.connected() && self.ack_health.ready(Instant::now())
     }
 
     #[cfg(target_os = "windows")]
@@ -281,6 +340,24 @@ fn spawn_slot(
     let worker_binding = binding.clone();
     let last_ui = Arc::new(Mutex::new(Instant::now()));
     let worker_ui = last_ui.clone();
+    #[cfg(any(
+        all(target_os = "windows", feature = "input-preview"),
+        all(
+            target_os = "linux",
+            feature = "input-x11-preview",
+            feature = "desktop-preview"
+        )
+    ))]
+    let ack_health = Arc::new(AckHealth::default());
+    #[cfg(any(
+        all(target_os = "windows", feature = "input-preview"),
+        all(
+            target_os = "linux",
+            feature = "input-x11-preview",
+            feature = "desktop-preview"
+        )
+    ))]
+    let worker_ack = ack_health.clone();
     let task = tokio::spawn(async move {
         let result = async {
             let mut connection = connect.await?;
@@ -302,7 +379,11 @@ fn spawn_slot(
                         if connection.active() || command.event == Event::Activate {
                             verify_ui_lease(&worker_ui)?;
                         }
+                        #[cfg(any(all(target_os = "windows", feature = "input-preview"), all(target_os = "linux", feature = "input-x11-preview", feature = "desktop-preview")))]
+                        let started = Instant::now();
                         connection.send_with_budget(command.event, command.remaining()?).await?;
+                        #[cfg(any(all(target_os = "windows", feature = "input-preview"), all(target_os = "linux", feature = "input-x11-preview", feature = "desktop-preview")))]
+                        worker_ack.record(started)?;
                         if let Some(acknowledgment) = command.acknowledgment {
                             // A canceled switch must not leave an active host.
                             acknowledgment.send(()).map_err(|_| anyhow::anyhow!("Input switch canceled"))?;
@@ -310,12 +391,16 @@ fn spawn_slot(
                         if command.event == Event::End { break; }
                     }
                     _ = heartbeat.tick() => {
+                        #[cfg(any(all(target_os = "windows", feature = "input-preview"), all(target_os = "linux", feature = "input-x11-preview", feature = "desktop-preview")))]
+                        let started = Instant::now();
                         if connection.active() {
                             verify_ui_lease(&worker_ui)?;
                             connection.send_with_budget(Event::Heartbeat, INTERACTIVE_BUDGET).await?;
                         } else {
                             connection.send(Event::Heartbeat).await?;
                         }
+                        #[cfg(any(all(target_os = "windows", feature = "input-preview"), all(target_os = "linux", feature = "input-x11-preview", feature = "desktop-preview")))]
+                        worker_ack.record(started)?;
                     }
                 }
             }
@@ -329,6 +414,15 @@ fn spawn_slot(
         sender,
         ready,
         last_ui,
+        #[cfg(any(
+            all(target_os = "windows", feature = "input-preview"),
+            all(
+                target_os = "linux",
+                feature = "input-x11-preview",
+                feature = "desktop-preview"
+            )
+        ))]
+        ack_health,
         task,
         #[cfg(target_os = "windows")]
         display,
@@ -449,5 +543,31 @@ mod tests {
         assert!(verify_ui_lease(&current).is_ok());
         let expired = Mutex::new(Instant::now() - UI_LEASE - Duration::from_secs(1));
         assert!(verify_ui_lease(&expired).is_err());
+    }
+}
+
+#[cfg(all(
+    test,
+    any(
+        all(target_os = "windows", feature = "input-preview"),
+        all(
+            target_os = "linux",
+            feature = "input-x11-preview",
+            feature = "desktop-preview"
+        )
+    )
+))]
+mod spatial_ack_tests {
+    use super::*;
+    #[test]
+    fn physical_preview_requires_fresh_bounded_ack_observation() {
+        let health = AckHealth::default();
+        let now = Instant::now();
+        assert!(!health.ready(now));
+        *health.0.lock().unwrap() = Some((now, Duration::from_millis(200)));
+        assert!(health.ready(now));
+        assert!(!health.ready(now + Duration::from_millis(1501)));
+        *health.0.lock().unwrap() = Some((now, Duration::from_millis(201)));
+        assert!(!health.ready(now));
     }
 }

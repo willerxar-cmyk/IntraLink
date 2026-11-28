@@ -128,3 +128,10 @@ The distinct explicit `--tailnet` route supports the same bound multi-CLIENT
 workspace without an Iroh relay when enrolled on a private overlay.
 See [HEADSCALE.md](HEADSCALE.md). The saved literal tailnet address/port is used
 only in the overlay mode. Network membership never grants screen/input.
+
+## Tailnet physical preview (explicit, separate from relay)
+
+Only \`--tailnet --tailnet-edges --bound-display\` with at least two selected
+paired CLIENTs allows the remote physical review path. Ordinary remote cards
+and explicit Iroh relay stay unchanged. See HEADSCALE.md for current ACK
+admission, local layout and fresh ARM rules. No physical WAN certification.

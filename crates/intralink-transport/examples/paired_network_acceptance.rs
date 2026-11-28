@@ -138,6 +138,8 @@ enum Scenario {
     ScreenFirst,
     InputDrop,
     Cohort,
+    SpatialRight,
+    SpatialLeft,
 }
 impl Scenario {
     fn parse(value: Option<&str>) -> Result<Self> {
@@ -146,7 +148,21 @@ impl Scenario {
             Some("screen-first") => Ok(Self::ScreenFirst),
             Some("input-drop") => Ok(Self::InputDrop),
             Some("cohort") => Ok(Self::Cohort),
-            _ => anyhow::bail!("Expected normal, screen-first, input-drop or cohort"),
+            Some("spatial-right") => Ok(Self::SpatialRight),
+            Some("spatial-left") => Ok(Self::SpatialLeft),
+            _ => anyhow::bail!(
+                "Expected normal, screen-first, input-drop, cohort or spatial-right/left"
+            ),
+        }
+    }
+    fn cohort(self) -> bool {
+        matches!(self, Self::Cohort | Self::SpatialRight | Self::SpatialLeft)
+    }
+    fn events(self) -> Result<Vec<Event>> {
+        match self {
+            Self::SpatialRight => spatial_events(true),
+            Self::SpatialLeft => spatial_events(false),
+            _ => Ok(events()),
         }
     }
     fn after_video(self) -> Vec<Event> {
@@ -186,7 +202,7 @@ fn cohort_binding(host: EndpointId) -> DisplayBinding {
 }
 
 async fn client(endpoint: &Endpoint, peer: EndpointId, scenario: Scenario) -> Result<()> {
-    let display_binding = if scenario == Scenario::Cohort {
+    let display_binding = if scenario.cohort() {
         cohort_binding(endpoint.id())
     } else {
         binding()
@@ -238,7 +254,7 @@ async fn client(endpoint: &Endpoint, peer: EndpointId, scenario: Scenario) -> Re
                 break;
             }
         }
-        let mut expected = events();
+        let mut expected = scenario.events()?;
         expected.extend(scenario.held_events());
         expected.extend(scenario.after_video());
         if scenario == Scenario::InputDrop {
@@ -363,7 +379,9 @@ async fn base(
                 );
                 println!("BASE_INPUT_DROP_SENT");
             }
-            Scenario::Cohort => anyhow::bail!("Use BASE_MULTI for a cohort"),
+            Scenario::Cohort | Scenario::SpatialRight | Scenario::SpatialLeft => {
+                anyhow::bail!("Use BASE_MULTI for a cohort")
+            }
         }
         samples.sort_by(f64::total_cmp);
         let percentile = |p: usize| samples[(samples.len() * p).div_ceil(100).saturating_sub(1)];
@@ -406,6 +424,73 @@ async fn wait_for_peer(
     }
 }
 
+/// Exercise production topology and relative pointer math; the native UI
+/// is deliberately absent in this generated network-only test.
+fn spatial_events(right: bool) -> Result<Vec<Event>> {
+    use intralink_core::{
+        screen_topology::{Edge, Screen, Topology},
+        virtual_pointer::{Motion, VirtualPointer},
+    };
+    let display = binding().display();
+    let t = Topology::new(&[
+        Screen {
+            id: 0,
+            x: 0,
+            y: 0,
+            width: 1920,
+            height: 1080,
+        },
+        Screen {
+            id: 1,
+            x: 1920,
+            y: 0,
+            width: 1920,
+            height: 1080,
+        },
+        Screen {
+            id: 2,
+            x: -1920,
+            y: 0,
+            width: 1920,
+            height: 1080,
+        },
+    ])
+    .context("Invalid spatial fixture topology")?;
+    ensure!(t.connected(), "Fixture topology disconnected");
+    let (edge, id, dx) = if right {
+        (Edge::Right, 1, 64)
+    } else {
+        (Edge::Left, 2, -64)
+    };
+    let entry = t.cross(0, edge, 540).context("Missing shared edge")?;
+    ensure!(entry.target == id, "Wrong spatial fixture destination");
+    let mut pointer = VirtualPointer::enter(&t, entry, Duration::ZERO)
+        .context("Invalid spatial fixture entry")?;
+    let Some(Motion::Move { x, y }) =
+        pointer.motion(&t, display, (dx, 0), true, Duration::from_millis(100))
+    else {
+        anyhow::bail!("Expected in-screen relative movement");
+    };
+    let Some(Motion::Cross(returned)) =
+        pointer.motion(&t, display, (-dx * 2, 0), true, Duration::from_millis(200))
+    else {
+        anyhow::bail!("Expected return to BASE");
+    };
+    ensure!(
+        returned.target == 0 && pointer.id() == id,
+        "Crossing proposal must not commit ownership"
+    );
+    Ok(vec![
+        Event::Activate,
+        Event::Move {
+            x: entry.x,
+            y: entry.y,
+        },
+        Event::Move { x, y },
+        Event::Deactivate,
+    ])
+}
+
 /// Use exactly one BASE endpoint for two simultaneously pinned
 /// generated video sessions and two independent input lanes. Only one lane
 /// owns input at a time; all transitions use the acknowledged wire events.
@@ -413,6 +498,7 @@ async fn base_multi(
     endpoint: &Endpoint,
     peers: [EndpointId; 2],
     routes: [&Route; 2],
+    spatial: bool,
 ) -> Result<()> {
     let sockets = endpoint.bound_sockets();
     let shared = match (routes[0], routes[1]) {
@@ -480,7 +566,11 @@ async fn base_multi(
             .await
             .context("Wait for second ready")?;
         println!("COHORT_INPUT_READY both_bindings_verified=true");
-        for event in events() {
+        for event in if spatial {
+            spatial_events(true)?
+        } else {
+            events()
+        } {
             first
                 .send_with_budget(event, budget)
                 .await
@@ -517,7 +607,11 @@ async fn base_multi(
             .send_with_budget(Event::Heartbeat, budget)
             .await
             .context("Sibling ACK after first End")?;
-        for event in events() {
+        for event in if spatial {
+            spatial_events(false)?
+        } else {
+            events()
+        } {
             second
                 .send_with_budget(event, budget)
                 .await
@@ -534,6 +628,11 @@ async fn base_multi(
         Ok::<(), anyhow::Error>(())
     };
     let ((first, second), (), ()) = tokio::try_join!(videos, first_lane, second_lane)?;
+    if spatial {
+        println!(
+            "SPATIAL_COHORT_PASS exact_entry_coordinates=true return_to_base=true previous_owner_released=true memory_sink_only=true"
+        );
+    }
     println!(
         "BASE_MULTI_PASS peers=2 endpoints=1 changed_frames={} bytes={} checked_pixels={} elapsed_s={:.3} memory_input_only=true",
         first.frames + second.frames,
@@ -618,14 +717,27 @@ async fn main() -> Result<()> {
     } else {
         None
     };
+    let spatial = if second_path.is_some() {
+        match args.next().as_deref() {
+            None => false,
+            Some("spatial") if mode == "tailnet" => true,
+            _ => anyhow::bail!("Spatial fixture requires BASE_MULTI tailnet and explicit spatial"),
+        }
+    } else {
+        false
+    };
     let scenario = if second_path.is_some() {
         Scenario::Cohort
     } else {
         Scenario::parse(args.next().as_deref())?
     };
     ensure!(
-        scenario != Scenario::Cohort || is_client || second_path.is_some(),
+        !scenario.cohort() || is_client || second_path.is_some(),
         "Use BASE_MULTI for cohort"
+    );
+    ensure!(
+        !matches!(scenario, Scenario::SpatialRight | Scenario::SpatialLeft) || mode == "tailnet",
+        "Spatial client fixture requires Tailnet"
     );
     ensure!(
         args.next().is_none() && !peer_path.exists(),
@@ -659,6 +771,7 @@ async fn main() -> Result<()> {
                     &route,
                     second_route.as_ref().context("Missing second route")?,
                 ],
+                spatial,
             )
             .await
         } else {
