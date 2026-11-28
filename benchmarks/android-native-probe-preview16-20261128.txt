@@ -52,3 +52,17 @@ Gradle Release/AAB/lint/JVM host result requires final PID check.
 ADB had no connected device and no available dedicated IntraLink AVD
 in the checked locations. New v2 widget/QR instrumentation is implemented
 and compiled but not executed. No production signing or release promotion.
+
+Final packaging: PID 23656 exit0 468.07s, Gradle BUILD SUCCESSFUL,
+Debug, instrumentation, unsigned Release APK/AAB, lint and host JVM
+capture policy passed. PID 29380 exact candidate validation exit0:
+both ELF ABIs 16KiB aligned, existing five permissions and exact JNI
+allowlist, exact native notice graphs and 3 JVM artifacts verified.
+Prior notices reused only after exact graph verification.
+Candidate dist/android-native-probe-preview16-final-20261128.
+Debug APK SHA256 9427c874e65fc8445f3d35325d8d8f1f1c34bb4013f316511a69f26e94219050
+Instrumentation SHA256 238dc771cb0b981b5dd3709ea2ea95b665810bab97dfb6f04ae5c703b37a1b09
+Release unsigned APK SHA256 8e678f529a4aaec3a49811e187ad3c76870801859b7dbe24c5af411c76220c96
+Release unsigned AAB SHA256 dff46c51c6a8e14668bec23593ab683d234e6ed67a856c3ecef7d120a8a2ba89
+Only pre-existing AndroidGradlePluginVersion lint advisory; no production
+signing or device runtime qualification. Feature commit eeccaa1ad1dfc71dde014b9cd7fd8ae28d0106b7.

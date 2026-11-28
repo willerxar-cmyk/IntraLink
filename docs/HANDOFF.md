@@ -1020,3 +1020,9 @@ implement native screen and app-only input adapters under separate
 consent and session ownership. Then actual cross-device WAN tests,
 physical KVM, 1080p60 and release signing. Do not silently enable
 media, system-wide input, background sessions or alternate routing.
+
+Preview.16 final native/Gradle/JVM gate PID 23656 exit0; candidate
+validator PID 29380 exit0. Retained dist/android-native-probe-preview16-final-20261128,
+exact hashes in benchmark. The existing Android Gradle plugin upgrade
+advisory and unsigned release are open. No physical runtime qualification.
+Feature eeccaa1ad1dfc71dde014b9cd7fd8ae28d0106b7.
