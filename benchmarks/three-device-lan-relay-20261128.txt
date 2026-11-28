@@ -1,0 +1,189 @@
+IntraLink three-device qualification, 2026-11-28
+Starting main aa7697a968a7f3729b2a643e52e353e1bdbf7742; functional duration diagnostic bf958625b9cecd7751d0e36cd66d1149d28363b6.
+Physical Windows BASE and CLIENT, Linux Mint 22.3 x86_64 X11; BASE and Linux same private subnet, second Windows separate private subnet. No firewall/router changes.
+Exact previous product candidate revision 868bdefd42a6bce5d65c9ab8313f9cb566aac490.
+Windows CI 46166189555 successful; identical Windows archive SHA256 79f0cab9bd3f109f4ebce825fa8fefe6b9c2d76329f5e531a1cbc41a98568385, 7933562 bytes, 613 verified entries; executable SHA256 11c967171f3cda48a3509d84379dc14b7a16abcab7bf1176414eadf748606a55, 16995328 bytes, verified on both devices.
+Linux X11 CI 46166192133 successful; archive SHA256 2ba454c1f540d1bfcb2ccd9fa0e2ce4fbc775fc2a0f8a3bf2e7d8434cff3ba39, 8388179 bytes, 695 verified entries; executable SHA256 c9f83707f86ce388623cfcad87d2b9a17a6840ad89e69a3d28074bf395086927, 19918040 bytes; version 0.22.0 confirmed. Local terminal guard refused display-info in noninteractive remote shell; XRandR reports zero physical monitors; root 1920x1080 is not an approved physical output.
+Exact generated fixture source dcfec07d4b7b8dac52c095cee90ec6d5947b276d. Windows existing fixture SHA256 b6fc3d6d15da49c0daae080683d6f335c2c5be835ba1cf6fc64b49b6b6d3a329; Linux native locked Release PID 69613 exit 0 (265.30s), SHA256 e2a74a1f551dffb8e1646485c7aef9e7746fcf42077c6353d88d2684a59c0c90.
+Generated 60 Full HD changed frames per session, 124416000 exact pixels, 45276 payload bytes; ordered input is memory-only, no physical screen capture/injection/owner approval bypass. Prior Windows-to-Windows direct failed across separate private networks, previous relay tests passed. Current Linux/Windows relay uses explicit pinned EU relay, no direct fallback. No identities or local addresses recorded. All sessions completed.
+New local diagnostic build PID 18712 exit 0 (207.75s): fmt; strict Clippy -D warnings for wgc-preview,jpeg-simd,jpeg-parallel,resource-monitor,input-preview; 103 app tests passed (16 ignored); 22 CLI + 1 duration CLI + 1 online CLI passed; locked Release. No Cargo.lock or crate dependency changes. Old --samples max 180 rejected attempted 240; new --seconds 1..30 exclusive with explicit --samples; preserves old sample mode. Reports actual attempts/changed/repeats/no-update, max durations, changed window submissions per complete second including zero; not scan-out or network FPS.
+Local EXE dist/windows-duration-local-20261128-bf958625b9ce/intralink.exe 16997888 bytes SHA256 a1f0aff4f4835769c323ddb441c8ce4f38c669f347e82e673bc32c5ca1ab78a3.
+Package verifier PID 25128 successful (initial invocation pointed to output directory instead of archive; corrected without rebuilding). Archive dist/windows-duration-zip-20261128-bf958625b9ce/intralink-0.22.0-windows-x64-bf958625b9ce-candidate.zip/intralink-0.22.0-windows-x64-bf958625b9ce-candidate.zip 7933939 bytes SHA256 13faed304fc0cc0dedab37bc5e928e5c21b58bfaf6a839e64466aad1dc4ad091; 613 verified payloads, 614 archive entries, 320 dependencies, unchanged exact notice inputs, enum-assoc review required. Unsigned; not public release.
+CI dcfec07 Rust 46165923706 and paired fixture 46165924358 SUCCESS; prior 868bdef Rust 46166187048 and aa7697a Rust 46166664713 still running last observation. New Rust 46168037908 and portable 46168059032 started for bf958625; final results pending.
+Selected diagnostic samples and process exit output (no peer public identities or private routes):
+
+LAN normal Windows BASE (PID 25324)
+
+FIXTURE_READY BASE lan Normal
+INPUT_ACK_MS samples=12 p50=20.483 p95=33.858 p99=33.858
+BASE_PASS changed_frames=60 bytes=45276 checked_pixels=124416000 elapsed_s=5.796 memory_input_only=true
+✅ Process completed with exit code 0 (runtime: 13.50s)
+
+
+LAN normal Linux CLIENT (PID 73719)
+
+e2a74a1f551dffb8e1646485c7aef9e7746fcf42077c6353d88d2684a59c0c90  /home/willer/IntraLink-qualification-target/release/examples/paired_network_acceptance
+FIXTURE_READY CLIENT lan Normal
+CLIENT_PASS changed_frames=60 bytes=45276 ordered_input_records=25 memory_sink_only=true
+✅ Process completed with exit code 0 (runtime: 18.19s)
+
+
+LAN screen-first Windows BASE (PID 24960)
+
+FIXTURE_READY BASE lan ScreenFirst
+BASE_SCREEN_FIRST_PASS input_ack_after_video_end=true
+INPUT_ACK_MS samples=12 p50=34.844 p95=181.086 p99=181.086
+BASE_PASS changed_frames=60 bytes=45276 checked_pixels=124416000 elapsed_s=5.287 memory_input_only=true
+✅ Process completed with exit code 0 (runtime: 9.96s)
+
+
+LAN screen-first Linux CLIENT (PID 73802)
+
+FIXTURE_READY CLIENT lan ScreenFirst
+CLIENT_PASS changed_frames=60 bytes=45276 ordered_input_records=18 memory_sink_only=true
+✅ Process completed with exit code 0 (runtime: 14.55s)
+
+
+LAN input-drop Windows BASE (PID 25524)
+
+FIXTURE_READY BASE lan InputDrop
+BASE_INPUT_DROP_SENT
+INPUT_ACK_MS samples=12 p50=14.245 p95=37.346 p99=37.346
+BASE_PASS changed_frames=60 bytes=45276 checked_pixels=124416000 elapsed_s=5.148 memory_input_only=true
+✅ Process completed with exit code 0 (runtime: 9.47s)
+
+
+LAN input-drop Linux CLIENT (PID 74557)
+
+FIXTURE_READY CLIENT lan InputDrop
+CLIENT_DISCONNECT_RELEASE_PASS owned_releases=2
+CLIENT_PASS changed_frames=60 bytes=45276 ordered_input_records=15 memory_sink_only=true
+✅ Process completed with exit code 0 (runtime: 15.22s)
+
+
+Relay Linux BASE (PID 75307)
+
+FIXTURE_READY BASE relay Normal
+INPUT_ACK_MS samples=12 p50=81.081 p95=98.074 p99=98.074
+BASE_PASS changed_frames=60 bytes=45276 checked_pixels=124416000 elapsed_s=4.514 memory_input_only=true
+✅ Process completed with exit code 0 (runtime: 11.28s)
+
+
+Relay Windows CLIENT (PID 21456)
+
+FIXTURE_READY CLIENT relay Normal
+CLIENT_PASS changed_frames=60 bytes=45276 ordered_input_records=25 memory_sink_only=true
+✅ Process completed with exit code 0 (runtime: 15.79s)
+
+
+Windows BASE short WGC (PID 6860)
+
+OWNED-WINDOW PROFILE GPU_SCALE=False SAMPLES=180
+staging_allocations=1, rgba_allocations=1, gpu_processors=0, readback_bytes=4510805760, native_updates=191, readback_frames=180
+capture_backend=persistent_wgc
+native_samples=180, no_new_sample=0
+local_media_check,mode=Compact,resolution=1920x1080,samples=180,changed=175,payload_bytes=370505,elapsed_s=3.522,capture_fps=51.11,changed_fps=49.69
+source_resolution=3336x1878
+readback_resolution=3336x1878
+capture: count=180, p50_ms=6.528, p95_ms=12.546, p99_ms=23.039
+encode: count=180, p50_ms=9.915, p95_ms=14.389, p99_ms=17.879
+decode_changed: count=175, p50_ms=0.007, p95_ms=0.018, p99_ms=0.852
+native_buffer_submission: count=180, p50_ms=0.969, p95_ms=1.778, p99_ms=2.692
+local_pipeline: count=180, p50_ms=18.219, p95_ms=27.118, p99_ms=35.043
+No desktop capture, remote connection, or image recording performed.
+OWNED-WINDOW PROFILE GPU_SCALE=True SAMPLES=180
+staging_allocations=1, rgba_allocations=1, gpu_processors=1, readback_bytes=1491436800, native_updates=182, readback_frames=180
+capture_backend=persistent_wgc_d3d11_scale
+native_samples=180, no_new_sample=0
+local_media_check,mode=Compact,resolution=1920x1080,samples=180,changed=176,payload_bytes=550561,elapsed_s=3.315,capture_fps=54.30,changed_fps=53.09
+source_resolution=3336x1878
+readback_resolution=1918x1080
+capture: count=180, p50_ms=9.383, p95_ms=20.547, p99_ms=34.442
+encode: count=180, p50_ms=2.520, p95_ms=4.786, p99_ms=6.141
+decode_changed: count=176, p50_ms=0.007, p95_ms=0.018, p99_ms=0.658
+native_buffer_submission: count=180, p50_ms=0.968, p95_ms=2.129, p99_ms=2.971
+local_pipeline: count=180, p50_ms=13.931, p95_ms=25.473, p99_ms=38.702
+No desktop capture, remote connection, or image recording performed.
+WGC_DIAGNOSTICS_PASS
+✅ Process completed with exit code 0 (runtime: 7.55s)
+
+
+Windows CLIENT short WGC (PID 9856)
+
+OK Profile carregado. Use 'tcheck' para validar PyTorch/CUDA.
+OK Triton environment loaded.
+OWNED-WINDOW PROFILE GPU_SCALE=False SAMPLES=180
+staging_allocations=1, rgba_allocations=1, gpu_processors=0, readback_bytes=5889997440, native_updates=182, readback_frames=180
+capture_backend=persistent_wgc
+native_samples=180, no_new_sample=0
+local_media_check,mode=Compact,resolution=1920x1080,samples=180,changed=180,payload_bytes=408913,elapsed_s=6.049,capture_fps=29.76,changed_fps=29.76
+source_resolution=3812x2146
+readback_resolution=3812x2146
+capture: count=180, p50_ms=17.027, p95_ms=20.080, p99_ms=22.629
+encode: count=180, p50_ms=15.869, p95_ms=20.497, p99_ms=34.135
+decode_changed: count=180, p50_ms=0.028, p95_ms=0.111, p99_ms=2.043
+native_buffer_submission: count=180, p50_ms=0.130, p95_ms=0.207, p99_ms=0.490
+local_pipeline: count=180, p50_ms=33.083, p95_ms=38.313, p99_ms=52.172
+No desktop capture, remote connection, or image recording performed.
+OWNED-WINDOW PROFILE GPU_SCALE=True SAMPLES=180
+staging_allocations=1, rgba_allocations=1, gpu_processors=1, readback_bytes=1325721600, native_updates=160, readback_frames=160
+capture_backend=persistent_wgc_d3d11_scale
+native_samples=160, no_new_sample=20
+local_media_check,mode=Compact,resolution=1920x1080,samples=180,changed=160,payload_bytes=301920,elapsed_s=5.317,capture_fps=30.09,changed_fps=30.09
+source_resolution=3812x2146
+readback_resolution=1918x1080
+capture: count=180, p50_ms=24.972, p95_ms=27.988, p99_ms=29.886
+encode: count=160, p50_ms=6.758, p95_ms=10.508, p99_ms=10.749
+decode_changed: count=160, p50_ms=0.035, p95_ms=0.136, p99_ms=2.507
+native_buffer_submission: count=160, p50_ms=0.150, p95_ms=0.241, p99_ms=0.422
+local_pipeline: count=160, p50_ms=32.494, p95_ms=37.606, p99_ms=39.879
+No desktop capture, remote connection, or image recording performed.
+WGC_DIAGNOSTICS_PASS
+✅ Process completed with exit code 0 (runtime: 13.82s)
+
+
+Windows BASE duration WGC (PID 9436)
+
+Benchmark native capture of an isolated generated test window; no network
+
+Usage: intralink.exe desktop-media-check [OPTIONS]
+
+Options:
+      --height <HEIGHT>    [default: 1080]
+      --vault <VAULT>      Local encrypted profile file. Defaults to the OS user data directory
+      --record-session     Opt in to bounded local metadata for an existing foreground session attempt
+      --samples <SAMPLES>  [default: 120]
+      --seconds <SECONDS>  Measure for a bounded wall-clock duration instead of a fixed sample count
+      --codec <CODEC>      [default: compact] [possible values: jpeg, tiles, compact]
+      --wgc                Use persistent Windows Graphics Capture (requires wgc-preview)
+      --gpu-scale          Strict D3D11 video-processor scaling before readback; no CPU fallback
+  -h, --help               Print help
+staging_allocations=1, rgba_allocations=1, gpu_processors=0, readback_bytes=19997905536, native_updates=1114, readback_frames=798
+capture_backend=persistent_wgc
+native_samples=798, no_new_sample=0, repeats=47
+requested_seconds=20
+changed_submissions_per_complete_second=[43, 43, 43, 44, 46, 42, 43, 44, 38, 37, 36, 35, 32, 33, 31, 29, 32, 33, 32, 34], min=29
+local_media_check,mode=Compact,resolution=1920x1080,samples=798,changed=751,payload_bytes=1398355,elapsed_s=20.017,capture_fps=39.87,changed_fps=37.52
+source_resolution=3336x1878
+readback_resolution=3336x1878
+capture: count=798, p50_ms=11.180, p95_ms=13.639, p99_ms=15.672, max_ms=26.904
+encode: count=798, p50_ms=11.892, p95_ms=18.825, p99_ms=21.495, max_ms=24.746
+decode_changed: count=751, p50_ms=0.008, p95_ms=0.015, p99_ms=0.039, max_ms=3.028
+native_buffer_submission: count=798, p50_ms=1.253, p95_ms=2.316, p99_ms=3.325, max_ms=7.205
+local_pipeline: count=798, p50_ms=24.032, p95_ms=33.700, p99_ms=37.994, max_ms=47.128
+No desktop capture, remote connection, or image recording performed.
+staging_allocations=1, rgba_allocations=1, gpu_processors=1, readback_bytes=9130907520, native_updates=1104, readback_frames=1102
+capture_backend=persistent_wgc_d3d11_scale
+native_samples=1102, no_new_sample=7, repeats=34
+requested_seconds=20
+changed_submissions_per_complete_second=[52, 54, 52, 51, 52, 53, 54, 55, 57, 55, 53, 51, 56, 51, 53, 56, 51, 54, 51, 56], min=51
+local_media_check,mode=Compact,resolution=1920x1080,samples=1109,changed=1068,payload_bytes=2997700,elapsed_s=20.012,capture_fps=55.07,changed_fps=53.37
+source_resolution=3336x1878
+readback_resolution=1918x1080
+capture: count=1109, p50_ms=9.303, p95_ms=24.994, p99_ms=29.242, max_ms=30.501
+encode: count=1102, p50_ms=2.828, p95_ms=4.367, p99_ms=5.711, max_ms=8.667
+decode_changed: count=1068, p50_ms=0.009, p95_ms=0.015, p99_ms=0.034, max_ms=2.259
+native_buffer_submission: count=1102, p50_ms=1.392, p95_ms=2.084, p99_ms=2.800, max_ms=8.422
+local_pipeline: count=1102, p50_ms=14.092, p95_ms=28.919, p99_ms=33.216, max_ms=37.828
+No desktop capture, remote connection, or image recording performed.
+✅ Process completed with exit code 0 (runtime: 40.65s)
