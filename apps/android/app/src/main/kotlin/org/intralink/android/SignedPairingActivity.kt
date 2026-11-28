@@ -45,10 +45,11 @@ class SignedPairingActivity : Activity() {
     private val worker = Executors.newSingleThreadExecutor()
     private val handler = Handler(Looper.getMainLooper())
     private var expiryTask: Runnable? = null
-    private var importField: EditText? = null
+    private data class ImportTarget(val field: EditText, val kind: SignedQrImport.Kind)
+    private var importTarget: ImportTarget? = null
     private var importSignal: CancellationSignal? = null
     private var importStarted = 0L
-    private var pendingImport: Pair<EditText, String?>? = null
+    private var pendingImport: Pair<ImportTarget, String?>? = null
     private val vaultPath: String get() = File(filesDir, "profile.vault").absolutePath
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -78,7 +79,7 @@ class SignedPairingActivity : Activity() {
         clearExpiry()
         // The parent dashboard relocks its vault on return. Never restore a
         // review or a signed code from saved state after backgrounding.
-        if (importField == null && !isFinishing) {
+        if (importTarget == null && !isFinishing) {
             importSignal?.cancel()
             finish()
         }
@@ -89,7 +90,7 @@ class SignedPairingActivity : Activity() {
         clearExpiry()
         importSignal?.cancel()
         pendingImport = null
-        importField = null
+        importTarget = null
         password?.text?.clear()
         worker.shutdown()
         super.onDestroy()
@@ -179,18 +180,46 @@ class SignedPairingActivity : Activity() {
 
     private fun menu() {
         page(R.string.signed_pairing, R.string.signed_pairing_description)
+        if (role == "BASE" || role == "HYBRID") {
+            label(getString(R.string.pairing_base_steps), 16, true)
+            action(R.string.show_base_qr, true) { showBaseCard() }
+            action(R.string.signed_accept) { codeForm(true) }
+        }
         if (role == "CLIENT" || role == "HYBRID") {
+            label(getString(R.string.pairing_client_steps), 16, true)
             action(R.string.signed_create_native, true) { issueForm(true) }
             action(R.string.signed_create) { issueForm(false) }
             action(R.string.signed_confirm) { codeForm(false) }
             action(R.string.signed_cancel_pending) { inspect(request("cancel")) }
         }
-        if (role == "BASE" || role == "HYBRID") {
-            action(R.string.signed_accept, true) { codeForm(true) }
-        }
         label(getString(R.string.public_identity), 15, true)
         label(localId, 14, selectable = true)
         action(R.string.cancel) { finish() }
+    }
+
+    private fun showBaseCard() {
+        check(role == "BASE" || role == "HYBRID")
+        page(R.string.show_base_qr, R.string.base_qr_description)
+        val card = ConnectionCard(localId, null, null).encode()
+        val matrix = com.google.zxing.qrcode.encoder.Encoder.encode(
+            card, com.google.zxing.qrcode.decoder.ErrorCorrectionLevel.M).matrix
+        val cells = buildString(matrix.width * matrix.height) {
+            for (y in 0 until matrix.height) for (x in 0 until matrix.width) {
+                append(if (matrix.get(x,y).toInt() == 1) '1' else '0')
+            }
+        }
+        val qr = SignedQrView(this).apply {
+            contentDescription = getString(R.string.base_qr_accessibility)
+            setCode(matrix.width, cells)
+        }
+        body.addView(qr, LinearLayout.LayoutParams(-1, dp(320)))
+        label(localId, 14, selectable = true)
+        action(R.string.copy_base_card, true) {
+            ConnectionCard.copy(this, card)
+            status.setText(R.string.card_copied)
+        }
+        action(R.string.signed_accept) { codeForm(true) }
+        action(R.string.cancel) { menu() }
     }
 
     private fun request(stage: String) = JSONObject().put("stage", stage).put("local_id",localId)
@@ -204,6 +233,7 @@ class SignedPairingActivity : Activity() {
             identity.setText(if (card?.address == null) card?.identity.orEmpty() else "")
             status.setText(if (identity.text.isEmpty()) R.string.card_invalid else R.string.card_review)
         }
+        action(R.string.import_base_qr) { chooseImage(identity, SignedQrImport.Kind.BASE_CARD) }
         val address = if (!native) field(R.string.local_ip,15).apply { setText(ConnectionCard.localAddress(this@SignedPairingActivity).orEmpty()) } else null
         val port = if (!native) field(R.string.port,5).apply { inputType=InputType.TYPE_CLASS_NUMBER; setText(R.string.default_port) } else null
         action(R.string.review_pair,true) {
@@ -245,9 +275,9 @@ class SignedPairingActivity : Activity() {
     }
 
     @Suppress("DEPRECATION")
-    private fun chooseImage(field: EditText) {
-        if (importField != null || importSignal != null) return
-        importField = field
+    private fun chooseImage(field: EditText, kind: SignedQrImport.Kind = SignedQrImport.Kind.SIGNED) {
+        if (importTarget != null || importSignal != null) return
+        importTarget = ImportTarget(field, kind)
         importStarted = SystemClock.elapsedRealtime()
         field.text.clear()
         status.text = ""
@@ -258,7 +288,7 @@ class SignedPairingActivity : Activity() {
                 addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
             }, QR_IMAGE)
         } catch (_: Exception) {
-            importField = null
+            importTarget = null
             status.setText(R.string.signed_import_failed)
         }
     }
@@ -267,8 +297,8 @@ class SignedPairingActivity : Activity() {
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         super.onActivityResult(requestCode, resultCode, data)
         if (requestCode != QR_IMAGE) return
-        val field = importField ?: return
-        importField = null
+        val target = importTarget ?: return
+        importTarget = null
         val uri = data?.data
         if (isFinishing || isDestroyed || resultCode != RESULT_OK || uri == null ||
             SystemClock.elapsedRealtime() - importStarted >= 120_000) return
@@ -277,21 +307,25 @@ class SignedPairingActivity : Activity() {
         busy = true
         status.setText(R.string.signed_import_running)
         worker.execute {
-            val code = try { SignedQrImport.read(applicationContext, uri, signal) }
+            val code = try { SignedQrImport.read(applicationContext, uri, signal, target.kind) }
             catch (_: Exception) { null }
             runOnUiThread {
                 importSignal = null
                 busy = false
                 if (!isFinishing && !isDestroyed && !signal.isCanceled) {
-                    if (foreground) applyImport(field, code) else pendingImport = field to code
+                    if (foreground) applyImport(target, code) else pendingImport = target to code
                 }
             }
         }
     }
 
-    private fun applyImport(field: EditText, code: String?) {
-        field.setText(code.orEmpty())
-        status.setText(if (code == null) R.string.signed_import_failed else R.string.signed_import_review)
+    private fun applyImport(target: ImportTarget, code: String?) {
+        target.field.setText(code.orEmpty())
+        status.setText(when {
+            code == null -> R.string.signed_import_failed
+            target.kind == SignedQrImport.Kind.BASE_CARD -> R.string.card_review
+            else -> R.string.signed_import_review
+        })
     }
 
     private fun inspect(input: JSONObject) {
@@ -392,6 +426,9 @@ class SignedPairingActivity : Activity() {
         val expires=data.getLong("expires")
         val remaining=(expires-System.currentTimeMillis()/1000).coerceIn(0,300)
         val deadline=SystemClock.elapsedRealtime()+remaining*1000
+        label(getString(if (code.startsWith("IL1I.") || code.startsWith("IL2I."))
+            R.string.invite_next_step else R.string.reply_next_step), 16, true)
+        val countdown = label("", 14)
         val qr=SignedQrView(this).apply { setCode(data.getInt("qr_width"),data.getString("qr_modules")) }
         body.addView(qr,LinearLayout.LayoutParams(-1,dp(340)))
         val copy=action(R.string.signed_copy,true) {
@@ -408,8 +445,15 @@ class SignedPairingActivity : Activity() {
         val task=object: Runnable {
             override fun run() {
                 if (!foreground || isFinishing) return
-                if (System.currentTimeMillis()/1000 >= expires || SystemClock.elapsedRealtime() >= deadline) expire(qr,copy)
-                else handler.postDelayed(this,500)
+                val seconds = minOf(expires-System.currentTimeMillis()/1000,
+                    (deadline-SystemClock.elapsedRealtime()+999)/1000).coerceAtLeast(0)
+                if (seconds == 0L || SystemClock.elapsedRealtime() >= deadline) {
+                    countdown.setText(R.string.signed_expired)
+                    expire(qr,copy)
+                } else {
+                    countdown.text = resources.getQuantityString(R.plurals.signed_remaining, seconds.toInt(), seconds.toInt())
+                    handler.postDelayed(this,1000)
+                }
             }
         }
         expiryTask=task

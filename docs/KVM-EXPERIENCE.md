@@ -237,3 +237,14 @@ Use F1 only in the pad; F12 releases; closing either window ends that
 lane. Read-only video is intentionally never used to map physical input.
 The actual Android and dual-window experience remains a device test
 gate; no physical KVM or system input claim.
+
+## Android Preview.25 connection-first dashboard
+
+Show secure signed pairing prominently, group inbound LAN screen and
+app-input actions first, and disclose native internet/direct P2P
+capabilities only on an explicit selection. Explain route requirements
+and app-only input scope. Device cards remain paired/not connected
+until an actual session is approved; no automatic route switch.
+Role-guided QR pairing reduces manual identity entry and shows the
+next action and code validity. Existing manual, LAN, native and
+combined capabilities remain. Android input remains app-local.

@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased - Android preview.25 guided connection and pairing
+
+- Make secure signed pairing the primary connect action and guide BASE and CLIENT separately.
+- Display the canonical public BASE connection card as a QR, with accessible copy and bounded role-specific image import.
+- Group inbound device controls into immediately visible LAN actions and explicitly expanded internet/direct P2P options; preserve manual pairing and all scopes.
+- Show the signed offer/reply next step and remaining display lifetime.
+- Add physical connection UX and complete signed v2 exchange regression using isolated temporary Rust vaults and generated QR images.
+
 ## Unreleased - Android preview.24 one-shot OS consent results
 
 - Correlate each MediaProjection permission request to its own nonrecycled process-local request code; reject delayed or duplicate returns and expire approval before transfer.

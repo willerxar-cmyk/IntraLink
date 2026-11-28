@@ -401,3 +401,17 @@ range in the disposable JVM. Run the ordinary Debug/test and Release
 APK/AAB checks. Actual owner denial must produce
 PHYSICAL_CONSENT_DENIAL_PASS and idle cleanup; host tests cannot substitute
 for an OS dialog. Continue real screen and lifecycle device qualification.
+
+## Preview.25 guided pairing acceptance
+
+Use matching ordinary Preview.25 debug and instrumentation APKs.
+connectionUx=true must return CONNECTION_UX_PASSED with all assertions,
+including base_qr_roundtrip, role_specific, wrong_kind_rejected,
+native_no_address, lan_available, review_read_only, signed_v2_exchange
+and replay_rejected. The optional --with-connection-ux flag in
+verify_android_physical_candidate.py requires this result in addition
+to existing fixture gates. Run compiled Kotlin host policy and normal
+APK/AAB, native hash, signature, notice and lint checks. Repeat actual
+LAN input/capture and real owner-operated signed desktop/Android pairing
+separately. Do not infer optical camera/image-provider or WAN coverage
+from the generated-image local fixture.

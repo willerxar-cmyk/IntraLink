@@ -434,3 +434,15 @@ Only a live Activity retains the password and OS consent data; no grant
 or request-code state is persisted as an unattended authorization. This
 does not bypass Android consent or replace foreground/geometry/session
 checks.
+
+## Preview.25 role-specific public QR import
+
+Public BASE cards and signed invitation/reply codes are distinct
+decoder kinds. BASE-card import requires the strict canonical
+ConnectionCard parser and a BASE role, with no private route fields.
+Existing selected-image bounds, one QR, MIME/size limits and explicit
+user action remain. Public QR is not a credential, no grant or session
+starts on import, and full identity comparison and authenticated Rust
+commit remain mandatory. The local UX fixture uses disposable profiles
+and tests wrong-kind rejection and signed v2 replay rejection. No new
+permissions, wire/dependency change, camera or automatic connection.

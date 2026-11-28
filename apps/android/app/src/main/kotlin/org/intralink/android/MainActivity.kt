@@ -351,15 +351,21 @@ class MainActivity : Activity() {
         section {
             label(getString(R.string.connect_device), 20, bold = true)
             label(getString(R.string.connect_device_description))
+            action(getString(R.string.signed_pairing), InterfaceStyle.Action.PRIMARY) {
+                startActivity(android.content.Intent(this, SignedPairingActivity::class.java)
+                    .putExtra(SignedPairingActivity.ROLE, role)
+                    .putExtra(SignedPairingActivity.IDENTITY, localIdentity))
+            }
+            label(getString(R.string.manual_pairing_hint), 14)
             if (canControl) {
-                action(getString(R.string.pair_client), InterfaceStyle.Action.PRIMARY) { showPair(true) }
+                action(getString(R.string.pair_client)) { showPair(true) }
                 action(getString(R.string.copy_base_card)) {
                     ConnectionCard.copy(this, ConnectionCard(localIdentity, null, null).encode())
                     status.setText(R.string.card_copied)
                 }
             }
             if (canReceive) {
-                action(getString(R.string.copy_client_card), InterfaceStyle.Action.PRIMARY) {
+                action(getString(R.string.copy_client_card)) {
                     val address = ConnectionCard.localAddress(this)
                     if (address == null) showClientCard(localIdentity)
                     else {
@@ -371,11 +377,6 @@ class MainActivity : Activity() {
                 disclosure(getString(R.string.connection_options), getString(R.string.hide_connection_options)) {
                     action(getString(R.string.custom_connection_card)) { showClientCard(localIdentity) }
                 }
-            }
-            action(getString(R.string.signed_pairing)) {
-                startActivity(android.content.Intent(this, SignedPairingActivity::class.java)
-                    .putExtra(SignedPairingActivity.ROLE, role)
-                    .putExtra(SignedPairingActivity.IDENTITY, localIdentity))
             }
             disclosure(getString(R.string.show_identity), getString(R.string.hide_identity)) {
                 label(getString(R.string.public_identity), 15, bold = true)
@@ -402,36 +403,27 @@ class MainActivity : Activity() {
                         14, InterfaceStyle.accent)
                     if (!outbound) {
                         label(getString(R.string.choose_access), 16, bold = true)
+                        label(getString(R.string.local_connection_heading), 15, bold = true)
+                        label(getString(R.string.local_connection_hint), 14)
                         if (Build.VERSION.SDK_INT >= 32) {
-                            action(getString(R.string.native_screen_share), InterfaceStyle.Action.PRIMARY) {
-                                startActivity(android.content.Intent(this, ScreenShareActivity::class.java)
-                                    .putExtra(ScreenShareActivity.EXTRA_NAME, name)
-                                    .putExtra(ScreenShareActivity.EXTRA_IDENTITY, peer.getString("identity"))
-                                    .putExtra(ScreenShareActivity.EXTRA_NATIVE, true))
-                            }
-                            action(getString(R.string.native_combined_title)) {
-                                startActivity(android.content.Intent(this, ScreenShareActivity::class.java)
-                                    .putExtra(ScreenShareActivity.EXTRA_NAME, name)
-                                    .putExtra(ScreenShareActivity.EXTRA_IDENTITY, peer.getString("identity"))
-                                    .putExtra(ScreenShareActivity.EXTRA_NATIVE, true)
-                                    .putExtra(ScreenShareActivity.EXTRA_COMBINED, true))
-                            }
-                            action(getString(R.string.screen_share_title)) {
-                                startActivity(android.content.Intent(this, ScreenShareActivity::class.java)
-                                    .putExtra(ScreenShareActivity.EXTRA_NAME, name)
-                                    .putExtra(ScreenShareActivity.EXTRA_IDENTITY, peer.getString("identity")))
+                            action(getString(R.string.screen_share_title), InterfaceStyle.Action.PRIMARY) {
+                                openPeerScope(peer, screen = true)
                             }
                         } else label(getString(R.string.screen_version_required), 14)
-                        action(getString(R.string.native_canvas_preview)) {
-                            startActivity(android.content.Intent(this, InputPreviewActivity::class.java)
-                                .putExtra(ScreenShareActivity.EXTRA_NAME, name)
-                                .putExtra(ScreenShareActivity.EXTRA_IDENTITY, peer.getString("identity"))
-                                .putExtra(ScreenShareActivity.EXTRA_NATIVE, true))
-                        }
-                        action(getString(R.string.input_preview)) {
-                            startActivity(android.content.Intent(this, InputPreviewActivity::class.java)
-                                .putExtra(ScreenShareActivity.EXTRA_NAME, name)
-                                .putExtra(ScreenShareActivity.EXTRA_IDENTITY, peer.getString("identity")))
+                        action(getString(R.string.input_preview)) { openPeerScope(peer, screen = false) }
+                        disclosure(getString(R.string.internet_connection), getString(R.string.hide_internet_connection)) {
+                            label(getString(R.string.internet_connection_hint), 14)
+                            if (Build.VERSION.SDK_INT >= 32) {
+                                action(getString(R.string.native_screen_share)) {
+                                    openPeerScope(peer, screen = true, native = true)
+                                }
+                                action(getString(R.string.native_combined_title)) {
+                                    openPeerScope(peer, screen = true, native = true, combined = true)
+                                }
+                            }
+                            action(getString(R.string.native_canvas_preview)) {
+                                openPeerScope(peer, screen = false, native = true)
+                            }
                         }
                         label(getString(R.string.scope_separate), 14)
                     } else {
@@ -467,6 +459,17 @@ class MainActivity : Activity() {
             }
             action(getString(R.string.lock)) { showUnlock() }
         }
+    }
+
+    private fun openPeerScope(peer: JSONObject, screen: Boolean,
+                              native: Boolean = false, combined: Boolean = false) {
+        check(!combined || (screen && native))
+        val activity = if (screen) ScreenShareActivity::class.java else InputPreviewActivity::class.java
+        startActivity(android.content.Intent(this, activity)
+            .putExtra(ScreenShareActivity.EXTRA_NAME, peer.getString("name"))
+            .putExtra(ScreenShareActivity.EXTRA_IDENTITY, peer.getString("identity"))
+            .putExtra(ScreenShareActivity.EXTRA_NATIVE, native)
+            .putExtra(ScreenShareActivity.EXTRA_COMBINED, combined))
     }
 
     private fun showClientCard(identity: String) {

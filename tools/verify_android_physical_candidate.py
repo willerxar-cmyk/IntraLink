@@ -24,6 +24,7 @@ COMMON = {
 FIXTURES = {
     "sharedConsent": ("SHARED_CONSENT_PASSED default_unchecked=true secure_review=true independent_stops=true exclusive_reservation=true",),
     "canvasLifecycle": ("CANVAS_LIFECYCLE_PASSED stale_targets=true expired_delivery=true release=true horizontal_scroll=true",),
+    "connectionUx": ("CONNECTION_UX_PASSED base_qr_roundtrip=true role_specific=true wrong_kind_rejected=true native_no_address=true lan_available=true review_read_only=true signed_v2_exchange=true replay_rejected=true",),
     "screenLifecycle": ("SCREEN_LIFECYCLE_PASSED reviewed_geometry=true cancel_before_claim=true stale_isolation=true navigation_after_attach=true cleanup_exclusive=true",),
     "default": (
         "IntraLink JNI onboarding: PASSED",
@@ -163,6 +164,8 @@ def main():
     parser.add_argument("--candidate", required=True, type=Path)
     parser.add_argument("--revision", required=True)
     parser.add_argument("--confirm-test-device", action="store_true", required=True)
+    parser.add_argument("--with-connection-ux", action="store_true",
+                        help="Require the Preview.25+ role-specific connection UI/QR fixture")
     parser.add_argument("--with-screen-lifecycle", action="store_true",
                         help="Require the Preview.23+ local screen lifecycle fixture")
     parser.add_argument("--with-encoder", action="store_true",
@@ -184,6 +187,8 @@ def main():
     modes = ["sharedConsent", "canvasLifecycle", "default"]
     if args.with_screen_lifecycle:
         modes.append("screenLifecycle")
+    if args.with_connection_ux:
+        modes.append("connectionUx")
     if args.with_encoder:
         modes.append("encoderFixture")
     try:

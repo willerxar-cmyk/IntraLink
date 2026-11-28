@@ -135,7 +135,7 @@
     <string name="capture_error">Capture could not start or finish safely.</string>
     <string name="capture_metrics">Encoder: %1$s\nSize: %2$d × %3$d\nConfigured FPS: %4$d\nOutput buffers: %5$d\nEncoded bytes counted: %6$d\nElapsed ms: %7$d</string>
     <string name="connect_device">Connect a device</string>
-    <string name="connect_device_description">Open IntraLink on the other device. Exchange connection cards, then review the identity on both devices.</string>
+    <string name="connect_device_description">Open IntraLink on both devices. Start secure pairing below, exchange QR codes or copy the exact codes, and verify both identities.</string>
     <string name="connection_options">Connection details</string>
     <string name="hide_connection_options">Hide connection details</string>
     <string name="custom_connection_card">Choose a different address or port</string>
@@ -147,7 +147,7 @@
     <string name="paired_base">Paired BASE &#183; Not connected</string>
     <string name="paired_client">Paired CLIENT &#183; Not connected</string>
     <string name="choose_access">Choose what to share</string>
-    <string name="scope_separate">Each session needs your approval. Screen and input are separate in this preview.</string>
+    <string name="scope_separate">Every session needs fresh approval. Screen and app input are separate capabilities; pairing alone does not connect.</string>
     <string name="base_preview_scope">Test the connection here. Use a desktop BASE for screen viewing or mouse and keyboard control.</string>
     <string name="screen_version_required">Screen sharing requires Android 12L or later.</string>
     <string name="settings_title">Device settings</string>
@@ -158,9 +158,9 @@
     <string name="enter_manual">Enter details manually</string>
     <string name="hide_manual">Hide manual details</string>
     <string name="pair_step_review">2. Name and review the device</string>
-    <string name="signed_pairing">Signed pairing / QR code</string>
-    <string name="signed_pairing_description">Exchange signed codes with the other device. Verify both full identities independently. Pairing never starts screen or input access.</string>
-    <string name="signed_create">1. Create signed invite</string>
+    <string name="signed_pairing">Secure pairing / QR code</string>
+    <string name="signed_pairing_description">Follow the steps for your device role. Transfer QR codes or copy the exact codes to the intended device. Verify both identities before saving.</string>
+    <string name="signed_create">1. Create local-network invite</string>
     <string name="signed_create_description">On the BASE, copy its public connection card. Paste it here or enter its complete identity. Review your private IPv4 address and port.</string>
     <string name="signed_accept">2. Accept signed invite</string>
     <string name="signed_accept_description">Paste the complete signed invitation from the CLIENT, or enter the exact text from a trusted QR reader. Review both identities before saving.</string>
@@ -191,9 +191,9 @@
     <string name="signed_qr_description">QR code containing the complete signed pairing message. Copy signed code is an accessible alternative.</string>
     <string name="signed_import_image">Read QR from image</string>
     <string name="signed_import_running">Reading selected image&#8230;</string>
-    <string name="signed_import_failed">Could not read one supported signed QR code. Choose a clear PNG, JPEG or WebP image.</string>
+    <string name="signed_import_failed">Could not read the expected QR code. Choose a clear PNG, JPEG or WebP image containing one code.</string>
     <string name="signed_import_review">QR text imported. Review and verify both identities before approving.</string>
-    <string name="signed_create_native">1. Create identity-only P2P invite</string>
+    <string name="signed_create_native">1. Create internet / direct P2P invite</string>
     <string name="signed_create_native_description">Enter the verified BASE identity. No IP address or port is needed. Each native diagnostic still requires a trusted HTTPS rendezvous and separate approval.</string>
     <string name="native_identity_route">Native P2P ? identity only</string>
     <string name="native_probe_send">Test native P2P connection</string>
@@ -206,4 +206,22 @@
     <string name="native_screen_review">Read-only native screen session. Choose the same trusted HTTPS rendezvous as your BASE. The service sees public identities and encrypted connection metadata. Direct path required; no relay fallback, keyboard or mouse access. The approved full default display geometry is checked before capture and changes end this session.</string>
     <string name="native_display_changed">The default display geometry or orientation is unavailable or changed. Review and approve again.</string>
     <string name="native_screen_failed">Native screen session failed or expired. Check the trusted rendezvous, direct connectivity, paired identity and native BASE viewer.</string>
+    <string name="manual_pairing_hint">Already have a connection card? Manual pairing remains available below.</string>
+    <string name="local_connection_heading">Same Wi-Fi or local network</string>
+    <string name="local_connection_hint">Choose what to share with this paired BASE. No internet rendezvous is needed.</string>
+    <string name="internet_connection">Connect over the internet (direct P2P)</string>
+    <string name="hide_internet_connection">Hide internet connection options</string>
+    <string name="internet_connection_hint">Requires a trusted HTTPS rendezvous on both devices and an authenticated direct path. No relay fallback. App input controls only the IntraLink canvas.</string>
+    <string name="pairing_base_steps">BASE: show your identity first, then accept the CLIENT invitation.</string>
+    <string name="pairing_client_steps">CLIENT: create an invitation with the verified BASE card, then confirm its signed reply.</string>
+    <string name="show_base_qr">Show my BASE connection QR</string>
+    <string name="base_qr_description">Send this public QR or connection card to the CLIENT. It contains no password or access permission. Verify the complete identity independently.</string>
+    <string name="base_qr_accessibility">Public BASE connection card QR. Copy BASE connection card is an accessible alternative.</string>
+    <string name="import_base_qr">Read BASE connection QR from image</string>
+    <string name="invite_next_step">Next: send this invitation to the BASE and ask it to accept. Then confirm its signed reply here.</string>
+    <string name="reply_next_step">Next: send this signed reply to the CLIENT. It must confirm the reply to finish pairing.</string>
+    <plurals name="signed_remaining">
+        <item quantity="one">Code display: %1$d second remaining</item>
+        <item quantity="other">Code display: %1$d seconds remaining</item>
+    </plurals>
 </resources>

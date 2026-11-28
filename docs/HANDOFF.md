@@ -1393,3 +1393,26 @@ No OS-wide input or 1080p60 certification, no signing or public release.
 Exact prior Rust CI 46196991587 succeeded; current 46197905026 and
 Android candidate 46198053597 in progress at observation. Preserve
 candidate and previous artifacts; do not rewrite candidate metadata.
+
+## 2026-11-28 - Preview.25 guided connection UX
+
+Android versionCode 220025. Secure signed pairing is primary, BASE/CLIENT
+menus provide role-specific steps, public canonical BASE QR/copy and
+typed selected-image import. Existing manual/QR/identity verification
+and Rust signed protocol retained. LAN actions grouped first; direct
+internet P2P options explicitly expandable, with app-only scope and
+trusted rendezvous description. Signed offer/reply displays next step
+and countdown. No new permissions, dependency, wire or Rust runtime.
+Full Android Debug/test/unsigned Release APK/AAB build and host JVM
+passed, 33 Python tests passed. Exact debug hash verified and installed
+on physical TB373FU/API36 ARM64. First local five groups passed; extended
+connectionUx fixture final actual device run passed rendered/PNG
+BASE QR, role-specific widgets, invalid kinds, no-address native form,
+preserved LAN form, read-only review, complete real signed v2 exchange
+and replay rejection with isolated disposable profiles. No real user
+vault/clipboard/camera/network touched. See
+benchmarks/android-guided-connection-preview25-20261128.txt.
+Finalize exact clean candidate packaging and complete physical verifier;
+actual owner-operated cross-device signed pairing, QR image-provider/
+optical scanning, native combined WAN (trusted HTTPS origin), OS-wide
+input, rotation/lock/denial and sustained 1080p60 remain open.

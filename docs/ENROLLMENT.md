@@ -66,3 +66,17 @@ Preview.17 source adds an explicitly reviewed Android v13 native screen-only
 session using the existing pinned inbound grant. V2 enrollment still grants
 neither capture nor input by itself; Android MediaProjection and a fresh
 local approval are required. Android app-canvas input remains LAN-only.
+
+## Android Preview.25 guided public identity transfer
+
+BASE can show the exact canonical public ILC1:BASE card in its secure
+pairing menu as a locally generated QR or explicit copy action.
+CLIENT can import this card from a selected QR image in either the LAN
+or identity-only signed invitation form. The shared QR decoder enforces
+a separate BASE_CARD kind, strict canonical parsing and no client
+routing fields, without weakening signed-message parsing. Public cards
+are unsigned identity hints; independent full-identity verification
+and Rust signed issue/accept/confirm remain mandatory. Signed QR pages
+show remaining display time and next role-specific action. No new
+protocol, permission or network session. The local fixture verifies
+the real v2 signed exchange on physical Android with isolated vaults.

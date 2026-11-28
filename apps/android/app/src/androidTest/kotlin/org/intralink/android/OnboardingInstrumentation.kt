@@ -23,6 +23,10 @@ class OnboardingInstrumentation : Instrumentation() {
     }
 
     override fun onStart() {
+        if (testArguments.getString("connectionUx") == "true") {
+            ConnectionUxFixture.run(this)
+            return
+        }
         if (testArguments.getString("signedPairing") == "true") {
             SignedPairingFixture.run(this)
             return

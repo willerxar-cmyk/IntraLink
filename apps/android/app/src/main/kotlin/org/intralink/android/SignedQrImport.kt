@@ -22,14 +22,17 @@ internal object SignedQrImport {
     private const val MAX_PIXELS=MAX_DECODE*MAX_DECODE
     private const val MAX_CODE=2048
 
-    fun read(context: Context, uri: Uri, cancellation: CancellationSignal): String {
+    enum class Kind { SIGNED, BASE_CARD }
+
+    fun read(context: Context, uri: Uri, cancellation: CancellationSignal,
+             kind: Kind = Kind.SIGNED): String {
         require(uri.scheme=="content")
         val bytes=context.contentResolver.openAssetFileDescriptor(uri,"r",cancellation)?.use { descriptor ->
             require(descriptor.length<0 || descriptor.length<=MAX_BYTES)
             descriptor.createInputStream().use { bounded(it,cancellation) }
         } ?: error("Cannot open selected image")
         cancellation.throwIfCanceled()
-        return decodeBytes(bytes,cancellation)
+        return decodeBytes(bytes,cancellation,kind)
     }
 
     private fun bounded(stream: InputStream, cancellation: CancellationSignal): ByteArray {
@@ -46,7 +49,8 @@ internal object SignedQrImport {
         return output.toByteArray()
     }
 
-    fun decodeBytes(bytes: ByteArray, cancellation: CancellationSignal=CancellationSignal()): String {
+    fun decodeBytes(bytes: ByteArray, cancellation: CancellationSignal=CancellationSignal(),
+                    kind: Kind=Kind.SIGNED): String {
         require(bytes.size in 1..MAX_BYTES)
         val bounds=BitmapFactory.Options().apply { inJustDecodeBounds=true }
         BitmapFactory.decodeByteArray(bytes,0,bytes.size,bounds)
@@ -63,11 +67,11 @@ internal object SignedQrImport {
         val bitmap=BitmapFactory.decodeByteArray(bytes,0,bytes.size,options) ?: error("Invalid image")
         return try {
             cancellation.throwIfCanceled()
-            decode(bitmap)
+            decode(bitmap,kind)
         } finally { bitmap.recycle() }
     }
 
-    fun decode(bitmap: Bitmap): String {
+    fun decode(bitmap: Bitmap, kind: Kind=Kind.SIGNED): String {
         val width=bitmap.width
         val height=bitmap.height
         require(width in 1..MAX_DECODE && height in 1..MAX_DECODE && width.toLong()*height<=MAX_PIXELS)
@@ -77,8 +81,19 @@ internal object SignedQrImport {
         val results=QRCodeMultiReader().decodeMultiple(image,mapOf(DecodeHintType.TRY_HARDER to true))
         require(results.size==1) { "Choose an image containing one QR code" }
         val code=results.single().text
-        require(code.length in 1..MAX_CODE && code.all { it.code in 33..126 } &&
-            listOf("IL1I.", "IL1A.", "IL2I.", "IL2A.").any(code::startsWith)) { "Invalid signed QR payload" }
-        return code
+        return when (kind) {
+            Kind.SIGNED -> {
+                require(code.length in 1..MAX_CODE && code.all { it.code in 33..126 } &&
+                    listOf("IL1I.", "IL1A.", "IL2I.", "IL2A.").any(code::startsWith)) {
+                    "Invalid signed QR payload"
+                }
+                code
+            }
+            Kind.BASE_CARD -> {
+                val card = requireNotNull(ConnectionCard.parse(code))
+                require(card.address == null && card.port == null) { "Expected a BASE public card" }
+                card.identity
+            }
+        }
     }
 }

@@ -412,3 +412,38 @@ and checks the actual denied state, reset checkbox and idle projection.
 It never sends the CLIENT identity to the waiting BASE. Unexpected
 projection/service, timeout or missing evidence fails closed; no system
 dialog automation. The previous Preview.23 denial attempt did not pass.
+
+## Preview.25 guided connection UX
+
+Secure pairing / QR code is the primary action on the Android device
+dashboard. Existing manual pairing and copy-card actions remain. For an
+inbound BASE, the device card exposes local-network screen and app input
+first and an explicit expandable internet/direct P2P group for native
+screen, canvas or both. No connection starts merely by expanding a group
+or creating a pairing. No new authority, relay fallback or online status
+claim is implied by a saved peer.
+
+In the signed pairing menu, BASE first displays a public QR containing
+the canonical ILC1:BASE card (same format as desktop connection-card
+--gui), then accepts the CLIENT invitation. CLIENT chooses identity-only
+P2P or private LAN invitation, and can paste the BASE card or explicitly
+choose an image of its QR. Only a canonical BASE card is accepted in
+this import field. The existing signed offer/reply image importer
+remains type-separated, bounded, cancellable and subject to Rust signature
+and full identity review. No camera/storage permission or background
+clipboard read; this is selected-image decoding, not live camera scanning.
+
+The offer and reply pages show the exact next step and remaining display
+lifetime (wall-clock expiration and existing monotonic cap). Copying or
+displaying a public identity gives no access, and every saved signed
+grant and actual screen/input session still requires separate approval.
+
+The explicit connectionUx=true fixture tests actual BASE and CLIENT
+pairing Activities, QR render/PNG decode and wrong-kind rejection,
+native form without address fields, preserved LAN form, read-only review,
+and complete signed v2 exchange/replay rejection using two temporary
+Rust vaults. It uses no existing app profile, OS capture, clipboard
+changes, camera or network. Run the full physical candidate verifier
+with --with-connection-ux. Physical optical scanning/system image picker,
+bilateral desktop/Android signed UI and actual native WAN remain distinct
+gates.

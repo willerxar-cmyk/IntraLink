@@ -1,0 +1,35 @@
+# Android Preview.25 guided connection UX - 2026-11-28
+
+Starting clean revision 4d1e193edb86bfc0141f05f0a594ae5c8283bd36.
+Android 0.22.0-preview.25 (220025). Primary secure pairing, role-specific
+BASE QR and CLIENT typed selected-image import, LAN first / internet
+P2P disclosure, explicit next step and code display countdown. Manual
+pairing, full identity review, signed Rust v1/v2, local session approval
+and existing permissions preserved. No new library, wire or Rust code.
+
+PID 33636 exit0: 33 Python tests, both unchanged optimized Rust native
+ABIs, full Android Debug/test/Release APK/AAB, lint and actual compiled
+Kotlin host policy. Existing Gradle advisory. PID 9996 exit0: debug/test
+APK pair checked signatures, 16KiB alignment, native hashes, version,
+exact test runner, five permissions and installed hashes. On owner
+authorized TB373FU API36 ARM64, install -r and five local groups passed:
+connectionUx, sharedConsent, canvasLifecycle, screenLifecycle and
+default JNI/onboarding/AVC/SPS/Surface/decoder. No data clear.
+PID 24800 exit0: extended fixture recompiled and all 33 Python tests
+passed. PID 15552 exit0: matching new instrumentation APK installed;
+debug hash unchanged, installed hashes before/after, idle cleanup.
+CONNECTION_UX_PASSED base_qr_roundtrip=true role_specific=true
+wrong_kind_rejected=true native_no_address=true lan_available=true
+review_read_only=true signed_v2_exchange=true replay_rejected=true.
+Actual UI widgets, rendered/generated QR and PNG decode, two real Rust
+temporary vaults, signed v2 issue/accept/confirm and replay refusal.
+No permanent app profile, user clipboard, system image picker, camera,
+network or media capture. This does not certify bilateral physical
+desktop/Android signed UI, optical scanning or native WAN.
+
+Final debug APK SHA256:
+e3bb9186115153a022e0b306f9d7f872d3bffd5366190d095cd756b2595c6a69
+Final test APK SHA256:
+15f7e659a668ad7037e5ba7516f3c3aee6ba5f2c6fc6e62fa935dcc6fdb7c150
+Full candidate packaging after clean commit remains to be verified.
+No production signing or distribution promotion.
