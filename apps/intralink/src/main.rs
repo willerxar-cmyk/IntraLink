@@ -657,7 +657,14 @@ fn main() -> Result<()> {
                 )
             })
         }
-        #[cfg(all(target_os = "windows", feature = "input-preview"))]
+        #[cfg(any(
+            all(target_os = "windows", feature = "input-preview"),
+            all(
+                target_os = "linux",
+                feature = "desktop-preview",
+                feature = "input-x11-preview"
+            )
+        ))]
         Command::Desktop(DesktopCommand::ClientDesktop(args)) => run_async(|| args.run(&path)),
         #[cfg(all(target_os = "windows", feature = "input-preview"))]
         Command::Desktop(DesktopCommand::ControlDesktop {

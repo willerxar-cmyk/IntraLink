@@ -84,3 +84,53 @@ fn x11_bound_modes_are_explicit_and_never_downgrade_to_legacy_discovery() {
         );
     }
 }
+
+#[cfg(feature = "desktop-preview")]
+#[test]
+fn combined_x11_client_is_explicit_and_unattended_review_is_rejected() {
+    let help = stdout(&["client-desktop", "--help"]);
+    assert!(help.contains("--bound-display") && help.contains("--input-port"));
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("profile.vault");
+    for args in [
+        vec![
+            "client-desktop",
+            "--controller",
+            "base",
+            "--bind",
+            "192.168.1.20:45100",
+            "--input-port",
+            "45101",
+            "--bound-display",
+        ],
+        vec![
+            "client-desktop",
+            "--controller",
+            "base",
+            "--bind",
+            "192.168.1.20:45100",
+            "--input-port",
+            "45100",
+            "--bound-display",
+        ],
+        vec![
+            "client-desktop",
+            "--controller",
+            "base",
+            "--bind",
+            "192.168.1.20:45100",
+            "--input-port",
+            "45101",
+        ],
+    ] {
+        let result = Command::new(env!("CARGO_BIN_EXE_intralink"))
+            .arg("--vault")
+            .arg(&path)
+            .args(&args)
+            .output()
+            .unwrap();
+        assert!(!result.status.success(), "{args:?}");
+        assert_eq!(std::fs::read_dir(dir.path()).unwrap().count(), 0);
+        assert!(String::from_utf8_lossy(&result.stderr).contains("interactive graphical terminal"));
+    }
+}

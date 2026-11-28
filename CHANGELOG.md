@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased - native bound Linux combined CLIENT
+
+- Add one native XCB CLIENT review/stop panel for explicit v13 screen and input/3 with one fresh approved RandR assertion, independent local scopes, irreversible revocation, visibility and UI lease checks.
+- Add direct checked native-root capture after authenticated demand; validate actual TrueColor channel masks, byte order, payload and geometry before publication, reuse the existing shared Rust software encoder and QUIC screen worker.
+- Preserve standalone input/1, input/3 and desktop modes; no implicit Wayland or legacy combined fallback. Add isolated Xvfb actual generated root capture, native approvals and independent stop fixtures plus shared-bound QUIC acceptance tests.
+
 ## Unreleased - Linux X11 native-pixel input/3
 
 - Add read-only RandR output observation (identity, root/mode geometry, rotation, current/pending transforms, panning, primary and optional physical millimeters). Reject ambiguous/changed or nonidentity display configurations; no fabricated toolkit DPI.

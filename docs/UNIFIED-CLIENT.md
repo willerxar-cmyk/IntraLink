@@ -30,3 +30,59 @@ Validation uses a real native dashboard with generated states and real pinned sa
 ## Authenticated display binding (2026-11-28)
 
 Current Windows unified BASE/CLIENT supports explicit `--bound-display` on both endpoints, requiring v13 bounded video and input/3 with one fresh pinned display assertion. Direct visual control no longer requires manual matching in this mode; independent local approval and explicit ARM INPUT remain mandatory. Previous modes unchanged. See [DISPLAY-BINDING.md](DISPLAY-BINDING.md) for exact wire, trust boundary, safety and evidence; physical acceptance and other platform/multi-device workflows remain open.
+
+## Native Linux X11 combined CLIENT
+
+The opt-in build with `desktop-preview,input-x11-preview` exposes the same
+`client-desktop` command on genuine local X11. The Linux combined mode is
+explicitly bound-only; legacy standalone commands remain available:
+
+    intralink client-desktop --controller base --bind CLIENT_PRIVATE_IPV4:45100 --input-port 45101 --bound-display
+
+Use a local interactive terminal to unlock the existing vault. The native
+XCB panel displays the full paired identity, actual approved RandR output,
+root dimensions, clockwise orientation and separate screen/input ports.
+Both choices initially OFF; select SCREEN and/or INPUT, then click START
+APPROVED SERVICES. No listener, screenshot or XTEST sink exists before the
+local review. The review cannot grant while the panel is obscured or the
+focus/neutral gesture is invalid. After confirmation the panel is stop-only;
+press STOP SCREEN or STOP INPUT independently, or stop all by clicking the
+stop control, pressing a key in the panel, closing, hiding or obscuring it.
+A local stop click in the live phase does not require a neutral remote
+keyboard. No new permission can be added to a live session.
+
+Both lanes share one freshly generated public approval nonce, exact approved
+RandR output ID and native Display assertion. The screen lane uses v13 bounded
+software negotiation and the existing shared Rust encoder/QUIC worker; the
+input lane uses input/3 and the existing checked XTEST adapter. Independent
+private ports, pinned identities, one pending ordered input delivery and
+separate read-only capability reservations remain mandatory. Either lane can
+be approved or stopped alone; both stop on geometry invalidation, lost local
+panel or expired UI lease. No automatic downgrade or reuse of a standalone
+input-only nonce. The existing Windows bound controller can use the same
+protocols, subject to its own explicit START/ARM and current matching video
+binding. Native Linux combined BASE visual control remains separate work.
+
+The capture source is a persistent read-only XCB connection to the approved
+root, not an xcap monitor fallback. It starts only after authenticated capture
+demand, verifies current RandR identity and geometry before and after each
+native sample and again before publication, validates the actual root visual,
+32-bit pixmap format, byte order, disjoint eight-bit channel masks and exact
+payload length, and reuses the RGBA storage. Currently supports 24/32-bit depth
+TrueColor with 32-bit pixels and 32-bit stride padding, one identity-transform
+output covering the root, and a bounded 8K-equivalent source pixel budget.
+It does not assert toolkit scale, force a cursor overlay, or capture Wayland.
+The snapshot path is CPU-only; WGC/Auto and legacy combined protocols are not
+accepted by this Linux command. GPU acceleration is not required.
+
+The panel issues session-local per-lane grants; the native sink and source
+check the relevant grant, local map state and geometry. Any local grant expiry
+cannot be renewed by traffic. Stop signals precede worker joins and owned
+input release is attempted immediately. An in-flight X server request may
+still complete; its sample cannot be published after revocation. X11 is not a
+security isolation boundary and other local X clients may synthesize input.
+Do not use privileged/sensitive desktops. The disposable Xvfb fixtures exercise
+actual generated native pixels, local approval and revocation, native XTEST,
+matching QUIC screen/input bindings and both stop orders; check exact CI
+results. This is not physical cross-OS, mixed-monitor, Wayland or 1080p60
+qualification. See `benchmarks/kvm-x11-combined-20261128.txt`.

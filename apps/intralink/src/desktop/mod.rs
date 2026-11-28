@@ -4,6 +4,8 @@ mod capture_fixture;
 pub use capture_fixture::PatternArgs;
 #[cfg(all(target_os = "windows", feature = "input-preview"))]
 pub(crate) mod client_host;
+#[cfg(all(target_os = "linux", feature = "input-x11-preview"))]
+pub(crate) mod client_host_x11;
 mod codec;
 #[cfg(all(target_os = "windows", feature = "input-preview"))]
 pub(crate) mod control;

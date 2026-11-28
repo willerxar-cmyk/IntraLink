@@ -22,3 +22,13 @@ Android preview.6 local consented AVC encoder diagnostic passed local compilatio
 ## X11 native-pixel binding source checkpoint
 
 The optional Linux X11 input adapter now has a read-only native RandR observation and an explicit input-only input/3 host and focused controller. Single verified one-to-one output only, no guessed DPI or cross-version fallback. Native Xvfb and physical qualification are distinct gates; see INPUT-SHARING.md and the latest benchmark for observed results. The portable desktop candidate remains independent of the opt-in X11 input feature. Combined visual control, multi-monitor and physical edge source on Linux remain open.
+
+## Linux combined CLIENT source checkpoint
+
+Opt-in Linux desktop + X11 now provides `client-desktop --bound-display` with
+native one-shot local review and independently revoked v13 screen and input/3
+lanes sharing one fresh verified RandR binding. Capture is direct checked
+native root pixels (single-output, 32bpp TrueColor), CPU encoder and existing
+QUIC; no Wayland fallback or GPU requirement. Native Linux combined BASE,
+physical/multiple-monitor KVM, and production acceptance remain open. See
+UNIFIED-CLIENT.md and exact benchmark/CI evidence.

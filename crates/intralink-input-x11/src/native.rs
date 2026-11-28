@@ -9,6 +9,7 @@ use intralink_core::input::{Button, Event, Key, Record, State};
 use xcb::{Connection, Extension, randr, x, xkb, xtest};
 
 use crate::{
+    client_panel::{ClientGrant, Lane},
     geometry::{self, DisplayObservation},
     indicator::Indicator,
     keyboard::Keyboard,
@@ -111,7 +112,8 @@ fn wheel_number(horizontal: bool, steps: i16) -> u8 {
 pub struct NativeInput {
     conn: Connection,
     root: x::Window,
-    indicator: Indicator,
+    indicator: Option<Indicator>,
+    grant: Option<ClientGrant>,
     keyboard: Keyboard,
     geometry: Geometry,
     approved_display: Option<DisplayObservation>,
@@ -124,16 +126,27 @@ pub struct NativeInput {
 
 impl NativeInput {
     pub fn open() -> Result<Self> {
-        Self::open_display(&require_local_x11()?, None)
+        Self::open_display(&require_local_x11()?, None, None)
     }
 
     /// Recheck the exact read-only snapshot after local approval and before
     /// creating the stop window. The caller never chooses an output remotely.
     pub fn open_bound(approved: DisplayObservation) -> Result<Self> {
-        Self::open_display(&require_local_x11()?, Some(approved))
+        Self::open_display(&require_local_x11()?, Some(approved), None)
     }
 
-    fn open_display(display: &str, approved_display: Option<DisplayObservation>) -> Result<Self> {
+    /// Use the already locally approved combined CLIENT stop panel instead
+    /// of opening an additional stop window that could obscure it.
+    pub fn open_bound_with_grant(approved: DisplayObservation, grant: ClientGrant) -> Result<Self> {
+        grant.check(Lane::Input, approved)?;
+        Self::open_display(&require_local_x11()?, Some(approved), Some(grant))
+    }
+
+    fn open_display(
+        display: &str,
+        approved_display: Option<DisplayObservation>,
+        grant: Option<ClientGrant>,
+    ) -> Result<Self> {
         let (conn, screen_num) = Connection::connect_with_extensions(
             Some(display),
             &[Extension::RandR, Extension::Xkb, Extension::Test],
@@ -204,11 +217,21 @@ impl NativeInput {
                 | randr::NotifyMask::CRTC_CHANGE
                 | randr::NotifyMask::OUTPUT_CHANGE,
         })?;
-        let indicator = Indicator::open(&conn, screen)?;
+        let indicator = if let Some(g) = &grant {
+            g.check(
+                Lane::Input,
+                approved_display.context("Missing combined observation")?,
+            )?;
+            g.verify_window(&conn)?;
+            None
+        } else {
+            Some(Indicator::open(&conn, screen)?)
+        };
         Ok(Self {
             conn,
             root,
             indicator,
+            grant,
             keyboard,
             geometry,
             approved_display,
@@ -244,12 +267,51 @@ impl NativeInput {
         if self.failed {
             return Ok(false);
         }
-        if !self.indicator.poll(&self.conn)? {
-            eprintln!("X11 input stopped: {}", self.indicator.reason());
-            self.failed = true;
-            return Ok(false);
-        }
-        if self.indicator.take_mapping_notice() || self.last_check.elapsed() >= REFRESH {
+        let mapping_notice = if let Some(indicator) = self.indicator.as_mut() {
+            if !indicator.poll(&self.conn)? {
+                eprintln!("X11 input stopped: {}", indicator.reason());
+                self.failed = true;
+                return Ok(false);
+            }
+            indicator.take_mapping_notice()
+        } else {
+            let grant = self
+                .grant
+                .as_ref()
+                .context("Missing local CLIENT stop grant")?;
+            let approved = self
+                .approved_display
+                .context("Missing local CLIENT geometry")?;
+            if grant
+                .check(Lane::Input, approved)
+                .and_then(|_| grant.verify_window(&self.conn))
+                .is_err()
+            {
+                self.failed = true;
+                return Ok(false);
+            }
+            let mut mapping = false;
+            let mut drained = false;
+            for _ in 0..128 {
+                let Some(event) = self.conn.poll_for_event()? else {
+                    drained = true;
+                    break;
+                };
+                match event {
+                    xcb::Event::RandR(_) => {
+                        self.failed = true;
+                        return Ok(false);
+                    }
+                    xcb::Event::X(x::Event::MappingNotify(_)) | xcb::Event::Xkb(_) => {
+                        mapping = true
+                    }
+                    _ => {}
+                }
+            }
+            ensure!(drained, "Combined native input event queue limit exceeded");
+            mapping
+        };
+        if mapping_notice || self.last_check.elapsed() >= REFRESH {
             let geometry = if self.approved_display.is_some() {
                 self.verify_bound()?;
                 // The strict snapshot includes the exact oriented root size.
@@ -408,7 +470,9 @@ impl Drop for NativeInput {
         if let Err(error) = self.release_all() {
             eprintln!("X11 input cleanup failed: {error:#}");
         }
-        self.indicator.close(&self.conn);
+        if let Some(indicator) = &self.indicator {
+            indicator.close(&self.conn);
+        }
     }
 }
 
@@ -443,7 +507,7 @@ mod tests {
             std::env::var("INTRALINK_X11_TEST_DISPLAY").as_deref() == Ok(display.as_str()),
             "Native test must run on a dedicated Xvfb display"
         );
-        let mut native = NativeInput::open_display(&display, None)?;
+        let mut native = NativeInput::open_display(&display, None, None)?;
         let key = Key::new(4).unwrap();
         let code = native.keyboard.code(key)?;
         native.conn.send_and_check_request(&x::SetInputFocus {
@@ -490,7 +554,11 @@ mod tests {
         apply(&mut native, 6, Event::Activate)?;
         apply(&mut native, 7, Event::Key { key, down: true })?;
         native.conn.send_and_check_request(&x::UnmapWindow {
-            window: native.indicator.window,
+            window: native
+                .indicator
+                .as_ref()
+                .expect("Fixture stop window")
+                .window,
         })?;
         assert!(!native.poll()?);
         assert!(apply(&mut native, 8, Event::Move { x: 0, y: 0 }).is_err());
@@ -509,8 +577,8 @@ mod tests {
         let approved = geometry::observe_on(&display)?;
         let mut stale = approved;
         stale.monitor ^= 1;
-        assert!(NativeInput::open_display(&display, Some(stale)).is_err());
-        let mut native = NativeInput::open_display(&display, Some(approved))?;
+        assert!(NativeInput::open_display(&display, Some(stale), None).is_err());
+        let mut native = NativeInput::open_display(&display, Some(approved), None)?;
         native.verify_bound()?;
         let key = Key::new(4).unwrap();
         let code = native.keyboard.code(key)?;
@@ -531,7 +599,11 @@ mod tests {
         // A stop-window invalidation must still release the owned key in
         // bound mode; no new payload is accepted after consent disappears.
         native.conn.send_and_check_request(&x::UnmapWindow {
-            window: native.indicator.window,
+            window: native
+                .indicator
+                .as_ref()
+                .expect("Fixture stop window")
+                .window,
         })?;
         assert!(!native.poll()?);
         assert!(
@@ -559,7 +631,7 @@ mod tests {
             "Native test must run on a dedicated Xvfb display"
         );
         let approved = geometry::observe_on(&display)?;
-        let mut native = NativeInput::open_display(&display, Some(approved))?;
+        let mut native = NativeInput::open_display(&display, Some(approved), None)?;
         let root = native.root;
         let primary = native
             .conn

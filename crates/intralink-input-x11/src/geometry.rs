@@ -265,6 +265,11 @@ pub(crate) fn observe_on(display: &str) -> Result<DisplayObservation> {
         .nth(screen_num as usize)
         .context("Missing X11 root")?
         .root();
+    require_randr(&conn)?;
+    read(&conn, root)
+}
+
+pub(crate) fn require_randr(conn: &Connection) -> Result<()> {
     let version = conn.wait_for_reply(conn.send_request(&randr::QueryVersion {
         major_version: 1,
         minor_version: 5,
@@ -273,7 +278,7 @@ pub(crate) fn observe_on(display: &str) -> Result<DisplayObservation> {
         (version.major_version(), version.minor_version()) >= (1, 5),
         "RandR 1.5 required"
     );
-    read(&conn, root)
+    Ok(())
 }
 
 /// Actual local X11 read-only metadata, with no window, XTEST or listener.

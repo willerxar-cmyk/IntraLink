@@ -1,10 +1,10 @@
 //! One-shot screen lane for the combined CLIENT. Own capture and encoding
 //! on one blocking worker, separate from the local stop/input window.
 //! No new wire protocol; this reuses the approved v8/v10/v11/v12 pipeline.
-use super::super::{
-    codec::Encoder,
-    host_capture::{CaptureBackend, HostCapture, HostDisplay, Identity},
-};
+use super::super::codec::Encoder;
+#[cfg(target_os = "windows")]
+use super::super::host_capture::{CaptureBackend, HostCapture, HostDisplay, Identity};
+#[cfg(target_os = "windows")]
 use crate::input_ui::topology_store::{Observed, observe_base};
 use anyhow::{Context, Result, ensure};
 use intralink_core::{
@@ -13,6 +13,8 @@ use intralink_core::{
     display_binding::DisplayBinding,
     quality::AdaptiveQuality,
 };
+#[cfg(target_os = "linux")]
+use intralink_input_x11::{ClientGrant, DisplayObservation as Observed, NativeCapture};
 use intralink_transport::desktop::{
     Capture, CaptureRequest, Stats, bind_bound_view, bind_view_with_protocol, serve_bound_view,
     serve_view_with_protocol,
@@ -37,8 +39,10 @@ const UI_LEASE: Duration = Duration::from_secs(1);
 pub(super) struct ApprovedMedia {
     pub observed: Observed,
     pub binding: Option<DisplayBinding>,
+    #[cfg(target_os = "windows")]
     pub identity: Identity,
     pub config: VideoConfig,
+    #[cfg(target_os = "windows")]
     pub backend: CaptureBackend,
     pub protocol: ViewProtocol,
 }
@@ -47,10 +51,15 @@ struct Permit {
     stopped: AtomicBool,
     pulse: Mutex<Instant>,
     active: AtomicBool,
-    indicator: usize,
+    indicator: Indicator,
 }
+#[cfg(target_os = "windows")]
+type Indicator = usize;
+#[cfg(target_os = "linux")]
+type Indicator = ClientGrant;
+
 impl Permit {
-    fn new(indicator: usize) -> Self {
+    fn new(indicator: Indicator) -> Self {
         Self {
             stopped: AtomicBool::new(false),
             pulse: Mutex::new(Instant::now()),
@@ -71,9 +80,15 @@ impl Permit {
                 <= UI_LEASE,
             "Screen UI lease expired"
         );
+        #[cfg(target_os = "windows")]
         ensure!(
             intralink_input_win::indicator_visible(self.indicator),
             "Local sharing indicator hidden or closed"
+        );
+        #[cfg(target_os = "linux")]
+        ensure!(
+            self.indicator.live(),
+            "Local X11 screen grant revoked or expired"
         );
         Ok(())
     }
@@ -99,7 +114,7 @@ impl ScreenLane {
         address: SocketAddr,
         peer: EndpointId,
         approved: ApprovedMedia,
-        indicator: usize,
+        indicator: Indicator,
     ) -> Result<Self> {
         ensure!(
             crate::input_host::private_lan(address),
@@ -129,6 +144,34 @@ impl ScreenLane {
             permit,
             move |requests, permit| capture_loop(&approved, requests, permit),
         ))
+    }
+
+    #[cfg(all(test, target_os = "linux"))]
+    pub(super) async fn fixture_x11(
+        secret: SecretKey,
+        peer: EndpointId,
+        approved: ApprovedMedia,
+        grant: ClientGrant,
+    ) -> Result<(Self, SocketAddr)> {
+        let binding = approved.binding.context("Missing fixture binding")?;
+        let endpoint = bind_bound_view(secret, "127.0.0.1:0".parse()?).await?;
+        let address = endpoint
+            .bound_sockets()
+            .into_iter()
+            .find(SocketAddr::is_ipv4)
+            .context("Missing fixture screen address")?;
+        let permit = Arc::new(Permit::new(grant));
+        permit.check()?;
+        let lane = Self::attach(
+            endpoint,
+            peer,
+            approved.config,
+            approved.protocol,
+            Some(binding),
+            permit,
+            move |requests, permit| capture_loop(&approved, requests, permit),
+        );
+        Ok((lane, address))
     }
 
     fn attach(
@@ -164,7 +207,7 @@ impl ScreenLane {
         }
     }
 
-    #[cfg(test)]
+    #[cfg(all(test, target_os = "windows"))]
     pub(super) async fn fixture(
         secret: SecretKey,
         peer: EndpointId,
@@ -307,17 +350,28 @@ fn selected_profile(
 }
 
 struct Media {
+    #[cfg(target_os = "windows")]
     display: HostDisplay,
+    #[cfg(target_os = "windows")]
     capture: HostCapture,
+    #[cfg(target_os = "linux")]
+    capture: NativeCapture,
+    #[cfg(target_os = "linux")]
+    raw: Vec<u8>,
     encoder: Encoder,
     selected: VideoConfig,
     quality: AdaptiveQuality,
     resolution: Option<AdaptiveResolution>,
     height: u16,
+    #[cfg(target_os = "windows")]
     last_primary_check: Instant,
 }
 impl Media {
-    fn open(approved: &ApprovedMedia, selected: VideoConfig) -> Result<Self> {
+    fn open(
+        approved: &ApprovedMedia,
+        selected: VideoConfig,
+        #[cfg(target_os = "linux")] permit: &Permit,
+    ) -> Result<Self> {
         selected_profile(approved.config, approved.protocol, selected)?;
         ensure!(
             approved
@@ -326,15 +380,19 @@ impl Media {
                     && b.display() == approved.observed.display),
             "Screen binding differs from approved primary"
         );
+        #[cfg(target_os = "windows")]
         ensure!(
             observe_base()? == approved.observed,
             "Approved primary display changed; authorize again"
         );
+        #[cfg(target_os = "windows")]
         let display = HostDisplay::select(approved.observed.monitor)?;
+        #[cfg(target_os = "windows")]
         ensure!(
             display.identity() == approved.identity,
             "Approved primary display identity changed"
         );
+        #[cfg(target_os = "windows")]
         ensure!(
             display.size()
                 == (
@@ -343,10 +401,22 @@ impl Media {
                 ),
             "Approved primary dimensions changed"
         );
+        #[cfg(target_os = "windows")]
         let capture = HostCapture::start(&display, approved.backend, selected)?;
+        #[cfg(target_os = "linux")]
+        let capture = {
+            ensure!(
+                approved.binding.is_some(),
+                "X11 combined screen requires v13 binding"
+            );
+            NativeCapture::open(approved.observed, permit.indicator.clone())?
+        };
         Ok(Self {
+            #[cfg(target_os = "windows")]
             display,
             capture,
+            #[cfg(target_os = "linux")]
+            raw: Vec::new(),
             encoder: Encoder::new(selected),
             selected,
             quality: AdaptiveQuality::new(selected),
@@ -355,6 +425,7 @@ impl Media {
                 .is_adaptive()
                 .then(|| AdaptiveResolution::new(selected)),
             height: selected.height() as u16,
+            #[cfg(target_os = "windows")]
             last_primary_check: Instant::now(),
         })
     }
@@ -371,6 +442,7 @@ impl Media {
             request.desktop_config == Some(self.selected),
             "Selected profile changed"
         );
+        #[cfg(target_os = "windows")]
         if self.last_primary_check.elapsed() >= Duration::from_millis(250) {
             ensure!(
                 observe_base()? == approved.observed,
@@ -378,23 +450,49 @@ impl Media {
             );
             self.last_primary_check = Instant::now();
         }
+        #[cfg(target_os = "windows")]
         let observed = self.capture.capture(&self.display, || {
             permit.check()?;
             ensure!(!request.reply.is_closed(), "Screen request was canceled");
             Ok(())
         })?;
+        #[cfg(target_os = "linux")]
+        let observed = {
+            self.capture.capture_rgba(&mut self.raw)?;
+            permit.check()?;
+            ensure!(!request.reply.is_closed(), "Screen request was canceled");
+            let d = self.capture.display();
+            Some(
+                image::RgbaImage::from_raw(
+                    u32::from(d.width),
+                    u32::from(d.height),
+                    std::mem::take(&mut self.raw),
+                )
+                .context("Invalid approved native RGBA sample")?,
+            )
+        };
         let mut encode_time = Duration::ZERO;
         let encoded = if let Some(frame) = observed {
             let started = Instant::now();
             let encoded = self.encoder.encode(&frame, request.buffer)?;
             encode_time = started.elapsed();
+            #[cfg(target_os = "windows")]
             self.capture.recycle(frame);
+            #[cfg(target_os = "linux")]
+            {
+                self.raw = frame.into_raw();
+            }
             encoded
         } else {
             Capture::NoUpdate(request.buffer)
         };
-        self.display.verify()?;
-        self.capture.check_health()?;
+        #[cfg(target_os = "windows")]
+        {
+            self.display.verify()?;
+            self.capture.check_health()?;
+        }
+        #[cfg(target_os = "linux")]
+        self.capture.verify()?;
         permit.check()?;
         let changed = matches!(&encoded, Capture::Frame(_));
         let encoded = match encoded {
@@ -413,6 +511,7 @@ impl Media {
         if let Some(policy) = self.resolution.as_mut()
             && let Some(next) = policy.observe(request.receipt_pressure, encode_time, changed)
         {
+            #[cfg(target_os = "windows")]
             self.capture.retarget(next)?;
             self.encoder.reconfigure(next)?;
             self.height = next.height() as u16;
@@ -420,6 +519,7 @@ impl Media {
         Ok(true)
     }
 }
+#[cfg(target_os = "windows")]
 impl Drop for Media {
     fn drop(&mut self) {
         if let Err(e) = self.capture.stop() {
@@ -444,7 +544,12 @@ fn capture_loop(
                 let selected = request
                     .desktop_config
                     .context("Missing authenticated media selection")?;
-                media = Some(Media::open(approved, selected)?);
+                media = Some(Media::open(
+                    approved,
+                    selected,
+                    #[cfg(target_os = "linux")]
+                    permit,
+                )?);
                 permit.active.store(true, Ordering::Release);
             }
             media
@@ -459,6 +564,7 @@ fn capture_loop(
             Err(e) => return Err(e),
         }
     }
+    #[cfg(target_os = "windows")]
     if let Some(mut media) = media {
         media.capture.stop()?;
     }

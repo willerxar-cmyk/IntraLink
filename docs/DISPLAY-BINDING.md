@@ -26,3 +26,13 @@ The v13/input/3 integration suite rejects wrong and truncated echo/binding recor
 ## Linux X11 input-only extension
 
 The opt-in X11 build supports `input host --bound-display` and `input workspace --device NAME --bound-display` using the same existing input/3 ALPN and canonical binding. The local owner reviews an actual RandR output snapshot and exact one-to-one native pixel coordinate mapping. 100% is the verified native root-to-mode ratio, not toolkit DPI/scale. Nonidentity transform, panning, reflection, ambiguous/multiple active outputs or changed observations fail closed. Linux host nonce is fresh for the input-only approval, not shared with a video lane. Never infer a video match from this assertion. Legacy input/1 remains explicit. See [INPUT-SHARING.md](INPUT-SHARING.md) for commands, scope and tests.
+
+### Linux combined CLIENT extension
+
+With both Linux desktop and X11 input features, `client-desktop --bound-display`
+now shares one fresh locally approved native-pixel RandR assertion across
+independent v13 screen and input/3 lanes. Native root capture validates the
+same observation and actual visual format; the native panel grants each lane
+separately and is stop-only after review. Standalone Linux input/3 remains
+input-only; it cannot be combined with unrelated video by matching dimensions.
+See [UNIFIED-CLIENT.md](UNIFIED-CLIENT.md).

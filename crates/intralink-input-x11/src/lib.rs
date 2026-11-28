@@ -2,6 +2,10 @@
 #![cfg(target_os = "linux")]
 #![forbid(unsafe_code)]
 
+mod capture;
+pub use capture::NativeCapture;
+mod client_panel;
+pub use client_panel::{ClientDetails, ClientGrant, ClientPanel, Lane, Selection, Status};
 mod geometry;
 pub use geometry::{DisplayObservation, observe_primary};
 

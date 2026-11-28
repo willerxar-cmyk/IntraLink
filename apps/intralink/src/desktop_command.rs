@@ -219,6 +219,13 @@ pub(super) enum DesktopCommand {
     /// Locally approve screen, input/2 or both from one Windows CLIENT dashboard.
     #[cfg(all(target_os = "windows", feature = "input-preview"))]
     ClientDesktop(desktop::client_host::Args),
+    /// Locally approve screen, input/3 or both on a native Linux X11 CLIENT.
+    #[cfg(all(
+        target_os = "linux",
+        feature = "desktop-preview",
+        feature = "input-x11-preview"
+    ))]
+    ClientDesktop(desktop::client_host_x11::Args),
     /// Open a unified Windows screen/input workspace for up to eight paired CLIENTs.
     #[cfg(all(target_os = "windows", feature = "input-preview"))]
     ControlDesktop {
