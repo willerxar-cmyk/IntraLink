@@ -32,3 +32,7 @@ Current Windows input-preview supports `client-desktop --controller BASE --bind 
 ## Authenticated display binding (2026-11-28)
 
 Current Windows unified BASE/CLIENT supports explicit `--bound-display` on both endpoints, requiring v13 bounded video and input/3 with one fresh pinned display assertion. Direct visual control no longer requires manual matching in this mode; independent local approval and explicit ARM INPUT remain mandatory. Previous modes unchanged. See [DISPLAY-BINDING.md](DISPLAY-BINDING.md) for exact wire, trust boundary, safety and evidence; physical acceptance and other platform/multi-device workflows remain open.
+
+## Multi-CLIENT extension
+
+The current Windows source extends `--choose` to select up to eight paired CLIENTs in the same BASE window. Single-device operation is preserved. The selected slot owns the foreground interaction; nonselected live screen lanes are independent background previews. See [multi-CLIENT control](MULTI-CLIENT-CONTROL.md) for the new flow and its limits.

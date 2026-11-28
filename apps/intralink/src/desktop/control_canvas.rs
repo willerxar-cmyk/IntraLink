@@ -45,7 +45,7 @@ impl Lane {
     pub fn can_start(self) -> bool {
         matches!(self, Self::Idle | Self::Ended | Self::Failed)
     }
-    fn label(self) -> &'static str {
+    pub(super) fn label(self) -> &'static str {
         match self {
             Self::Idle => "OFF",
             Self::Connecting => "CONNECTING",
@@ -69,6 +69,8 @@ pub(super) enum Action {
     Verify,
     Arm,
     Close,
+    Devices,
+    Select(usize),
 }
 const SCREEN: Rect = Rect {
     x: 12,
@@ -94,6 +96,12 @@ const ARM: Rect = Rect {
     w: 214,
     h: 34,
 };
+const DEVICES: Rect = Rect {
+    x: 802,
+    y: 512,
+    w: 146,
+    h: 26,
+};
 const CLOSE: Rect = Rect {
     x: 836,
     y: 57,
@@ -113,6 +121,7 @@ pub(super) struct Chrome {
     pub arm_allowed: bool,
     pub stale: bool,
     pub display: Option<Display>,
+    pub workspace: bool,
 }
 impl Chrome {
     pub fn enabled(self, action: Action) -> bool {
@@ -124,6 +133,8 @@ impl Chrome {
             }
             Action::Arm => self.arm_allowed || self.state != InputState::Safe,
             Action::Close => true,
+            Action::Devices => self.workspace && self.state == InputState::Safe,
+            Action::Select(_) => false,
         }
     }
     pub fn hit(self, point: Option<(usize, usize)>) -> Option<Action> {
@@ -135,6 +146,7 @@ impl Chrome {
             (VERIFY, Action::Verify),
             (ARM, Action::Arm),
             (CLOSE, Action::Close),
+            (DEVICES, Action::Devices),
         ]
         .into_iter()
         .find(|(r, a)| r.contains(x, y) && self.enabled(*a))
@@ -307,6 +319,15 @@ impl Canvas {
             xmap: Vec::new(),
         }
     }
+    /// Passive slots own their decoder surfaces, not a full composite canvas.
+    pub fn empty() -> Self {
+        Self {
+            pixels: Vec::new(),
+            chrome: Vec::new(),
+            image: None,
+            xmap: Vec::new(),
+        }
+    }
     fn copy_rows(&mut self, from: usize, to: usize) {
         for y in from..to {
             let (first, rest) = self.pixels[y * 2 * WIDTH..(y * 2 + 2) * WIDTH].split_at_mut(WIDTH);
@@ -439,6 +460,15 @@ impl Canvas {
             1,
             if state.stale { WARN } else { MUTED },
         );
+        if state.workspace {
+            button(
+                &mut self.chrome,
+                DEVICES,
+                "DEVICES",
+                state.enabled(Action::Devices),
+                false,
+            );
+        }
         self.copy_rows(0, BODY_TOP);
         self.copy_rows(BODY_BOTTOM, LH);
     }

@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased - multi-CLIENT control workspace
+
+- Extend the Windows unified selector to eight paired identities and add a single overview with independently started screen/input lanes, thumbnails and explicit safe selection.
+- Reuse one composite canvas, retain independent workers, and prioritize the selected screen; never start or arm a lane by selecting a card.
+- Require acknowledged release before changing owner; stop the workspace if input ownership becomes uncertain.
+- Invalidate the painted input mapping on decoder geometry epoch changes, including during activation acknowledgment; require a new arm after screen stop.
+- Add pinned QUIC negative binding/ALPN tests and native generated multi-CLIENT owner-switch/lost-ACK fixtures. No new wire formats or dependencies.
+
 ## Unreleased - authenticated display binding
 
 - Add explicit v13 bounded media and input/3 canonical session display binding, echo before capture/input, preserve previous ALPNs and record formats.

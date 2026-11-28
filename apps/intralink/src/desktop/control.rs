@@ -49,6 +49,9 @@ const PRESENT: Duration = Duration::from_millis(16);
 mod lanes;
 use lanes::{InputLane, ScreenLane};
 
+#[path = "control_workspace.rs"]
+mod multi;
+
 fn pointer(window: &Window) -> Option<(usize, usize)> {
     canvas::map_window(
         window.get_size(),
@@ -105,8 +108,12 @@ struct Viewer {
     snapshot: Snapshot,
     click: Click,
     frame: Option<(usize, usize)>,
+    frame_epoch: u64,
     sequence: usize,
     bound_mode: bool,
+    workspace: bool,
+    open_overview: bool,
+    unsafe_input: bool,
     verified: bool,
     // A second explicit click confirms monitor matching. No source identity
     // attestation is implied by input/2 metadata or by the video pixels.
@@ -118,16 +125,23 @@ struct Viewer {
 }
 impl Viewer {
     fn new() -> Self {
+        Self::with_canvas(Canvas::new())
+    }
+    fn with_canvas(canvas: Canvas) -> Self {
         Self {
-            canvas: Canvas::new(),
+            canvas,
             screen: ScreenLane::new(),
             input: InputLane::new(),
             gate: Gate::default(),
             snapshot: Snapshot::default(),
             click: Click::default(),
             frame: None,
+            frame_epoch: 0,
             sequence: 0,
             bound_mode: false,
+            workspace: false,
+            open_overview: false,
+            unsafe_input: false,
             verified: false,
             verify_pending: false,
             last_chrome: None,
@@ -142,6 +156,7 @@ impl Viewer {
     }
     fn clear_frame(&mut self) {
         self.frame = None;
+        self.frame_epoch = 0;
         self.sequence = 0;
         self.clear_match();
         self.last_placeholder = None;
@@ -156,7 +171,12 @@ impl Viewer {
     }
     fn desired_region(&self, window: &Window) -> Option<TargetRegion> {
         let display = self.input.display()?;
-        let video = if self.screen.live() && self.matched() && !self.screen.stale() {
+        let video = if self.screen.live()
+            && self.matched()
+            && !self.screen.stale()
+            && self.frame_epoch != 0
+            && self.screen.geometry_epoch() == self.frame_epoch
+        {
             Some(self.frame?)
         } else if self.screen.status.can_start() {
             None
@@ -171,6 +191,7 @@ impl Viewer {
             rect,
             display,
             video,
+            video_epoch: if video.is_some() { self.frame_epoch } else { 0 },
             binding: self.input.binding(),
             window: window.get_size(),
         })
@@ -195,6 +216,7 @@ impl Viewer {
             arm_allowed: self.desired_region(window).is_some(),
             stale: self.screen.stale(),
             display: self.input.display(),
+            workspace: self.workspace,
         }
     }
     async fn disarm(&mut self, window: &mut Window) {
@@ -202,12 +224,16 @@ impl Viewer {
         self.gate.clear();
         self.snapshot = Snapshot::default();
         self.click = Click::default();
-        if active
-            && let Some(slot) = &self.input.slot
-            && let Err(e) = release(slot, window, Event::Deactivate).await
-        {
-            eprintln!("Release failed; ending input only: {e:#}");
-            self.input.close(true).await;
+        if active {
+            let result = match &self.input.slot {
+                Some(slot) => release(slot, window, Event::Deactivate).await,
+                None => Err(anyhow::anyhow!("Active input worker disappeared")),
+            };
+            if let Err(e) = result {
+                self.unsafe_input = true;
+                eprintln!("Release failed; ending input only: {e:#}");
+                self.input.close(true).await;
+            }
         }
     }
     async fn activate(&mut self, window: &mut Window, target: TargetRegion) -> Result<()> {
@@ -234,7 +260,11 @@ impl Viewer {
                 && (!self.bound_mode
                     || target.video.is_none()
                     || same_session(screen.binding(), slot.binding()))
-                && (target.video.is_none() || screen.live() && !screen.stale())
+                && (target.video.is_none()
+                    || screen.live()
+                        && !screen.stale()
+                        && target.video_epoch != 0
+                        && screen.geometry_epoch() == target.video_epoch)
         };
         slot.confirmed_guarded(Event::Activate, window, guard)
             .await?;
@@ -272,6 +302,11 @@ impl Viewer {
         }
         match action {
             Action::Close => return Ok(false),
+            Action::Devices if self.workspace => {
+                self.disarm(window).await;
+                self.open_overview = true;
+            }
+            Action::Devices | Action::Select(_) => return Ok(true),
             Action::Screen => {
                 self.disarm(window).await;
                 self.clear_frame();
@@ -326,13 +361,16 @@ impl Viewer {
         let Some(worker) = self.screen.worker.as_ref() else {
             return Ok(false);
         };
-        let (invalid, frame) = match worker.surface.try_lock() {
+        let (invalid, frame, epoch) = match worker.surface.try_lock() {
             Ok(surface) => (
                 surface.is_invalidated(),
                 surface.snapshot_after(self.sequence),
+                worker
+                    .geometry_epoch
+                    .load(std::sync::atomic::Ordering::Acquire),
             ),
-            Err(TryLockError::WouldBlock) => (false, None),
-            Err(TryLockError::Poisoned(_)) => (true, None),
+            Err(TryLockError::WouldBlock) => (false, None, 0),
+            Err(TryLockError::Poisoned(_)) => (true, None, 0),
         };
         if invalid {
             self.screen.stop();
@@ -343,11 +381,15 @@ impl Viewer {
             return Ok(false);
         };
         let geometry = frame.dimensions();
-        if self.frame != Some(geometry) {
+        if epoch == 0 {
+            return Ok(false);
+        }
+        if self.frame != Some(geometry) || self.frame_epoch != epoch {
             self.clear_match();
         }
         self.canvas.frame(&frame)?;
         self.frame = Some(geometry);
+        self.frame_epoch = epoch;
         self.sequence = frame.sequence();
         self.screen.status = Lane::Live;
         self.last_placeholder = None;
@@ -378,6 +420,9 @@ impl Viewer {
         self.input.reap().await;
         self.screen.reap().await;
         if self.input.display().is_none() {
+            if self.gate.state() == InputState::Active {
+                self.unsafe_input = true;
+            }
             self.gate.clear();
             self.snapshot = Snapshot::default();
             self.clear_match();
@@ -455,6 +500,7 @@ impl Viewer {
                 let region = region.context("Missing armed region")?;
                 if let Err(e) = self.activate(window, region).await {
                     eprintln!("Activation failed: {e:#}");
+                    self.unsafe_input = true;
                     self.gate.clear();
                     self.snapshot = Snapshot::default();
                     self.input.close(true).await;
@@ -473,6 +519,7 @@ impl Viewer {
                             .forward_with_keys(window, slot, position, current)
                         {
                             eprintln!("Input forwarding failed: {e:#}");
+                            self.unsafe_input = true;
                             self.gate.clear();
                             self.snapshot = Snapshot::default();
                             self.input.close(true).await;
@@ -530,31 +577,44 @@ pub(crate) async fn run(
         profile.role().can_initiate(),
         "Profile cannot initiate sessions"
     );
-    let name = if choose {
+    let names = if choose {
         let (names, _) = device_picker::choose(&profile, Kind::Control).await?;
-        ensure!(names.len() == 1, "Select exactly one CLIENT");
         names
-            .into_iter()
-            .next()
-            .context("Missing selected CLIENT")?
     } else {
-        device.context("Select a paired CLIENT")?
+        vec![device.context("Select a paired CLIENT")?]
     };
-    let peer = profile.peer(&name, Direction::Outbound)?;
-    let route = peer.route().context("Missing saved screen route")?.clone();
     ensure!(
-        route.port() != input_port,
-        "Use a distinct input/2 listener port"
+        (1..=intralink_core::workspace::MAX_DEVICES).contains(&names.len()),
+        "Select 1-8 paired CLIENTs"
     );
-    let input_route = input_route(&route, Some(input_port))?;
-    let target = Target {
-        name,
-        identity: peer.identity()?,
-        route,
-        mode,
-    };
+    let mut targets = Vec::new();
+    let mut identities = BTreeSet::new();
+    for name in names {
+        let peer = profile.peer(&name, Direction::Outbound)?;
+        let route = peer.route().context("Missing saved screen route")?.clone();
+        ensure!(
+            route.port() != input_port,
+            "Use a distinct input listener port"
+        );
+        let input_route = input_route(&route, Some(input_port))?;
+        let identity = peer.identity()?;
+        ensure!(identities.insert(identity), "Duplicate CLIENT identity");
+        targets.push((
+            Target {
+                name,
+                identity,
+                route,
+                mode,
+            },
+            input_route,
+        ));
+    }
     let secret = profile.secret_key();
     drop(profile);
+    if targets.len() > 1 {
+        return multi::run(targets, &secret).await;
+    }
+    let (target, input_route) = targets.pop().context("Missing selected CLIENT")?;
     println!(
         "CLIENT: {} ({})\nScreen route: {}:{}\nInput/2 route: {}:{}\nThe window starts SAFE; click each capability separately. The CLIENT must separately approve both. For direct image control, independently verify that the shared monitor is the input/2 primary display. F12 releases; Escape closes.",
         target.name,

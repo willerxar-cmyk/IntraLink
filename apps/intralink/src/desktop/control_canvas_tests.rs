@@ -17,6 +17,7 @@ fn state() -> Chrome {
         state: InputState::Safe,
         verified: false,
         bound_mode: false,
+        workspace: false,
         verify_pending: false,
         verify_allowed: true,
         arm_allowed: false,

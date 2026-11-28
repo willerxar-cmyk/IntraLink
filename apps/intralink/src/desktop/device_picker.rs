@@ -79,6 +79,7 @@ fn card(slot: usize) -> Rect {
 struct Selection {
     count: usize,
     limit: usize,
+    control: bool,
     page: usize,
     selected: BTreeSet<usize>,
 }
@@ -88,6 +89,7 @@ impl Selection {
         Self {
             count,
             limit: MAX_SLOTS,
+            control: false,
             page: 0,
             selected: BTreeSet::new(),
         }
@@ -234,7 +236,7 @@ fn render(
         32,
         15,
         if matches!(scan, Scan::SavedRoutes) {
-            if selection.limit == 1 {
+            if selection.control {
                 "INTRALINK / SCREEN + INPUT"
             } else {
                 "INTRALINK / SCREEN WORKSPACE"
@@ -250,8 +252,8 @@ fn render(
         canvas,
         32,
         72,
-        if selection.limit == 1 {
-            "SELECT ONE CLIENT / INDEPENDENT APPROVALS"
+        if selection.control {
+            "SELECT UP TO 8 CLIENTS / INDEPENDENT APPROVALS"
         } else {
             scan.label()
         },
@@ -290,7 +292,7 @@ fn render(
             INK,
         );
         let status = if matches!(scan, Scan::SavedRoutes) {
-            if selection.limit == 1 {
+            if selection.control {
                 "SAVED ID / SEPARATE SESSION APPROVALS"
             } else {
                 "SAVED ROUTE / SCREEN APPROVAL REQUIRED"
@@ -403,7 +405,7 @@ pub(crate) async fn choose(profile: &Profile, kind: Kind) -> Result<(Vec<String>
     let mut selection = Selection::new(devices.len());
     #[cfg(all(target_os = "windows", feature = "input-preview"))]
     if matches!(kind, Kind::Control) {
-        selection.limit = 1;
+        selection.control = true;
     }
     let mut hints = Hints::new();
     let mut worker = kind.scan(&devices);

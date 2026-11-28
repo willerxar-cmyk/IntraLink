@@ -304,11 +304,26 @@ async fn scenario(window: &mut Window, input_first: bool, bound: Option<bool>) -
         .await?;
         let _ = serve_screen.await?;
         assert_eq!(viewer.input.display(), Some(display));
+        viewer
+            .canvas
+            .placeholder(Lane::Ended, viewer.input.display());
+        viewer.painted_region = viewer.desired_region(window);
+        let pad = viewer.region(window).context("Missing input-only pad")?;
+        assert!(pad.video.is_none());
+        assert_eq!(
+            viewer
+                .gate
+                .decide(Some(pad), Some((pad.rect.x, pad.rect.y)), true, true, false),
+            Decision::Idle
+        );
+        assert!(viewer.gate.arm(pad));
         let slot = viewer.input.slot.as_ref().unwrap();
         let second = Event::Move { x: 60000, y: 40000 };
         generated_event(slot, Event::Activate).await?;
         generated_event(slot, second).await?;
+        assert!(viewer.gate.acknowledge(pad));
         generated_event(slot, Event::Deactivate).await?;
+        viewer.gate.clear();
         viewer.input.end(window).await;
         serve_input.await??;
         assert_eq!(

@@ -219,15 +219,15 @@ pub(super) enum DesktopCommand {
     /// Locally approve screen, input/2 or both from one Windows CLIENT dashboard.
     #[cfg(all(target_os = "windows", feature = "input-preview"))]
     ClientDesktop(desktop::client_host::Args),
-    /// Open one paired Windows CLIENT in a unified screen/input window.
+    /// Open a unified Windows screen/input workspace for up to eight paired CLIENTs.
     #[cfg(all(target_os = "windows", feature = "input-preview"))]
     ControlDesktop {
         #[arg(long, required_unless_present = "choose", conflicts_with = "choose")]
         device: Option<String>,
-        /// Select exactly one paired CLIENT in the local selector.
+        /// Select up to eight paired CLIENTs in the local selector.
         #[arg(long)]
         choose: bool,
-        /// Independently approved input/2 listener port (different from screen).
+        /// Independently approved input listener port on each CLIENT (different from screen).
         #[arg(long, value_parser = clap::value_parser!(u16).range(1..=65535))]
         input_port: u16,
         /// Require matching v13 video and input/3 bindings; never downgrade.

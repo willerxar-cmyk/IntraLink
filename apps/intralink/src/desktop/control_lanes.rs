@@ -87,6 +87,16 @@ impl ScreenLane {
             .filter(|_| self.live())
             .and_then(|w| w.binding.get().copied())
     }
+    pub(super) fn geometry_epoch(&self) -> u64 {
+        self.worker
+            .as_ref()
+            .filter(|_| self.live())
+            .map_or(0, |worker| {
+                worker
+                    .geometry_epoch
+                    .load(std::sync::atomic::Ordering::Acquire)
+            })
+    }
     pub(super) fn live(&self) -> bool {
         self.status == Lane::Live && self.worker.as_ref().is_some_and(|w| !w.task.is_finished())
     }

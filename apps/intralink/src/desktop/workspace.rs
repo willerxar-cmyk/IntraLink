@@ -61,6 +61,8 @@ pub(super) struct Session {
     pub(super) surface: Arc<Mutex<PresentationSurface>>,
     #[cfg(all(target_os = "windows", feature = "input-preview"))]
     pub(super) binding: Arc<std::sync::OnceLock<intralink_core::display_binding::DisplayBinding>>,
+    #[cfg(all(target_os = "windows", feature = "input-preview"))]
+    pub(super) geometry_epoch: Arc<std::sync::atomic::AtomicU64>,
     background: Arc<AtomicBool>,
     counters: Arc<SessionCounters>,
     pub(super) source_status: Arc<SourceStatus>,
@@ -76,7 +78,7 @@ impl Session {
         }
     }
 
-    fn set_priority(&self, priority: ViewPriority) {
+    pub(super) fn set_priority(&self, priority: ViewPriority) {
         self.background
             .store(priority == ViewPriority::Background, Ordering::Relaxed);
     }
@@ -95,6 +97,10 @@ pub(super) fn start(target: &Target, endpoint: Endpoint, priority: ViewPriority)
     let binding = Arc::new(std::sync::OnceLock::new());
     #[cfg(all(target_os = "windows", feature = "input-preview"))]
     let decoded_binding = binding.clone();
+    #[cfg(all(target_os = "windows", feature = "input-preview"))]
+    let geometry_epoch = Arc::new(std::sync::atomic::AtomicU64::new(0));
+    #[cfg(all(target_os = "windows", feature = "input-preview"))]
+    let decoded_epoch = geometry_epoch.clone();
     let background = Arc::new(AtomicBool::new(priority == ViewPriority::Background));
     let feedback = background.clone();
     let counters = Arc::new(SessionCounters::default());
@@ -113,6 +119,8 @@ pub(super) fn start(target: &Target, endpoint: Endpoint, priority: ViewPriority)
         let (recycle, mut recycled) = mpsc::channel::<Vec<u8>>(2);
         let mut decoder_task = tokio::task::spawn_blocking(move || -> Result<()> {
             let mut decoder = Decoder::default();
+            #[cfg(all(target_os = "windows", feature = "input-preview"))]
+            let (mut previous_dimensions, mut epoch) = (None, 0u64);
             while let Some(mut frame) = pending.blocking_recv() {
                 let mut surface = decode_surface
                     .lock()
@@ -121,6 +129,16 @@ pub(super) fn start(target: &Target, endpoint: Endpoint, priority: ViewPriority)
                     frame.config.width() as usize,
                     frame.config.height() as usize,
                 );
+                // Suspend visual input before a new coordinate mapping is decoded.
+                // Ordinary same-geometry frames do not disturb the active region.
+                #[cfg(all(target_os = "windows", feature = "input-preview"))]
+                if previous_dimensions != Some(dimensions) {
+                    decoded_epoch.store(0, Ordering::Release);
+                    epoch = epoch
+                        .checked_add(1)
+                        .context("Presentation geometry epoch exhausted")?;
+                    previous_dimensions = Some(dimensions);
+                }
                 let decoding = Instant::now();
                 let decode = |pixels: &mut Vec<u32>| {
                     decoder.decode_into_protocol(
@@ -130,26 +148,40 @@ pub(super) fn start(target: &Target, endpoint: Endpoint, priority: ViewPriority)
                         mode.protocol,
                     )
                 };
-                if mode.protocol.is_adaptive() && is_keyframe(frame.config.mode(), &frame.payload) {
-                    surface.update_keyframe(frame.sequence, dimensions, decode)?;
+                let result = if mode.protocol.is_adaptive()
+                    && is_keyframe(frame.config.mode(), &frame.payload)
+                {
+                    surface.update_keyframe(frame.sequence, dimensions, decode)
                 } else {
-                    surface.update(frame.sequence, dimensions, decode)?;
-                }
+                    surface.update(frame.sequence, dimensions, decode)
+                };
                 #[cfg(all(target_os = "windows", feature = "input-preview"))]
-                if mode.bound_display {
-                    let metadata = frame
-                        .binding
-                        .context("Bound frame missing authenticated display")?;
-                    ensure!(
-                        *decoded_binding.get_or_init(|| metadata) == metadata,
-                        "Display binding changed during decode"
-                    );
+                if result.is_err() {
+                    decoded_epoch.store(0, Ordering::Release);
+                }
+                result?;
+                #[cfg(all(target_os = "windows", feature = "input-preview"))]
+                {
+                    if mode.bound_display {
+                        let valid = frame.binding.is_some_and(|metadata| {
+                            *decoded_binding.get_or_init(|| metadata) == metadata
+                        });
+                        if !valid {
+                            decoded_epoch.store(0, Ordering::Release);
+                            anyhow::bail!("Missing or changed authenticated display binding");
+                        }
+                    }
+                    // Publish under the surface lock so the presenter can
+                    // read one coherent snapshot and its mapping generation.
+                    decoded_epoch.store(epoch, Ordering::Release);
                 }
                 drop(surface);
                 decode_counters.decoded(decoding.elapsed());
                 frame.payload.clear();
                 let _ = recycle.try_send(frame.payload);
             }
+            #[cfg(all(target_os = "windows", feature = "input-preview"))]
+            decoded_epoch.store(0, Ordering::Release);
             Ok(())
         });
         let (result, worker_done) = {
@@ -208,6 +240,8 @@ pub(super) fn start(target: &Target, endpoint: Endpoint, priority: ViewPriority)
         surface,
         #[cfg(all(target_os = "windows", feature = "input-preview"))]
         binding,
+        #[cfg(all(target_os = "windows", feature = "input-preview"))]
+        geometry_epoch,
         background,
         counters,
         source_status,

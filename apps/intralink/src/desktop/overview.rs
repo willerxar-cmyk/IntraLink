@@ -95,6 +95,73 @@ impl Overview {
         button(&mut self.pixels, overview::BACK, "BACK", BUTTON);
     }
 
+    #[cfg(all(target_os = "windows", feature = "input-preview"))]
+    pub fn begin_control(&mut self) {
+        self.pixels.resize(WIDTH * HEIGHT, BACKGROUND);
+        overview::fill(
+            &mut self.pixels,
+            Rect {
+                x: 0,
+                y: 0,
+                w: WIDTH,
+                h: 52,
+            },
+            BACKGROUND,
+        );
+        text(
+            &mut self.pixels,
+            (12, 11),
+            "INTRALINK / CONTROL WORKSPACE",
+            2,
+            60,
+            FOREGROUND,
+        );
+        text(
+            &mut self.pixels,
+            (12, 33),
+            "SELECT A CLIENT / INPUT SAFE / SEPARATE APPROVALS",
+            1,
+            120,
+            MUTED,
+        );
+        button(&mut self.pixels, overview::BACK, "BACK", BUTTON);
+    }
+
+    #[cfg(all(target_os = "windows", feature = "input-preview"))]
+    pub fn control_card(
+        &mut self,
+        index: usize,
+        name: &str,
+        selected: bool,
+        state: CardState<'_>,
+        lanes: (&str, &str),
+    ) {
+        self.card_with_status(index, name, selected, state, None, false);
+        let Some(card) = self.layout.card(index) else {
+            return;
+        };
+        button(&mut self.pixels, card.toggle, "OPEN", BUTTON);
+        let footer = Rect {
+            x: card.outer.x,
+            y: card.preview.y + card.preview.h,
+            w: card.outer.w,
+            h: card.outer.y + card.outer.h - card.preview.y - card.preview.h,
+        };
+        overview::fill(
+            &mut self.pixels,
+            footer,
+            if selected { SELECTED } else { CARD },
+        );
+        text(
+            &mut self.pixels,
+            (footer.x + 8, footer.y + 7),
+            &format!("SCREEN {} / INPUT {}", lanes.0, lanes.1),
+            1,
+            (footer.w - 16) / 6,
+            FOREGROUND,
+        );
+    }
+
     pub fn card(
         &mut self,
         index: usize,

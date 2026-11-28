@@ -18,3 +18,7 @@ The saved screen route, existing signed pairing and separate CLIENT local permis
 ## Qualification
 
 Core fixed format/matching tests, actual pinned QUIC tests (same approval, different nonce and different monitor, incorrect input echo, old ALPN rejection), native BASE worker both stop orders and mismatch rejection with generated frames/memory input, native CLIENT fixture using both old and new channels and both stop orders. Native fixture does not capture a physical screen or inject keys/buttons; actual cross-device cursor/display acceptance, performance, hotplug and further platform adapters remain open. See benchmarks/kvm-bound-display-20261128.txt.
+
+## Negative and geometry qualification extension
+
+The v13/input/3 integration suite rejects wrong and truncated echo/binding records, malformed receiver bindings, unapproved identities, and cross-version ALPNs in both directions. In the Windows combined viewer the decoder publishes a geometry epoch; input may only target a painted region carrying that current epoch. Changing the epoch invalidates a pending or active region, even if dimensions later return to their original values. This is a local mapping guard, not hardware attestation.

@@ -8,6 +8,7 @@ pub(super) struct TargetRegion {
     pub rect: Rect,
     pub display: Display,
     pub video: Option<(usize, usize)>,
+    pub video_epoch: u64,
     pub binding: Option<intralink_core::display_binding::DisplayBinding>,
     pub window: (usize, usize),
 }
@@ -102,6 +103,7 @@ mod tests {
                 rotation: 0,
             },
             video: Some((1920, 1080)),
+            video_epoch: 1,
             binding: None,
             window: (1280, 720),
         }
@@ -145,7 +147,23 @@ mod tests {
         let t = region();
         for (next, focused, stop) in [
             (None, true, false),
-            (Some(TargetRegion { video: None, ..t }), true, false),
+            (
+                Some(TargetRegion {
+                    video: None,
+                    video_epoch: 0,
+                    ..t
+                }),
+                true,
+                false,
+            ),
+            (
+                Some(TargetRegion {
+                    video_epoch: 2,
+                    ..t
+                }),
+                true,
+                false,
+            ),
             (
                 Some(TargetRegion {
                     window: (800, 600),
