@@ -189,8 +189,17 @@ On a Linux BASE with the opt-in X11 build:
 
     intralink input workspace --device client --input-port 45101 --bound-display
 
-The existing focused pad prints each pinned binding's display metadata before a
-fresh F1-F8 selection can activate that host. Deactivate the old owner before
+The focused X11 pad now draws up to eight local status cards (F1-F8), with the
+paired alias, connection/owner state, and current authenticated dimensions,
+coordinate scale, rotation and output ID. A bound row can become READY only
+with a current pinned binding. A successfully presented roster and fresh
+selection are required; an already observed held F-key at roster replacement
+cannot authorize the new state. The active row is distinguished from READY
+and ENDED, and stale geometry is removed. The roster itself has no input
+authority and does not change pointer mapping; clicking it is not an
+activation gesture. It repaints only on state changes or normal expose
+events. X11 core text uses a bounded ASCII visual alias without changing the
+actual paired identity or saved name. Deactivate the old owner before
 activating the next one; the destination must also acknowledge the initial Move
 while the pad remains focused and neutral. F12 releases, Escape closes.
 A Windows BASE can use the existing `control-desktop --device NAME --input-port 45101 --bound-display`

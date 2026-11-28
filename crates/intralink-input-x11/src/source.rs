@@ -7,7 +7,11 @@ use std::{
 };
 use xcb::{Connection, Extension, Xid, x, xkb};
 
-use crate::{keyboard::Keyboard, native::require_local_x11};
+use crate::{
+    keyboard::Keyboard,
+    native::require_local_x11,
+    source_roster::{self, Card, DeviceStatus},
+};
 
 const WIDTH: u16 = 800;
 const HEIGHT: u16 = 440;
@@ -46,6 +50,8 @@ pub struct Pad {
     wm_delete: x::Atom,
     keyboard: Keyboard,
     keys: BTreeSet<u8>,
+    // F1-F8 already held when the roster changes cannot authorize its new state.
+    blocked_selections: BTreeSet<u8>,
     buttons: BTreeSet<u8>,
     focused: bool,
     inside: bool,
@@ -57,6 +63,7 @@ pub struct Pad {
     height: u16,
     position: Option<(u16, u16)>,
     title: String,
+    roster: Vec<Card>,
 }
 
 fn normalized(x: i16, y: i16, width: u16, height: u16) -> Option<(u16, u16)> {
@@ -175,6 +182,7 @@ impl Pad {
             wm_delete: atoms.wm_delete,
             keyboard,
             keys: BTreeSet::new(),
+            blocked_selections: BTreeSet::new(),
             buttons: BTreeSet::new(),
             focused: false,
             inside: false,
@@ -186,6 +194,7 @@ impl Pad {
             height: HEIGHT,
             position: None,
             title: String::new(),
+            roster: Vec::new(),
         };
         pad.set_title("IntraLink INPUT | LOCAL | connecting")?;
         pad.conn.send_and_check_request(&x::MapWindow { window })?;
@@ -223,6 +232,23 @@ impl Pad {
         Ok(())
     }
 
+    /// Present only current session-local status. No event mapping or input
+    /// permission is derived from these decorative cards.
+    pub fn set_roster(&mut self, rows: &[DeviceStatus<'_>], bound: bool) -> Result<()> {
+        let next = source_roster::prepare(rows, bound)?;
+        if self.roster != next {
+            self.blocked_selections
+                .extend(self.keys.iter().copied().filter(|code| {
+                    self.keyboard
+                        .key_for_code(*code)
+                        .is_some_and(|key| (58..=65).contains(&key.usage()))
+                }));
+            self.roster = next;
+            self.paint()?;
+        }
+        Ok(())
+    }
+
     fn paint(&self) -> Result<()> {
         self.conn.send_and_check_request(&x::ClearArea {
             exposures: false,
@@ -252,6 +278,7 @@ impl Pad {
                 string: text,
             })?;
         }
+        source_roster::paint(&self.conn, self.window, self.gc, &self.roster)?;
         Ok(())
     }
 
@@ -303,14 +330,19 @@ impl Pad {
             if !self.keys.insert(code) {
                 return;
             }
+            self.blocked_selections.remove(&code);
         } else if !self.keys.remove(&code) {
             return;
         }
         match key.usage() {
             41 if down => self.close("local Escape"),
-            58..=65 if !down => output
-                .events
-                .push(PadEvent::Select(usize::from(key.usage() - 58))),
+            58..=65 if !down => {
+                if !self.blocked_selections.remove(&code) {
+                    output
+                        .events
+                        .push(PadEvent::Select(usize::from(key.usage() - 58)));
+                }
+            }
             69 if down => output.events.push(PadEvent::Local),
             41 | 58..=66 | 69 => {}
             _ => output
@@ -539,6 +571,40 @@ mod tests {
             "Native test must run on a dedicated Xvfb display"
         );
         let mut pad = Pad::open_display(&display)?;
+        let bound = intralink_core::display_binding::DisplayBinding::new(
+            [7; 32],
+            12,
+            intralink_core::display_geometry::Display {
+                width: 1024,
+                height: 768,
+                scale: 100,
+                rotation: 0,
+            },
+        )
+        .unwrap();
+        let eight: Vec<_> = (0..8)
+            .map(|_| DeviceStatus {
+                name: "Waiting client",
+                state: crate::DeviceState::Connecting,
+                binding: None,
+            })
+            .collect();
+        pad.set_roster(&eight, true)?;
+        assert_eq!(pad.roster.len(), 8);
+        let mut rows = [
+            DeviceStatus {
+                name: "Generated client",
+                state: crate::DeviceState::Connecting,
+                binding: None,
+            },
+            DeviceStatus {
+                name: "Waiting client",
+                state: crate::DeviceState::Connecting,
+                binding: None,
+            },
+        ];
+        pad.set_roster(&rows, true)?;
+        assert_eq!(pad.roster.len(), 2);
         let (driver, index) =
             Connection::connect_with_extensions(Some(&display), &[Extension::Test], &[])?;
         let root = driver
@@ -581,6 +647,23 @@ mod tests {
         let f1_key = Key::new(58).unwrap();
         let f1 = pad.keyboard.code(f1_key)?;
         assert_eq!(pad.keyboard.key_for_code(f1), Some(f1_key));
+        inject(2, f1, 0, 0)?;
+        let _ = pad
+            .conn
+            .wait_for_reply(pad.conn.send_request(&x::GetInputFocus {}))?;
+        let held = pad.poll()?;
+        assert!(!held.events.contains(&PadEvent::Select(0)));
+        assert!(pad.keys.contains(&f1));
+        rows[0].state = crate::DeviceState::Ready;
+        rows[0].binding = Some(bound);
+        pad.set_roster(&rows, true)?;
+        inject(3, f1, 0, 0)?;
+        let _ = pad
+            .conn
+            .wait_for_reply(pad.conn.send_request(&x::GetInputFocus {}))?;
+        let stale = pad.poll()?;
+        assert!(!stale.events.contains(&PadEvent::Select(0)));
+        assert!(pad.neutral()?);
         inject(2, f1, 0, 0)?;
         inject(3, f1, 0, 0)?;
         let _ = pad
@@ -654,6 +737,9 @@ mod tests {
         assert!(pad.neutral()?);
         driver.send_and_check_request(&x::UnmapWindow { window: pad.window })?;
         assert!(pad.poll()?.closed);
+        println!(
+            "NATIVE_X11_ROSTER_SOURCE_PASS eight generated cards; observed held selection blocked on readiness change; fresh release accepted; no physical desktop"
+        );
         Ok(())
     }
 

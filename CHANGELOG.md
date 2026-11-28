@@ -5,6 +5,7 @@
 - Add read-only RandR output observation (identity, root/mode geometry, rotation, current/pending transforms, panning, primary and optional physical millimeters). Reject ambiguous/changed or nonidentity display configurations; no fabricated toolkit DPI.
 - Enable explicit locally approved input-only input/3 host and focused X11 BASE with pinned current display metadata, no legacy discovery or downgrade. Preserve input/1. Require initial Move ACK before owner promotion.
 - Add isolated Xvfb actual native geometry/primary invalidation, stop/release and QUIC input/3 fixtures; document current scope and physical qualification boundary.
+- Present a bounded eight-device X11 roster with current authenticated geometry, SAFE/ACTIVE owner state, readiness and ended states. Block selection using unpresented/stale bindings or an observed held F-key across roster replacement; redraw only on state changes.
 
 ## Unreleased - physical transition feedback
 

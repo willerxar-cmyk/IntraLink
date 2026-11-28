@@ -4,8 +4,9 @@ use crate::{
     local::approve,
 };
 use anyhow::{Context, Result, ensure};
+use intralink_core::display_binding::DisplayBinding;
 use intralink_core::input::{Event, Focus};
-use intralink_input_x11::{Pad, PadEvent, Poll};
+use intralink_input_x11::{DeviceState, DeviceStatus, Pad, PadEvent, Poll};
 use intralink_transport::{bind_workspace_controller, input_queue::INTERACTIVE_BUDGET};
 use std::{path::Path, time::Duration};
 use tokio::{sync::oneshot, time::sleep};
@@ -148,6 +149,19 @@ fn decide(poll: Poll, active: bool) -> Decision {
     }
 }
 
+fn selectable(
+    presented: Option<(DeviceState, Option<DisplayBinding>)>,
+    current: Option<DisplayBinding>,
+    connected: bool,
+    bound: bool,
+) -> bool {
+    connected
+        && presented.is_some_and(|(state, binding)| {
+            matches!(state, DeviceState::Ready | DeviceState::Active)
+                && (!bound || binding.is_some() && binding == current)
+        })
+}
+
 pub(super) async fn workspace(
     path: &Path,
     names: &[String],
@@ -184,7 +198,8 @@ pub(super) async fn workspace(
         println!("F{}: {}", index + 1, slot.name);
     }
     let mut focus = Focus::default();
-    let mut reviewed = vec![None; slots.len()];
+    // Only a successfully drawn roster supplies the next fresh selection.
+    let mut presented = Vec::<(DeviceState, Option<DisplayBinding>)>::new();
     let local = async {
         loop {
             let active = focus.active();
@@ -197,7 +212,14 @@ pub(super) async fn workspace(
                 Decision::Ignore => {}
                 Decision::Local => switch(&mut focus, None, &slots, &mut pad).await?,
                 Decision::Select(index) => {
-                    let available = slots.get(index).is_some_and(|slot| slot.connected() && (!bound_display || reviewed[index].is_some() && slot.binding()==reviewed[index]));
+                    let available = slots.get(index).is_some_and(|slot| {
+                        selectable(
+                            presented.get(index).copied(),
+                            slot.binding(),
+                            slot.connected(),
+                            bound_display,
+                        )
+                    });
                     if available && pad.neutral()? {
                         switch(&mut focus, Some(index), &slots, &mut pad).await?;
                     } else if active.is_some() {
@@ -219,26 +241,57 @@ pub(super) async fn workspace(
             if let Some(index) = focus.active() {
                 ensure!(slots[index].connected(), "Active input host disconnected");
             }
-            if bound_display {
-                for (index, slot) in slots.iter().enumerate() {
-                    let current = slot.binding();
-                    if current != reviewed[index] {
-                        if let Some(binding) = current {
-                            let d = binding.display();
-                            println!("F{}: {} / authenticated output {}: {}x{}, {}% scale, {} degrees clockwise. Select on a fresh key release.", index+1,slot.name,binding.monitor(),d.width,d.height,d.scale,d.rotation);
-                        }
-                        reviewed[index] = current;
+            // Fixed small state vector; only repaint on a changed worker or
+            // owner. Never allocate/render cards at the input event rate.
+            let mut snapshot = [(DeviceState::Connecting, None); intralink_core::input::MAX_SLOTS];
+            for (index, slot) in slots.iter().enumerate() {
+                let binding = bound_display.then(|| slot.binding()).flatten();
+                let state = if slot.connected() && (!bound_display || binding.is_some()) {
+                    if focus.active() == Some(index) {
+                        DeviceState::Active
+                    } else {
+                        DeviceState::Ready
                     }
-                }
+                } else if slot.task.is_finished() {
+                    DeviceState::Closed
+                } else {
+                    DeviceState::Connecting
+                };
+                snapshot[index] = (
+                    state,
+                    if matches!(state, DeviceState::Active | DeviceState::Ready) {
+                        binding
+                    } else {
+                        None
+                    },
+                );
             }
-            let name = focus
-                .active()
-                .map_or("LOCAL", |index| slots[index].name.as_str());
-            let ready = slots.iter().filter(|slot| slot.connected()).count();
-            pad.set_title(&format!(
-                "IntraLink INPUT | {name} | {ready}/{} connected",
-                slots.len()
-            ))?;
+            let current = &snapshot[..slots.len()];
+            if current != presented.as_slice() {
+                let rows: Vec<_> = slots
+                    .iter()
+                    .zip(current)
+                    .map(|(slot, (state, binding))| DeviceStatus {
+                        name: &slot.name,
+                        state: *state,
+                        binding: *binding,
+                    })
+                    .collect();
+                pad.set_roster(&rows, bound_display)?;
+                let ready = current
+                    .iter()
+                    .filter(|(s, _)| matches!(s, DeviceState::Ready | DeviceState::Active))
+                    .count();
+                let owner = focus
+                    .active()
+                    .map_or_else(|| "LOCAL SAFE".to_owned(), |i| format!("ACTIVE F{}", i + 1));
+                pad.set_title(&format!(
+                    "IntraLink INPUT | {owner} | {ready}/{} connected",
+                    slots.len()
+                ))?;
+                presented.clear();
+                presented.extend_from_slice(current);
+            }
             sleep(POLL).await;
         }
         Ok::<(), anyhow::Error>(())
@@ -266,6 +319,43 @@ mod tests {
             events,
             ..Poll::default()
         }
+    }
+
+    #[test]
+    fn selection_needs_a_current_presented_binding() {
+        use intralink_core::display_geometry::Display;
+        let d = Display {
+            width: 1024,
+            height: 768,
+            scale: 100,
+            rotation: 0,
+        };
+        let a = DisplayBinding::new([1; 32], 12, d);
+        let b = DisplayBinding::new([2; 32], 12, d);
+        let ready = Some((DeviceState::Ready, a));
+        assert!(selectable(ready, a, true, true));
+        assert!(!selectable(ready, b, true, true));
+        assert!(!selectable(ready, None, true, true));
+        assert!(!selectable(ready, a, false, true));
+        assert!(!selectable(None, a, true, true));
+        assert!(!selectable(
+            Some((DeviceState::Closed, None)),
+            a,
+            true,
+            true
+        ));
+        assert!(!selectable(
+            Some((DeviceState::Ready, None)),
+            None,
+            true,
+            true
+        ));
+        assert!(selectable(
+            Some((DeviceState::Ready, None)),
+            None,
+            true,
+            false
+        ));
     }
 
     #[test]
