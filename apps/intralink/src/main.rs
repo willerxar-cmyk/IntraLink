@@ -664,12 +664,18 @@ fn main() -> Result<()> {
             device,
             choose,
             input_port,
+            bound_display,
             adaptive_resolution,
             negotiate_codec,
             limits,
             codec,
         }) => {
             let mode = limits.single_mode(codec.into(), adaptive_resolution, negotiate_codec)?;
+            let mode = if bound_display {
+                mode.with_display_binding()
+            } else {
+                mode
+            };
             run_async(|| desktop::control::run(&path, device, choose, input_port, mode))
         }
         #[cfg(all(

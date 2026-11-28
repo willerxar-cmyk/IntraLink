@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased - authenticated display binding
+
+- Add explicit v13 bounded media and input/3 canonical session display binding, echo before capture/input, preserve previous ALPNs and record formats.
+- Bind both locally approved Windows CLIENT lanes to one fresh primary display assertion; BASE requires exact live match, disables manual override and retains explicit ARM INPUT.
+- Verify generated pinned loopback binding, mismatch, echo and native BASE/CLIENT lifecycle fixtures.
+
 ## Unreleased - unified Windows CLIENT dashboard
 
 - Add independent screen/input review, one vault unlock and one visible stop-only CLIENT window, no new permission while sessions run.

@@ -230,6 +230,9 @@ pub(super) enum DesktopCommand {
         /// Independently approved input/2 listener port (different from screen).
         #[arg(long, value_parser = clap::value_parser!(u16).range(1..=65535))]
         input_port: u16,
+        /// Require matching v13 video and input/3 bindings; never downgrade.
+        #[arg(long,conflicts_with_all=["adaptive_resolution","negotiate_codec"])]
+        bound_display: bool,
         #[arg(long)]
         adaptive_resolution: bool,
         #[arg(long, conflicts_with = "adaptive_resolution")]

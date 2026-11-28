@@ -59,6 +59,8 @@ pub(super) struct Session {
     stop: Option<oneshot::Sender<()>>,
     pub(super) task: JoinHandle<Result<Option<Stats>>>,
     pub(super) surface: Arc<Mutex<PresentationSurface>>,
+    #[cfg(all(target_os = "windows", feature = "input-preview"))]
+    pub(super) binding: Arc<std::sync::OnceLock<intralink_core::display_binding::DisplayBinding>>,
     background: Arc<AtomicBool>,
     counters: Arc<SessionCounters>,
     pub(super) source_status: Arc<SourceStatus>,
@@ -89,6 +91,10 @@ pub(super) fn start(target: &Target, endpoint: Endpoint, priority: ViewPriority)
     let (stop, mut cancelled) = oneshot::channel();
     let surface = Arc::new(Mutex::new(PresentationSurface::default()));
     let decode_surface = surface.clone();
+    #[cfg(all(target_os = "windows", feature = "input-preview"))]
+    let binding = Arc::new(std::sync::OnceLock::new());
+    #[cfg(all(target_os = "windows", feature = "input-preview"))]
+    let decoded_binding = binding.clone();
     let background = Arc::new(AtomicBool::new(priority == ViewPriority::Background));
     let feedback = background.clone();
     let counters = Arc::new(SessionCounters::default());
@@ -128,6 +134,16 @@ pub(super) fn start(target: &Target, endpoint: Endpoint, priority: ViewPriority)
                     surface.update_keyframe(frame.sequence, dimensions, decode)?;
                 } else {
                     surface.update(frame.sequence, dimensions, decode)?;
+                }
+                #[cfg(all(target_os = "windows", feature = "input-preview"))]
+                if mode.bound_display {
+                    let metadata = frame
+                        .binding
+                        .context("Bound frame missing authenticated display")?;
+                    ensure!(
+                        *decoded_binding.get_or_init(|| metadata) == metadata,
+                        "Display binding changed during decode"
+                    );
                 }
                 drop(surface);
                 decode_counters.decoded(decoding.elapsed());
@@ -190,6 +206,8 @@ pub(super) fn start(target: &Target, endpoint: Endpoint, priority: ViewPriority)
         stop: Some(stop),
         task,
         surface,
+        #[cfg(all(target_os = "windows", feature = "input-preview"))]
+        binding,
         background,
         counters,
         source_status,

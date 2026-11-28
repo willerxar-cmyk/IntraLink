@@ -102,7 +102,7 @@ async fn until(
     Ok(())
 }
 
-async fn scenario(dashboard: &mut Dashboard, input_first: bool) -> Result<()> {
+async fn scenario(dashboard: &mut Dashboard, input_first: bool, bound: bool) -> Result<()> {
     let observed = observe_base()?;
     let physical = physical_primary()?;
     let display = HostDisplay::select(observed.monitor)?;
@@ -123,7 +123,23 @@ async fn scenario(dashboard: &mut Dashboard, input_first: bool) -> Result<()> {
     )?;
     // Both listeners and the producer below are generated loopback-only
     // fixtures. Production binds remain explicitly private IPv4.
-    let input_endpoint = bind_input_geometry(client.secret_key(), "127.0.0.1:0".parse()?).await?;
+    let binding = if bound {
+        Some(
+            DisplayBinding::new(
+                *SecretKey::generate().public().as_bytes(),
+                observed.monitor,
+                observed.display,
+            )
+            .context("Fixture binding")?,
+        )
+    } else {
+        None
+    };
+    let input_endpoint = if bound {
+        bind_input_bound(client.secret_key(), "127.0.0.1:0".parse()?).await?
+    } else {
+        bind_input_geometry(client.secret_key(), "127.0.0.1:0".parse()?).await?
+    };
     let input_address = input_endpoint
         .bound_sockets()
         .into_iter()
@@ -134,6 +150,7 @@ async fn scenario(dashboard: &mut Dashboard, input_first: bool) -> Result<()> {
         base.public_id(),
         config,
         dashboard.handle(),
+        binding,
     )
     .await?;
     let offer = client.create_invite(
@@ -149,10 +166,15 @@ async fn scenario(dashboard: &mut Dashboard, input_first: bool) -> Result<()> {
     let approved = Approved {
         media: ApprovedMedia {
             observed,
+            binding,
             identity,
             config,
             backend: CaptureBackend::Snapshot,
-            protocol: ViewProtocol::Fixed,
+            protocol: if bound {
+                ViewProtocol::Bounded
+            } else {
+                ViewProtocol::Fixed
+            },
         },
         physical,
         screen_address,
@@ -186,16 +208,25 @@ async fn scenario(dashboard: &mut Dashboard, input_first: bool) -> Result<()> {
             &endpoint,
             expected,
             &[screen_address],
-            ViewMode::new(CodecMode::Compact, ViewProtocol::Fixed),
+            if bound {
+                ViewMode::new(CodecMode::Compact, ViewProtocol::Bounded).with_display_binding()
+            } else {
+                ViewMode::new(CodecMode::Compact, ViewProtocol::Fixed)
+            },
             Vec::new,
             |frame| {
                 let result = (|| -> Result<()> {
                     assert_eq!(frame.config, config);
+                    assert_eq!(frame.binding, binding);
                     decoder.decode_into_protocol(
                         config,
                         &frame.payload,
                         &mut pixels,
-                        ViewProtocol::Fixed,
+                        if bound {
+                            ViewProtocol::Bounded
+                        } else {
+                            ViewProtocol::Fixed
+                        },
                     )?;
                     ensure!(
                         pixels.len() == config.width() as usize * config.height() as usize,
@@ -211,8 +242,12 @@ async fn scenario(dashboard: &mut Dashboard, input_first: bool) -> Result<()> {
         .await
     });
     let result = async {
-        let mut connection =
-            InputConnection::connect_geometry(&input_base, expected, &[input_address]).await?;
+        let mut connection = if bound {
+            InputConnection::connect_bound(&input_base, expected, &[input_address]).await?
+        } else {
+            InputConnection::connect_geometry(&input_base, expected, &[input_address]).await?
+        };
+        assert_eq!(connection.binding(), binding);
         assert_eq!(connection.display(), Some(observed.display));
         assert!(!connection.active());
         send(
@@ -303,15 +338,15 @@ async fn scenario(dashboard: &mut Dashboard, input_first: bool) -> Result<()> {
 #[ignore = "requires local native Windows desktop; generated screen frames and no-payload input control records only"]
 async fn native_combined_client_workers_stop_independently() -> Result<()> {
     let mut dashboard = Dashboard::open()?;
-    for input_first in [true, false] {
+    for (input_first, bound) in [(true, false), (false, false), (true, true), (false, true)] {
         timeout(
             Duration::from_secs(30),
-            scenario(&mut dashboard, input_first),
+            scenario(&mut dashboard, input_first, bound),
         )
         .await??;
     }
     println!(
-        "NATIVE_CLIENT_WORKERS_PASS both stop orders; pinned loopback, generated media, no native injection"
+        "NATIVE_CLIENT_WORKERS_PASS legacy and bound both stop orders; pinned loopback, generated media, no native injection"
     );
     Ok(())
 }

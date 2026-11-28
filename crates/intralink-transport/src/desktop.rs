@@ -8,7 +8,12 @@ use intralink_core::desktop::{
     CodecMode, CreditWindow, MAX_IN_FLIGHT_RECORDS, MAX_SECONDS, NO_UPDATE, REPEAT, Record,
     VideoConfig, ViewPriority, ack_with_priority, frame_header, parse_length,
 };
-use intralink_core::{adaptive::ViewProtocol, h264, quality::ReceiptPressure};
+use intralink_core::{
+    adaptive::ViewProtocol,
+    display_binding::{self, DisplayBinding},
+    h264,
+    quality::ReceiptPressure,
+};
 use iroh::{Endpoint, EndpointAddr, EndpointId, SecretKey, endpoint::Connection};
 use tokio::{
     sync::{mpsc, oneshot},
@@ -86,6 +91,7 @@ pub struct VideoFrame {
     pub config: VideoConfig,
     pub payload: Vec<u8>,
     pub sequence: usize,
+    pub binding: Option<DisplayBinding>,
 }
 
 /// Received only by an explicitly isolated v9 diagnostic consumer.
@@ -97,6 +103,8 @@ pub struct H264Frame {
     pub record_sequence: usize,
 }
 
+mod bound;
+pub use bound::{bind_bound_view, serve_bound_view};
 mod handshake;
 mod pipeline;
 mod profile;
@@ -192,6 +200,7 @@ pub async fn serve_view_with_protocol(
         source,
         &mut TokioWait,
         false,
+        None,
     ))
     .await
 }
@@ -211,6 +220,7 @@ pub async fn serve_view_pipelined(
         source,
         &mut TokioWait,
         true,
+        None,
     ))
     .await
 }
@@ -241,6 +251,7 @@ pub async fn serve_h264_diagnostic_with_waiter<W: PacerWait>(
         source,
         waiter,
         false,
+        None,
     ))
     .await
 }
@@ -252,6 +263,7 @@ async fn serve_media<W: PacerWait>(
     source: mpsc::Sender<CaptureRequest>,
     waiter: &mut W,
     pipelined: bool,
+    binding: Option<DisplayBinding>,
 ) -> Result<Stats> {
     let incoming = timeout(ACCEPT_LIMIT, endpoint.accept())
         .await
@@ -265,11 +277,19 @@ async fn serve_media<W: PacerWait>(
     let result = async {
         let requested = config.requested();
         ensure!(
-            connection.alpn() == requested.alpn(),
+            connection.alpn()
+                == if binding.is_some() {
+                    display_binding::VIEW_ALPN
+                } else {
+                    requested.alpn()
+                },
             "Unexpected media ALPN"
         );
         let (mut tx, mut rx) = timeout(REQUEST_LIMIT, connection.accept_bi()).await??;
         let config = handshake::host(&mut tx, &mut rx, config).await?;
+        if let Some(binding) = binding {
+            handshake::send_binding(&mut tx, &mut rx, binding).await?;
+        }
         // Read receipts independently so background priority does not wait for
         // the credit window to fill. The queue and both futures are session-local.
         let (receipt_tx, mut receipt_rx) = mpsc::channel::<[u8; 4]>(MAX_IN_FLIGHT_RECORDS);
@@ -562,6 +582,10 @@ where
 {
     let mode = mode.into();
     ensure!(
+        !mode.bound_display || mode.protocol == ViewProtocol::Bounded,
+        "Bound display requires v13 bounded negotiation"
+    );
+    ensure!(
         mode.protocol == ViewProtocol::Bounded
             || mode.limits == intralink_core::profile_limits::ReceiverLimits::MAX,
         "Receiver limits require the bounded v12 protocol"
@@ -578,6 +602,7 @@ where
                     config,
                     payload: frame.payload,
                     sequence: frame.sequence,
+                    binding: frame.binding,
                 })),
                 SessionProfile::H264(_) => {
                     Err(anyhow::anyhow!("Unexpected H.264 frame in software viewer"))
@@ -662,6 +687,11 @@ where
     let result = timeout(Duration::from_secs(MAX_SECONDS + 20), async {
         let (mut tx, mut rx) = timeout(REQUEST_LIMIT, connection.open_bi()).await??;
         let config = handshake::viewer(&mut tx, &mut rx, mode).await?;
+        let binding = if matches!(mode,RequestedMode::Desktop(v) if v.bound_display) {
+            Some(handshake::read_binding(&mut tx, &mut rx).await?)
+        } else {
+            None
+        };
         let mut media_state = config.media_guard();
         let mut stats = Stats::default();
         timeout(Duration::from_secs(config.seconds() + 10), async {
@@ -710,6 +740,7 @@ where
                                 profile: frame_profile,
                                 payload: data,
                                 sequence: stats.records(),
+                                binding,
                             }),
                         )
                         .await

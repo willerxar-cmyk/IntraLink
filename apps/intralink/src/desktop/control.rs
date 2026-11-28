@@ -14,13 +14,14 @@ use super::{
     workspace::{self, Session, Target},
 };
 use crate::{
-    input_slots::{Slot, input_route, start_slot},
+    input_slots::{Slot, input_route, start_bound_slot, start_slot},
     input_ui::{Snapshot, desktop_key, local_buttons},
     local::prompt_password,
 };
 use anyhow::{Context, Result, ensure};
 use intralink_core::{
     desktop::ViewPriority,
+    display_binding::{DisplayBinding, same_session},
     display_geometry::Display,
     input::{Event, Key as RemoteKey},
 };
@@ -44,178 +45,9 @@ use tokio::{
 const TICK: Duration = Duration::from_millis(8);
 const PRESENT: Duration = Duration::from_millis(16);
 
-struct ScreenLane {
-    endpoint: Option<Endpoint>,
-    worker: Option<Session>,
-    status: Lane,
-}
-impl ScreenLane {
-    fn new() -> Self {
-        Self {
-            endpoint: None,
-            worker: None,
-            status: Lane::Idle,
-        }
-    }
-    async fn start(&mut self, target: &Target, secret: &SecretKey) -> Result<()> {
-        ensure!(
-            self.status.can_start() && self.worker.is_none() && self.endpoint.is_none(),
-            "Screen lane already owns a session"
-        );
-        match bind_workspace_controller(secret.clone()).await {
-            Ok(endpoint) => {
-                self.worker = Some(workspace::start(
-                    target,
-                    endpoint.clone(),
-                    ViewPriority::Foreground,
-                ));
-                self.endpoint = Some(endpoint);
-                self.status = Lane::Connecting;
-            }
-            Err(e) => {
-                eprintln!("Screen connection: {e:#}");
-                self.status = Lane::Failed;
-            }
-        }
-        Ok(())
-    }
-    fn stop(&mut self) {
-        if let Some(worker) = &mut self.worker {
-            worker.stop();
-            self.status = Lane::Stopping;
-        }
-    }
-    async fn reap(&mut self) {
-        if self.worker.as_ref().is_some_and(|w| w.task.is_finished()) {
-            let worker = self.worker.take().expect("Finished screen worker");
-            let result = worker.task.await;
-            self.status = match result {
-                Ok(Ok(_)) => Lane::Ended,
-                Ok(Err(e)) => {
-                    eprintln!("Screen session: {e:#}");
-                    Lane::Failed
-                }
-                Err(e) => {
-                    eprintln!("Screen worker: {e}");
-                    Lane::Failed
-                }
-            };
-            if let Some(endpoint) = self.endpoint.take() {
-                endpoint.close().await;
-            }
-        }
-    }
-    async fn close(&mut self) {
-        self.stop();
-        if let Some(worker) = self.worker.take()
-            && let Err(e) = worker.task.await.context("Screen join").and_then(|r| r)
-        {
-            eprintln!("Screen cleanup: {e:#}");
-        }
-        if let Some(endpoint) = self.endpoint.take() {
-            endpoint.close().await;
-        }
-        self.status = Lane::Ended;
-    }
-    fn stale(&self) -> bool {
-        self.status == Lane::Live
-            && self
-                .worker
-                .as_ref()
-                .is_some_and(|w| w.source_status.notice_due() || !w.source_status.sample_recent())
-    }
-    fn live(&self) -> bool {
-        self.status == Lane::Live && self.worker.as_ref().is_some_and(|w| !w.task.is_finished())
-    }
-}
-
-struct InputLane {
-    endpoint: Option<Endpoint>,
-    slot: Option<Slot>,
-    status: Lane,
-}
-impl InputLane {
-    fn new() -> Self {
-        Self {
-            endpoint: None,
-            slot: None,
-            status: Lane::Idle,
-        }
-    }
-    async fn start(&mut self, target: &Target, route: &Route, secret: &SecretKey) -> Result<()> {
-        ensure!(
-            self.status.can_start() && self.slot.is_none() && self.endpoint.is_none(),
-            "Input lane already owns a session"
-        );
-        match bind_workspace_controller(secret.clone()).await {
-            Ok(endpoint) => {
-                self.slot = Some(start_slot(
-                    &endpoint,
-                    target.name.clone(),
-                    target.identity,
-                    route.clone(),
-                    vec![],
-                    true,
-                ));
-                self.endpoint = Some(endpoint);
-                self.status = Lane::Connecting;
-            }
-            Err(e) => {
-                eprintln!("Input connection: {e:#}");
-                self.status = Lane::Failed;
-            }
-        }
-        Ok(())
-    }
-    fn display(&self) -> Option<Display> {
-        self.slot.as_ref().and_then(Slot::display)
-    }
-    async fn reap(&mut self) {
-        if self.slot.as_ref().is_some_and(|s| s.task.is_finished()) {
-            let slot = self.slot.take().expect("Finished input worker");
-            self.status = match slot.task.await {
-                Ok(Ok(())) => Lane::Ended,
-                Ok(Err(e)) => {
-                    eprintln!("Input session: {e:#}");
-                    Lane::Failed
-                }
-                Err(e) => {
-                    eprintln!("Input worker: {e}");
-                    Lane::Failed
-                }
-            };
-            if let Some(endpoint) = self.endpoint.take() {
-                endpoint.close().await;
-            }
-        } else if self.display().is_some() {
-            self.status = Lane::Live;
-        }
-    }
-    fn cancel(&mut self) {
-        if let Some(slot) = &self.slot {
-            slot.task.abort();
-            self.status = Lane::Stopping;
-        }
-    }
-    async fn end(&mut self, window: &mut Window) {
-        if let Some(slot) = self.slot.as_ref().filter(|slot| slot.connected())
-            && let Err(e) = release(slot, window, Event::End).await
-        {
-            eprintln!("Input End not acknowledged; disconnecting: {e:#}");
-        }
-        self.close(false).await;
-    }
-    async fn close(&mut self, failed: bool) {
-        self.cancel();
-        if let Some(slot) = self.slot.take() {
-            let _ = slot.task.await;
-        }
-        if let Some(endpoint) = self.endpoint.take() {
-            endpoint.close().await;
-        }
-        self.status = if failed { Lane::Failed } else { Lane::Ended };
-    }
-}
+#[path = "control_lanes.rs"]
+mod lanes;
+use lanes::{InputLane, ScreenLane};
 
 fn pointer(window: &Window) -> Option<(usize, usize)> {
     canvas::map_window(
@@ -274,6 +106,7 @@ struct Viewer {
     click: Click,
     frame: Option<(usize, usize)>,
     sequence: usize,
+    bound_mode: bool,
     verified: bool,
     // A second explicit click confirms monitor matching. No source identity
     // attestation is implied by input/2 metadata or by the video pixels.
@@ -294,6 +127,7 @@ impl Viewer {
             click: Click::default(),
             frame: None,
             sequence: 0,
+            bound_mode: false,
             verified: false,
             verify_pending: false,
             last_chrome: None,
@@ -313,9 +147,16 @@ impl Viewer {
         self.last_placeholder = None;
         self.painted_region = None;
     }
+    fn matched(&self) -> bool {
+        if self.bound_mode {
+            same_session(self.screen.binding(), self.input.binding())
+        } else {
+            self.verified
+        }
+    }
     fn desired_region(&self, window: &Window) -> Option<TargetRegion> {
         let display = self.input.display()?;
-        let video = if self.screen.live() && self.verified && !self.screen.stale() {
+        let video = if self.screen.live() && self.matched() && !self.screen.stale() {
             Some(self.frame?)
         } else if self.screen.status.can_start() {
             None
@@ -330,6 +171,7 @@ impl Viewer {
             rect,
             display,
             video,
+            binding: self.input.binding(),
             window: window.get_size(),
         })
     }
@@ -342,9 +184,11 @@ impl Viewer {
             screen: self.screen.status,
             input: self.input.status,
             state: self.gate.state(),
-            verified: self.verified,
+            verified: self.matched(),
+            bound_mode: self.bound_mode,
             verify_pending: self.verify_pending,
-            verify_allowed: self.screen.live()
+            verify_allowed: !self.bound_mode
+                && self.screen.live()
                 && self.frame.is_some()
                 && !self.screen.stale()
                 && self.input.display().is_some(),
@@ -386,6 +230,10 @@ impl Viewer {
                     .and_then(|p| canvas::normalized(target.rect, p))
                     .is_some()
                 && slot.display() == Some(target.display)
+                && slot.binding() == target.binding
+                && (!self.bound_mode
+                    || target.video.is_none()
+                    || same_session(screen.binding(), slot.binding()))
                 && (target.video.is_none() || screen.live() && !screen.stale())
         };
         slot.confirmed_guarded(Event::Activate, window, guard)
@@ -443,6 +291,9 @@ impl Viewer {
                 }
             }
             Action::Verify => {
+                if self.bound_mode {
+                    return Ok(true);
+                }
                 if self.verified {
                     self.clear_match();
                 } else if self.verify_pending {
@@ -726,6 +577,7 @@ pub(crate) async fn run(
     .map_err(|e| anyhow::anyhow!("Unified control window: {e}"))?;
     window.set_target_fps(0);
     let mut viewer = Viewer::new();
+    viewer.bound_mode = mode.bound_display;
     // Paint and establish a fresh visible UI before any listener connection.
     let chrome = viewer.chrome(&window);
     viewer.canvas.chrome(&target.name, chrome);

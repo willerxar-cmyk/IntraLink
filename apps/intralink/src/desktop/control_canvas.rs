@@ -107,6 +107,7 @@ pub(super) struct Chrome {
     pub input: Lane,
     pub state: InputState,
     pub verified: bool,
+    pub bound_mode: bool,
     pub verify_pending: bool,
     pub verify_allowed: bool,
     pub arm_allowed: bool,
@@ -118,7 +119,9 @@ impl Chrome {
         match action {
             Action::Screen => self.screen.open() || self.screen.can_start(),
             Action::Input => self.input.open() || self.input.can_start(),
-            Action::Verify => self.verify_allowed && self.state == InputState::Safe,
+            Action::Verify => {
+                !self.bound_mode && self.verify_allowed && self.state == InputState::Safe
+            }
             Action::Arm => self.arm_allowed || self.state != InputState::Safe,
             Action::Close => true,
         }
@@ -387,7 +390,13 @@ impl Canvas {
         button(
             &mut self.chrome,
             VERIFY,
-            if state.verified {
+            if state.bound_mode {
+                if state.verified {
+                    "AUTH MATCHED"
+                } else {
+                    "BINDING REQUIRED"
+                }
+            } else if state.verified {
                 "PRIMARY MATCHED"
             } else if state.verify_pending {
                 "CONFIRM MATCH"
@@ -411,6 +420,8 @@ impl Canvas {
         button(&mut self.chrome, CLOSE, "CLOSE", true, true);
         let footer = if state.stale {
             "LAST FRAME / NO NEW NATIVE SAMPLE - INPUT SAFE"
+        } else if state.bound_mode && state.screen == Lane::Live && !state.verified {
+            "BOUND VIDEO / MATCHING INPUT SESSION REQUIRED - NO MANUAL OVERRIDE"
         } else if state.verify_pending {
             "CONFIRM ONLY IF YOU VERIFIED THIS VIDEO IS THE CLIENT PRIMARY DISPLAY"
         } else if state.screen == Lane::Live && !state.verified {

@@ -133,6 +133,8 @@ pub(super) struct Slot {
     pub(super) task: JoinHandle<Result<()>>,
     #[cfg(target_os = "windows")]
     display: Arc<std::sync::OnceLock<Display>>,
+    #[cfg(target_os = "windows")]
+    binding: Arc<std::sync::OnceLock<intralink_core::display_binding::DisplayBinding>>,
 }
 
 impl Slot {
@@ -144,6 +146,13 @@ impl Slot {
     pub(super) fn display(&self) -> Option<Display> {
         self.connected()
             .then(|| self.display.get().copied())
+            .flatten()
+    }
+
+    #[cfg(target_os = "windows")]
+    pub(crate) fn binding(&self) -> Option<intralink_core::display_binding::DisplayBinding> {
+        self.connected()
+            .then(|| self.binding.get().copied())
             .flatten()
     }
 
@@ -195,6 +204,25 @@ pub(super) fn start_slot(
     })
 }
 
+#[cfg(target_os = "windows")]
+pub(crate) fn start_bound_slot(
+    endpoint: &Endpoint,
+    name: String,
+    identity: EndpointId,
+    route: Route,
+) -> Slot {
+    let endpoint = endpoint.clone();
+    spawn_slot(name, async move {
+        let saved = routing::resolve(&route).await?;
+        let candidates = input_candidates(&[], &saved);
+        ensure!(
+            !candidates.is_empty(),
+            "Bound input requires a private IPv4 route"
+        );
+        InputConnection::connect_bound(&endpoint, identity, &candidates).await
+    })
+}
+
 fn spawn_slot(
     name: String,
     connect: impl std::future::Future<Output = Result<InputConnection>> + Send + 'static,
@@ -206,6 +234,10 @@ fn spawn_slot(
     let display = Arc::new(std::sync::OnceLock::new());
     #[cfg(target_os = "windows")]
     let worker_display = display.clone();
+    #[cfg(target_os = "windows")]
+    let binding = Arc::new(std::sync::OnceLock::new());
+    #[cfg(target_os = "windows")]
+    let worker_binding = binding.clone();
     let last_ui = Arc::new(Mutex::new(Instant::now()));
     let worker_ui = last_ui.clone();
     let task = tokio::spawn(async move {
@@ -214,6 +246,10 @@ fn spawn_slot(
             #[cfg(target_os = "windows")]
             if let Some(display)=connection.display(){
                 worker_display.set(display).map_err(|_|anyhow::anyhow!("Duplicate display metadata"))?;
+            }
+            #[cfg(target_os = "windows")]
+            if let Some(binding)=connection.binding(){
+                worker_binding.set(binding).map_err(|_|anyhow::anyhow!("Duplicate input display binding"))?;
             }
             worker_ready.store(true, Ordering::Release);
             let mut heartbeat = tokio::time::interval(HEARTBEAT);
@@ -256,6 +292,8 @@ fn spawn_slot(
         task,
         #[cfg(target_os = "windows")]
         display,
+        #[cfg(target_os = "windows")]
+        binding,
     }
 }
 
@@ -267,11 +305,16 @@ pub(crate) fn fixture_slot(
     name: String,
     identity: EndpointId,
     address: SocketAddr,
+    bound: bool,
 ) -> Slot {
     assert!(address.ip().is_loopback());
     let endpoint = endpoint.clone();
     spawn_slot(name, async move {
-        InputConnection::connect_geometry(&endpoint, identity, &[address]).await
+        if bound {
+            InputConnection::connect_bound(&endpoint, identity, &[address]).await
+        } else {
+            InputConnection::connect_geometry(&endpoint, identity, &[address]).await
+        }
     })
 }
 

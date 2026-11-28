@@ -14,6 +14,7 @@ pub struct ViewMode {
     pub codec: CodecMode,
     pub protocol: ViewProtocol,
     pub limits: ReceiverLimits,
+    pub bound_display: bool,
 }
 
 impl ViewMode {
@@ -22,7 +23,16 @@ impl ViewMode {
             codec,
             protocol,
             limits: ReceiverLimits::MAX,
+            bound_display: false,
         }
+    }
+
+    /// Explicit v13 uses the v12 bounded negotiation followed by a
+    /// fixed display-binding record on that same authenticated stream.
+    pub const fn with_display_binding(mut self) -> Self {
+        self.protocol = ViewProtocol::Bounded;
+        self.bound_display = true;
+        self
     }
 
     pub const fn with_limits(mut self, limits: ReceiverLimits) -> Self {
@@ -52,6 +62,7 @@ pub(super) enum RequestedMode {
 impl RequestedMode {
     pub(super) fn alpn(self) -> &'static [u8] {
         match self {
+            Self::Desktop(mode) if mode.bound_display => intralink_core::display_binding::VIEW_ALPN,
             Self::Desktop(mode) => mode.protocol.alpn(),
             Self::H264(_) => h264::ALPN,
         }
@@ -125,6 +136,7 @@ pub(super) struct MediaFrame {
     pub(super) profile: SessionProfile,
     pub(super) payload: Vec<u8>,
     pub(super) sequence: usize,
+    pub(super) binding: Option<intralink_core::display_binding::DisplayBinding>,
 }
 
 pub(super) enum MediaGuard {

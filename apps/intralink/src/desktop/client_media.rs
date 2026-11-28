@@ -10,10 +10,12 @@ use anyhow::{Context, Result, ensure};
 use intralink_core::{
     adaptive::{AdaptiveResolution, ViewProtocol},
     desktop::VideoConfig,
+    display_binding::DisplayBinding,
     quality::AdaptiveQuality,
 };
 use intralink_transport::desktop::{
-    Capture, CaptureRequest, Stats, bind_view_with_protocol, serve_view_with_protocol,
+    Capture, CaptureRequest, Stats, bind_bound_view, bind_view_with_protocol, serve_bound_view,
+    serve_view_with_protocol,
 };
 use iroh::{EndpointId, SecretKey};
 use std::{
@@ -34,6 +36,7 @@ const UI_LEASE: Duration = Duration::from_secs(1);
 #[derive(Clone)]
 pub(super) struct ApprovedMedia {
     pub observed: Observed,
+    pub binding: Option<DisplayBinding>,
     pub identity: Identity,
     pub config: VideoConfig,
     pub backend: CaptureBackend,
@@ -106,7 +109,15 @@ impl ScreenLane {
         permit.check()?;
         // No capture, encoder or native screenshot is constructed here.
         // They are created only upon an authenticated capture demand.
-        let endpoint = bind_view_with_protocol(secret, address, approved.protocol).await?;
+        let endpoint = if approved.binding.is_some() {
+            ensure!(
+                approved.protocol == ViewProtocol::Bounded,
+                "Bound screen requires bounded profile"
+            );
+            bind_bound_view(secret, address).await?
+        } else {
+            bind_view_with_protocol(secret, address, approved.protocol).await?
+        };
         let config = approved.config;
         let protocol = approved.protocol;
         Ok(Self::attach(
@@ -114,6 +125,7 @@ impl ScreenLane {
             peer,
             config,
             protocol,
+            approved.binding,
             permit,
             move |requests, permit| capture_loop(&approved, requests, permit),
         ))
@@ -124,6 +136,7 @@ impl ScreenLane {
         peer: EndpointId,
         config: VideoConfig,
         protocol: ViewProtocol,
+        binding: Option<DisplayBinding>,
         permit: Arc<Permit>,
         producer: impl FnOnce(mpsc::Receiver<CaptureRequest>, &Permit) -> Result<()> + Send + 'static,
     ) -> Self {
@@ -133,7 +146,10 @@ impl ScreenLane {
             let result = tokio::select! {
                 biased;
                 _=&mut stopped=>Ok(None),
-                result=serve_view_with_protocol(&endpoint,peer,config,source,protocol)=>result.map(Some),
+                result=async{
+                    if let Some(binding)=binding{serve_bound_view(&endpoint,peer,config,source,binding).await}
+                    else{serve_view_with_protocol(&endpoint,peer,config,source,protocol).await}
+                }=>result.map(Some),
             };
             endpoint.close().await;
             result
@@ -154,9 +170,18 @@ impl ScreenLane {
         peer: EndpointId,
         config: VideoConfig,
         indicator: usize,
+        binding: Option<DisplayBinding>,
     ) -> Result<(Self, SocketAddr)> {
-        let endpoint =
-            bind_view_with_protocol(secret, "127.0.0.1:0".parse()?, ViewProtocol::Fixed).await?;
+        let protocol = if binding.is_some() {
+            ViewProtocol::Bounded
+        } else {
+            ViewProtocol::Fixed
+        };
+        let endpoint = if binding.is_some() {
+            bind_bound_view(secret, "127.0.0.1:0".parse()?).await?
+        } else {
+            bind_view_with_protocol(secret, "127.0.0.1:0".parse()?, protocol).await?
+        };
         let address = endpoint
             .bound_sockets()
             .into_iter()
@@ -167,7 +192,8 @@ impl ScreenLane {
             endpoint,
             peer,
             config,
-            ViewProtocol::Fixed,
+            protocol,
+            binding,
             permit,
             move |mut requests, permit| {
                 let mut sequence = 0u8;
@@ -194,6 +220,13 @@ impl ScreenLane {
                         image::Rgba([sequence, 11, 33, 255]),
                     );
                     let payload = encoder.encode(&frame, request.buffer)?;
+                    let payload = match payload {
+                        Capture::Frame(data) if binding.is_some() => Capture::AdaptiveFrame {
+                            height: config.height() as u16,
+                            data,
+                        },
+                        other => other,
+                    };
                     if let Err(error) = permit.check() {
                         if permit.stopped.load(Ordering::Acquire) {
                             break;
@@ -286,6 +319,13 @@ struct Media {
 impl Media {
     fn open(approved: &ApprovedMedia, selected: VideoConfig) -> Result<Self> {
         selected_profile(approved.config, approved.protocol, selected)?;
+        ensure!(
+            approved
+                .binding
+                .is_none_or(|b| b.monitor() == approved.observed.monitor
+                    && b.display() == approved.observed.display),
+            "Screen binding differs from approved primary"
+        );
         ensure!(
             observe_base()? == approved.observed,
             "Approved primary display changed; authorize again"

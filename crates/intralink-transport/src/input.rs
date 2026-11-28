@@ -4,6 +4,7 @@ use std::{net::SocketAddr, time::Duration};
 
 use anyhow::{Context, Result, bail, ensure};
 use intralink_core::{
+    display_binding::{self, BINDING_BYTES, DisplayBinding},
     display_geometry::{DISPLAY_BYTES, Display},
     input::{
         ALPN, Event, GEOMETRY_ALPN, GEOMETRY_HELLO, GEOMETRY_READY, HELLO, MAX_EVENTS_PER_SECOND,
@@ -39,6 +40,45 @@ pub async fn bind_input_geometry(secret: SecretKey, address: SocketAddr) -> Resu
     bind_for_protocol(secret, address, Some(GEOMETRY_ALPN)).await
 }
 
+pub async fn bind_input_bound(secret: SecretKey, address: SocketAddr) -> Result<Endpoint> {
+    bind_for_protocol(secret, address, Some(display_binding::INPUT_ALPN)).await
+}
+
+#[derive(Clone, Copy)]
+enum Version {
+    Legacy,
+    Geometry,
+    Bound,
+}
+impl Version {
+    fn wire(self) -> (&'static [u8], &'static [u8; 8], &'static [u8; 8]) {
+        match self {
+            Self::Legacy => (ALPN, HELLO, READY),
+            Self::Geometry => (GEOMETRY_ALPN, GEOMETRY_HELLO, GEOMETRY_READY),
+            Self::Bound => (
+                display_binding::INPUT_ALPN,
+                display_binding::INPUT_HELLO,
+                display_binding::INPUT_READY,
+            ),
+        }
+    }
+}
+#[derive(Clone, Copy)]
+enum Metadata {
+    Legacy,
+    Geometry(Display),
+    Bound(DisplayBinding),
+}
+impl Metadata {
+    fn version(self) -> Version {
+        match self {
+            Self::Legacy => Version::Legacy,
+            Self::Geometry(_) => Version::Geometry,
+            Self::Bound(_) => Version::Bound,
+        }
+    }
+}
+
 fn remaining(deadline: Instant) -> Result<Duration> {
     let left = deadline.saturating_duration_since(Instant::now());
     ensure!(!left.is_zero(), "Input session expired");
@@ -54,7 +94,7 @@ pub async fn serve_input(
     seconds: u16,
     sink: mpsc::Sender<Delivery>,
 ) -> Result<u32> {
-    serve(endpoint, approved, seconds, sink, None).await
+    serve(endpoint, approved, seconds, sink, Metadata::Legacy).await
 }
 
 /// The host must obtain and approve its current display metadata locally.
@@ -67,7 +107,24 @@ pub async fn serve_input_geometry(
     display: Display,
 ) -> Result<u32> {
     ensure!(display.encode().is_some(), "Invalid local display geometry");
-    serve(endpoint, approved, seconds, sink, Some(display)).await
+    serve(
+        endpoint,
+        approved,
+        seconds,
+        sink,
+        Metadata::Geometry(display),
+    )
+    .await
+}
+
+pub async fn serve_input_bound(
+    endpoint: &Endpoint,
+    approved: EndpointId,
+    seconds: u16,
+    sink: mpsc::Sender<Delivery>,
+    binding: DisplayBinding,
+) -> Result<u32> {
+    serve(endpoint, approved, seconds, sink, Metadata::Bound(binding)).await
 }
 
 async fn serve(
@@ -75,7 +132,7 @@ async fn serve(
     approved: EndpointId,
     seconds: u16,
     sink: mpsc::Sender<Delivery>,
-    display: Option<Display>,
+    metadata: Metadata,
 ) -> Result<u32> {
     ensure!(
         (1..=MAX_SECONDS).contains(&seconds),
@@ -89,7 +146,14 @@ async fn serve(
         connection.close(1u32.into(), b"input peer not approved");
         bail!("Input peer not approved");
     }
-    let result = receive(&connection, seconds, sink, display).await;
+    let result = async {
+        ensure!(
+            connection.alpn() == metadata.version().wire().0,
+            "Unexpected input ALPN"
+        );
+        receive(&connection, seconds, sink, metadata).await
+    }
+    .await;
     if result.is_err() {
         connection.close(2u32.into(), b"input session stopped");
     }
@@ -100,23 +164,32 @@ async fn receive(
     connection: &Connection,
     seconds: u16,
     sink: mpsc::Sender<Delivery>,
-    display: Option<Display>,
+    metadata: Metadata,
 ) -> Result<u32> {
     let (mut tx, mut rx) = timeout(IO_LIMIT, connection.accept_bi()).await??;
     timeout(IO_LIMIT, async {
         let mut hello = [0; HELLO.len()];
         rx.read_exact(&mut hello).await?;
-        let (expected, ready) = if display.is_some() {
-            (GEOMETRY_HELLO, GEOMETRY_READY)
-        } else {
-            (HELLO, READY)
-        };
+        let (_, expected, ready) = metadata.version().wire();
         ensure!(&hello == expected, "Invalid input handshake");
         tx.write_all(ready).await?;
         tx.write_all(&seconds.to_be_bytes()).await?;
-        if let Some(display) = display {
-            tx.write_all(&display.encode().context("Invalid display geometry")?)
-                .await?;
+        match metadata {
+            Metadata::Legacy => {}
+            Metadata::Geometry(display) => {
+                tx.write_all(&display.encode().context("Invalid display geometry")?)
+                    .await?
+            }
+            Metadata::Bound(binding) => {
+                let bytes = binding.encode();
+                tx.write_all(&bytes).await?;
+                let mut echoed = [0; BINDING_BYTES];
+                rx.read_exact(&mut echoed).await?;
+                ensure!(
+                    echoed == bytes,
+                    "Input display binding confirmation mismatch"
+                );
+            }
         }
         Ok::<(), anyhow::Error>(())
     })
@@ -182,6 +255,7 @@ pub struct InputConnection {
     deadline: Instant,
     closed: bool,
     display: Option<Display>,
+    binding: Option<DisplayBinding>,
 }
 
 impl InputConnection {
@@ -190,7 +264,7 @@ impl InputConnection {
         expected: EndpointId,
         candidates: &[SocketAddr],
     ) -> Result<Self> {
-        Self::connect_mode(endpoint, expected, candidates, false).await
+        Self::connect_mode(endpoint, expected, candidates, Version::Legacy).await
     }
 
     pub async fn connect_geometry(
@@ -198,14 +272,22 @@ impl InputConnection {
         expected: EndpointId,
         candidates: &[SocketAddr],
     ) -> Result<Self> {
-        Self::connect_mode(endpoint, expected, candidates, true).await
+        Self::connect_mode(endpoint, expected, candidates, Version::Geometry).await
+    }
+
+    pub async fn connect_bound(
+        endpoint: &Endpoint,
+        expected: EndpointId,
+        candidates: &[SocketAddr],
+    ) -> Result<Self> {
+        Self::connect_mode(endpoint, expected, candidates, Version::Bound).await
     }
 
     async fn connect_mode(
         endpoint: &Endpoint,
         expected: EndpointId,
         candidates: &[SocketAddr],
-        geometry: bool,
+        version: Version,
     ) -> Result<Self> {
         let candidates = direct_candidates(candidates)?;
         let target = candidates
@@ -213,11 +295,7 @@ impl InputConnection {
             .fold(EndpointAddr::new(expected), |target, addr| {
                 target.with_ip_addr(addr)
             });
-        let (alpn, hello, ready) = if geometry {
-            (GEOMETRY_ALPN, GEOMETRY_HELLO, GEOMETRY_READY)
-        } else {
-            (ALPN, HELLO, READY)
-        };
+        let (alpn, hello, ready) = version.wire();
         let connection = timeout(HANDSHAKE_LIMIT, endpoint.connect(target, alpn)).await??;
         ensure!(
             connection.remote_id() == expected,
@@ -236,17 +314,32 @@ impl InputConnection {
                 (1..=MAX_SECONDS).contains(&seconds),
                 "Invalid host input duration"
             );
-            let display = if geometry {
-                let mut bytes = [0; DISPLAY_BYTES];
-                rx.read_exact(&mut bytes).await?;
-                Some(Display::decode(&bytes).context("Invalid authenticated display geometry")?)
-            } else {
-                None
+            let (display, binding) = match version {
+                Version::Legacy => (None, None),
+                Version::Geometry => {
+                    let mut bytes = [0; DISPLAY_BYTES];
+                    rx.read_exact(&mut bytes).await?;
+                    (
+                        Some(
+                            Display::decode(&bytes)
+                                .context("Invalid authenticated display geometry")?,
+                        ),
+                        None,
+                    )
+                }
+                Version::Bound => {
+                    let mut bytes = [0; BINDING_BYTES];
+                    rx.read_exact(&mut bytes).await?;
+                    let binding = DisplayBinding::decode(&bytes)
+                        .context("Invalid authenticated input display binding")?;
+                    tx.write_all(&bytes).await?;
+                    (Some(binding.display()), Some(binding))
+                }
             };
-            Ok::<_, anyhow::Error>((tx, rx, seconds, display))
+            Ok::<_, anyhow::Error>((tx, rx, seconds, display, binding))
         })
         .await;
-        let (tx, rx, seconds, display) = match handshake {
+        let (tx, rx, seconds, display, binding) = match handshake {
             Ok(Ok(result)) => result,
             Ok(Err(error)) => {
                 connection.close(2u32.into(), b"input handshake failed");
@@ -265,12 +358,17 @@ impl InputConnection {
             deadline: Instant::now() + Duration::from_secs(u64::from(seconds)),
             closed: false,
             display,
+            binding,
         })
     }
 
     /// Session-scoped metadata from the pinned host; not a reusable grant.
     pub fn display(&self) -> Option<Display> {
         self.display
+    }
+
+    pub fn binding(&self) -> Option<DisplayBinding> {
+        self.binding
     }
 
     pub fn active(&self) -> bool {

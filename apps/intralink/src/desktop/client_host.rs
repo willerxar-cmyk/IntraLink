@@ -18,9 +18,14 @@ use crate::{
     local::prompt_password,
 };
 use anyhow::{Context, Result, ensure};
-use intralink_core::{desktop::VideoConfig, input::Event, physical_edge::PhysicalScreen};
+use intralink_core::{
+    desktop::VideoConfig, display_binding::DisplayBinding, input::Event,
+    physical_edge::PhysicalScreen,
+};
 use intralink_input_win::{PortalStyle, physical_primary};
-use intralink_transport::input::{Delivery, bind_input_geometry, serve_input_geometry};
+use intralink_transport::input::{
+    Delivery, bind_input_bound, bind_input_geometry, serve_input_bound, serve_input_geometry,
+};
 use intralink_vault::{Direction, SessionKind, SessionVault};
 use iroh::{Endpoint, EndpointId, SecretKey};
 use std::{
@@ -62,6 +67,9 @@ pub(crate) struct Args {
     negotiate_codec: bool,
     #[arg(long)]
     negotiate_profile: bool,
+    /// Require v13 video and input/3 with one fresh authenticated display binding.
+    #[arg(long, conflicts_with_all=["adaptive_resolution","negotiate_codec"])]
+    bound_display: bool,
     /// Optional native click-through arrival effect on the primary desktop.
     #[arg(long, value_enum)]
     entry_portal: Option<EntryPortalMode>,
@@ -117,7 +125,11 @@ impl InputLane {
     async fn start(secret: SecretKey, approved: &Approved) -> Result<Self> {
         approved.verify_primary()?;
         let native = WindowsInput::new(approved.portal.map(|s| (s, approved.physical)))?;
-        let endpoint = bind_input_geometry(secret, approved.input_address).await?;
+        let endpoint = if approved.media.binding.is_some() {
+            bind_input_bound(secret, approved.input_address).await?
+        } else {
+            bind_input_geometry(secret, approved.input_address).await?
+        };
         Ok(Self::attach(endpoint, approved, native))
     }
     fn attach(endpoint: Endpoint, approved: &Approved, native: WindowsInput) -> Self {
@@ -126,8 +138,13 @@ impl InputLane {
         let peer = approved.peer;
         let seconds = approved.media.config.seconds() as u16;
         let display = approved.media.observed.display;
+        let binding = approved.media.binding;
         let task = tokio::spawn(async move {
-            serve_input_geometry(&listener, peer, seconds, send, display).await
+            if let Some(binding) = binding {
+                serve_input_bound(&listener, peer, seconds, send, binding).await
+            } else {
+                serve_input_geometry(&listener, peer, seconds, send, display).await
+            }
         });
         Self {
             endpoint,
@@ -409,7 +426,7 @@ impl Args {
         let protocol = super::view_protocol(
             self.adaptive_resolution,
             self.negotiate_codec,
-            self.negotiate_profile,
+            self.negotiate_profile || self.bound_display,
         );
         // One unlock, same exact inbound grant. Retain both capability lanes
         // through all workers and cleanup. No duplicate listener per profile.
@@ -447,9 +464,10 @@ impl Args {
         host_display.verify()?;
         let identity = host_display.identity();
         drop(host_display);
-        let approved = Approved {
+        let mut approved = Approved {
             media: ApprovedMedia {
                 observed,
+                binding: None,
                 identity,
                 config,
                 backend: self.capture,
@@ -465,13 +483,18 @@ impl Args {
         let screen_route = self.bind.to_string();
         let input_route = input_address.to_string();
         let description = format!(
-            "{}P / {} FPS / {} SEC / {:?} / {:?} / {:?}",
+            "{}P / {} FPS / {} SEC / {:?} / {:?} / {:?}{}",
             config.height(),
             config.fps(),
             config.seconds(),
             config.mode(),
             protocol,
-            self.capture
+            self.capture,
+            if self.bound_display {
+                " / BOUND V13 + INPUT3"
+            } else {
+                ""
+            }
         );
         let details = Details {
             name: &self.controller,
@@ -490,6 +513,15 @@ impl Args {
             return Ok(());
         };
         approved.verify_primary()?;
+        if self.bound_display {
+            // Generate a fresh public random group identifier only after
+            // explicit local approval. No key or binding is persisted.
+            let nonce = *SecretKey::generate().public().as_bytes();
+            approved.media.binding = Some(
+                DisplayBinding::new(nonce, observed.monitor, observed.display)
+                    .context("Invalid approved display binding")?,
+            );
+        }
         // Show the locked, stop-only phase BEFORE any listener opens.
         dashboard.paint(
             &details,

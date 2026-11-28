@@ -780,3 +780,54 @@ fn combined_client_is_explicit_interactive_and_does_not_start_unattended() {
         }
     }
 }
+
+#[cfg(all(target_os = "windows", feature = "input-preview"))]
+#[test]
+fn bound_desktop_modes_are_explicit_and_reject_incompatible_protocols() {
+    assert!(stdout(&["client-desktop", "--help"]).contains("--bound-display"));
+    assert!(stdout(&["control-desktop", "--help"]).contains("--bound-display"));
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("profile.vault");
+    for args in [
+        vec![
+            "client-desktop",
+            "--controller",
+            "base",
+            "--bind",
+            "192.168.1.20:45100",
+            "--input-port",
+            "45101",
+            "--bound-display",
+            "--adaptive-resolution",
+        ],
+        vec![
+            "control-desktop",
+            "--choose",
+            "--input-port",
+            "45101",
+            "--bound-display",
+            "--negotiate-codec",
+        ],
+        vec![
+            "control-desktop",
+            "--choose",
+            "--input-port",
+            "45101",
+            "--bound-display",
+        ],
+    ] {
+        let result = Command::new(env!("CARGO_BIN_EXE_intralink"))
+            .arg("--vault")
+            .arg(&path)
+            .args(&args)
+            .output()
+            .unwrap();
+        assert!(!result.status.success(), "{args:?}");
+        assert_eq!(std::fs::read_dir(dir.path()).unwrap().count(), 0);
+        if args.len() == 5 {
+            assert!(
+                String::from_utf8_lossy(&result.stderr).contains("interactive graphical terminal")
+            );
+        }
+    }
+}

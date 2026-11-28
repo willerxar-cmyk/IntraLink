@@ -156,3 +156,31 @@ pub(super) async fn viewer(
     };
     Ok(config)
 }
+
+/// The exact binding is confirmed before the host issues any capture demand.
+/// It is carried only inside the newly versioned pinned QUIC stream.
+pub(super) async fn send_binding(
+    tx: &mut SendStream,
+    rx: &mut RecvStream,
+    binding: intralink_core::display_binding::DisplayBinding,
+) -> Result<()> {
+    let bytes = binding.encode();
+    timeout(IO_LIMIT, tx.write_all(&bytes)).await??;
+    let mut echoed = [0; intralink_core::display_binding::BINDING_BYTES];
+    timeout(REQUEST_LIMIT, rx.read_exact(&mut echoed)).await??;
+    ensure!(echoed == bytes, "Display binding confirmation mismatch");
+    Ok(())
+}
+
+pub(super) async fn read_binding(
+    tx: &mut SendStream,
+    rx: &mut RecvStream,
+) -> Result<intralink_core::display_binding::DisplayBinding> {
+    use intralink_core::display_binding::{BINDING_BYTES, DisplayBinding};
+    let mut bytes = [0; BINDING_BYTES];
+    timeout(IO_LIMIT, rx.read_exact(&mut bytes)).await??;
+    let binding =
+        DisplayBinding::decode(&bytes).context("Invalid authenticated video display binding")?;
+    timeout(IO_LIMIT, tx.write_all(&bytes)).await??;
+    Ok(binding)
+}

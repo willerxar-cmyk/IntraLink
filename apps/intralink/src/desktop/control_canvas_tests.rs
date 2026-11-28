@@ -16,6 +16,7 @@ fn state() -> Chrome {
         input: Lane::Live,
         state: InputState::Safe,
         verified: false,
+        bound_mode: false,
         verify_pending: false,
         verify_allowed: true,
         arm_allowed: false,
@@ -182,4 +183,19 @@ fn native_unified_window_presents_screen_and_input_only_states() -> Result<()> {
         "NATIVE_UNIFIED_CONTROL_PASS 16 generated 1920x1080 submissions; no capture, connection or input"
     );
     Ok(())
+}
+
+#[test]
+fn bound_mode_cannot_manually_override_a_missing_or_mismatched_binding() {
+    let mut chrome = state();
+    chrome.bound_mode = true;
+    chrome.verify_allowed = true;
+    chrome.verified = false;
+    chrome.arm_allowed = false;
+    assert_eq!(chrome.hit(Some((VERIFY.x * 2, VERIFY.y * 2))), None);
+    assert_eq!(chrome.hit(Some((ARM.x * 2, ARM.y * 2))), None);
+    chrome.verified = true;
+    chrome.arm_allowed = true;
+    assert_eq!(chrome.hit(Some((VERIFY.x * 2, VERIFY.y * 2))), None);
+    assert_eq!(chrome.hit(Some((ARM.x * 2, ARM.y * 2))), Some(Action::Arm));
 }

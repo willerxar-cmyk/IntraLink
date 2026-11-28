@@ -8,6 +8,7 @@ pub(super) struct TargetRegion {
     pub rect: Rect,
     pub display: Display,
     pub video: Option<(usize, usize)>,
+    pub binding: Option<intralink_core::display_binding::DisplayBinding>,
     pub window: (usize, usize),
 }
 
@@ -101,6 +102,7 @@ mod tests {
                 rotation: 0,
             },
             video: Some((1920, 1080)),
+            binding: None,
             window: (1280, 720),
         }
     }

@@ -9,8 +9,13 @@ use intralink_core::{
     media::{MAX_DELTA_BYTES, encode_keyframe},
 };
 use intralink_transport::{
-    desktop::{Capture, CaptureRequest, bind_view_with_protocol, serve_view_with_protocol},
-    input::{Delivery, bind_input_geometry, serve_input_geometry},
+    desktop::{
+        Capture, CaptureRequest, bind_bound_view, bind_view_with_protocol, serve_bound_view,
+        serve_view_with_protocol,
+    },
+    input::{
+        Delivery, bind_input_bound, bind_input_geometry, serve_input_bound, serve_input_geometry,
+    },
 };
 use intralink_vault::Profile;
 use std::net::SocketAddr;
@@ -49,8 +54,16 @@ async fn frame(
         encode_keyframe(config, &color.repeat(pixels), &mut payload, MAX_DELTA_BYTES)
             .map_err(|e| anyhow::anyhow!("{e:?}"))?
     );
+    let payload = if viewer.bound_mode {
+        Capture::AdaptiveFrame {
+            height: config.height() as u16,
+            data: payload,
+        }
+    } else {
+        Capture::Frame(payload)
+    };
     ensure!(
-        request.reply.send(Ok(Capture::Frame(payload))).is_ok(),
+        request.reply.send(Ok(payload)).is_ok(),
         "Fixture capture stopped"
     );
     timeout(Duration::from_secs(5), async {
@@ -73,16 +86,24 @@ async fn frame(
     Ok(())
 }
 
-async fn scenario(window: &mut Window, input_first: bool) -> Result<()> {
+async fn scenario(window: &mut Window, input_first: bool, bound: Option<bool>) -> Result<()> {
     let mut base = Profile::new(Role::Controller);
     let mut client = Profile::new(Role::Host);
-    let screen_host = bind_view_with_protocol(
-        client.secret_key(),
-        "127.0.0.1:0".parse()?,
-        ViewProtocol::Fixed,
-    )
-    .await?;
-    let input_host = bind_input_geometry(client.secret_key(), "127.0.0.1:0".parse()?).await?;
+    let screen_host = if bound.is_some() {
+        bind_bound_view(client.secret_key(), "127.0.0.1:0".parse()?).await?
+    } else {
+        bind_view_with_protocol(
+            client.secret_key(),
+            "127.0.0.1:0".parse()?,
+            ViewProtocol::Fixed,
+        )
+        .await?
+    };
+    let input_host = if bound.is_some() {
+        bind_input_bound(client.secret_key(), "127.0.0.1:0".parse()?).await?
+    } else {
+        bind_input_geometry(client.secret_key(), "127.0.0.1:0".parse()?).await?
+    };
     let sa = address(&screen_host)?;
     let ia = address(&input_host)?;
     let offer = client.create_invite(
@@ -102,7 +123,11 @@ async fn scenario(window: &mut Window, input_first: bool) -> Result<()> {
         name: "fixture".into(),
         identity: peer.identity()?,
         route: peer.route().context("No fixture route")?.clone(),
-        mode: ViewMode::new(CodecMode::Compact, ViewProtocol::Fixed),
+        mode: if bound.is_some() {
+            ViewMode::new(CodecMode::Compact, ViewProtocol::Bounded).with_display_binding()
+        } else {
+            ViewMode::new(CodecMode::Compact, ViewProtocol::Fixed)
+        },
     };
     let route = Route::new("127.0.0.1", ia.port())?;
     let secret = base.secret_key();
@@ -112,15 +137,27 @@ async fn scenario(window: &mut Window, input_first: bool) -> Result<()> {
         scale: 100,
         rotation: 0,
     };
+    let screen_binding = bound.map(|_| DisplayBinding::new([1; 32], 42, display).unwrap());
+    let input_binding = bound.map(|matched| {
+        DisplayBinding::new([if matched { 1 } else { 2 }; 32], 42, display).unwrap()
+    });
     let (source, mut requests) = mpsc::channel::<CaptureRequest>(1);
     let listener = screen_host.clone();
     let serve_screen = tokio::spawn(async move {
-        serve_view_with_protocol(&listener, approved, config, source, ViewProtocol::Fixed).await
+        if let Some(binding) = screen_binding {
+            serve_bound_view(&listener, approved, config, source, binding).await
+        } else {
+            serve_view_with_protocol(&listener, approved, config, source, ViewProtocol::Fixed).await
+        }
     });
     let (deliver, mut deliveries) = mpsc::channel::<Delivery>(1);
     let listener = input_host.clone();
     let serve_input = tokio::spawn(async move {
-        serve_input_geometry(&listener, approved, 30, deliver, display).await
+        if let Some(binding) = input_binding {
+            serve_input_bound(&listener, approved, 30, deliver, binding).await
+        } else {
+            serve_input_geometry(&listener, approved, 30, deliver, display).await
+        }
     });
     let consumer = tokio::spawn(async move {
         let mut state = State::default();
@@ -140,6 +177,7 @@ async fn scenario(window: &mut Window, input_first: bool) -> Result<()> {
     });
 
     let mut viewer = Viewer::new();
+    viewer.bound_mode = bound.is_some();
     viewer.screen.start(&target, &secret).await?;
     let endpoint = bind_workspace_controller(secret.clone()).await?;
     // This explicit loopback constructor exists only in test builds; the
@@ -149,6 +187,7 @@ async fn scenario(window: &mut Window, input_first: bool) -> Result<()> {
         target.name.clone(),
         target.identity,
         ia,
+        bound.is_some(),
     ));
     viewer.input.endpoint = Some(endpoint);
     viewer.input.status = Lane::Connecting;
@@ -165,12 +204,47 @@ async fn scenario(window: &mut Window, input_first: bool) -> Result<()> {
     assert_eq!(viewer.gate.state(), InputState::Safe);
     // Generated local review fixture. No pointer or keyboard is sampled
     // and no native cursor/key action is performed in this test.
-    viewer.verified = true;
+    if bound.is_none() {
+        viewer.verified = true;
+    } else {
+        assert_eq!(viewer.matched(), bound == Some(true));
+        // Calling the handler directly cannot manually bypass a mismatch.
+        viewer
+            .handle(Action::Verify, window, &target, &route, &secret)
+            .await?;
+        viewer
+            .handle(Action::Verify, window, &target, &route, &secret)
+            .await?;
+        assert!(!viewer.verified);
+    }
     viewer.canvas.chrome(&target.name, viewer.chrome(window));
     window
         .update_with_buffer(&viewer.canvas.pixels, canvas::WIDTH, canvas::HEIGHT)
         .map_err(|e| anyhow::anyhow!("{e}"))?;
     viewer.painted_region = viewer.desired_region(window);
+    if bound == Some(false) {
+        assert!(viewer.region(window).is_none());
+        assert!(!viewer.chrome(window).arm_allowed);
+        viewer
+            .handle(Action::Arm, window, &target, &route, &secret)
+            .await?;
+        assert_eq!(viewer.gate.state(), InputState::Safe);
+        viewer.input.end(window).await;
+        serve_input.await??;
+        assert_eq!(consumer.await??, vec![Event::End]);
+        let request = timeout(Duration::from_secs(5), requests.recv())
+            .await?
+            .context("Missing screen stop")?;
+        ensure!(
+            request.reply.send(Ok(Capture::End)).is_ok(),
+            "Screen end canceled"
+        );
+        assert_eq!(serve_screen.await??.frames, 1);
+        viewer.screen.close().await;
+        screen_host.close().await;
+        input_host.close().await;
+        return Ok(());
+    }
     let region = viewer.region(window).context("Missing verified region")?;
     assert!(viewer.gate.arm(region));
     let movement = Event::Move { x: 1234, y: 5678 };
@@ -272,10 +346,41 @@ async fn native_unified_workers_keep_independent_stops() -> Result<()> {
     .map_err(|e| anyhow::anyhow!("{e}"))?;
     window.set_target_fps(0);
     for input_first in [true, false] {
-        timeout(Duration::from_secs(20), scenario(&mut window, input_first)).await??;
+        timeout(
+            Duration::from_secs(20),
+            scenario(&mut window, input_first, None),
+        )
+        .await??;
     }
     println!(
         "NATIVE_UNIFIED_WORKERS_PASS both stop orders; real pinned QUIC; generated media and memory-only input"
+    );
+    Ok(())
+}
+
+#[tokio::test]
+#[ignore = "requires local native desktop; generated media and in-memory input only"]
+async fn native_bound_viewer_enforces_matching_approval_without_manual_override() -> Result<()> {
+    let mut window = Window::new(
+        "IntraLink | Generated authenticated binding fixture",
+        960,
+        540,
+        WindowOptions {
+            scale_mode: ScaleMode::AspectRatioStretch,
+            ..WindowOptions::default()
+        },
+    )
+    .map_err(|e| anyhow::anyhow!("{e}"))?;
+    window.set_target_fps(0);
+    for (first, matched) in [(true, true), (false, true), (true, false)] {
+        timeout(
+            Duration::from_secs(20),
+            scenario(&mut window, first, Some(matched)),
+        )
+        .await??;
+    }
+    println!(
+        "NATIVE_BOUND_VIEWER_PASS both stop orders and mismatched approval blocked; no manual override or native input"
     );
     Ok(())
 }
