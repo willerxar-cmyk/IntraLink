@@ -96,3 +96,22 @@ SHA256 9ce39fae3472e3846d0284deb6a4bbe412ff1a0299a6042812a77c76b521c632.
 Separate portable production build still running in same process at
 observation; X11 packaging PID 228494 pending. All five exact Preview.18
 hosted workflows still running at last observation. No public release.
+
+Linux production builds PID 224779 exit 0 (314.74s); X11 and portable
+packages both verified against bd9124d2d30417d985f70dcba96b5211041ed2ea.
+Actual application/crate/Cargo source matches functional dc5ae4f.
+X11 package PID 228494 exit 0: 704 content entries, 705 archive entries,
+376 dependencies, 8619737 bytes, SHA256
+4daa08be8b8a12d905df3b882da2123598be2c73933397fefcd45467f5569452.
+X11 binary 20425784 bytes, SHA256
+9ce39fae3472e3846d0284deb6a4bbe412ff1a0299a6042812a77c76b521c632.
+Portable package PID 230083 exit 0: 700 content entries, 701 archive
+entries, 374 dependencies, 8134959 bytes, SHA256
+0ac926073c5e3a26cd0cb6898d88b5fd87aaade191d347c45ed272834c2a3c22.
+Portable binary 19241992 bytes, SHA256
+4061c4aea107745a72cef6425f2865276e91efc70f161f72b22771ce1315bace.
+Both preserved in ~/IntraLink-candidates/preview18-native-canvas-20261128.
+License flags drm-fourcc and enum-assoc retained. Exact-source CI last
+observed paired network 46186663238 and X11 46186659918 passed; Rust,
+Android and portable still running. Local builds complete; hosted
+artifact verification remains separate.

@@ -1146,3 +1146,18 @@ compiled but not run: no Android connected or dedicated AVD found.
 Package validation and exact-source hosted Android CI still pending at
 observation. See benchmarks/canvas-lifecycle-preview19-20261128.txt.
 Do not promote public release or claim OS input/physical qualification.
+
+Preview.19 functional 569702e7d6ab52d8aa22efc66acbe6725af57577 published
+and remote main verified. Android candidate PID 17768 exit 0 and all
+ten checksums verified: dist/android-canvas-lifecycle-preview19-final-20261128.
+Both native ABI hashes match Preview.18, five permissions unchanged,
+Release unsigned, existing AGP advisory. Android CI 46187646995,
+Rust 46187614159 pending at observation. New lifecycle fixture compiled,
+not run physically. Preview.18 Linux X11 and portable production
+builds and archive verification completed (PIDs 224779, 228494, 230083).
+All local desktop candidates verified; unchanged Rust/desktop source
+in Preview.19. Hosted Preview.18 paired fixture and X11 passed; other
+jobs and exact hosted downloads still need confirmation. Prioritize
+real Android fixture/owner-approved screen and app-only canvas tests,
+trusted public rendezvous, physical KVM and measured sustained video.
+Do not infer physical or system-level input acceptance from host tests.

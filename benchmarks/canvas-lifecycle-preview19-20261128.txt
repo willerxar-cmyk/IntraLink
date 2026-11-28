@@ -25,3 +25,25 @@ exact details in native-canvas-preview18-20261128.txt. Linux X11 build
 passed, portable and X11 package gates pending at observation. All five
 Preview.18 CI workflows still running. No physical Android, system-level
 input, public WAN, signing or 1080p60 claim.
+
+Functional source 569702e7d6ab52d8aa22efc66acbe6725af57577 published and
+remote main verified (PID 25764 exit 0). Local package gate PID 17768
+exit 0 (7.93s), clean source at validation, all 10 checksums verified.
+Retained dist/android-canvas-lifecycle-preview19-final-20261128.
+Debug APK e07f171d05b7810672e2f41a167475c9a6ddc6ebadfa817293748b317ffeed9f
+Instrumentation 7a1eccf1fdab320efb2aaf17bb0edddbd44eec625a444d5b74506d1d727bd71a
+Unsigned Release APK 728aa598d284245e35d8a2ee183171f80da66a15a44bb67a1824a4e84d6d20b4
+Unsigned Release AAB 74871cc81a98bb7fc5e66c86e80d6f97179fbfcd13af252195084ddb64bf514b
+Native outputs identical to exact Preview.18 source, verified in all
+three packaged runtime archives with unchanged 16KiB ELF, JNI exports
+and five permissions. Generated ARM64 SHA256
+6adbd66f5c0178644e6c0e45f78b8d0f6fa1a04113581cc72c29faa60e3714ae
+stripped e01867a609662d9543e7f42a954ecaf017d9073e11b31ff1808a2ae19784e646.
+Generated x86_64 SHA256
+e798a8078aa951c472dba0b57599b7589ea79904965ce0c693597e22d2f76d40
+stripped ed7325b2f6a3bb7189a03619e87ad22c1564e4cb68391b8f685e469c036a1beb.
+Existing AGP advisory and unsigned release. Exact hosted Android run
+46187646995 in progress; Rust 46187614159 queued at observation.
+Preview.18 Linux X11 and portable production packages also independently
+verified (see previous benchmark). No desktop source changes in
+Preview.19, retain exact previous desktop binaries. No public release.
