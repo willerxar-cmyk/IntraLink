@@ -615,6 +615,18 @@ async fn native_xvfb_combined_base_physical_edges() -> Result<()> {
                 .iter()
                 .any(|(_, e)| *e == Event::Activate)
         );
+        let reviewed = c.spatial.physical_review(&c.entries)?;
+        let topology =
+            intralink_core::display_geometry::topology(&reviewed.layout.config.placements)
+                .context("Missing fixture topology")?;
+        use intralink_core::screen_topology::Edge;
+        let right = topology
+            .cross(0, Edge::Right, 384)
+            .context("Missing right entry")?;
+        let left = topology
+            .cross(0, Edge::Left, 384)
+            .context("Missing left entry")?;
+        assert_eq!((right.target, left.target), (1, 2));
         let seen = history.clone();
         let driver = tokio::task::spawn_blocking(move || {
             let result = physical_fixture_driver(&seen);
@@ -649,18 +661,30 @@ async fn native_xvfb_combined_base_physical_edges() -> Result<()> {
                     (1, Event::Deactivate)
                 ]
             );
-            // The destination endpoint coordinates are acknowledged before
-            // release. No locally reserved F12 is forwarded.
-            assert!(
-                events
+            // Topology::cross deliberately enters one logical pixel inside
+            // the destination. Require the exact first acknowledged Move,
+            // not an extreme coordinate and not merely any later Move.
+            for (index, entry) in [(0, right), (1, left)] {
+                let start = events
                     .iter()
-                    .any(|(i, e)| *i == 0 && matches!(e, Event::Move { x: 0, .. }))
-            );
-            assert!(
-                events
+                    .position(|e| *e == (index, Event::Activate))
+                    .context("Missing activation")?;
+                assert_eq!(
+                    events.get(start + 1),
+                    Some(&(
+                        index,
+                        Event::Move {
+                            x: entry.x,
+                            y: entry.y
+                        }
+                    ))
+                );
+                let end = events
                     .iter()
-                    .any(|(i, e)| *i == 1 && matches!(e, Event::Move { x: 65535, .. }))
-            );
+                    .position(|e| *e == (index, Event::Deactivate))
+                    .context("Missing release")?;
+                assert!(start + 1 < end);
+            }
         }
         c.shutdown(&mut w, false).await?;
         Ok::<(), anyhow::Error>(())
