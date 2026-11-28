@@ -1245,3 +1245,12 @@ Linux full/input-only Clippy passed after fixing platform call issues.
 No Android attached; sharedConsent=true compiled instrumentation
 requires device execution. See benchmarks/shared-app-preview21-20261128.txt.
 No public release; preserve previous candidates and explicit owner consent.
+
+Preview.21 validation follow-up (functional revision 9d81261db79685f3bb6d4bee7950c223c8fd94b0):
+Windows PID 30104: 260 passed, 0 failed, 17 ignored; all requested strict Clippy profiles passed. Release compilation still running at last observation.
+Android PID 30276: final two-ABI strict Clippy/Release, Gradle APK/AAB, instrumentation compile, host JVM and JNI signature checks passed, exit 0 (314.11s).
+Candidate validator PID 34108 passed; dist/android-shared-app-preview21-final-20261128 has exact clean revision and independently verified all 10 hashes. Release unsigned, physical_runtime_qualified=false, public_release=false; lint AndroidGradlePluginVersion advisory remains. Candidate scope summary retains prior standalone wording; combined runtime is documented here and in ANDROID.md, and scope metadata should be updated in the next validation revision.
+Linux staged Rust comparison to exact functional revision passed; PID 262345 strict full and input-only checks passed; Release tests running at last observation.
+Preview.20 hosted candidate download verification PID 29568 exit 0, all archives and Android ten hashes verified.
+Exact Preview.21 CI run IDs: Rust 46191263835; Android 46191296449; portable 46191298848; X11 46191300992; paired fixture 46191303716. All dispatched; not yet qualified.
+Physical Android, dual-window usability, WAN, sustained 1080p60, signature and legal-review gates remain open.
