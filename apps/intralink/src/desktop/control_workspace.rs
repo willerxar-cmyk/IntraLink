@@ -196,6 +196,7 @@ pub(super) async fn run(
     path: &Path,
     targets: Vec<(Target, Route)>,
     secret: &SecretKey,
+    relay: Option<intralink_transport::online::RelayRoute>,
 ) -> Result<()> {
     let mut selection = Selection::new(targets.len()).context("Invalid workspace size")?;
     let mut overview = Overview::new(targets.len()).context("Invalid overview layout")?;
@@ -214,22 +215,28 @@ pub(super) async fn run(
             )
         })
         .collect();
-    for e in &entries {
-        println!(
-            "CLIENT: {} ({})\nScreen route: {}:{}\nInput route: {}:{}",
-            e.target.name,
-            e.target.identity,
-            e.target.route.host(),
-            e.target.route.port(),
-            e.route.host(),
-            e.route.port()
-        );
+    if relay.is_none() {
+        for e in &entries {
+            println!(
+                "CLIENT: {} ({})\nScreen route: {}:{}\nInput route: {}:{}",
+                e.target.name,
+                e.target.identity,
+                e.target.route.host(),
+                e.target.route.port(),
+                e.route.host(),
+                e.route.port()
+            );
+        }
     }
     println!(
         "Each CLIENT must approve each capability separately. Select a card, start its lanes, then ARM INPUT. F12 releases; Devices returns to the SAFE workspace."
     );
     let mut window = Window::new(
-        "IntraLink | Control workspace / SAFE",
+        if relay.is_some() {
+            "IntraLink | ONLINE workspace / SAFE"
+        } else {
+            "IntraLink | Control workspace / SAFE"
+        },
         1280,
         720,
         WindowOptions {
@@ -244,6 +251,28 @@ pub(super) async fn run(
     let mut last_render = None;
     let mut panel = Panel::default();
     let mut last_toolbar = None;
+    let online = if let Some(relay) = relay {
+        render(&mut overview, &mut entries, selection.selected);
+        window
+            .update_with_buffer(overview.pixels(), overview::WIDTH, overview::HEIGHT)
+            .map_err(|e| anyhow::anyhow!("Online workspace: {e}"))?;
+        let Some(online) = OnlineBase::register(relay, secret, || {
+            window.update();
+            Ok(window.is_open()
+                && intralink_input_win::indicator_visible(window.get_window_handle() as usize)
+                && !stop_key(&window))
+        })
+        .await?
+        else {
+            return Ok(());
+        };
+        for entry in &mut entries {
+            online.attach(&mut entry.viewer.screen, &mut entry.viewer.input);
+        }
+        Some(online)
+    } else {
+        None
+    };
     let result = async {
         loop {
             // A failed release, unknown ownership, or canceled activation
@@ -354,6 +383,9 @@ pub(super) async fn run(
         result.is_err(),
     )
     .await;
+    if let Some(online) = online {
+        online.endpoint.close().await;
+    }
     result.and(cleanup)
 }
 

@@ -232,16 +232,17 @@ pub(super) enum DesktopCommand {
     /// Open a unified Windows screen/input workspace for up to eight paired CLIENTs.
     #[cfg(all(target_os = "windows", feature = "input-preview"))]
     ControlDesktop {
+        /// Repeat for up to eight distinct paired CLIENTs.
         #[arg(long, required_unless_present = "choose", conflicts_with = "choose")]
-        device: Option<String>,
+        device: Vec<String>,
         /// Select up to eight paired CLIENTs in the local selector.
         #[arg(long)]
         choose: bool,
         /// Independently approved private-LAN input listener port.
         #[arg(long,required_unless_present="online_relay",conflicts_with="online_relay",value_parser=clap::value_parser!(u16).range(1..=65535))]
         input_port: Option<u16>,
-        /// Explicit HTTPS relay origin; one paired bound CLIENT, no LAN fallback.
-        #[arg(long, requires = "bound_display", conflicts_with = "choose")]
+        /// Explicit HTTPS relay origin for paired bound CLIENTs; no LAN fallback.
+        #[arg(long, requires = "bound_display")]
         online_relay: Option<intralink_transport::online::RelayRoute>,
         /// Require matching v13 video and input/3 bindings; never downgrade.
         #[arg(long,conflicts_with_all=["adaptive_resolution","negotiate_codec"])]

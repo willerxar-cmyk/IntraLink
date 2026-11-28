@@ -7,6 +7,49 @@ pub(super) struct OnlineBase {
     pub(super) relay: intralink_transport::online::RelayRoute,
 }
 
+impl OnlineBase {
+    /// One registration for the entire selected cohort. Only the outer
+    /// workspace owns the endpoint lifetime; neither lane closes it.
+    pub(super) async fn register(
+        relay: intralink_transport::online::RelayRoute,
+        secret: &SecretKey,
+        mut keep_running: impl FnMut() -> Result<bool>,
+    ) -> Result<Option<Self>> {
+        if !keep_running()? {
+            return Ok(None);
+        }
+        let endpoint = {
+            let registration = relay.bind(
+                secret.clone(),
+                intralink_transport::online::Scopes::default(),
+            );
+            tokio::pin!(registration);
+            loop {
+                tokio::select! {
+                    biased;
+                    result=&mut registration=>break result?,
+                    _=tokio::time::sleep(Duration::from_millis(8))=>{
+                        if !keep_running()? {return Ok(None);}
+                    }
+                }
+            }
+        };
+        // Close even if a stop/visibility failure races registration.
+        match keep_running() {
+            Ok(true) => Ok(Some(Self { endpoint, relay })),
+            result => {
+                endpoint.close().await;
+                result.map(|_| None)
+            }
+        }
+    }
+
+    pub(super) fn attach(&self, screen: &mut ScreenLane, input: &mut InputLane) {
+        screen.online = Some(self.clone());
+        input.online = Some(self.clone());
+    }
+}
+
 pub(super) struct ScreenLane {
     pub(super) online: Option<OnlineBase>,
     pub(super) endpoint: Option<Endpoint>,

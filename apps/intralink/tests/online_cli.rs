@@ -91,7 +91,7 @@ fn online_route_requires_local_approval_and_bound_protocol() {
                 relay,
                 "--bound-display",
             ],
-            "cannot be used with",
+            "interactive graphical terminal",
         ),
         (
             vec![
@@ -118,27 +118,40 @@ fn online_route_requires_local_approval_and_bound_protocol() {
     }
 }
 
-#[cfg(target_os = "linux")]
 #[test]
-fn x11_online_never_registers_for_multiple_client_selection() {
+fn online_cohort_selection_is_bounded_and_never_mutates_unattended() {
     let directory = tempfile::tempdir().unwrap();
     let vault = directory.path().join("profile.vault");
-    let out = Command::new(env!("CARGO_BIN_EXE_intralink"))
-        .arg("--vault")
-        .arg(&vault)
-        .args([
-            "control-desktop",
-            "--device",
-            "one",
-            "--device",
-            "two",
-            "--bound-display",
-            "--online-relay",
-            "https://relay.example.org",
-        ])
-        .output()
-        .unwrap();
-    assert!(!out.status.success());
-    assert!(String::from_utf8_lossy(&out.stderr).contains("one explicit paired CLIENT"));
-    assert_eq!(std::fs::read_dir(directory.path()).unwrap().count(), 0);
+    let common = [
+        "control-desktop",
+        "--bound-display",
+        "--online-relay",
+        "https://relay.example.org",
+    ];
+    for (names, expected) in [
+        (vec!["one", "two"], "interactive graphical terminal"),
+        (vec!["one", "one"], "Duplicate CLIENT selection"),
+        (
+            vec!["1", "2", "3", "4", "5", "6", "7", "8"],
+            "interactive graphical terminal",
+        ),
+        (
+            vec!["1", "2", "3", "4", "5", "6", "7", "8", "9"],
+            "Select 1-8 paired CLIENTs",
+        ),
+    ] {
+        let mut command = Command::new(env!("CARGO_BIN_EXE_intralink"));
+        command.arg("--vault").arg(&vault).args(common);
+        for name in names {
+            command.args(["--device", name]);
+        }
+        let out = command.output().unwrap();
+        assert!(!out.status.success());
+        assert!(
+            String::from_utf8_lossy(&out.stderr).contains(expected),
+            "{}",
+            String::from_utf8_lossy(&out.stderr)
+        );
+        assert_eq!(std::fs::read_dir(directory.path()).unwrap().count(), 0);
+    }
 }

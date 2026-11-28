@@ -543,20 +543,29 @@ impl Viewer {
 
 pub(crate) async fn run(
     path: &Path,
-    device: Option<String>,
+    device: Vec<String>,
     choose: bool,
     input_port: Option<u16>,
     mode: ViewMode,
     relay: Option<intralink_transport::online::RelayRoute>,
 ) -> Result<()> {
+    ensure!(
+        (choose && device.is_empty())
+            || (!choose && (1..=intralink_core::workspace::MAX_DEVICES).contains(&device.len())),
+        "Select 1-8 paired CLIENTs"
+    );
+    ensure!(
+        device.iter().collect::<BTreeSet<_>>().len() == device.len(),
+        "Duplicate CLIENT selection"
+    );
     super::require_graphical_terminal()?;
     ensure!(
         relay.is_some() != input_port.is_some(),
         "Select exactly one online or LAN route"
     );
     ensure!(
-        relay.is_none() || mode.bound_display && !choose,
-        "Online preview requires one explicit paired CLIENT and bound display"
+        relay.is_none() || mode.bound_display,
+        "Online preview requires bound display"
     );
     ensure!(
         input_port.is_none_or(|p| p != 0),
@@ -577,7 +586,7 @@ pub(crate) async fn run(
         let (names, _) = device_picker::choose(&profile, Kind::Control).await?;
         names
     } else {
-        vec![device.context("Select a paired CLIENT")?]
+        device
     };
     ensure!(
         (1..=intralink_core::workspace::MAX_DEVICES).contains(&names.len()),
@@ -607,16 +616,20 @@ pub(crate) async fn run(
     }
     let secret = profile.secret_key();
     drop(profile);
+    if let Some(relay) = &relay {
+        for (target, _) in &targets {
+            println!("ONLINE CLIENT: {} ({})", target.name, target.identity);
+        }
+        crate::local::approve(&format!(
+            "ONLINE BASE: {} selected CLIENT(s) via {relay}. The selected relay sees endpoint identity and connection metadata; QUIC peer authentication and encryption remain end-to-end. No LAN fallback. Each CLIENT must approve its capabilities locally. F12 releases; Escape closes.",
+            targets.len()
+        ))?;
+    }
     if targets.len() > 1 {
-        return multi::run(path, targets, &secret).await;
+        return multi::run(path, targets, &secret, relay).await;
     }
     let (target, input_route) = targets.pop().context("Missing selected CLIENT")?;
-    if let Some(relay) = &relay {
-        crate::local::approve(&format!(
-            "ONLINE BASE: {} ({}) via {relay}. The selected relay sees endpoint identity and connection metadata; QUIC peer authentication and encryption remain end-to-end. No LAN fallback. The CLIENT must approve each capability locally. F12 releases; Escape closes.",
-            target.name, target.identity
-        ))?;
-    } else {
+    if relay.is_none() {
         println!(
             "CLIENT: {} ({})\nScreen route: {}:{}\nInput route: {}:{}\nStarts SAFE; click each capability separately. CLIENT must approve both. F12 releases; Escape closes.",
             target.name,
@@ -656,26 +669,17 @@ pub(crate) async fn run(
     // The shared relay registration is owner-approved and outbound only.
     // Keep the visible BASE responsive while registering.
     let online = if let Some(relay) = relay {
-        let registration = relay.bind(
-            secret.clone(),
-            intralink_transport::online::Scopes::default(),
-        );
-        tokio::pin!(registration);
-        let endpoint = loop {
-            tokio::select! {
-                result=&mut registration=>break result?,
-                _=sleep(TICK)=>{
-                    window.update();
-                    if !window.is_open()||stop_key(&window){return Ok(());}
-                }
-            }
+        let Some(online) = OnlineBase::register(relay, &secret, || {
+            window.update();
+            Ok(window.is_open()
+                && intralink_input_win::indicator_visible(window.get_window_handle() as usize)
+                && !stop_key(&window))
+        })
+        .await?
+        else {
+            return Ok(());
         };
-        let online = OnlineBase {
-            endpoint,
-            relay: relay.clone(),
-        };
-        viewer.screen.online = Some(online.clone());
-        viewer.input.online = Some(online.clone());
+        online.attach(&mut viewer.screen, &mut viewer.input);
         Some(online)
     } else {
         None

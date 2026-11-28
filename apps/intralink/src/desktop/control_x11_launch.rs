@@ -20,8 +20,13 @@ use tokio::time::sleep;
 impl Args {
     pub(crate) async fn run(self, path: &Path) -> Result<()> {
         ensure!(
-            self.online_relay.is_none() || !self.choose && self.device.len() == 1,
-            "Online preview requires one explicit paired CLIENT"
+            (self.choose && self.device.is_empty())
+                || (!self.choose && (1..=MAX_DEVICES).contains(&self.device.len())),
+            "Select 1-8 paired CLIENTs"
+        );
+        ensure!(
+            self.device.iter().collect::<BTreeSet<_>>().len() == self.device.len(),
+            "Duplicate CLIENT selection"
         );
         require_graphical_terminal()?;
         ensure!(
@@ -69,10 +74,8 @@ impl Args {
                 "Use a distinct input listener port"
             );
             let input = input_route(&route, self.input_port)?;
-            if let Some(relay) = &self.online_relay {
-                crate::local::approve(&format!(
-                    "ONLINE BASE: {name} ({identity}) via {relay}. The selected relay sees endpoint identity and connection metadata; QUIC authentication and encryption remain end-to-end. No LAN fallback. The CLIENT must approve each capability locally. F12 releases; Escape closes."
-                ))?;
+            if self.online_relay.is_some() {
+                println!("ONLINE CLIENT: {name} ({identity})");
             } else {
                 println!(
                     "CLIENT: {name} ({identity}) / screen {}:{} / input {}:{}",
@@ -94,6 +97,12 @@ impl Args {
         }
         let secret = profile.secret_key();
         drop(profile);
+        if let Some(relay) = &self.online_relay {
+            crate::local::approve(&format!(
+                "ONLINE BASE: {} selected CLIENT(s) via {relay}. The selected relay sees endpoint identity and connection metadata; QUIC authentication and encryption remain end-to-end. No LAN fallback. Each CLIENT must approve its capabilities locally. F12 releases; Escape closes.",
+                entries.len()
+            ))?;
+        }
         println!(
             "Choose each capability locally. CLIENT must approve separately. ARM INPUT, enter content. F12 releases; Escape closes. No global input."
         );
@@ -103,27 +112,21 @@ impl Args {
         control.present(&mut window).await?;
         let online = if let Some(relay) = self.online_relay {
             window.set_title("IntraLink | ONLINE / Screen + Input / SAFE")?;
-            let registration = relay.bind(
-                secret.clone(),
-                intralink_transport::online::Scopes::default(),
-            );
-            tokio::pin!(registration);
-            let endpoint = loop {
-                tokio::select! {
-                    result=&mut registration=>break result?,
-                    _=sleep(TICK)=>{
-                        let poll=window.poll()?;
-                        if poll.closed || poll.events.iter().any(|event| matches!(event, PadEvent::Local)) { return Ok(()); }
-                    }
-                }
+            let Some(online) = OnlineBase::register(relay, &secret, || {
+                let poll = window.poll()?;
+                Ok(!poll.closed
+                    && !poll
+                        .events
+                        .iter()
+                        .any(|event| matches!(event, PadEvent::Local)))
+            })
+            .await?
+            else {
+                return Ok(());
             };
-            let online = OnlineBase {
-                endpoint,
-                relay: relay.clone(),
-            };
-            let entry = &mut control.entries[0];
-            entry.screen.online = Some(online.clone());
-            entry.input.online = Some(online.clone());
+            for entry in &mut control.entries {
+                online.attach(&mut entry.screen, &mut entry.input);
+            }
             control.reset_presentation();
             Some(online)
         } else {

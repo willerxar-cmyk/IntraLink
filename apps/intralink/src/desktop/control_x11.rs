@@ -62,8 +62,8 @@ pub(crate) struct Args {
     /// Independent input/3 listener port; saved screen route unchanged.
     #[arg(long,required_unless_present="online_relay",conflicts_with="online_relay",value_parser=clap::value_parser!(u16).range(1..=65535))]
     input_port: Option<u16>,
-    /// Explicit HTTPS relay origin; one paired bound CLIENT, no LAN fallback.
-    #[arg(long, requires = "bound_display", conflicts_with = "choose")]
+    /// Explicit HTTPS relay origin for paired bound CLIENTs; no LAN fallback.
+    #[arg(long, requires = "bound_display")]
     online_relay: Option<intralink_transport::online::RelayRoute>,
     /// Require v13/input/3; no fallback or manual source verification.
     #[arg(long)]
@@ -289,6 +289,9 @@ impl Control {
     fn current(&self) -> &Entry {
         &self.entries[self.selected]
     }
+    fn devices_available(&self) -> bool {
+        self.entries.len() > 1 || self.current().screen.online.is_none()
+    }
     fn reset_presentation(&mut self) {
         self.painted = None;
         self.chrome = None;
@@ -405,7 +408,7 @@ impl Control {
                 self.current().priority(ViewPriority::Foreground);
                 self.reset_presentation();
             }
-            Action::Devices if !self.in_overview && self.current().screen.online.is_none() => {
+            Action::Devices if !self.in_overview && self.devices_available() => {
                 self.current().priority(ViewPriority::Background);
                 self.in_overview = true;
                 self.overview.clear();
@@ -480,7 +483,7 @@ impl Control {
             } else if !self.in_overview {
                 let chrome = self
                     .current()
-                    .chrome(InputState::Safe, self.current().screen.online.is_none());
+                    .chrome(InputState::Safe, self.devices_available());
                 if self.chrome == Some(chrome) && self.current().region() == self.painted {
                     self.gesture
                         .action(&poll, window, |p| chrome.hit(events::chrome_point(p)))?
@@ -544,7 +547,7 @@ impl Control {
         }
         let chrome = self
             .current()
-            .chrome(self.gate.state(), self.current().screen.online.is_none());
+            .chrome(self.gate.state(), self.devices_available());
         if self.chrome != Some(chrome) {
             self.gesture = Gesture::default();
             self.canvas

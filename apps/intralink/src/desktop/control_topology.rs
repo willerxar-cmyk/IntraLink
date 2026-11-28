@@ -86,7 +86,8 @@ fn bindings(entries: &[Entry]) -> Option<Vec<DisplayBinding>> {
         .iter()
         .map(|entry| {
             let v = &entry.viewer;
-            if !v.bound_mode
+            if v.input.online.is_some()
+                || !v.bound_mode
                 || v.unsafe_input
                 || v.gate.state() != InputState::Safe
                 || v.input.status != Lane::Live
@@ -288,13 +289,17 @@ impl Panel {
                 0xa8b9ca,
             );
         }
-        let caption = self.notice.unwrap_or(if !state.ready {
-            "START BOUND INPUT ON ALL CLIENTS TO REVIEW LAYOUT"
-        } else if state.reviewed {
-            "LAYOUT REVIEWED / KVM IS INPUT ONLY / SAFE"
-        } else {
-            "ALL INPUTS READY / REVIEW YOUR DISPLAY LAYOUT"
-        });
+        let caption =
+            self.notice
+                .unwrap_or(if entries.iter().any(|e| e.viewer.input.online.is_some()) {
+                    "ONLINE / CARD SELECTION / PHYSICAL KVM REQUIRES LAN"
+                } else if !state.ready {
+                    "START BOUND INPUT ON ALL CLIENTS TO REVIEW LAYOUT"
+                } else if state.reviewed {
+                    "LAYOUT REVIEWED / KVM IS INPUT ONLY / SAFE"
+                } else {
+                    "ALL INPUTS READY / REVIEW YOUR DISPLAY LAYOUT"
+                });
         overview::fill(
             pixels,
             Rect {

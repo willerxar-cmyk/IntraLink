@@ -78,7 +78,10 @@ fn bindings(entries: &[Entry]) -> Option<Vec<DisplayBinding>> {
     entries
         .iter()
         .map(|e| {
-            if e.input.status != Lane::Live || !e.target.mode.bound_display {
+            if e.input.online.is_some()
+                || e.input.status != Lane::Live
+                || !e.target.mode.bound_display
+            {
                 return None;
             }
             let binding = e.input.binding()?;
@@ -339,7 +342,11 @@ impl Panel {
             label(
                 canvas,
                 (12, 45),
-                "START EVERY INPUT/3 LANE TO ARRANGE",
+                if entries.iter().any(|e| e.input.online.is_some()) {
+                    "ONLINE / CARDS ONLY / KVM REQUIRES LAN"
+                } else {
+                    "START EVERY INPUT/3 LANE TO ARRANGE"
+                },
                 1,
                 0xffbd70,
             );

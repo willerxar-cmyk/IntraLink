@@ -127,6 +127,7 @@ enum Scenario {
     Normal,
     ScreenFirst,
     InputDrop,
+    Cohort,
 }
 impl Scenario {
     fn parse(value: Option<&str>) -> Result<Self> {
@@ -134,7 +135,8 @@ impl Scenario {
             None | Some("normal") => Ok(Self::Normal),
             Some("screen-first") => Ok(Self::ScreenFirst),
             Some("input-drop") => Ok(Self::InputDrop),
-            _ => anyhow::bail!("Expected normal, screen-first or input-drop"),
+            Some("cohort") => Ok(Self::Cohort),
+            _ => anyhow::bail!("Expected normal, screen-first, input-drop or cohort"),
         }
     }
     fn after_video(self) -> Vec<Event> {
@@ -167,7 +169,18 @@ impl Scenario {
     }
 }
 
+fn cohort_binding(host: EndpointId) -> DisplayBinding {
+    // Distinct fixture-only assertions derived from ephemeral public IDs.
+    // Never use this deterministic nonce in an actual local approval.
+    DisplayBinding::new(*host.as_bytes(), binding().monitor(), binding().display()).unwrap()
+}
+
 async fn client(endpoint: &Endpoint, peer: EndpointId, scenario: Scenario) -> Result<()> {
+    let display_binding = if scenario == Scenario::Cohort {
+        cohort_binding(endpoint.id())
+    } else {
+        binding()
+    };
     let approved = Scopes {
         screen: true,
         input: true,
@@ -179,7 +192,7 @@ async fn client(endpoint: &Endpoint, peer: EndpointId, scenario: Scenario) -> Re
             .take()
             .context("Missing screen approval")?
             .await?;
-        media_fixture::serve_bound(connection, peer, binding()).await
+        media_fixture::serve_bound(connection, peer, display_binding).await
     };
     let (tx, mut rx) = mpsc::channel::<Delivery>(1);
     let input = async {
@@ -188,7 +201,7 @@ async fn client(endpoint: &Endpoint, peer: EndpointId, scenario: Scenario) -> Re
             .take()
             .context("Missing input approval")?
             .await?;
-        let result = serve_bound_connection(connection, peer, 30, tx, binding()).await;
+        let result = serve_bound_connection(connection, peer, 30, tx, display_binding).await;
         if scenario == Scenario::InputDrop {
             ensure!(result.is_err(), "Disconnected input unexpectedly completed");
             Ok(0)
@@ -340,6 +353,7 @@ async fn base(
                 );
                 println!("BASE_INPUT_DROP_SENT");
             }
+            Scenario::Cohort => anyhow::bail!("Use BASE_MULTI for a cohort"),
         }
         samples.sort_by(f64::total_cmp);
         let percentile = |p: usize| samples[(samples.len() * p).div_ceil(100).saturating_sub(1)];
@@ -363,12 +377,75 @@ async fn base(
     );
     Ok(())
 }
+/// Use exactly one BASE relay registration for two simultaneously pinned
+/// generated video sessions and two independent input lanes. Only one lane
+/// owns input at a time; all transitions use the acknowledged wire events.
+async fn base_multi(endpoint: &Endpoint, peers: [EndpointId; 2], route: &Route) -> Result<()> {
+    ensure!(
+        peers[0] != peers[1] && endpoint.bound_sockets().is_empty(),
+        "Distinct peers and relay-only endpoint required"
+    );
+    let bindings = peers.map(cohort_binding);
+    ensure!(bindings[0] != bindings[1], "Fixture bindings must differ");
+    let started = Instant::now();
+    let videos = async {
+        tokio::try_join!(
+            media_fixture::view_bound(endpoint, peers[0], route.view(), bindings[0]),
+            media_fixture::view_bound(endpoint, peers[1], route.view(), bindings[1])
+        )
+    };
+    let input = async {
+        let (mut first, mut second) = tokio::try_join!(
+            route.input(endpoint, peers[0]),
+            route.input(endpoint, peers[1])
+        )?;
+        ensure!(
+            first.binding() == Some(bindings[0]) && second.binding() == Some(bindings[1]),
+            "Cohort input bindings mismatch"
+        );
+        let budget = Duration::from_millis(500);
+        for event in events() {
+            ensure!(!second.active(), "Passive second peer owns input");
+            tokio::try_join!(
+                first.send_with_budget(event, budget),
+                second.send_with_budget(Event::Heartbeat, budget)
+            )?;
+        }
+        ensure!(
+            !first.active() && !second.active(),
+            "First peer release was not acknowledged"
+        );
+        first.send_with_budget(Event::End, budget).await?;
+        // Prove the sibling can still acknowledge over the same endpoint.
+        second.send_with_budget(Event::Heartbeat, budget).await?;
+        for event in events() {
+            ensure!(!first.active(), "Previous peer still owns input");
+            second.send_with_budget(event, budget).await?;
+        }
+        ensure!(!second.active(), "Second peer release was not acknowledged");
+        second.send_with_budget(Event::End, budget).await?;
+        println!(
+            "COHORT_OWNER_BARRIER_PASS first_released_and_ended_before_second_activation=true sibling_ack_after_end=true"
+        );
+        Ok::<(), anyhow::Error>(())
+    };
+    let ((first, second), ()) = tokio::try_join!(videos, input)?;
+    println!(
+        "BASE_MULTI_PASS peers=2 registrations=1 changed_frames={} bytes={} checked_pixels={} elapsed_s={:.3} memory_input_only=true",
+        first.frames + second.frames,
+        first.media_bytes + second.media_bytes,
+        (first.frames + second.frames) * 1920 * 1080,
+        started.elapsed().as_secs_f64()
+    );
+    Ok(())
+}
+
 #[tokio::main]
 async fn main() -> Result<()> {
     let mut args = std::env::args().skip(1);
-    let role=args.next().context("Usage: paired_network_acceptance BASE|CLIENT lan LOCAL REMOTE PEER_FILE | relay HTTPS_ORIGIN PEER_FILE")?;
+    let role=args.next().context("Usage: paired_network_acceptance BASE|CLIENT lan LOCAL REMOTE PEER_FILE | relay HTTPS_ORIGIN PEER_FILE; BASE_MULTI relay HTTPS_ORIGIN PEER_FILE PEER_FILE")?;
     ensure!(
-        matches!(role.as_str(), "BASE" | "CLIENT"),
+        matches!(role.as_str(), "BASE" | "CLIENT" | "BASE_MULTI"),
         "Invalid fixture role"
     );
     let is_client = role == "CLIENT";
@@ -387,7 +464,29 @@ async fn main() -> Result<()> {
         _ => anyhow::bail!("No automatic fallback"),
     };
     let peer_path = std::path::PathBuf::from(args.next().context("Public peer ID file")?);
-    let scenario = Scenario::parse(args.next().as_deref())?;
+    let second_path = if role == "BASE_MULTI" {
+        ensure!(
+            mode == "relay",
+            "Multi-peer fixture requires explicit relay"
+        );
+        let path = std::path::PathBuf::from(args.next().context("Second public peer ID file")?);
+        ensure!(
+            path != peer_path && !path.exists(),
+            "Use a fresh distinct second peer ID file"
+        );
+        Some(path)
+    } else {
+        None
+    };
+    let scenario = if second_path.is_some() {
+        Scenario::Cohort
+    } else {
+        Scenario::parse(args.next().as_deref())?
+    };
+    ensure!(
+        scenario != Scenario::Cohort || is_client || second_path.is_some(),
+        "Use BASE_MULTI for cohort"
+    );
     ensure!(
         args.next().is_none() && !peer_path.exists(),
         "Use a fresh peer ID file"
@@ -399,12 +498,21 @@ async fn main() -> Result<()> {
     println!("FIXTURE_ID {id} ROLE={role} MODE={mode}");
     io::stdout().flush()?;
     let peer = peer_file(&peer_path, id).await?;
+    let second = if let Some(path) = &second_path {
+        let second = peer_file(path, id).await?;
+        ensure!(peer != second, "Duplicate cohort peer");
+        Some(second)
+    } else {
+        None
+    };
     let endpoint = route.bind(secret, is_client).await?;
     println!("FIXTURE_READY {role} {mode} {scenario:?}");
     io::stdout().flush()?;
     let result = timeout(LIMIT, async {
         if is_client {
             client(&endpoint, peer, scenario).await
+        } else if let Some(second) = second {
+            base_multi(&endpoint, [peer, second], &route).await
         } else {
             base(&endpoint, peer, &route, scenario).await
         }
