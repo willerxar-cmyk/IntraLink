@@ -8,6 +8,8 @@ mod events;
 mod gate;
 #[path = "control_lanes.rs"]
 mod lanes;
+#[path = "control_x11_physical.rs"]
+mod physical;
 #[path = "control_x11_spatial.rs"]
 mod spatial;
 use self::{
@@ -434,6 +436,15 @@ impl Control {
                 }
                 self.reset_presentation();
             }
+            Action::Physical if self.in_overview => {
+                self.spatial.sync(&self.entries);
+                let review = self.spatial.physical_review(&self.entries)?;
+                for entry in &self.entries {
+                    entry.priority(ViewPriority::Background);
+                }
+                physical::run(&review, &mut self.entries, window).await?;
+                self.reset_presentation();
+            }
             Action::Layout | Action::Map | Action::LayoutEdit(_) if self.in_overview => {
                 self.spatial.action(action, &self.entries, secret);
                 self.gesture = Gesture::default();
@@ -473,9 +484,7 @@ impl Control {
                         .action(&poll, window, |p| panel.hit(layout, p, selected))?
                 }
             } else if !self.in_overview {
-                let chrome = self
-                    .current()
-                    .chrome(InputState::Safe, self.entries.len() > 1);
+                let chrome = self.current().chrome(InputState::Safe, true);
                 if self.chrome == Some(chrome) && self.current().region() == self.painted {
                     self.gesture
                         .action(&poll, window, |p| chrome.hit(events::chrome_point(p)))?
@@ -537,9 +546,7 @@ impl Control {
         if self.gate.state() != InputState::Safe && self.current().region() != self.painted {
             self.disarm(window).await?;
         }
-        let chrome = self
-            .current()
-            .chrome(self.gate.state(), self.entries.len() > 1);
+        let chrome = self.current().chrome(self.gate.state(), true);
         if self.chrome != Some(chrome) {
             self.gesture = Gesture::default();
             self.canvas

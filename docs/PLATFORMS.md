@@ -53,3 +53,13 @@ the saved arrangement cannot grant control. The editor supports bounded
 snapped placement, explicit save and fresh session invalidation. Native
 Linux physical edge transfer, transparent capture, multiple local outputs,
 Wayland and actual hardware acceptance remain separate gates.
+
+## Linux physical foreground source checkpoint
+
+Linux X11 combined BASE source now includes a reviewed fullscreen physical
+edge preview. It uses checked native single-root window geometry, ordered
+core pointer displacement (not raw mouse input), bounded neutral warps inside
+the owned surface, shared edge/virtual pointer geometry, release/activate/Move
+ACK barriers, and the local acknowledged transition cue. No global hooks or
+grabs. Real compositor/WM and hardware qualification, seamless desktop-wide
+ownership, Android system input, multiple outputs and Wayland are not implied.

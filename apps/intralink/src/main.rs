@@ -30,6 +30,15 @@ mod input_command;
 ))]
 mod input_host;
 #[cfg(any(
+    all(target_os = "windows", feature = "input-preview"),
+    all(
+        target_os = "linux",
+        feature = "input-x11-preview",
+        feature = "desktop-preview"
+    )
+))]
+mod input_portal;
+#[cfg(any(
     all(feature = "input-preview", target_os = "windows"),
     all(feature = "input-x11-preview", target_os = "linux")
 ))]

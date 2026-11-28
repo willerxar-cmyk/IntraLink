@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased - native X11 foreground physical KVM preview
+
+- Enable the existing atomic topology-store tempfile dependency in the X11 feature; no lockfile or new package.
+- Add a separately armed native managed fullscreen physical surface; verify exact approved root, focus, neutral input and scoped native pointer warps. Reuse the shared physical edge and relative virtual pointer core; core X11 pointer displacement is not raw input.
+- Integrate KVM with the current SAFE reviewed map and existing bound input/3 lanes. Guard release, activation and initial Move ACKs; no cross-owner motion replay or held chord transfer. On ordinary stop destroy the source before release, on uncertainty cancel all input workers.
+- Share the bounded local acknowledged Black Hole cue renderer and preference. Add dedicated Xvfb surface and two-CLIENT physical handoff fixtures. No global hook/grab, forced focus, new listener or Wayland fallback.
+
+
 ## Unreleased - native Linux reviewed spatial layout
 
 - Add SAFE-only native X11 LAYOUT and MAP/CARDS controls for the combined multi-CLIENT BASE; drag authenticated CLIENT rectangles, snap to nearby edges, reject overlapping drops, require a connected topology and explicit save.

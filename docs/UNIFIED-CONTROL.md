@@ -112,11 +112,60 @@ authorize a new review. A saved preference is not deleted on invalidation.
 The visible revision gates fresh local clicks and native drag gestures.
 The editor and map have no input owner; selecting a CLIENT only opens its
 ordinary visual viewer, where independent ARM INPUT and ACK barriers remain
-mandatory. BASE and gaps are inert. No capture outside the focused window,
-no physical edge transfer or multi-output support is implied by this work.
+mandatory. BASE and gaps are inert. The separate explicit foreground KVM
+phase described below uses the reviewed topology; the editor itself has no
+input authority.
 
 The shared store and preference enumeration are reused by the existing
 Windows physical KVM modes. Native Xvfb acceptance covers the editor gesture,
 saved preferences, map selection and invalidation only with generated
 sources, not physical displays or real input delivery. Consult the exact
 CI and benchmark for the actual qualification status.
+
+## Linux foreground physical-edge preview (source)
+
+The reviewed SAFE overview exposes KVM (including a single selected CLIENT
+via DEVICES). It requires the current complete set of pinned input/3 bindings
+and exact reviewed RandR observation. Background screen lanes stay connected;
+visual forwarding is suspended. The local surface requests a managed
+fullscreen window with a centered native control panel. It must actually
+cover the exact approved root, at (0,0) with no border; no forced focus,
+override-redirect, global hook, pointer grab or root event selection.
+If the window manager cannot supply this geometry, the mode fails closed.
+Click ARM EDGES locally while focused and neutral. A fresh interior approach
+and an 80ms dwell at an unambiguous physical BASE edge with an adjacent
+reviewed CLIENT propose the first transition. Gaps and corners are inert.
+The armed local phase is bounded to 60s per entry and the entire phase to 300s.
+
+The existing physical edge detector and virtual pointer core handle
+coordinates, adjacent-only crossings and 80ms remote cooldown. Linux uses
+ordered X11 core pointer displacement in the owned fullscreen surface,
+not raw device motion; native acceleration applies. The pointer is
+recentered within that surface only when neutral, after checking the exact
+display, source window, focus and pointer state. The checked warp response
+and resulting motion event are isolated; uncertain/intervening input stops.
+Held keys/buttons and wheel batches cannot transfer ownership. A held drag
+may run out of local pointer travel before a neutral recenter is possible.
+
+Before a new owner, the old owner must acknowledge Deactivate; then the
+new owner must acknowledge Activate and the first mapped Move. The source
+remains neutral and stationary during these guarded barriers. No replay of
+a batch's motion remainder against a different owner. Returning to BASE
+warps to the mapped local edge only after the old owner acknowledges release.
+The local panel shows the acknowledged entry marker and optional bounded
+220ms Black Hole cue (FULL/REDUCED/OFF); it is not a live remote pointer
+or an overlay on another application. The Linux CLIENT has no new native
+arrival portal in this round.
+
+F12/Escape stops the focused physical phase; local STOP is available when
+BASE owns the input. Focus/visibility loss, closed/minimized parent,
+geometry/binding change, invalid events, stale motion or uncertain ACK stop
+the phase. Ordinary shutdown drops the physical source before the final
+Deactivate ACK, while uncertainty cancels every input worker before
+returning. No new listener or grant; the already approved input lanes are
+reused. This is a fullscreen foreground preview, not seamless control while
+working in other desktop applications, raw motion, multi-output or Wayland.
+Dedicated Xvfb fixtures exercise native managed geometry, scoped warp, and
+generated QUIC memory input recipients; see exact CI results. Real hardware,
+window-manager behavior, latency/FPS and physical cross-OS acceptance remain
+separate gates.

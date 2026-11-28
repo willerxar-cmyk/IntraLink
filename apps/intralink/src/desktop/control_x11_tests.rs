@@ -506,3 +506,175 @@ async fn native_xvfb_combined_base_spatial_review() -> Result<()> {
     );
     Ok(())
 }
+
+fn wait_history(history: &History, entry: (usize, Event), seconds: u64) -> Result<()> {
+    let start = Instant::now();
+    loop {
+        if history.lock().unwrap().contains(&entry) {
+            return Ok(());
+        }
+        ensure!(
+            start.elapsed() < Duration::from_secs(seconds),
+            "Missing physical fixture event: {entry:?}"
+        );
+        std::thread::sleep(Duration::from_millis(12));
+    }
+}
+
+fn physical_fixture_driver(history: &History) -> Result<()> {
+    let started = Instant::now();
+    let window = loop {
+        if let Ok(found) = xdo(&[
+            "search",
+            "--onlyvisible",
+            "--name",
+            r"^IntraLink PHYSICAL X11 \| SAFE$",
+        ]) && found.lines().count() == 1
+            && !found.is_empty()
+        {
+            break found;
+        }
+        ensure!(
+            started.elapsed() < Duration::from_secs(4),
+            "Physical fixture window absent"
+        );
+        std::thread::sleep(Duration::from_millis(20));
+    };
+    xdo(&["windowfocus", "--sync", &window])?;
+    // Native physical fullscreen fixture: root 1024x768, centered 960x540 panel.
+    mouse(&window, (132, 620))?;
+    std::thread::sleep(Duration::from_millis(90));
+    xdo(&["click", "1"])?;
+    std::thread::sleep(Duration::from_millis(100));
+    // Fresh interior approach, exact right edge, then native dwell.
+    mouse(&window, (900, 384))?;
+    std::thread::sleep(Duration::from_millis(35));
+    mouse(&window, (1023, 384))?;
+    wait_history(history, (0, Event::Activate), 4)?;
+    std::thread::sleep(Duration::from_millis(180));
+    // Root cursor is recentered by the source after the first ACK; return
+    // across CLIENT 0's left shared edge. Both acts must be acknowledged.
+    mouse(&window, (470, 384))?;
+    wait_history(history, (0, Event::Deactivate), 4)?;
+    std::thread::sleep(Duration::from_millis(170));
+    mouse(&window, (80, 384))?;
+    std::thread::sleep(Duration::from_millis(35));
+    mouse(&window, (0, 384))?;
+    wait_history(history, (1, Event::Activate), 4)?;
+    std::thread::sleep(Duration::from_millis(180));
+    xdo(&["key", "F12"])?;
+    wait_history(history, (1, Event::Deactivate), 4)?;
+    Ok(())
+}
+
+#[tokio::test]
+#[ignore = "requires a dedicated authenticated Xvfb display and fixture xdotool"]
+async fn native_xvfb_combined_base_physical_edges() -> Result<()> {
+    let display = std::env::var("DISPLAY")?;
+    ensure!(
+        std::env::var("INTRALINK_X11_TEST_DISPLAY").as_deref() == Ok(display.as_str()),
+        "Dedicated Xvfb required"
+    );
+    let base = SecretKey::generate();
+    let history = History::default();
+    let (a, ha) = fixture(0, &base, history.clone(), [19, 31, 71], false, true).await?;
+    let (b, hb) = fixture(1, &base, history.clone(), [71, 29, 13], false, true).await?;
+    let directory = tempfile::tempdir()?;
+    let mut c = Control::new(vec![a, b])?;
+    c.spatial.set_path(&directory.path().join("physical.vault"));
+    let mut w = Window::open_visual()?;
+    let window = xdo(&[
+        "search",
+        "--onlyvisible",
+        "--name",
+        r"^IntraLink CONTROL \| SAFE$",
+    ])?;
+    ensure!(
+        window.lines().count() == 1 && !window.is_empty(),
+        "Missing visual fixture"
+    );
+    xdo(&["windowfocus", "--sync", &window])?;
+    c.present(&mut w).await?;
+    let result = async {
+        until(&mut c, &mut w, &base, |c| {
+            c.entries.iter().all(|e| e.input.status == Lane::Live)
+        })
+        .await?;
+        click(&mut c, &mut w, &base, &window, (600, 26)).await?;
+        ensure!(c.spatial.editing(), "Physical layout editor did not open");
+        click(&mut c, &mut w, &base, &window, (865, 506)).await?;
+        ensure!(
+            c.spatial.is_spatial() && !c.spatial.editing(),
+            "Physical layout not reviewed"
+        );
+        assert_eq!(c.gate.state(), InputState::Safe);
+        assert!(
+            !history
+                .lock()
+                .unwrap()
+                .iter()
+                .any(|(_, e)| *e == Event::Activate)
+        );
+        let seen = history.clone();
+        let driver = tokio::task::spawn_blocking(move || {
+            let result = physical_fixture_driver(&seen);
+            if result.is_err() {
+                let _ = xdo(&["key", "F12"]);
+            }
+            result
+        });
+        // The same SAFE action and native run loop as production.
+        let run = timeout(
+            Duration::from_secs(24),
+            c.action(Action::Physical, &mut w, &base),
+        )
+        .await;
+        let driven = driver.await?;
+        ensure!(run??, "Physical phase ended workspace unexpectedly");
+        driven?;
+        assert_eq!(c.gate.state(), InputState::Safe);
+        {
+            let events = history.lock().unwrap();
+            let transitions = events
+                .iter()
+                .copied()
+                .filter(|(_, e)| matches!(e, Event::Activate | Event::Deactivate))
+                .collect::<Vec<_>>();
+            assert_eq!(
+                transitions,
+                vec![
+                    (0, Event::Activate),
+                    (0, Event::Deactivate),
+                    (1, Event::Activate),
+                    (1, Event::Deactivate)
+                ]
+            );
+            // The destination endpoint coordinates are acknowledged before
+            // release. No locally reserved F12 is forwarded.
+            assert!(
+                events
+                    .iter()
+                    .any(|(i, e)| *i == 0 && matches!(e, Event::Move { x: 0, .. }))
+            );
+            assert!(
+                events
+                    .iter()
+                    .any(|(i, e)| *i == 1 && matches!(e, Event::Move { x: 65535, .. }))
+            );
+        }
+        c.shutdown(&mut w, false).await?;
+        Ok::<(), anyhow::Error>(())
+    }
+    .await;
+    if result.is_err() {
+        let _ = c.shutdown(&mut w, true).await;
+    }
+    drop(w);
+    let ca = ha.close().await;
+    let cb = hb.close().await;
+    result.and(ca).and(cb)?;
+    println!(
+        "NATIVE_X11_PHYSICAL_EDGE_PASS reviewed BASE/right CLIENT/BASE/left CLIENT, confirmed ownership, native Xvfb only"
+    );
+    Ok(())
+}

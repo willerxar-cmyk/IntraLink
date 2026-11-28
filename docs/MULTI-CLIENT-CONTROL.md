@@ -129,5 +129,9 @@ The X11 combined BASE now shares the identity-bound persisted topology
 preference and exposes LAYOUT plus MAP/CARDS for multi-CLIENT workspaces.
 See [UNIFIED-CONTROL.md](UNIFIED-CONTROL.md) for the native local drag editor,
 current binding validation, SAFE-only navigation and invalidation rules.
-Linux physical edge ownership remains pending; choosing a map card does not
-arm input. The existing Windows physical mode and portal remain independent.
+Choosing a map card does not arm input. The separately selected KVM phase
+now has a fullscreen native X11 foreground source preview, requiring a
+fresh ARM EDGES click, the exact reviewed bindings and an ACKed transfer.
+See [UNIFIED-CONTROL.md](UNIFIED-CONTROL.md) for limits. The existing
+Windows physical mode remains independent; real Linux hardware acceptance
+and transparent desktop-wide control remain open.

@@ -73,7 +73,6 @@ pub(super) enum Action {
     Select(usize),
     Layout,
     Map,
-    #[cfg(target_os = "windows")]
     Physical,
     #[cfg(target_os = "linux")]
     LayoutEdit(super::spatial::EditAction),
@@ -140,9 +139,7 @@ impl Chrome {
             Action::Arm => self.arm_allowed || self.state != InputState::Safe,
             Action::Close => true,
             Action::Devices => self.workspace && self.state == InputState::Safe,
-            Action::Select(_) | Action::Layout | Action::Map => false,
-            #[cfg(target_os = "windows")]
-            Action::Physical => false,
+            Action::Select(_) | Action::Layout | Action::Map | Action::Physical => false,
             #[cfg(target_os = "linux")]
             Action::LayoutEdit(_) => false,
         }

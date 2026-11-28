@@ -21,6 +21,7 @@ pub(super) struct VisualFrame {
     ready: bool,
     bytes: Vec<u8>,
     rows: usize,
+    origin: (i16, i16),
 }
 impl VisualFrame {
     pub fn open(
@@ -28,6 +29,7 @@ impl VisualFrame {
         window: x::Window,
         screen: &x::Screen,
         observed: DisplayObservation,
+        origin: (i16, i16),
     ) -> Result<Self> {
         let format = PixelFormat::read(conn.get_setup(), screen)?;
         let pixmap = conn.generate_id();
@@ -52,6 +54,7 @@ impl VisualFrame {
             ready: false,
             bytes: vec![0; usize::from(WIDTH) * usize::from(HEIGHT) * 4],
             rows,
+            origin,
         })
     }
 
@@ -125,8 +128,8 @@ impl VisualFrame {
                 gc,
                 src_x: 0,
                 src_y: 0,
-                dst_x: 0,
-                dst_y: 0,
+                dst_x: self.origin.0,
+                dst_y: self.origin.1,
                 width: WIDTH,
                 height: HEIGHT,
             })?;

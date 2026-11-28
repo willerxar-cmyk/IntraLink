@@ -34,8 +34,7 @@ pub(super) use keys::desktop_key;
 mod layout_store;
 #[path = "input_pad.rs"]
 mod pad;
-#[path = "input_portal.rs"]
-mod portal;
+pub(crate) use crate::input_portal as portal;
 #[path = "input_topology_canvas.rs"]
 pub(crate) mod topology_canvas;
 #[path = "input_topology_editor.rs"]

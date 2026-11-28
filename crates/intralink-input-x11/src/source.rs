@@ -23,6 +23,8 @@ xcb::atoms_struct! {
     struct Atoms {
         wm_protocols => b"WM_PROTOCOLS" only_if_exists = false,
         wm_delete => b"WM_DELETE_WINDOW" only_if_exists = false,
+        wm_state => b"_NET_WM_STATE" only_if_exists = false,
+        wm_fullscreen => b"_NET_WM_STATE_FULLSCREEN" only_if_exists = false,
     }
 }
 
@@ -68,6 +70,7 @@ pub struct Pad {
     title: String,
     roster: Vec<Card>,
     visual: Option<VisualFrame>,
+    physical: Option<DisplayObservation>,
 }
 
 fn normalized(x: i16, y: i16, width: u16, height: u16) -> Option<(u16, u16)> {
@@ -86,7 +89,7 @@ impl Pad {
     }
 
     fn open_display(display: &str) -> Result<Self> {
-        Self::open_mode(display, None)
+        Self::open_mode(display, None, false)
     }
 
     /// Fixed native 960x540 visual controller with checked, ordered X11
@@ -94,17 +97,30 @@ impl Pad {
     pub fn open_visual() -> Result<Self> {
         let display = require_local_x11()?;
         let observed = geometry::observe_primary()?;
-        Self::open_mode(&display, Some(observed))
+        Self::open_mode(&display, Some(observed), false)
     }
 
-    fn open_mode(display: &str, observed: Option<DisplayObservation>) -> Result<Self> {
+    fn open_mode(
+        display: &str,
+        observed: Option<DisplayObservation>,
+        physical: bool,
+    ) -> Result<Self> {
         let extensions = if observed.is_some() {
             vec![Extension::Xkb, Extension::RandR]
         } else {
             vec![Extension::Xkb]
         };
         let (conn, index) = Connection::connect_with_extensions(Some(display), &extensions, &[])?;
-        let (width, height) = if observed.is_some() {
+        let (width, height) = if physical {
+            let d = observed
+                .context("Physical surface requires native geometry")?
+                .display;
+            ensure!(
+                d.width >= source_visual::WIDTH && d.height >= source_visual::HEIGHT,
+                "Display too small for visible KVM panel"
+            );
+            (d.width, d.height)
+        } else if observed.is_some() {
             (source_visual::WIDTH, source_visual::HEIGHT)
         } else {
             (WIDTH, HEIGHT)
@@ -174,11 +190,11 @@ impl Pad {
             depth: x::COPY_FROM_PARENT as u8,
             wid: window,
             parent: screen.root(),
-            x: 24,
-            y: 24,
+            x: if physical { 0 } else { 24 },
+            y: if physical { 0 } else { 24 },
             width,
             height,
-            border_width: 1,
+            border_width: if physical { 0 } else { 1 },
             class: x::WindowClass::InputOutput,
             visual: screen.root_visual(),
             value_list: &[
@@ -206,6 +222,17 @@ impl Pad {
             r#type: x::ATOM_ATOM,
             data: &[atoms.wm_delete],
         })?;
+        if physical {
+            // Request the normal window-manager fullscreen state. Do not
+            // override redirect, raise, grab, or force keyboard focus.
+            conn.send_and_check_request(&x::ChangeProperty {
+                mode: x::PropMode::Replace,
+                window,
+                property: atoms.wm_state,
+                r#type: x::ATOM_ATOM,
+                data: &[atoms.wm_fullscreen],
+            })?;
+        }
         conn.send_and_check_request(&x::CreateGc {
             cid: gc,
             drawable: x::Drawable::Window(window),
@@ -215,8 +242,16 @@ impl Pad {
                 x::Gc::GraphicsExposures(false),
             ],
         })?;
+        let origin = if physical {
+            (
+                ((width - source_visual::WIDTH) / 2) as i16,
+                ((height - source_visual::HEIGHT) / 2) as i16,
+            )
+        } else {
+            (0, 0)
+        };
         let visual = observed
-            .map(|approved| VisualFrame::open(&conn, window, screen, approved))
+            .map(|approved| VisualFrame::open(&conn, window, screen, approved, origin))
             .transpose()?;
         let mut pad = Self {
             conn,
@@ -241,8 +276,11 @@ impl Pad {
             title: String::new(),
             roster: Vec::new(),
             visual,
+            physical: if physical { observed } else { None },
         };
-        if pad.visual.is_some() {
+        if physical {
+            pad.set_title("IntraLink PHYSICAL X11 | SAFE")?;
+        } else if pad.visual.is_some() {
             pad.set_title("IntraLink CONTROL | SAFE")?;
         } else {
             pad.set_title("IntraLink INPUT | LOCAL | connecting")?;
@@ -259,6 +297,9 @@ impl Pad {
             if !pad.mapped || !pad.visible {
                 std::thread::sleep(Duration::from_millis(10));
             }
+        }
+        if physical {
+            pad.verify_physical_surface()?;
         }
         Ok(pad)
     }
@@ -304,7 +345,10 @@ impl Pad {
     pub fn present_visual(&mut self, pixels: &[u32], size: (usize, usize)) -> Result<()> {
         ensure!(
             !self.closed
-                && (self.width, self.height) == (source_visual::WIDTH, source_visual::HEIGHT),
+                && self.physical.map_or(
+                    (self.width, self.height) == (source_visual::WIDTH, source_visual::HEIGHT),
+                    |o| (self.width, self.height) == (o.display.width, o.display.height)
+                ),
             "Visual controller size changed"
         );
         self.visual
@@ -606,6 +650,15 @@ impl Pad {
             let focus = self.conn.wait_for_reply(focus_request)?;
             let pointer = self.conn.wait_for_reply(pointer_request)?;
             let attrs = self.conn.wait_for_reply(attrs_request)?;
+            if self.physical.is_some() {
+                self.verify_physical_surface()?;
+                ensure!(
+                    !pointer.same_screen()
+                        || (pointer.root_x(), pointer.root_y())
+                            == (pointer.win_x(), pointer.win_y()),
+                    "Physical window moved from root origin"
+                );
+            }
             let focused = focus.focus() == self.window;
             let inside = pointer.same_screen()
                 && normalized(pointer.win_x(), pointer.win_y(), self.width, self.height).is_some();
@@ -649,6 +702,8 @@ impl Drop for Pad {
     }
 }
 
+#[path = "source_physical.rs"]
+mod physical;
 #[cfg(test)]
 #[path = "source_tests.rs"]
 mod tests;

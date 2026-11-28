@@ -48,7 +48,7 @@ const INK: u32 = 0xeff5fa;
 const MUTED: u32 = 0xa8b9ca;
 
 #[derive(Clone)]
-pub(super) struct Layout {
+pub(in crate::desktop::control_x11) struct Layout {
     pub config: Config,
     topology: Topology,
     view: Viewport,

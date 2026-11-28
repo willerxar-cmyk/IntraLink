@@ -9,11 +9,18 @@ use std::path::PathBuf;
 #[path = "control_x11_spatial_edit.rs"]
 mod edit;
 pub(super) use edit::EditAction;
-use edit::{BG, Draft, Layout, button, label};
+pub(super) use edit::Layout;
+use edit::{BG, Draft, button, label};
 
 const CHECK: Duration = Duration::from_millis(500);
 const LAYOUT: Rect = overview::MODE;
 const MAP: Rect = overview::FULLSCREEN;
+const PHYSICAL: Rect = Rect {
+    x: 424,
+    y: 10,
+    w: 116,
+    h: 32,
+};
 
 #[derive(Clone, PartialEq, Eq)]
 struct Snapshot {
@@ -31,6 +38,22 @@ impl Snapshot {
 struct Reviewed {
     snapshot: Snapshot,
     layout: Layout,
+}
+#[derive(Clone)]
+pub(super) struct PhysicalReview {
+    pub observed: DisplayObservation,
+    pub layout: Layout,
+    bindings: Vec<DisplayBinding>,
+}
+impl PhysicalReview {
+    pub fn valid(&self, entries: &[Entry]) -> bool {
+        entries.len() == self.bindings.len()
+            && entries.iter().zip(&self.bindings).all(|(e, b)| {
+                e.input.status == Lane::Live
+                    && e.target.mode.bound_display
+                    && e.input.binding() == Some(*b)
+            })
+    }
 }
 struct Editing {
     snapshot: Snapshot,
@@ -148,6 +171,9 @@ impl Panel {
         if !self.current() || self.editing() {
             return None;
         }
+        if PHYSICAL.contains(p.0, p.1) {
+            return self.reviewed.is_some().then_some(Action::Physical);
+        }
         if LAYOUT.contains(p.0, p.1) {
             return self.ready().then_some(Action::Layout);
         }
@@ -167,6 +193,26 @@ impl Panel {
                 .map(Action::Select);
         }
         super::overview_action(layout, p, selected)
+    }
+    pub fn physical_review(&self, entries: &[Entry]) -> Result<PhysicalReview> {
+        ensure!(
+            self.current() && !self.editing(),
+            "No current SAFE reviewed layout"
+        );
+        let review = self
+            .reviewed
+            .as_ref()
+            .context("Review and save the layout first")?;
+        let current = Snapshot::new(bindings(entries).context("A bound input lane ended")?)?;
+        ensure!(
+            current == review.snapshot,
+            "Display or session changed; review again"
+        );
+        Ok(PhysicalReview {
+            observed: review.snapshot.observed,
+            layout: review.layout.clone(),
+            bindings: review.snapshot.bindings.clone(),
+        })
     }
     fn open_editor(&mut self, entries: &[Entry], secret: &SecretKey) -> Result<()> {
         let current = bindings(entries).context("Start every bound input lane first")?;
@@ -281,6 +327,7 @@ impl Panel {
                 0xa8b9ca,
             );
         }
+        button(canvas, PHYSICAL, "KVM", self.reviewed.is_some());
         button(canvas, LAYOUT, "LAYOUT", self.ready());
         button(
             canvas,
