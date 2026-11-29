@@ -1,0 +1,86 @@
+# Ordered-window wire qualification — 2026-11-29
+
+Initial published HEAD: 2540f81057fa83eb5b1fb8cbc0ddb41e07726488.
+Functional revision: 117f1939284427adffddd03d12d486b95beee238.
+Previous hosted run 46300341743 (initial HEAD) observed completed/success.
+Older runs 46299052878 and 46298639476 observed success.
+Initial Windows main and origin/main clean and equal; Linux clean detached
+baseline updated to same revision before copying exact source. No Cargo.lock,
+dependencies, production capture/input protocol, or Android changes.
+
+Identical staged Git blobs (Windows and Linux):
+stripe_path_metrics.rs fd21461d109d28b9d90c26f888eb6d000592086a
+stripe_window_codec.rs 62ef39b9af1530afb2a82427506353ef1c5b53d1
+stripe_window_wire.rs 8e2132b325aaf3e7ece74d0b2f47dd05955c6aed
+striped_fixture.rs 28ff2bdbd8a37d947042c89f2799eb2e2ba5d7d9
+striped_fixture_tests.rs 7e7a9e47eeb36859c97e84fd7053aa4806198071
+
+Rust 1.96.0 both platforms (explicit toolchain Linux).
+Windows targeted PID20628 exit0 26.30s: 11 passed (subset).
+Windows full PID25732 exit0 71.50s: fmt, strict Clippy, 119 pass, 1 ignored,
+Release 46.05s.
+Linux full PID615783 exit0 123.68s: fmt, strict Clippy, 119 pass, 1 ignored,
+Clippy 10.14s, Release 1m06s.
+Counts each: 107 unit + 7 binding + 2 dual + 3 multi-host.
+Initial strict Clippy after telemetry flagged needless_range_loop; fixed
+with iterator, not a suppression. Final gates zero warnings/errors.
+Tests exercise actual QUIC reordering, secondary retirement, missing
+fragment repair, bounded deadlines, codec exact pixels, primary loss
+during repair, repeated repair receipt and lost ACK after publication.
+
+Artifacts, standalone generated fixtures, not desktop product candidates:
+Windows D:\IntraLink\dist\striped-wire-qualification-20261129\striped_media_acceptance.exe
+10125312 bytes
+SHA256 cd4df4204489478f43fa9fc1d6770787d4998acd8c5eb3d6e11fbda5c656e7e6
+Linux $HOME/IntraLink-candidates/striped-wire-qualification-20261129/striped_media_acceptance
+11915144 bytes; ldd no missing libraries
+SHA256 80913583b9f0bb37f34ec84b78e0cddc47dffb0cf7ecf06efa2096805906ee74
+Prior candidates preserved.
+
+Release loopback, Windows PID35368 all 18 role PASS lines and process
+finished; Linux PID617903 exit0, 4.97s, all 18 role PASS lines.
+Five prior modes each 12 x 196608 = 2359296 exact bytes;
+repair-cutover repairs one record / 98304 bytes, primary-only 6.
+New modes, each row both host and viewer exact counts:
+platform mode records bytes host_MiB/s viewer_MiB/s repaired_records repaired_bytes primary_only peak_records peak_payload_bytes host_repair_us viewer_repair_us
+Windows window 600 117964800 150.142 150.221 0 0 0 4 786432 0 0
+Windows window-cutover 600 117964800 143.875 143.957 4 393216 300 4 786432 1108 1982
+Windows window-compact 12 1216356 17.078 20.893 0 0 0 4 539532 0 0
+Windows window-compact-cutover 12 1216356 17.989 21.780 4 131072 4 4 539532 96 980
+Linux window 600 117964800 60.331 60.357 0 0 0 4 786432 0 0
+Linux window-cutover 600 117964800 53.500 53.519 4 393216 300 4 786432 2671 5024
+Linux window-compact 12 1216356 5.367 6.683 0 0 0 4 539532 0 0
+Linux window-compact-cutover 12 1216356 5.473 6.850 4 131072 4 4 539532 52 2099
+
+Codec modes verified every decoded pixel for all 12 records (real
+Compact keyframe plus dependent deltas, deterministic generated 540p).
+Peak payload is the logical encoded byte count, not capacity or RSS.
+Repair phase durations exclude failure-detection wait; no FPS claim.
+Window normal host path observations (one direct selected path each,
+152 samples per lane):
+platform lane RTT_us cwnd_bytes QUIC_sent_bytes_delta QUIC_lost_bytes_delta
+Windows primary 89 50218246 60369077 0
+Windows secondary 99 48846911 60352359 0
+Linux primary 253 44515155 60368616 0
+Linux secondary 350 47398023 60347611 0
+Bandwidth estimates None. Linux normal viewer path loss deltas: primary
+19 packets/0 bytes; secondary 17 packets/44 bytes. QUIC counters are not
+application loss. Cutover reports secondary retired=true, available=false.
+No independent-NIC or link aggregation proof.
+
+Physical LAN attempt: same previously approved Windows/Linux socket pair
+used by prior successful repair qualification; fresh per-run directories
+and pinned ephemeral identities, host-ready barrier, no new route or
+network configuration change. Mode window-cutover 240 x 196608 requested.
+Windows PID23980 exit1 runtime 53.31s: Stripe host primary accept deadline.
+Linux PID618747 exit1 runtime 52.40s: Stripe viewer primary connect deadline.
+No data transfer or PASS; cause not established. No claim LAN validation.
+Prior LAN successes for v1 do not certify v2. Retry only with confirmed
+authorized current route, record actual exits and counters. Do not expose
+private addresses or peer pins in public documentation.
+
+Outstanding: adaptive lane assignment, continuous sliding rather than
+batch barrier, precise interval-based telemetry and per-path application
+goodput, profile epoch transitions, JPEG, resync, live desktop graphics,
+sustained physical 1080p60, eight physical KVM devices, WAN and Android.
+Fixture is not a production promotion; no new product binaries.

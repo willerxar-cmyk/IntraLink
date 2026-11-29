@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased - Negotiated ordered-window transport laboratory
+
+- Add isolated v2 four-credit authenticated QUIC window modes, ordered manifest admission, concurrent reversed-order canonical fragments, selective missing-fragment bitmap repair and ordered commit receipts with bounded deadlines.
+- Carry actual generated 540p Compact keyframes and dependent deltas, checking decoded staged pixels against the independent RGB source before publication.
+- Report bounded per-lane Iroh path observations, exact logical bytes, repair bytes/phase timing and window peaks. Preserve five earlier modes and production protocols. Windows/Linux strict gates and nine-mode loopback pass; physical LAN attempt failed at primary connection deadline. No adaptive route selection or production promotion.
+
 ## Unreleased - Bounded ordered reassembly laboratory
 
 - Add feature-gated global reassembly limits, ordered manifests, canonical fragment extents, exact duplicate checks, selective missing-range bitmap, profile barriers, ordered codec commit and terminal cancellation/deadline handling.

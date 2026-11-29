@@ -1847,3 +1847,25 @@ versioned negotiated multi-record fixture, global sender/receiver credit,
 wire repair and commit receipts, timer/cancellation ownership, telemetry,
 codec/profile/resync and physical KVM gates. Android unavailable. Read
 SUPER_PROMPT_CONTINUIDADE_WINDOW_20261129.md.
+
+## 2026-11-29 - Negotiated ordered-window wire and path observations
+
+Functional revision 117f1939284427adffddd03d12d486b95beee238.
+Integrated ordered reassembly into a separate real authenticated
+two-connection fixture (four global credits; new v2 ALPN; original five
+modes preserved). Four new modes include true 540p Compact keyframe/delta
+encoding and exact staged pixel validation. Bounded concurrent readers,
+ordered manifests/admission/ACK, selective missing-fragment bitmap repair,
+irreversible secondary retirement, cancellation/deadline ownership and
+terminal primary failure/repeated repair/lost ACK. Bounded public Iroh
+path observations, no route selection. Both platforms 119 pass + one
+ignored, exact source hashes, optimized loopback all nine modes.
+Windows/Linux physical attempt reached fresh pin exchange and ready
+barrier but failed to establish primary; both exit1, cause unknown.
+Preserve all binaries and do not claim independent NICs, adaptive
+scheduling, 1080p60, eight physical devices, JPEG or WAN qualification.
+Read SUPER_PROMPT_CONTINUIDADE_WIRE_20261129.md and
+benchmarks/striped-wire-20261129.txt. Next: authorized LAN retry,
+negotiated adaptive lane assignment with bounded hysteresis and
+time-based observations, continuous credit window, profile/JPEG/resync,
+physical capture/presentation and KVM gates. Android unavailable.

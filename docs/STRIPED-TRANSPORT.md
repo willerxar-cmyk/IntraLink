@@ -181,3 +181,53 @@ window fixture with manifest/fragment/receipt and repair messages, sender
 retention and shared end-to-end credit budget, concurrent readers, explicit
 replay validation, receipt reconciliation, timer and cancellation owner,
 measured repair latency, JPEG/delta and profile tests, then route telemetry.
+
+## 2026-11-29 - Versioned multi-record wire qualification
+
+Functional revision 117f1939284427adffddd03d12d486b95beee238. The previous state-machine checkpoint above
+is preserved; the new driver is still an isolated lan-fixture, not the
+production media protocol. Four additional modes use the separate ALPN
+intralink/fixture/stripe-window/2, ILW2 and exact mode/record/budget/nonce
+negotiation: window, window-cutover, window-compact and
+window-compact-cutover. The original five modes retain their v1 ALPN and
+behavior. Two separately pinned connections share one fixed global window
+of four logical records, not four per lane. Manifest sequence, epoch,
+length, kind, base and ordered admission are validated before fragments.
+A 32 KiB canonical fragment extent and exact lane assignment constrain
+the bitmap. Concurrent bounded readers deliver records in reversed
+sequence order to one owner, and ordered validation/commit precedes ACK.
+The sender retains the original payload through receipt; one repair
+request per record can name only missing secondary-assigned fragments.
+A failed secondary is permanently retired and missing fragments alone are
+replayed on the already authenticated primary. Duplicate repair, lost
+primary or ambiguous receipt failure terminates rather than reconnecting.
+
+The wire driver uses one fixed epoch and batch barriers, not a continuous
+sliding scheduler. Generated records are capped at 2 MiB each (8 MiB
+global encoded-payload limit), codec records at 512 KiB (2 MiB global).
+The queue has two events plus at most one fragment in each of two
+readers; QUIC buffers, allocation capacity, RGB and decode scratch are
+additional memory. The payload high-water mark is not process RSS.
+A 5 s batch deadline and 750 ms experimental secondary budget bound waits;
+45 s bounds the session. Synchronous finite generated codec work is not
+preemptible. These diagnostic budgets are not a 60 FPS latency target.
+End requires ordered receipts and terminal reconciliation.
+
+Compact modes generate deterministic 540p RGB, encode a real keyframe
+followed by dependent deltas, validate the decoder output against the
+independent pixel formula in staging and publish only exact pixels.
+There is no live capture or native presentation. JPEG, variable geometry,
+wire profile transitions and resync remain separate gates. Codec mode
+permits at most 120 generated records.
+
+Per-lane bounded Iroh path observations record direct/selected/available,
+RTT, successive RTT variation, cwnd, optional bandwidth estimate, and
+QUIC sent/lost packet/byte deltas. Retirement remains visible. Counters
+are observational, not application goodput or proof of distinct NICs.
+No route migration or adaptive allocation is implemented here.
+
+Both full strict platforms pass 119 tests, one ignored; optimized
+loopback passes all nine modes. The physical Windows/Linux attempt
+failed at primary connect/accept deadlines despite fresh peer-pin
+exchange; no cause was established, and no new route was attempted.
+See benchmarks/striped-wire-20261129.txt. No promotion to product build.

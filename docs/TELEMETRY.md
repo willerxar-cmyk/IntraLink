@@ -17,3 +17,24 @@ The window title reports the selected device's latest sample when windowed. The 
 ## Acceptance gates
 
 On a Windows or Linux machine with real approved hosts, run the workspace with a continuous-motion desktop workload and test one, three and eight active slots. Compare RX, DEC and VIEW over long stable intervals, check CPU/GPU and RSS, and confirm background devices recover immediately on selection. Record network traffic independently and measure end-to-end latency with a controlled visual event. Repeat with static content and both adaptive and all-live mode. Verify that unchanged frames do not inflate the rates, and confirm disconnect/reconnect never shows another session's thumbnail. Test fullscreen, DPI changes and native window recreation. These gates are not satisfied by the standalone unit tests.
+
+## Experimental striped wire path observations
+
+The lan-fixture v2 samples Iroh connection paths at startup, batch
+boundaries, retirement and End, retaining at most eight observations per
+connection. STRIPE_PATH reports local slots, direct/selected/available,
+RTT in microseconds, smoothed successive RTT variation (not measured
+packet jitter), cwnd bytes, optional bandwidth estimate and QUIC sent/
+lost packet/byte deltas. Counter resets and sample gaps are counted;
+unavailable retired paths remain identifiable. No addresses or endpoint
+identities in these reports. QUIC counters can include retransmissions
+and transport overhead; they are not app-level goodput, end-to-end
+latency or distinct NIC proof. STRIPE_PATH_SCOPE reports coverage and
+retirement. STRIPE_PASS reports exact logical encoded payload bytes,
+peak ordered-window records/payload, repaired bytes and codec records.
+window_repair_us covers the host repair write phase or viewer request
+through received repair fragments; excludes preceding failure-detection
+wait, and is not network RTT or motion-to-photon latency. The high-water
+payload measure is not RSS or allocated capacity. No automatic route
+selection, telemetry upload or production UI changes. Benchmark and
+measure continuous time-normalized deltas before adaptive policy.

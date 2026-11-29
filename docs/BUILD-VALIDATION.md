@@ -772,3 +772,20 @@ ignored on each platform; Release generated fixture and loopback 600 x
 benchmarks/striped-window-20261129.txt for full results and hashes. No
 runtime change, therefore no desktop product build, Android, physical LAN
 repetition or WAN qualification; previous product candidates retained.
+
+## 2026-11-29 - Negotiated ordered window and Compact wire fixture
+
+Functional revision 117f1939284427adffddd03d12d486b95beee238.
+Windows PID25732 exit0 71.50s; Linux PID615783 exit0 123.68s, Rust 1.96.0
+on both. Identical five staged source blobs. fmt check, strict transport
+Clippy, 119 pass and 1 ignored each (107 unit + 7 binding + 2 dual + 3
+multi-host). Targeted Windows PID20628 exit0, 11 pass. Separate optimized
+fixture builds; all nine loopback modes pass, including 600-record
+normal/cutover and 12-record real Compact normal/cutover per platform.
+Physical Windows PID23980 and Linux PID618747 both exit1 at primary
+accept/connect deadlines; not a LAN pass. See
+benchmarks/striped-wire-20261129.txt for exact bytes, timings, paths and
+candidate hashes. No desktop product promotion, Android or WAN gate.
+Previous product candidates retained. Require authorized bilateral LAN
+retry and adaptive allocation, profile/resync and physical capture/
+presentation qualification before any production integration.

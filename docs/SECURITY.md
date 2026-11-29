@@ -702,3 +702,21 @@ is a terminal ambiguous outcome, not safe auto-replay. No new route or
 relay on primary failure. The actual codec loopback test is test-only and
 uses fresh pinned identities. The state machine is not yet a complete
 wire/credit/timer driver and must not be promoted before full qualification.
+
+## 2026-11-29 - Negotiated ordered-window fixture boundary
+
+Functional revision 117f1939284427adffddd03d12d486b95beee238.
+Separate experimental ALPN and exact budget/mode/group/peer/lane
+validation; existing production negotiation and user grants unchanged.
+One shared four-record window, bounded manifest admission, canonical
+fragment assignment, bounded readers, single owner, ordered codec
+validation and per-record commit receipt. One selective bitmap per
+record, constrained to missing secondary-assigned ranges; no arbitrary
+byte request, new connection or route. Retirement is irreversible.
+Primary loss, repeated repair, invalid content or missing ACK terminates.
+A committed receiver frame with missing ACK is an ambiguous delivery,
+not permission to replay. Path observations contain no IP addresses,
+and do not authorize migration or distinct-route selection. Fixed
+diagnostic epoch and generated 540p Compact pixels only. No live screen,
+OS input, new trust, persistent grant, relay, Android or production ALPN
+change. Physical LAN connection was not established in this cycle.
