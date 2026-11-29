@@ -757,3 +757,7 @@ Keep user-authorized physical presentation and WAN qualification separate.
 ### Authenticated striped transport laboratory
 
 Run fmt, strict transport Clippy with lan-fixture, full feature suite and striped_fixture regressions on Windows and Linux. Use a separate optimized striped_media_acceptance fixture, never a product candidate. Compare single/streams/connections under the same generated record budget, validate both private LAN endpoints, and retain exact byte/count/ACK evidence. No real screen or OS input. See STRIPED-TRANSPORT.md.
+
+### Selective stripe repair
+
+Run strict full transport gates on Windows/Linux and the targeted striped_fixture suite including actual secondary close, truncated/delayed fragment recovery, exact normal/repair counts and negative protocol/content cases. Build a separate Release fixture. Verify loopback repair and repair-cutover, plus private LAN with the explicit host-ready barrier; require both terminal exact counts and record the repaired bytes and primary-only records. No real desktop, production transport promotion or WAN claim.

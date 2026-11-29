@@ -14,9 +14,13 @@ use std::{
 };
 use tokio::time::timeout;
 
+#[path = "stripe_repair.rs"]
+mod repair;
+
 const ALPN: &[u8] = b"intralink/fixture/stripe/1";
 const HELLO_BYTES: usize = 43;
 const IO: Duration = Duration::from_secs(5);
+const STARTUP: Duration = Duration::from_secs(20);
 const SESSION: Duration = Duration::from_secs(45);
 const MAX_RECORDS: u16 = 1200;
 const MAX_BYTES: usize = 256 * 1024 * 1024;
@@ -26,6 +30,8 @@ pub enum Mode {
     Single,
     Streams,
     Connections,
+    Repair,
+    RepairCutover,
 }
 impl Mode {
     pub fn parse(value: &str) -> Result<Self> {
@@ -33,7 +39,9 @@ impl Mode {
             "single" => Ok(Self::Single),
             "streams" => Ok(Self::Streams),
             "connections" => Ok(Self::Connections),
-            _ => anyhow::bail!("Expected single, streams or connections"),
+            "repair" => Ok(Self::Repair),
+            "repair-cutover" => Ok(Self::RepairCutover),
+            _ => anyhow::bail!("Expected single, streams, connections, repair or repair-cutover"),
         }
     }
 
@@ -42,7 +50,17 @@ impl Mode {
             Self::Single => 1,
             Self::Streams => 2,
             Self::Connections => 3,
+            Self::Repair => 4,
+            Self::RepairCutover => 5,
         }
+    }
+
+    fn repair(self) -> bool {
+        matches!(self, Self::Repair | Self::RepairCutover)
+    }
+
+    fn connections(self) -> bool {
+        self == Self::Connections || self.repair()
     }
 
     fn lanes(self) -> usize {
@@ -99,6 +117,9 @@ pub struct Summary {
     pub elapsed: Duration,
     pub connections: usize,
     pub data_streams: usize,
+    pub repaired_records: usize,
+    pub repaired_bytes: u64,
+    pub primary_only_records: usize,
 }
 impl Summary {
     fn new(config: Config, started: Instant, connections: usize) -> Self {
@@ -108,18 +129,31 @@ impl Summary {
             elapsed: started.elapsed(),
             connections,
             data_streams: config.mode.lanes(),
+            repaired_records: 0,
+            repaired_bytes: 0,
+            primary_only_records: 0,
         }
+    }
+
+    fn with_recovery(mut self, recovery: repair::Recovery) -> Self {
+        self.repaired_records = recovery.repaired_records;
+        self.repaired_bytes = recovery.repaired_bytes;
+        self.primary_only_records = recovery.primary_only_records;
+        self
     }
 
     pub fn report(&self, role: &str) {
         println!(
-            "STRIPE_PASS role={role} records={} exact_bytes={} connections={} data_streams={} elapsed_s={:.6} goodput_mib_s={:.3} scope=generated_records_one_credit_not_video_fps",
+            "STRIPE_PASS role={role} records={} exact_bytes={} connections={} data_streams={} elapsed_s={:.6} goodput_mib_s={:.3} repaired_records={} repaired_bytes={} primary_only_records={} scope=generated_records_one_credit_not_video_fps",
             self.records,
             self.bytes,
             self.connections,
             self.data_streams,
             self.elapsed.as_secs_f64(),
-            self.bytes as f64 / (1024.0 * 1024.0) / self.elapsed.as_secs_f64()
+            self.bytes as f64 / (1024.0 * 1024.0) / self.elapsed.as_secs_f64(),
+            self.repaired_records,
+            self.repaired_bytes,
+            self.primary_only_records
         );
     }
 }
@@ -137,6 +171,8 @@ enum Fault {
     Truncated,
     #[cfg(test)]
     Corrupt,
+    #[cfg(test)]
+    Delayed,
 }
 impl Fault {
     fn wrong_group(self) -> bool {
@@ -288,23 +324,37 @@ async fn sender(
     fault: Fault,
     acknowledged: &AtomicUsize,
 ) -> Result<Summary> {
-    let first = timeout(IO, accept(endpoint, peer)).await??;
-    let (mut control_tx, mut control_rx) = timeout(IO, first.accept_bi()).await??;
+    let first = timeout(STARTUP, accept(endpoint, peer))
+        .await
+        .context("Stripe host primary accept deadline")?
+        .context("Stripe host primary authentication")?;
+    let (mut control_tx, mut control_rx) = timeout(IO, first.accept_bi())
+        .await
+        .context("Stripe host control stream deadline")??;
     control_tx.set_priority(1)?;
     let mut hello = [0; HELLO_BYTES];
-    timeout(IO, control_rx.read_exact(&mut hello)).await??;
+    timeout(IO, control_rx.read_exact(&mut hello))
+        .await
+        .context("Stripe host profile deadline")??;
     let group: [u8; 32] = hello[11..].try_into()?;
     ensure!(
         group != [0; 32] && hello == config.hello(group),
         "Stripe profile mismatch"
     );
-    timeout(IO, control_tx.write_all(&hello)).await??;
-    let mut lane0 = timeout(IO, accept_lane(&first, lane_hello(group, 0))).await??;
+    timeout(IO, control_tx.write_all(&hello))
+        .await
+        .context("Stripe profile send deadline")??;
+    let mut lane0 = timeout(IO, accept_lane(&first, lane_hello(group, 0)))
+        .await
+        .context("Stripe host primary lane deadline")??;
     let mut second = None;
     let mut lane1 = None;
     if config.mode != Mode::Single {
-        if config.mode == Mode::Connections {
-            let connection = timeout(IO, accept(endpoint, peer)).await??;
+        if config.mode.connections() {
+            let connection = timeout(IO, accept(endpoint, peer))
+                .await
+                .context("Stripe host secondary accept deadline")?
+                .context("Stripe host secondary authentication")?;
             ensure!(
                 connection.stable_id() != first.stable_id(),
                 "Expected distinct QUIC connection"
@@ -316,11 +366,28 @@ async fn sender(
                 IO,
                 accept_lane(second.as_ref().unwrap_or(&first), lane_hello(group, 1)),
             )
-            .await??,
+            .await
+            .context("Stripe host secondary lane deadline")??,
         );
     }
     let connections = 1 + usize::from(second.is_some());
     let started = Instant::now();
+    if config.mode.repair() {
+        let recovery = repair::send(
+            repair::Lanes {
+                control_tx,
+                control_rx,
+                primary: lane0,
+                secondary: lane1,
+                secondary_connection: second.context("Repair requires a separate connection")?,
+            },
+            config,
+            fault,
+            acknowledged,
+        )
+        .await?;
+        return Ok(Summary::new(config, started, connections).with_recovery(recovery));
+    }
     let mut payload = vec![0; config.bytes];
     for sequence in 1..=u32::from(config.records) {
         for (i, value) in payload.iter_mut().enumerate() {
@@ -385,25 +452,38 @@ async fn receiver(
     wrong_endpoint: Option<&Endpoint>,
     published: &AtomicUsize,
 ) -> Result<Summary> {
-    let first = timeout(IO, connect(endpoint, peer, remote)).await??;
-    let (mut control_tx, mut control_rx) = timeout(IO, first.open_bi()).await??;
+    let first = timeout(STARTUP, connect(endpoint, peer, remote))
+        .await
+        .context("Stripe viewer primary connect deadline")?
+        .context("Stripe viewer primary authentication")?;
+    let (mut control_tx, mut control_rx) = timeout(IO, first.open_bi())
+        .await
+        .context("Stripe viewer control stream deadline")??;
     control_tx.set_priority(1)?;
     let group = *SecretKey::generate().public().as_bytes();
     let hello = config.hello(group);
-    timeout(IO, control_tx.write_all(&hello)).await??;
+    timeout(IO, control_tx.write_all(&hello))
+        .await
+        .context("Stripe profile send deadline")??;
     let mut echoed = [0; HELLO_BYTES];
-    timeout(IO, control_rx.read_exact(&mut echoed)).await??;
+    timeout(IO, control_rx.read_exact(&mut echoed))
+        .await
+        .context("Stripe viewer profile confirmation deadline")??;
     ensure!(echoed == hello, "Stripe profile confirmation mismatch");
-    let mut lane0 = timeout(IO, open_lane(&first, lane_hello(group, 0))).await??;
+    let mut lane0 = timeout(IO, open_lane(&first, lane_hello(group, 0)))
+        .await
+        .context("Stripe viewer primary lane deadline")??;
     let mut second = None;
     let mut lane1 = None;
     if config.mode != Mode::Single {
-        if config.mode == Mode::Connections {
+        if config.mode.connections() {
             let connection = timeout(
                 IO,
                 connect(wrong_endpoint.unwrap_or(endpoint), peer, remote),
             )
-            .await??;
+            .await
+            .context("Stripe viewer secondary connect deadline")?
+            .context("Stripe viewer secondary authentication")?;
             ensure!(
                 connection.stable_id() != first.stable_id(),
                 "Expected distinct QUIC connection"
@@ -414,10 +494,29 @@ async fn receiver(
         if fault.wrong_group() {
             expected[0] ^= 1;
         }
-        lane1 = Some(timeout(IO, open_lane(second.as_ref().unwrap_or(&first), expected)).await??);
+        lane1 = Some(
+            timeout(IO, open_lane(second.as_ref().unwrap_or(&first), expected))
+                .await
+                .context("Stripe viewer secondary lane deadline")??,
+        );
     }
     let connections = 1 + usize::from(second.is_some());
     let started = Instant::now();
+    if config.mode.repair() {
+        let recovery = repair::receive(
+            repair::Lanes {
+                control_tx,
+                control_rx,
+                primary: lane0,
+                secondary: lane1,
+                secondary_connection: second.context("Repair requires a separate connection")?,
+            },
+            config,
+            published,
+        )
+        .await?;
+        return Ok(Summary::new(config, started, connections).with_recovery(recovery));
+    }
     let mut payload = vec![0; config.bytes];
     for sequence in 1..=u32::from(config.records) {
         timeout(IO, async {
@@ -533,7 +632,10 @@ pub async fn run_loopback(config: Config) -> Result<(Summary, Summary)> {
         published.load(Ordering::Acquire) == received.records
             && acknowledged.load(Ordering::Acquire) == sent.records
             && sent.records == received.records
-            && sent.bytes == received.bytes,
+            && sent.bytes == received.bytes
+            && sent.repaired_records == received.repaired_records
+            && sent.repaired_bytes == received.repaired_bytes
+            && sent.primary_only_records == received.primary_only_records,
         "Stripe record/ACK counts differ"
     );
     Ok((sent, received))
@@ -556,7 +658,13 @@ pub async fn run_lan(
         private(local) && private(remote) && local != remote && secret.public() != peer,
         "Expected distinct approved private fixture endpoints and identities"
     );
-    let endpoint = bind_for_protocol(secret, local, host.then_some(ALPN)).await?;
+    let endpoint = bind_for_protocol(secret, local, host.then_some(ALPN))
+        .await
+        .context("Stripe private endpoint bind")?;
+    // The caller exchanges the host pin only after this marker. All paths
+    // and identities were explicitly supplied before binding.
+    println!("STRIPE_READY role={}", if host { "HOST" } else { "VIEWER" });
+    std::io::Write::flush(&mut std::io::stdout())?;
     let count = AtomicUsize::new(0);
     let result = timeout(SESSION, async {
         if host {

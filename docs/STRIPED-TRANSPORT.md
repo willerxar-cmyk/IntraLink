@@ -80,3 +80,59 @@ multi-device physical qualification.
 ## Qualification checkpoint
 
 See benchmarks/striped-transport-20261129.txt. All three modes worked on real Windows/Linux LAN. Loopback gain did not reproduce on the shared physical link; two LAN attempts timed out and a dual-connection retry was slower. Keep this opt-in only. Next gate: stage diagnostics, host readiness, bounded repair and actual distinct-route measurements.
+
+## Selective cross-lane recovery experiment
+
+Two additional explicitly selected modes, repair and repair-cutover, use
+two separately authenticated QUIC connections. The original three modes
+are unchanged in their data/receipt formats. Both peers must select the
+same new mode tag in the exact profile handshake. Only the new modes use
+a record header with an explicit active-secondary bit and five-byte
+sequence-specific ACK/repair responses. The secondary may be retired but
+never reactivated in this session.
+
+The receiver tries both disjoint ranges in parallel. A missing, truncated
+or late secondary fragment (750 ms diagnostic budget) may request exactly
+one retransmission of that range over the primary data stream. The entire
+missing range is overwritten before validation, not merely its unread
+suffix. The sender retains the original payload and one logical credit;
+no extra record credit or arbitrary peer-controlled allocation is added.
+Once repair is requested the secondary connection is closed on both sides.
+Subsequent records explicitly announce primary-only mode and send both
+ranges in order. If the secondary writer retires after a transport error
+but the receiver already has a complete valid range, the next record or
+End announces the retirement. No new connection or route is opened.
+A complete malformed header, invalid receipt, mismatched identity/group,
+corrupted complete payload, primary failure, repeated repair request or
+deadline failure is terminal. The overall record/receipt budget remains
+5 s and the session limit 45 s. The 750 ms interval is a conservative
+laboratory budget, not a suitable production interactive video deadline.
+
+The repair-cutover mode deliberately closes the actual second connection
+halfway through an otherwise healthy generated session. It does not
+simulate successful reads or invent missing bytes. Test with:
+
+    striped_media_acceptance LOOPBACK repair 600 196608
+    striped_media_acceptance LOOPBACK repair-cutover 600 196608
+
+Both terminal reports include repaired_records, repaired_bytes and
+primary_only_records. In a healthy cutover run expect one missing-range
+repair, 98304 repaired bytes for the 196608-byte record, and 300 subsequent
+primary-only records. Test-only faults exercise truncated and delayed
+secondary transfers, invalid groups/peers/sequence and altered complete
+payloads. This is selective recovery across existing connections; it is
+not general FEC, multipath bandwidth aggregation, live codec integration
+or multi-record out-of-order assembly. One logical record remains in
+flight and the byte comparison is only for generated payloads.
+
+For external LAN qualification, start both fixture processes, exchange
+the viewer public ID into the host's fresh peer file first, wait for
+STRIPE_READY role=HOST (endpoint actually bound), then exchange the
+host ID into the viewer file. The first primary accept/connect has a
+bounded 20 s startup budget, other handshake steps 5 s, and all session
+work remains subject to the 45 s limit. Stage-specific timeout labels
+distinguish primary acceptance, control/profile, secondary connection
+and lane readiness; earlier timeout root causes remain unproven.
+No persistent listener, public route, network configuration change or
+automatic user consent. Do not promote before ordered codec/dependency
+tests, controlled loss, physical presentation and security qualification.

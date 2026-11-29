@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased - Selective recovery of a retired stripe lane
+
+- Add explicit repair and repair-cutover generated-record modes. Retransmit only the missing secondary range on the authenticated primary; commit one complete record and one ACK.
+- Permanently retire a failed secondary connection; subsequent records explicitly use the primary. Reject malformed headers, peer/group/sequence and complete content violations rather than treating them as recoverable loss.
+- Add bounded startup and stage-specific handshake deadlines and an explicit endpoint-ready marker for external identity exchange. Preserve production protocols and prior candidate binaries.
+
 ## Unreleased - Bounded authenticated transport striping laboratory
 
 - Compare one QUIC data stream, two streams on one connection, and two distinct authenticated QUIC connections in the explicit generated-record LAN fixture.
