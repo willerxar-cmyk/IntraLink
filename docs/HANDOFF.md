@@ -1915,3 +1915,28 @@ benchmarks/striped-sliding-20261129.txt. Next: admission round-trip
 overlap, nonoverlapping adaptive sampling, bounded profile epochs/JPEG
 and explicit keyframe resync, real presentation and authorized KVM.
 Android remains unavailable.
+
+## 2026-11-29 - Continuous adaptive allocation v5 checkpoint
+
+Functional revision c318c8693e21e335d9d7421bc0131c49d669f62b.
+Four separate v5 modes combine v4 per-record continuous credits with
+v3 share policy. Immutable admitted masks and bounded advisory lane
+service timings; nonoverlapping QUIC observation intervals over four
+healthy ordered completions, confidence/hysteresis and warmup on
+share changes. Earlier masks and repair eligibility remain unchanged.
+Add p99 local ACK intervals, share counts and confidence. Split
+sliding driver, policy and tests; all modified files below 800 lines.
+All 17 prior modes preserved. Windows/Linux each 140 tests pass and
+one ignored, strict gates, Release all 21 modes and stress.
+A 144-record QUIC inversion session changed share three times
+and delivered all records. Physical v5 cutover and Compact cutover
+passed after one initial generated handshake timeout. Do not erase
+the failure or infer a physical adaptation decision from those runs
+(no share change in either physical success). Loopback benefit
+relative to v4 not consistent, short Compact remains slower.
+Read SUPER_PROMPT_CONTINUIDADE_CONTINUOUS_ADAPTIVE_20261129.md and
+benchmarks/striped-continuous-adaptive-20261129.txt.
+Next: admission overlap, service-cost calibration/robustness,
+explicit profile epochs and JPEG/keyframe resync, native pipeline
+and authorized KVM. Android unavailable. No subagent tool was
+available in this cycle; Windows/Linux validation ran in parallel.

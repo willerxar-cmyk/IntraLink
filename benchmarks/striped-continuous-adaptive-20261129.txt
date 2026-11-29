@@ -1,0 +1,145 @@
+# Continuous adaptive allocation v5 qualification - 2026-11-29
+
+Base published HEAD a28a75fb7eb8418b22536e8e0c710686f2db8a64.
+Functional revision c318c8693e21e335d9d7421bc0131c49d669f62b.
+Prior CI 46309569113 observed completed/success before publication.
+Both checkouts clean at base. No dependency/Cargo.lock, production
+desktop/input/Android change. No autonomous subagent tool available;
+independent Windows/Linux qualification and bilateral calls run
+in parallel where safe; benchmarks serialized to avoid contention.
+
+Exact source Git blobs matched on both systems:
+stripe_adaptive.rs b965f2a4cd34e6f44bdffa7c3b639bc0d7b50fa2 (372 lines)
+striped_fixture.rs 0b69b00dee82fed2750a58ce7fd18f8ccbf47a68 (716)
+stripe_fixture_config.rs d63158b8936dea8ef58ef41e31b5affa77f36408 (331)
+stripe_sliding_record.rs 285a313c136f4d84b3c3d85fa73a95beaf93d520 (346)
+stripe_sliding.rs 519aa9259bf45d3c30d9b288dd137ac8bedf3bc9 (523)
+stripe_sliding_driver.rs 069dc91291d36a5ab578d11227811e5963af72c7 (251)
+stripe_sliding_policy.rs f24c680cfde0c1319ca90f75f768905a5702e109 (202)
+stripe_sliding_tests.rs 8f54386598feda98797ec7ab723ef6178371dbee (93)
+striped_fixture_tests.rs 22738736762d9aaf6b1f42218b014ab885efa791 (641)
+
+Rust 1.96.0 both. Initial Clippy caught private interface and unused
+constant issues; fixed without diagnostic suppression. Targeted Windows
+PID16292 exit0 45.57s: 6 tests pass (11.89s test duration). Real
+144-record reversal with test-only 300 ms delayed writes, first
+secondary then primary, all published/acknowledged. Host assignment
+[72 low,31 equal,41 high], changes 3, valid intervals 33, uncertain 0,
+decisions 3, fallbacks 0, primary 10452992 and secondary 8421376 logical
+bytes. This is application delay over real QUIC, not network loss
+injection. Other tests: all four v5 modes and Compact exact pixels,
+cutover after share change in both directions, invalid share/timing/
+echo/stream binding/repair mask/repeated repair/peer/group/lost ACK,
+tail accounting and insufficient samples stay equal. Full Windows
+PID25936 exit0 86.08s (test 13.68s, Release 58.24s); Linux PID641346
+exit0 142.44s (Clippy 13.73s, test 19.84s, Release 1m10s).
+Each: fmt, strict Clippy, 140 pass (128 unit + 7 binding + 2 dual +
+3 multi-host), 1 ignored. Six targeted tests included in full suite.
+
+Preserved separate laboratory fixtures, not desktop product:
+Windows dist/striped-continuous-adaptive-qualification-20261129/striped_media_acceptance.exe
+10340352 bytes SHA256 25201fb586afe43c71f4d6e9e66b4c5c21ada0bd043039c037e548b33c542a15
+Linux $HOME/IntraLink-candidates/striped-continuous-adaptive-qualification-20261129/striped_media_acceptance
+12079864 bytes SHA256 921ad6c667e40df2749b587b466ad65270e1401e3bc85737d4f98529c4dd7a92
+
+Windows PID36744 exit0 13.18s; Linux PID644335 exit0 36.97s.
+All 21 loopback modes passed host and viewer; five original modes
+12 x 196608; generated v2/v3/v4/v5 baseline 600 x 196608 =
+117964800 exact bytes; Compact 12 / 1216356 exact encoded bytes
+and all decoded pixels verified. Receiver baseline goodput MiB/s:
+mode                                     Windows  Linux
+window                                   177.162  58.285
+window-cutover                           163.196  54.703
+window-adaptive                          169.962  59.293
+window-adaptive-cutover                  148.304  54.174
+window-sliding                           193.460  60.032
+window-sliding-cutover                   199.182  57.763
+window-continuous-adaptive               190.386  60.606
+window-continuous-adaptive-cutover       195.622  58.206
+window-compact                            27.247   7.034
+window-compact-cutover                    26.417   6.944
+window-adaptive-compact                   24.877   7.061
+window-adaptive-compact-cutover           24.657   6.927
+window-sliding-compact                    24.529   6.022
+window-sliding-compact-cutover            22.372   6.128
+window-continuous-adaptive-compact        20.992   5.980
+window-continuous-adaptive-compact-cutover 21.732  6.075
+
+Alternating same-binary observations, receiver MiB/s:
+order                  Windows  Linux
+continuous-adaptive    193.899  59.151
+sliding                180.012  61.602
+adaptive               152.764  57.918
+adaptive               161.119  58.758
+sliding                196.368  59.904
+continuous-adaptive    207.671  60.401
+Three observations per mode including baseline, nonrandomized, no
+statistical confidence interval. v5 benefit over v4 not consistent;
+short Compact normal slower on both. On all three generated v5
+normal loopbacks each platform favored primary after one decision.
+This may reflect worker/FIN/service asymmetry, not a distinct NIC
+capacity difference. Calibrate service signal and fairness before
+promotion. Preserve v4/v3 comparison; do not overclaim.
+
+v5 baseline receiver ACK intervals in us (admission-start through
+ACK write, includes queue and validation, not network RTT):
+platform mode                         p50   p95   p99   max
+Windows normal                        3886  4830  5407  5725
+Windows cutover                       3837  4561  4905  5000
+Windows compact                      16938 20186 20186 20186
+Windows compact-cutover              15735 18290 18290 18290
+Linux normal                         12168 14412 15384 15901
+Linux cutover                        12629 15139 16440 17554
+Linux compact                        57187 66858 66858 66858
+Linux compact-cutover                56402 66368 66368 66368
+Generated baseline refills/reuse 596, peak capacity 786432.
+Windows normal assignment 549 low/51 equal/0 high, 149 confident
+intervals, one decision. Linux normal 465 low/135 equal/0 high,
+149 confident intervals, one decision. Windows generated cutover
+1 repaired / 98304 bytes, 300 primary-only; Linux 1 / 65536 bytes,
+300 primary-only, secondary share lowered before cut. Both Compact
+cutover 1 / 32768 bytes, six primary-only. Normal Compact two valid
+and one uncertain interval each, no decision.
+
+Stress 1200 x 196608: 235929600 bytes exact, 1196 refills/reuses,
+peak 786432 bytes, 4 credits, 299 confident intervals and one share
+change each. Windows 209.072 MiB/s, p99 4472 us; Linux 59.712 MiB/s,
+p99 15795 us. Stress 128 x 2097152 cutover: 268435456 exact bytes,
+1 repaired / 1048576 bytes, 64 subsequent primary-only, 124 refills/
+reuses, peak 8388608 capacity, 15 valid intervals/no change on both.
+Windows 213.754 MiB/s, p99 45809 us; Linux 79.730, p99 125242 us.
+Capacity excludes QUIC, RGB, metadata and allocator overhead. No
+actual process RSS/CPU measurement in this cycle.
+
+Physical Windows host / Linux viewer, same previously authorized
+socket pair still assigned, route lookups existed on both. Fresh
+ephemeral pins and host-ready barrier, no firewall/routing changes.
+First generated v5 cutover attempt: HOST PID26028 exit1 29.84s
+primary accept deadline; VIEWER PID645520 exit1 30.04s primary
+connect deadline. No data transfer; cause not established.
+Retry generated v5 cutover:
+ HOST PID2180 exit0 16.88s; transfer 4.624894s, 9.730 MiB/s.
+ VIEWER PID645846 exit0 12.21s; 4.622677s, 9.735 MiB/s.
+ 240 records / 47185920 exact bytes, 1 repaired / 98304 bytes,
+ 120 primary-only, 236 refills/reuses, peak 786432, 4 credits.
+ 120 equal records, no share changes; 29 confident intervals,
+ primary 35389440 / secondary 11796480 assigned logical bytes.
+ Viewer ACK p50/p95/p99/max 74080/95598/108010/110192 us;
+ repair phase 13536 us. Sender observed QUIC loss deltas primary
+ 20 packets/29040 bytes, secondary 36 packets/51387 bytes; no
+ application-record loss.
+Compact v5 cutover:
+ HOST PID31048 exit0 11.86s; transfer .431273s, 4.935 MiB/s.
+ VIEWER PID646522 exit0 6.97s; .430399s, 4.945 MiB/s.
+ 24 records / 2231592 exact encoded bytes, every generated 540p
+ pixel validated, 1 repaired / 32768 bytes, 12 primary-only,
+ 20 refills/reuses; viewer two out-of-order results; peak 539532
+ capacity (host 2097152); 12 equal records, 2 valid intervals,
+ no share changes. Viewer ACK p50/p95/p99/max
+ 61116/87661/90229/90229 us, repair phase 4472 us.
+Two bilateral successes; one bilateral failed attempt retained.
+Physical tests do not demonstrate physical adaptive redistribution
+(no change observed), separate NICs, full normal-mode LAN matrix,
+WAN, actual display/input, sustained 1080p60 or eight physical
+devices. Existing v2/v3/v4 LAN evidence remains historical.
+No production promotion or new route/grant/Android.

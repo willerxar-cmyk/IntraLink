@@ -68,3 +68,20 @@ STRIPE_SLIDING counts actual per-record streams opened/accepted.
 Capacity excludes QUIC buffers, source/decode pixels and allocator
 overhead. Per-path observations are sampled on ordered completion and
 retirement. No overlapping counter intervals train an adaptive policy.
+
+## Continuous adaptive fixture observations (v5)
+
+STRIPE_CONTINUOUS_ADAPTIVE reports per-share record counts, actual
+share changes and reconciled initial logical assigned bytes, not
+wire bytes or physical interface aggregation. STRIPE_CONTINUOUS_CONFIDENCE
+is sender-only: valid/uncertain nonoverlapping path intervals,
+policy decisions and confidence fallbacks. Four matching healthy
+ordered completions are needed per sample. A share-change warmup
+discards earlier assignments and refreshes the baseline. An end-of-run
+decision may not affect a subsequent admission. The summed
+receiver lane durations represent service cost, not additive wall
+time, RTT or link throughput. QUIC sent/lost counters can include
+traffic from adjacent in-flight records and are separately validated,
+not attributed to specific ACKs. STRIPE_SLIDING adds nearest-rank
+p99 local admission-to-ACK intervals alongside p50/p95/max.
+No IP addresses or identities are logged in these metrics.

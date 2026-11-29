@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased - Continuous adaptive multichannel laboratory
+
+- Combine v4 continuous credits and v3 share hysteresis in a separate v5 negotiation. Bind immutable per-record shares, bounded advisory service timing and selective repair to authenticated record streams.
+- Sample nonoverlapping QUIC counter intervals over distinct healthy ordered completions; require minimum confidence, discard older assignments after policy changes and preserve irreversible retirement.
+- Add real wire inversion, cutover after allocation changes, malformed control and insufficient-sample tests, p99 ACK interval and reconciled allocation metrics. Separate sliding driver, policy and tests to keep modules bounded. Preserve all 17 prior modes and production protocols.
+
 ## Unreleased - Continuous credit multichannel laboratory
 
 - Add four isolated v4 sliding-window modes with four global credits, independent per-record QUIC streams, exact admission and binding, ordered commits and selective repair without a full batch barrier.

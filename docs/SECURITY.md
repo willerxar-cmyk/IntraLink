@@ -753,3 +753,17 @@ aborts the bounded worker set; an absolute record deadline also expires
 silent workers. No native screen/input, product protocol or trust
 changes. Unaccepted peer-initiated streams do not acquire application
 credit; QUIC's own stream/buffer limits remain separate.
+
+## Continuous adaptive fixture v5 boundary
+
+The separate version binds an exact per-record share tag to the
+manifest, echo and both authenticated streams. Pending records retain
+their immutable mask; each repair bitmap must be a subset of that
+record's original secondary-assigned canonical fragments. A bounded
+timing report is advisory and included in the exact reverse stream
+before FIN, so malformed or trailing control fails closed. Sample
+confidence and hysteresis only choose among three masks; they never
+authorize, open or migrate a new path, extend a deadline, grant a
+credit or bypass complete ordered pixel validation. Old-share ACKs
+do not train a new assignment. Secondary retirement remains
+irreversible. Production capture/input authority and ALPN unchanged.

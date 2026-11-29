@@ -821,3 +821,19 @@ PID637582 exit0 32.76s. Four physical private-LAN cutover sessions
 See benchmarks/striped-sliding-20261129.txt for exact results, hashes,
 route scope and limits. No production desktop build, Android, WAN,
 independent NICs or physical presentation qualification.
+
+## 2026-11-29 - Continuous adaptive allocation v5
+
+Functional revision c318c8693e21e335d9d7421bc0131c49d669f62b.
+Windows PID25936 exit0 86.08s; Linux PID641346 exit0 142.44s.
+Rust 1.96.0, exact nine source blobs, fmt, strict transport Clippy,
+140 tests pass and one ignored on each (128 unit + 7 binding + 2 dual
++ 3 multi-host). Six targeted v5 tests include real wire inversion,
+cutover after adaptation, malformed control, confidence and Compact.
+Release fixtures pass all 21 modes, alternating v3/v4/v5 comparison,
+1200-record stress and 128 x 2 MiB cutover. Windows PID36744 exit0
+13.18s; Linux PID644335 exit0 36.97s. Physical private LAN v5 cutover
+240 records initially failed connect/accept, then passed on retry.
+Compact cutover 24 records also passed both endpoints. Cause of
+initial failure unconfirmed. See benchmarks/striped-continuous-adaptive-20261129.txt.
+No production desktop build, Android, WAN or independent NIC proof.
