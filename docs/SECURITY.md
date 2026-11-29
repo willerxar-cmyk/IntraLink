@@ -734,3 +734,22 @@ bounded to three share masks on the already authenticated pair.
 The nine previous fixture modes and production input/capture protocols
 are not replaced. No new authority, persistent grant, route migration
 or live desktop access.
+
+## Continuous window v4 boundary
+
+The isolated ALPN admits only the existing pinned peer/group and
+exact version, mode, count and budget. Ordered admission and exact
+per-record stream binding precede payload acceptance. Four global
+credits bound both active and completed-but-uncommitted workers.
+Detached reservations cannot be inserted into or committed until
+their exact complete coverage is restored, with bounded capacity.
+Only the ordered owner validates and publishes codec state. Repair
+requests are one per record, exact sequence/epoch and subset of
+secondary-assigned canonical fragments, with FIN fencing. No primary
+fragment repair, no stream replay, no new route or connection after
+secondary retirement. Invalid complete headers, trailing record data,
+repeated requests, bad receipts and lost ACK fail closed. Cancellation
+aborts the bounded worker set; an absolute record deadline also expires
+silent workers. No native screen/input, product protocol or trust
+changes. Unaccepted peer-initiated streams do not acquire application
+credit; QUIC's own stream/buffer limits remain separate.

@@ -805,3 +805,19 @@ exact results in benchmarks/striped-adaptive-20261129.txt.
 No physical LAN retry, independent NIC qualification, desktop product
 build, Android or WAN test. No performance improvement inferred from
 single-run loopback measurements.
+
+## 2026-11-29 - Continuous credit window v4
+
+Functional revision 85e1f296714d3e6342fa57ba373655ff0fb4a86b.
+Windows PID1864 exit0 84.33s, Linux PID634860 exit0 128.15s.
+Rust 1.96.0, exact nine source blobs, fmt and strict transport Clippy,
+134 tests pass and one ignored on each (122 unit + 7 binding + 2 dual
++ 3 multi-host). Seven targeted sliding tests pass, plus detached
+reservation regression in the full suite. Separate optimized binaries
+pass all 17 modes, alternating same-build comparison, 1200-record
+stress and 128 x 2 MiB cutover. Windows PID2180 exit0 11.04s; Linux
+PID637582 exit0 32.76s. Four physical private-LAN cutover sessions
+(v4 generated and Compact, v3 adaptive, v2 fixed) both endpoints pass.
+See benchmarks/striped-sliding-20261129.txt for exact results, hashes,
+route scope and limits. No production desktop build, Android, WAN,
+independent NICs or physical presentation qualification.

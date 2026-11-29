@@ -1,0 +1,145 @@
+# Continuous credit window v4 qualification - 2026-11-29
+
+Base published HEAD 62723bc29478854690b955b6754d70f9c0bb2ffd.
+Functional revision 85e1f296714d3e6342fa57ba373655ff0fb4a86b.
+Previous hosted CI 46307228030 completed/success. Windows tree clean at
+entry, Linux clean at the same base. No Cargo.lock, dependency package,
+production transport/input/capture protocol or Android change.
+Nine changed source blobs (exact match across Windows/Linux):
+stripe_fixture_config.rs 5a58d06771500b95e3449ba2b703a1bd88624098 (299 lines)
+stripe_window.rs 8455789c38c9f33fd112ca8276dcbc6e6d064d5c (350)
+stripe_window_codec.rs 15d94ef2a535dae5eb6c5a08335a58ff17a7dd2e (160)
+stripe_window_tests.rs 1adcb423e35ddddeb1c1b9a92f2ee8e06a1e8ef9 (401)
+stripe_window_wire.rs c3ea979c66d25f85ac536b2397010e77ebf13fe0 (777)
+striped_fixture.rs 76baaf344f6dbd77257d501b2e186c447a2201de (708)
+striped_fixture_tests.rs 098e4bb8f188ee49029943dbbb101693efb3881b (459)
+stripe_sliding.rs db8a1f8a210a415d14e3031ece1ed19574147e90 (777)
+stripe_sliding_record.rs a90a73639a4e9d19e75bce7eefc576af000a37df (305)
+
+Rust 1.96.0 both. Targeted Windows PID32396 exit0 25.79s: 7 pass.
+Final Windows PID1864 exit0 84.33s, Release 56.67s.
+Final Linux PID634860 exit0 128.15s, Release 1m05s, strict Clippy 12.62s.
+Each: fmt check, strict Clippy, 134 pass (122 unit + 7 binding + 2 dual
++ 3 multi-host), 1 ignored. Seven sliding tests plus a detached-buffer
+regression are included, not extra unique tests. Real QUIC tests cover
+continuous refill, later delta completing before delayed base, exact
+Compact pixel validation, real secondary cutover, delayed secondary,
+actual partial secondary FIN with first intact fragment retained and only
+one 32768-byte missing fragment repaired, wrong group/peer/sequence,
+corruption, truncated primary, invalid admission/stream bindings,
+trailing primary bytes, wrong ordered ACK, bad repair bitmap, repeated
+repair, primary loss, lost ACK and bad End. Bounded task cancellation and
+silent deadline tests verify Drop probes; detached Window test verifies
+exact allocation pointer returned, invalid coverage/insertion/expiry
+fail closed. Test-only 300 ms primary delay is not production pacing.
+
+Preserved standalone fixture candidates, not product releases:
+Windows dist/striped-sliding-qualification-20261129/striped_media_acceptance.exe
+10334208 bytes
+SHA256 5f20b45abd89638d21af997cc5bbb90d80508489dd8ef13bf74173e8ca4a3803
+Linux $HOME/IntraLink-candidates/striped-sliding-qualification-20261129/striped_media_acceptance
+12073336 bytes
+SHA256 e187195db5a95e68c3b1b37dfd7b6f6255f8d8a2150a76eb52155fb38d57706c
+Linux ldd no missing libraries.
+
+Release loopback: Windows PID2180 exit0 11.04s; Linux PID637582 exit0
+32.76s. All 17 modes pass both host and viewer. Old five modes each
+12 x 196608; all v2/v3/v4 generated baseline modes 600 x 196608 =
+117964800 exact bytes, peak 4 records / 786432 logical payload.
+Compact modes 12 records / 1216356 encoded bytes exact pixels.
+Single-run baseline viewer goodput MiB/s:
+mode                         Windows  Linux
+window                       180.201  58.424
+window-cutover               161.017  53.207
+window-adaptive              176.921  60.167
+window-adaptive-cutover      162.198  54.736
+window-sliding               209.547  59.869
+window-sliding-cutover       201.848  55.812
+window-compact                26.904   7.058
+window-compact-cutover        26.897   6.959
+window-adaptive-compact       26.885   7.009
+window-adaptive-compact-cutover 26.650 6.524
+window-sliding-compact        23.559   6.033
+window-sliding-compact-cutover 25.599  5.653
+
+Alternating same-binary comparison, 600 x 196608 each, viewer MiB/s:
+order             Windows  Linux
+sliding           215.769  60.193
+adaptive          179.330  59.552
+fixed             172.198  58.285
+fixed             185.184  58.906
+adaptive          186.911  58.508
+sliding           211.014  60.437
+Three observations per normal mode including baseline, not randomized
+and no statistical confidence interval. Sliding improved observed
+Windows generated-byte loopback in these trials; Linux much smaller
+difference; short Compact tests do not establish an improvement.
+The algorithms have different stream and control framing overhead.
+
+V4 viewer baseline/stress local admission-start to ACK write:
+platform mode records refills reused peak_capacity p50_us p95_us max_us
+Windows sliding 600 596 596 786432 3555 4258 5133
+Windows sliding-cutover 600 596 596 786432 3717 4381 4787
+Windows sliding-compact 12 8 8 539532 15059 17198 17198
+Windows sliding-compact-cutover 12 8 8 539532 13078 16127 16127
+Linux sliding 600 596 596 786432 12286 14591 18363
+Linux sliding-cutover 600 596 596 786432 13218 15957 17555
+Linux sliding-compact 12 8 8 539532 58726 67413 67413
+Linux sliding-compact-cutover 12 8 8 539532 62968 78421 78421
+Windows sliding 1200 1196 1196 786432 3472 4075 4512
+Linux sliding 1200 1196 1196 786432 12386 14539 17292
+Windows sliding-cutover 128 124 124 8388608 34332 38692 42058
+Linux sliding-cutover 128 124 124 8388608 100561 122762 129174
+
+Both 1200 x 196608 stress runs 235929600 bytes exact; Windows
+215.054 MiB/s viewer, Linux 59.776; Linux observed one out-of-order
+worker result. Both 128 x 2097152 stress runs 268435456 bytes exact
+(256 MiB), one repaired record/1048576 bytes, 64 later primary-only,
+peak 8 MiB capacity; Windows viewer 236.535 MiB/s and repair phase
+4407 us, Linux 78.990 MiB/s and 12095 us. Baseline v4 cutover 600
+records repaired 1/98304 bytes, 300 later primary-only; Compact
+cutover repaired 1/32768 bytes, six primary-only. Repair counts depend
+on cutover timing and which in-flight records finished; do not compare
+v2/v3 full-batch repair counts as equivalent fault placement.
+Local ACK interval includes scheduling, source/admission/validation
+and receipt, not network RTT or presentation. Peak owned capacity
+excludes QUIC buffers, RGB/pixels and allocator/metadata overhead.
+
+Physical LAN evidence: checked the same previously approved host/viewer
+addresses were assigned and route lookups existed on both systems.
+New unique directories and fresh ephemeral pinned identities, host
+ready barrier, no address, firewall, service or routing changes.
+Windows host / Linux viewer, both exact Release candidates.
+Four independent completed sessions:
+- v4 window-sliding-cutover, 240 x 196608:
+  HOST PID34392 exit0 18.87s, transfer 4.602107s, 9.778 MiB/s.
+  VIEWER PID638593 exit0 14.20s, 4.599961s, 9.783 MiB/s.
+  240 ACKs / 47185920 exact bytes, 1 repaired/98304 bytes, 120
+  primary-only, 236 refills and reuses, 4 credits / 786432 capacity,
+  240 primary and 119 secondary record streams, viewer two reordered
+  worker results. Viewer p50/p95/max 75102/86035/110684 us; repair
+  phase 9410 us. Both selected direct IP paths, secondary retired.
+- v4 window-sliding-compact-cutover, 24 records, encoded limit 524288:
+  HOST PID25880 exit0 12.70s, transfer .421171s, 5.053 MiB/s.
+  VIEWER PID638767 exit0 7.88s, .414421s, 5.135 MiB/s.
+  24 exact records / 2231592 encoded bytes, generated 540p pixels
+  validated, 1 repaired/32768 bytes, 12 primary-only, 20 refills/reuses,
+  viewer peak capacity 539532, host 2097152, viewer two reordered
+  results, 24 primary and 11 secondary record streams. Viewer
+  p50/p95/max 62747/86505/89757 us; repair phase 5675 us.
+- v3 window-adaptive-cutover, 240 x 196608:
+  HOST PID17788 exit0 16.14s, transfer 4.611880s, 9.757 MiB/s.
+  VIEWER PID638976 exit0 11.49s, 4.605855s, 9.770 MiB/s.
+  240 records / 47185920 bytes, 4 repaired/393216 bytes, 120
+  primary-only, 30 equal-share active batches, 29 confident samples
+  and no share changes. Viewer repair phase 35011 us.
+- v2 window-cutover, 240 x 196608:
+  HOST PID19572 exit0 17.69s, transfer 5.999937s, 7.500 MiB/s.
+  VIEWER PID639197 exit0 12.76s, 5.997722s, 7.503 MiB/s.
+  240 records / 47185920 bytes, 4 repaired/393216 bytes, 120
+  primary-only. Viewer repair phase 35162 us.
+Prior v2 physical connect/accept deadline failure is not erased.
+The cause of that earlier failure is not established. Current physical
+test covers cutover cases only, not full physical matrix; no independent
+NIC proof, packet impairment, WAN, native display/input, 1080p60 or
+eight physical devices. No promotion to production transport.

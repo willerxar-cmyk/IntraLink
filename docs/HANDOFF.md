@@ -1892,3 +1892,26 @@ benchmarks/striped-adaptive-20261129.txt. Next: improve streaming
 credit/buffer ownership, measured tail latency, explicit epoch and
 resync, verify current authorized physical route and compare repeated
 equal/adaptive runs under controlled conditions. Android unavailable.
+
+## 2026-11-29 - Continuous sliding window v4 checkpoint
+
+Functional revision 85e1f296714d3e6342fa57ba373655ff0fb4a86b.
+Four isolated v4 modes use independent authenticated per-record streams,
+exact admission/echo and ordered receipts, a single four-record window
+with per-ACK refill, detached payload reservations, selective missing
+secondary fragment repair with FIN fencing, bounded workers/deadlines,
+and encoded/RGB buffer reuse. No v3 adaptive training on overlapping
+record intervals. All 13 earlier modes preserved. 134 tests pass plus
+one ignored on each Windows/Linux, strict gates, Release and all 17
+loopback modes. Both stress cases pass with 1196 or 124 refills/reuses.
+The previously approved physical LAN pair was verified still assigned,
+and four bilateral cutover runs now passed: v4 generated 240 records,
+v4 Compact 24 verified decoded frames, v3 adaptive 240 and v2 fixed
+240. The earlier failed v2 handshake remains historical evidence; its
+cause is not established. Do not infer sustained 1080p60, distinct
+interfaces or general WAN readiness from these tests.
+Read SUPER_PROMPT_CONTINUIDADE_SLIDING_20261129.md and
+benchmarks/striped-sliding-20261129.txt. Next: admission round-trip
+overlap, nonoverlapping adaptive sampling, bounded profile epochs/JPEG
+and explicit keyframe resync, real presentation and authorized KVM.
+Android remains unavailable.

@@ -52,3 +52,19 @@ the policy. Receiver-observed lane completion timing includes queue
 and scheduling delay; RTT variation is not measured packet jitter.
 All scoring is bounded to the currently authenticated connections and
 does not authorize or migrate any path. No IP/identity is logged.
+
+## Continuous credit fixture observations (v4)
+
+STRIPE_SLIDING reports refills while earlier records are pending,
+reused encoded payload buffers (capacity sufficient), later worker
+results observed before the ordered head, peak owned payload capacity,
+primary/secondary record stream counts, and local admission-start to
+ordered ACK p50/p95/max in microseconds. A receiver measures through
+its ACK write; the sender through validated ACK receipt. These intervals
+can include source generation, admission waits, scheduling, validation,
+repair and backpressure; they are not RTT or motion-to-photon latency.
+The inherited STRIPE_PASS data_streams value describes logical lanes;
+STRIPE_SLIDING counts actual per-record streams opened/accepted.
+Capacity excludes QUIC buffers, source/decode pixels and allocator
+overhead. Per-path observations are sampled on ordered completion and
+retirement. No overlapping counter intervals train an adaptive policy.
