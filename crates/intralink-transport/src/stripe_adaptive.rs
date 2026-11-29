@@ -72,10 +72,39 @@ impl PathReading {
         }
         score_interval(self.stats, end.stats, bytes, receive_us)
     }
+
+    // Continuous workers overlap. Their service durations are summed as
+    // work costs, while QUIC counters belong to an independent, disjoint
+    // wall-clock interval. Do not equate ACKed bytes to that interval's
+    // transmitted bytes; require adequate samples of both instead.
+    pub fn score_service(self, end: Self, bytes: u64, service_us: u64) -> Option<f64> {
+        if self.id != end.id {
+            return None;
+        }
+        score_with_coverage(
+            self.stats,
+            end.stats,
+            bytes,
+            service_us,
+            MIN_BYTES,
+            4 * MAX_SAMPLE_US,
+        )
+    }
 }
 
 fn score_interval(before: PathStats, end: PathStats, bytes: u64, receive_us: u64) -> Option<f64> {
-    if bytes < MIN_BYTES || !(1..=MAX_SAMPLE_US).contains(&receive_us) {
+    score_with_coverage(before, end, bytes, receive_us, bytes, MAX_SAMPLE_US)
+}
+
+fn score_with_coverage(
+    before: PathStats,
+    end: PathStats,
+    bytes: u64,
+    receive_us: u64,
+    minimum_sent: u64,
+    maximum_us: u64,
+) -> Option<f64> {
+    if bytes < MIN_BYTES || !(1..=maximum_us).contains(&receive_us) {
         return None;
     }
     let sent = end.sent_packets.checked_sub(before.sent_packets)?;
@@ -83,7 +112,7 @@ fn score_interval(before: PathStats, end: PathStats, bytes: u64, receive_us: u64
     let sent_bytes = end.sent_bytes.checked_sub(before.sent_bytes)?;
     let lost_bytes = end.lost_bytes.checked_sub(before.lost_bytes)?;
 
-    if sent < MIN_PACKETS || sent_bytes < bytes || end.cwnd == 0 || end.rtt.is_zero() {
+    if sent < MIN_PACKETS || sent_bytes < minimum_sent || end.cwnd == 0 || end.rtt.is_zero() {
         return None;
     }
     let rtt = end.rtt.as_secs_f64();

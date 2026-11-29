@@ -11,7 +11,11 @@ use window_wire::{FRAGMENT, MANIFEST_BYTES, Metrics, ack, manifest_wire, parse_m
 
 #[path = "stripe_sliding_record.rs"]
 mod record;
-use record::{Completion, ODD, Pair, Record, SECONDARY_BUDGET};
+use adaptive::Share;
+use record::{Completion, Pair, Record, SECONDARY_BUDGET};
+#[path = "stripe_sliding_policy.rs"]
+mod policy;
+use policy::{Assignment, Sampler};
 
 const WIDTH: usize = 4;
 const ADMISSION_BYTES: usize = MANIFEST_BYTES + 1;
@@ -28,13 +32,16 @@ pub(super) struct Stats {
     pub ack_samples: usize,
     pub ack_p50_us: u64,
     pub ack_p95_us: u64,
+    pub ack_p99_us: u64,
     pub ack_max_us: u64,
+    pub assignment: Option<Assignment>,
+    pub confidence: Option<adaptive::Confidence>,
 }
 
 impl Stats {
     pub fn report(&self, role: &str) {
         println!(
-            "STRIPE_SLIDING role={role} refills_while_pending={} reused_payload_buffers={} out_of_order_worker_results={} peak_owned_payload_capacity={} primary_record_streams={} secondary_record_streams={} ack_samples={} ack_p50_us={} ack_p95_us={} ack_max_us={} scope=local_admission_to_ack_not_network_rtt_or_rss",
+            "STRIPE_SLIDING role={role} refills_while_pending={} reused_payload_buffers={} out_of_order_worker_results={} peak_owned_payload_capacity={} primary_record_streams={} secondary_record_streams={} ack_samples={} ack_p50_us={} ack_p95_us={} ack_p99_us={} ack_max_us={} scope=local_admission_to_ack_not_network_rtt_or_rss",
             self.refills,
             self.reused,
             self.out_of_order,
@@ -44,245 +51,31 @@ impl Stats {
             self.ack_samples,
             self.ack_p50_us,
             self.ack_p95_us,
+            self.ack_p99_us,
             self.ack_max_us
         );
-    }
-}
-
-fn admission(manifest: Manifest, active: bool) -> [u8; ADMISSION_BYTES] {
-    let mut wire = [0; ADMISSION_BYTES];
-    wire[..MANIFEST_BYTES].copy_from_slice(&manifest_wire(manifest));
-    wire[MANIFEST_BYTES] = u8::from(active);
-    wire
-}
-
-fn end_marker(sequence: u32) -> [u8; ADMISSION_BYTES] {
-    let mut wire = [0; ADMISSION_BYTES];
-    wire[..4].copy_from_slice(&sequence.to_be_bytes());
-    wire
-}
-
-fn receipt(sequence: u32, retired: bool) -> [u8; RECEIPT_BYTES] {
-    let mut wire = [0; RECEIPT_BYTES];
-    wire[..8].copy_from_slice(&ack(sequence));
-    wire[8] = u8::from(retired);
-    wire
-}
-
-fn is_retired(connection: &Connection) -> bool {
-    connection.close_reason().is_some()
-}
-
-fn retire(connection: &Connection) {
-    if !is_retired(connection) {
-        connection.close(0u32.into(), b"sliding secondary retired");
-    }
-}
-
-struct Driver<'a> {
-    primary: &'a Connection,
-    secondary: Connection,
-    tx: SendStream,
-    rx: RecvStream,
-    config: Config,
-    peer_retired: bool,
-}
-
-impl Driver<'_> {
-    async fn host_admit(
-        &mut self,
-        manifest: Manifest,
-        active: bool,
-        cut: bool,
-        fault: Fault,
-    ) -> Result<Pair<SendStream>> {
-        let wire = admission(manifest, active);
-        self.tx.write_all(&wire).await?;
-        let mut echoed = [0; ADMISSION_BYTES];
-        self.rx.read_exact(&mut echoed).await?;
-        ensure!(echoed == wire, "Sliding admission confirmation mismatch");
-        let (mut tx, rx) = self.primary.open_bi().await?;
-        let binding = wire;
-        #[cfg(test)]
-        let binding = if fault == Fault::BadRecordBinding {
-            let mut wrong = wire;
-            wrong[0] ^= 1;
-            wrong
-        } else {
-            binding
-        };
-        #[cfg(not(test))]
-        let _ = fault;
-        tx.write_all(&binding).await?;
-        if cut {
-            retire(&self.secondary);
+        if let Some(assignment) = &self.assignment {
+            assignment.report(role);
         }
-        let secondary = if active && !is_retired(&self.secondary) {
-            match timeout(SECONDARY_BUDGET, async {
-                let mut stream = self.secondary.open_uni().await?;
-                let binding = wire;
-                #[cfg(test)]
-                let binding = if fault == Fault::BadSecondaryBinding {
-                    let mut wrong = wire;
-                    wrong[0] ^= 1;
-                    wrong
-                } else {
-                    binding
-                };
-                stream.write_all(&binding).await?;
-                Ok::<_, anyhow::Error>(stream)
-            })
-            .await
-            {
-                Ok(Ok(stream)) => Some(stream),
-                _ => {
-                    retire(&self.secondary);
-                    None
-                }
-            }
-        } else {
-            None
-        };
-        Ok(Pair {
-            primary: (tx, rx),
-            secondary,
-            secondary_connection: self.secondary.clone(),
-            #[cfg(test)]
-            primary_connection: self.primary.clone(),
-        })
-    }
-
-    async fn viewer_admit(
-        &mut self,
-        sequence: u32,
-        window: &mut Window,
-        announced_retired: &mut bool,
-        fault: Fault,
-    ) -> Result<(Manifest, bool, Pair<RecvStream>)> {
-        let mut wire = [0; ADMISSION_BYTES];
-        self.rx.read_exact(&mut wire).await?;
-        let active = wire[MANIFEST_BYTES] == 1;
-        ensure!(
-            wire[MANIFEST_BYTES] <= 1 && (!active || !*announced_retired),
-            "Invalid sliding lane state or reactivation"
-        );
-        let manifest = parse_manifest(wire[..MANIFEST_BYTES].try_into()?, sequence, self.config)?;
-        window.reserve_detached(manifest, Clock::now())?;
-        if !active {
-            *announced_retired = true;
-            retire(&self.secondary);
+        if let Some(confidence) = &self.confidence {
+            println!(
+                "STRIPE_CONTINUOUS_CONFIDENCE role={role} valid_intervals={} uncertain_intervals={} decisions={} confidence_fallbacks={} scope=nonoverlapping_quic_intervals_advisory_service_cost",
+                confidence.valid, confidence.uncertain, confidence.decisions, confidence.fallbacks
+            );
         }
-        let echoed = wire;
-        #[cfg(test)]
-        let echoed = if fault == Fault::BadAdmission {
-            let mut wrong = wire;
-            wrong[0] ^= 1;
-            wrong
-        } else {
-            echoed
-        };
-        #[cfg(not(test))]
-        let _ = fault;
-        self.tx.write_all(&echoed).await?;
-        let (tx, mut rx) = self.primary.accept_bi().await?;
-        let mut binding = [0; ADMISSION_BYTES];
-        rx.read_exact(&mut binding).await?;
-        ensure!(binding == wire, "Sliding primary binding mismatch");
-        let secondary = if active && !is_retired(&self.secondary) {
-            match timeout(SECONDARY_BUDGET, async {
-                let Ok(mut stream) = self.secondary.accept_uni().await else {
-                    return Ok(None);
-                };
-                let mut binding = [0; ADMISSION_BYTES];
-                if stream.read_exact(&mut binding).await.is_err() {
-                    return Ok(None);
-                }
-                ensure!(binding == wire, "Sliding secondary binding mismatch");
-                Ok::<_, anyhow::Error>(Some(stream))
-            })
-            .await
-            {
-                Ok(Ok(Some(stream))) => Some(stream),
-                Ok(Err(error)) => return Err(error),
-                _ => {
-                    retire(&self.secondary);
-                    None
-                }
-            }
-        } else {
-            None
-        };
-        Ok((
-            manifest,
-            active,
-            Pair {
-                primary: (tx, rx),
-                secondary,
-                secondary_connection: self.secondary.clone(),
-                #[cfg(test)]
-                primary_connection: self.primary.clone(),
-            },
-        ))
-    }
-
-    async fn read_receipt(&mut self, sequence: u32) -> Result<()> {
-        let mut wire = [0; RECEIPT_BYTES];
-        self.rx.read_exact(&mut wire).await?;
-        let retired = wire[8] == 1;
-        ensure!(
-            wire == receipt(sequence, retired) && (!self.peer_retired || retired),
-            "Invalid sliding ordered receipt"
-        );
-        if retired {
-            self.peer_retired = true;
-            retire(&self.secondary);
-        }
-        Ok(())
-    }
-
-    async fn host_end(&mut self, fault: Fault) -> Result<()> {
-        let sequence = u32::from(self.config.records) + 1;
-        let wire = end_marker(sequence);
-        #[cfg(test)]
-        let wire = if fault == Fault::BadEnd {
-            end_marker(sequence + 1)
-        } else {
-            wire
-        };
-        #[cfg(not(test))]
-        let _ = fault;
-        self.tx.write_all(&wire).await?;
-        self.read_receipt(sequence).await?;
-        self.rx.read_to_end(0).await?;
-        self.tx.finish()?;
-        ensure!(
-            self.tx.stopped().await?.is_none(),
-            "Sliding End control reset"
-        );
-        Ok(())
-    }
-
-    async fn viewer_end(&mut self, window: &mut Window) -> Result<()> {
-        let sequence = u32::from(self.config.records) + 1;
-        let mut wire = [0; ADMISSION_BYTES];
-        self.rx.read_exact(&mut wire).await?;
-        ensure!(wire == end_marker(sequence), "Invalid sliding End");
-        window.finish((sequence - 1) as usize, Clock::now())?;
-        self.tx
-            .write_all(&receipt(sequence, is_retired(&self.secondary)))
-            .await?;
-        self.tx.finish()?;
-        self.rx.read_to_end(0).await?;
-        Ok(())
     }
 }
+
+#[path = "stripe_sliding_driver.rs"]
+mod driver;
+use driver::{Driver, is_retired, receipt};
 
 #[derive(Clone, Copy)]
 struct Credit {
     manifest: Manifest,
     capacity: usize,
     deadline: Clock,
-    active: bool,
+    share: Option<Share>,
 }
 
 // All in-flight and completed-but-uncommitted buffers share these credits.
@@ -294,6 +87,7 @@ struct Jobs {
     workers: JoinSet<Result<(usize, Completion)>>,
     stats: Stats,
     ack_samples: Vec<u64>,
+    sampler: Option<Sampler>,
 }
 
 impl Jobs {
@@ -323,7 +117,10 @@ impl Jobs {
             .peak_bytes
             .max(self.pending.iter().map(|c| c.manifest.length).sum());
         metrics.logical_bytes += credit.manifest.length as u64;
-        metrics.recovery.primary_only_records += usize::from(!credit.active);
+        metrics.recovery.primary_only_records += usize::from(credit.share.is_none());
+        if let Some(assignment) = &mut self.stats.assignment {
+            assignment.record(credit.manifest.length, credit.share);
+        }
         self.workers.spawn(async move {
             let result = timeout_at(credit.deadline, worker)
                 .await
@@ -375,12 +172,16 @@ impl Jobs {
             self.pending.is_empty() && self.ready.is_empty() && self.workers.is_empty(),
             "Undrained sliding jobs"
         );
+        if let Some(sampler) = &self.sampler {
+            self.stats.confidence = Some(sampler.confidence());
+        }
         self.ack_samples.sort_unstable();
         let count = self.ack_samples.len();
         self.stats.ack_samples = count;
         if count != 0 {
             self.stats.ack_p50_us = self.ack_samples[count.div_ceil(2) - 1];
             self.stats.ack_p95_us = self.ack_samples[(count * 95).div_ceil(100) - 1];
+            self.stats.ack_p99_us = self.ack_samples[(count * 99).div_ceil(100) - 1];
             self.stats.ack_max_us = self.ack_samples[count - 1];
         }
         Ok(self.stats)
@@ -421,6 +222,19 @@ async fn host_commit(
     ensure!(Clock::now() < credit.deadline, "Sliding receipt expired");
     record_completed(metrics, driver.config, &completion);
     acknowledged.fetch_add(1, Ordering::Release);
+    if !is_retired(&driver.secondary)
+        && completion.repaired_bytes == 0
+        && let (Some(sampler), Some(share), Some(timing)) =
+            (&mut jobs.sampler, credit.share, completion.timing)
+    {
+        sampler.observe(
+            driver.primary,
+            &driver.secondary,
+            share,
+            credit.manifest.length,
+            timing,
+        );
+    }
     jobs.observe_ack(credit);
     measure_paths(metrics, driver);
     Ok(completion.payload)
@@ -505,6 +319,11 @@ pub(super) async fn send(
         peer_retired: false,
     };
     let mut jobs = Jobs::default();
+    let adaptive = config.mode.continuous_adaptive();
+    if adaptive {
+        jobs.stats.assignment = Some(Assignment::default());
+        jobs.sampler = Some(Sampler::new(driver.primary, &driver.secondary));
+    }
     let mut metrics = Metrics::default();
     measure_paths(&mut metrics, &driver);
     let mut source = codec::Source::new(config.mode.compact());
@@ -519,7 +338,8 @@ pub(super) async fn send(
         let (manifest, payload) = source.encode_reusing(sequence, config.bytes, recycled)?;
         ensure!(Clock::now() < deadline, "Sliding encoding deadline");
         let active = !is_retired(&driver.secondary);
-        let selection = if active { ODD } else { 0 };
+        let share = active.then(|| jobs.sampler.as_ref().map_or(Share::Equal, Sampler::share));
+        let selection = share.map_or(0, Share::mask);
         let cut = active
             && config.mode.window_cutover()
             && sequence == (u32::from(config.records) / 2).max(1);
@@ -528,9 +348,22 @@ pub(super) async fn send(
             || (sequence == 1
                 && matches!(fault, Fault::PrimaryDuringRepair | Fault::RepeatedRepair));
         let current_fault = if sequence == 1 { fault } else { Fault::None };
+        #[cfg(test)]
+        let current_fault = if adaptive {
+            match fault {
+                Fault::SlowPrimary | Fault::SlowSecondary => fault,
+                Fault::SlidingReverseAsymmetry if sequence <= u32::from(config.records) / 2 => {
+                    Fault::SlowSecondary
+                }
+                Fault::SlidingReverseAsymmetry => Fault::SlowPrimary,
+                _ => current_fault,
+            }
+        } else {
+            current_fault
+        };
         let streams = timeout_at(
             deadline,
-            driver.host_admit(manifest, active, cut, current_fault),
+            driver.host_admit(manifest, share, cut, current_fault),
         )
         .await
         .context("Sliding sender admission deadline")??;
@@ -540,7 +373,7 @@ pub(super) async fn send(
             manifest,
             capacity: payload.capacity(),
             deadline,
-            active,
+            share,
         };
         jobs.push(
             credit,
@@ -550,6 +383,7 @@ pub(super) async fn send(
                     manifest,
                     selection,
                     payload,
+                    adaptive,
                 },
                 current_fault,
             ),
@@ -597,6 +431,10 @@ pub(super) async fn receive(
         peer_retired: false,
     };
     let mut jobs = Jobs::default();
+    let adaptive = config.mode.continuous_adaptive();
+    if adaptive {
+        jobs.stats.assignment = Some(Assignment::default());
+    }
     let mut metrics = Metrics::default();
     measure_paths(&mut metrics, &driver);
     let mut window = Window::new(WIDTH, WIDTH * config.bytes, FRAGMENT, IO)?;
@@ -621,7 +459,7 @@ pub(super) async fn receive(
         };
         let deadline = Clock::now() + IO;
         let current_fault = if sequence == 1 { fault } else { Fault::None };
-        let (manifest, active, streams) = timeout_at(
+        let (manifest, share, streams) = timeout_at(
             deadline,
             driver.viewer_admit(sequence, &mut window, &mut announced_retired, current_fault),
         )
@@ -635,14 +473,14 @@ pub(super) async fn receive(
             payload.reserve_exact(manifest.length - payload.len());
         }
         payload.resize(manifest.length, 0);
-        let selection = if active { ODD } else { 0 };
+        let selection = share.map_or(0, Share::mask);
         jobs.stats.primary_streams += 1;
         jobs.stats.secondary_streams += usize::from(streams.secondary.is_some());
         let credit = Credit {
             manifest,
             capacity: payload.capacity(),
             deadline,
-            active,
+            share,
         };
         jobs.push(
             credit,
@@ -652,6 +490,7 @@ pub(super) async fn receive(
                     manifest,
                     selection,
                     payload,
+                    adaptive,
                 },
                 current_fault,
             ),
@@ -680,98 +519,5 @@ pub(super) async fn receive(
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-    use crate::stripe_window::FrameKind;
-    use std::sync::Arc;
-
-    struct DropProbe(Arc<AtomicUsize>);
-    impl Drop for DropProbe {
-        fn drop(&mut self) {
-            self.0.fetch_add(1, Ordering::AcqRel);
-        }
-    }
-
-    fn credit(sequence: usize, life: Duration) -> Credit {
-        Credit {
-            manifest: Manifest {
-                sequence,
-                epoch: 1,
-                length: 1,
-                kind: FrameKind::Keyframe,
-            },
-            capacity: 1,
-            deadline: Clock::now() + life,
-            active: true,
-        }
-    }
-
-    #[tokio::test]
-    async fn striped_fixture_sliding_global_worker_bound_and_cancellation() -> Result<()> {
-        let drops = Arc::new(AtomicUsize::new(0));
-        let mut jobs = Jobs::default();
-        let mut metrics = Metrics::default();
-        for sequence in 1..=WIDTH {
-            let probe = DropProbe(drops.clone());
-            jobs.push(
-                credit(sequence, IO),
-                async move {
-                    let _probe = probe;
-                    std::future::pending::<Result<Completion>>().await
-                },
-                &mut metrics,
-                false,
-            )?;
-        }
-        let extra = DropProbe(drops.clone());
-        assert!(
-            jobs.push(
-                credit(WIDTH + 1, IO),
-                async move {
-                    let _probe = extra;
-                    std::future::pending::<Result<Completion>>().await
-                },
-                &mut metrics,
-                false
-            )
-            .is_err()
-        );
-        assert_eq!(metrics.peak_records, WIDTH);
-        assert_eq!(jobs.workers.len(), WIDTH);
-        drop(jobs);
-        timeout(Duration::from_secs(2), async {
-            while drops.load(Ordering::Acquire) != WIDTH + 1 {
-                tokio::task::yield_now().await;
-            }
-        })
-        .await?;
-        Ok(())
-    }
-
-    #[tokio::test]
-    async fn striped_fixture_sliding_silent_worker_expires() -> Result<()> {
-        let mut jobs = Jobs::default();
-        let mut metrics = Metrics::default();
-        let probe_count = Arc::new(AtomicUsize::new(0));
-        let probe = DropProbe(probe_count.clone());
-        jobs.push(
-            credit(1, Duration::from_millis(40)),
-            async move {
-                let _probe = probe;
-                std::future::pending::<Result<Completion>>().await
-            },
-            &mut metrics,
-            false,
-        )?;
-        assert!(jobs.pop().await.is_err());
-        assert_eq!(jobs.ack_samples.len(), 0);
-        drop(jobs);
-        timeout(Duration::from_secs(2), async {
-            while probe_count.load(Ordering::Acquire) != 1 {
-                tokio::task::yield_now().await;
-            }
-        })
-        .await?;
-        Ok(())
-    }
-}
+#[path = "stripe_sliding_tests.rs"]
+mod tests;

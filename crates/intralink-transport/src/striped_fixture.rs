@@ -31,6 +31,7 @@ const ALPN: &[u8] = b"intralink/fixture/stripe/1";
 const WINDOW_ALPN: &[u8] = b"intralink/fixture/stripe-window/2";
 const ADAPTIVE_ALPN: &[u8] = b"intralink/fixture/stripe-window/3";
 const SLIDING_ALPN: &[u8] = b"intralink/fixture/stripe-window/4";
+const CONTINUOUS_ADAPTIVE_ALPN: &[u8] = b"intralink/fixture/stripe-window/5";
 const HELLO_BYTES: usize = 43;
 const IO: Duration = Duration::from_secs(5);
 const STARTUP: Duration = Duration::from_secs(20);
@@ -89,6 +90,10 @@ enum Fault {
     BadSecondaryBinding,
     #[cfg(test)]
     BadOrderedReceipt,
+    #[cfg(test)]
+    SlidingBadShare,
+    #[cfg(test)]
+    SlidingReverseAsymmetry,
 }
 impl Fault {
     fn wrong_group(self) -> bool {
@@ -654,8 +659,11 @@ pub async fn run_loopback(config: Config) -> Result<(Summary, Summary)> {
             && sent.window_peak_payload_bytes == received.window_peak_payload_bytes
             && sent.window_codec_records == received.window_codec_records
             && sent.adaptive_allocation == received.adaptive_allocation
-            && sent.sliding.as_ref().map(|s| s.refills)
-                == received.sliding.as_ref().map(|s| s.refills),
+            && sent.sliding.as_ref().map(|s| (&s.assignment, s.refills))
+                == received
+                    .sliding
+                    .as_ref()
+                    .map(|s| (&s.assignment, s.refills)),
         "Stripe record/ACK counts differ"
     );
     Ok((sent, received))

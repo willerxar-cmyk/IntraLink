@@ -457,3 +457,185 @@ async fn striped_fixture_sliding_partial_secondary_repairs_only_missing_fragment
     }
     Ok(())
 }
+
+#[tokio::test]
+async fn striped_fixture_continuous_adaptive_all_modes_and_retirement() -> Result<()> {
+    for mode in [
+        Mode::WindowContinuousAdaptive,
+        Mode::WindowContinuousAdaptiveCutover,
+        Mode::WindowContinuousAdaptiveCompact,
+        Mode::WindowContinuousAdaptiveCompactCutover,
+    ] {
+        let config = Config::new(
+            mode,
+            24,
+            if mode.compact() {
+                window_wire::COMPACT_LIMIT
+            } else {
+                4 * window_wire::FRAGMENT + 17
+            },
+        )?;
+        let (sent, received) = run_loopback(config).await?;
+        for summary in [&sent, &received] {
+            let stats = summary
+                .sliding
+                .as_ref()
+                .context("Missing continuous stats")?;
+            let assignment = stats.assignment.as_ref().context("Missing assignment")?;
+            assert_eq!(
+                assignment.primary_bytes + assignment.secondary_bytes,
+                summary.bytes
+            );
+            assert_eq!(stats.refills, 20);
+            assert_eq!(stats.ack_samples, 24);
+            assert!(
+                stats.ack_p50_us <= stats.ack_p95_us
+                    && stats.ack_p95_us <= stats.ack_p99_us
+                    && stats.ack_p99_us <= stats.ack_max_us
+            );
+            assert_eq!(summary.window_peak_records, 4);
+            assert_eq!(
+                summary.window_codec_records,
+                if mode.compact() { 24 } else { 0 }
+            );
+            if mode.window_cutover() {
+                assert!(summary.repaired_records >= 1 && summary.repaired_records <= 4);
+                assert_eq!(summary.primary_only_records, 12);
+            } else {
+                assert_eq!(summary.repaired_records, 0);
+                assert_eq!(summary.primary_only_records, 0);
+            }
+            assert_eq!(
+                assignment.records.iter().sum::<usize>() + summary.primary_only_records,
+                24
+            );
+        }
+        assert!(sent.sliding.as_ref().unwrap().confidence.is_some());
+        assert!(received.sliding.as_ref().unwrap().confidence.is_none());
+    }
+    Ok(())
+}
+
+#[tokio::test]
+async fn striped_fixture_continuous_adaptive_inverts_real_wire_allocation() -> Result<()> {
+    let config = Config::new(
+        Mode::WindowContinuousAdaptive,
+        144,
+        4 * window_wire::FRAGMENT,
+    )?;
+    let published = AtomicUsize::new(0);
+    let acknowledged = AtomicUsize::new(0);
+    let (sent, received) = loopback(
+        config,
+        Fault::SlidingReverseAsymmetry,
+        &published,
+        &acknowledged,
+    )
+    .await?;
+    assert_eq!(published.load(Ordering::Acquire), 144);
+    assert_eq!(acknowledged.load(Ordering::Acquire), 144);
+    let host = sent.sliding.context("Missing host stats")?;
+    let viewer = received.sliding.context("Missing viewer stats")?;
+    assert_eq!(host.assignment, viewer.assignment);
+    let assignment = host.assignment.context("Missing assignment")?;
+    let confidence = host.confidence.context("Missing confidence")?;
+    println!("Continuous inversion assignment={assignment:?} confidence={confidence:?}");
+    assert!(
+        assignment.records[0] > 0 && assignment.records[2] > 0,
+        "Expected both allocation directions"
+    );
+    assert!(assignment.changes >= 3, "Expected low -> equal -> high");
+    assert!(confidence.valid >= 9);
+    assert!(confidence.valid + confidence.uncertain <= 144 / 4);
+    assert_eq!(host.refills, 140);
+    assert_eq!(sent.repaired_records, 0);
+    assert_eq!(received.repaired_records, 0);
+    Ok(())
+}
+
+#[tokio::test]
+async fn striped_fixture_continuous_adaptive_repair_after_share_change() -> Result<()> {
+    let config = Config::new(
+        Mode::WindowContinuousAdaptiveCutover,
+        64,
+        4 * window_wire::FRAGMENT,
+    )?;
+    for (fault, favored) in [(Fault::SlowSecondary, 0), (Fault::SlowPrimary, 2)] {
+        let published = AtomicUsize::new(0);
+        let acknowledged = AtomicUsize::new(0);
+        let (sent, received) = loopback(config, fault, &published, &acknowledged).await?;
+        assert_eq!(published.load(Ordering::Acquire), 64);
+        assert_eq!(acknowledged.load(Ordering::Acquire), 64);
+        let host = sent.sliding.context("Missing host stats")?;
+        let viewer = received.sliding.context("Missing viewer stats")?;
+        assert_eq!(host.assignment, viewer.assignment);
+        let assignment = host.assignment.context("Missing assignment")?;
+        assert!(
+            assignment.records[favored] > 0,
+            "No adaptation before cut: {assignment:?}"
+        );
+        assert_eq!(sent.primary_only_records, 32);
+        assert_eq!(sent.repaired_bytes, received.repaired_bytes);
+        assert!(sent.repaired_records >= 1 && sent.repaired_records <= 4);
+        let expected_fragment_count = if favored == 0 { 1 } else { 3 };
+        // The deliberately interrupted record has the selected share. Prior
+        // in-flight records may also need their remaining fragments repaired.
+        assert!(sent.repaired_bytes >= (expected_fragment_count * window_wire::FRAGMENT) as u64);
+        assert_eq!(
+            assignment.primary_bytes + assignment.secondary_bytes,
+            sent.bytes
+        );
+    }
+    Ok(())
+}
+
+#[tokio::test]
+async fn striped_fixture_continuous_adaptive_rejects_malformed_control() -> Result<()> {
+    let config = Config::new(Mode::WindowContinuousAdaptive, 8, 4 * window_wire::FRAGMENT)?;
+    for fault in [
+        Fault::SlidingBadShare,
+        Fault::BadTiming,
+        Fault::BadAdmission,
+        Fault::BadRecordBinding,
+        Fault::BadSecondaryBinding,
+        Fault::BadRepairMask,
+        Fault::RepeatedRepair,
+        Fault::WrongGroup,
+        Fault::WrongPeer,
+        Fault::LostAck,
+    ] {
+        let published = AtomicUsize::new(0);
+        let acknowledged = AtomicUsize::new(0);
+        assert!(
+            loopback(config, fault, &published, &acknowledged)
+                .await
+                .is_err()
+        );
+        assert_eq!(
+            published.load(Ordering::Acquire),
+            usize::from(fault == Fault::LostAck)
+        );
+        assert_eq!(acknowledged.load(Ordering::Acquire), 0);
+    }
+    Ok(())
+}
+
+#[tokio::test]
+async fn striped_fixture_continuous_adaptive_insufficient_lane_bytes_stay_equal() -> Result<()> {
+    let config = Config::new(
+        Mode::WindowContinuousAdaptive,
+        32,
+        window_wire::FRAGMENT + 1,
+    )?;
+    let (sent, received) = run_loopback(config).await?;
+    let host = sent.sliding.context("Missing host stats")?;
+    let viewer = received.sliding.context("Missing viewer stats")?;
+    assert_eq!(host.assignment, viewer.assignment);
+    let assignment = host.assignment.context("Missing assignment")?;
+    let confidence = host.confidence.context("Missing confidence")?;
+    assert_eq!(assignment.records, [0, 32, 0]);
+    assert_eq!(confidence.valid, 0);
+    assert_eq!(confidence.uncertain, 8);
+    assert_eq!(confidence.decisions, 0);
+    Ok(())
+}

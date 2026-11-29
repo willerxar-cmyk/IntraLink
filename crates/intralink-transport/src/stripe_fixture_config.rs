@@ -20,6 +20,10 @@ pub enum Mode {
     WindowSlidingCutover,
     WindowSlidingCompact,
     WindowSlidingCompactCutover,
+    WindowContinuousAdaptive,
+    WindowContinuousAdaptiveCutover,
+    WindowContinuousAdaptiveCompact,
+    WindowContinuousAdaptiveCompactCutover,
 }
 impl Mode {
     pub fn parse(value: &str) -> Result<Self> {
@@ -41,8 +45,14 @@ impl Mode {
             "window-sliding-cutover" => Ok(Self::WindowSlidingCutover),
             "window-sliding-compact" => Ok(Self::WindowSlidingCompact),
             "window-sliding-compact-cutover" => Ok(Self::WindowSlidingCompactCutover),
+            "window-continuous-adaptive" => Ok(Self::WindowContinuousAdaptive),
+            "window-continuous-adaptive-cutover" => Ok(Self::WindowContinuousAdaptiveCutover),
+            "window-continuous-adaptive-compact" => Ok(Self::WindowContinuousAdaptiveCompact),
+            "window-continuous-adaptive-compact-cutover" => {
+                Ok(Self::WindowContinuousAdaptiveCompactCutover)
+            }
             _ => anyhow::bail!(
-                "Expected a supported single, streams, connections, repair, window, window-adaptive or window-sliding mode (including cutover and Compact variants)"
+                "Expected a supported single, streams, connections, repair, window, window-adaptive window-sliding or window-continuous-adaptive mode (including cutover and Compact variants)"
             ),
         }
     }
@@ -66,6 +76,10 @@ impl Mode {
             Self::WindowSlidingCutover => 15,
             Self::WindowSlidingCompact => 16,
             Self::WindowSlidingCompactCutover => 17,
+            Self::WindowContinuousAdaptive => 18,
+            Self::WindowContinuousAdaptiveCutover => 19,
+            Self::WindowContinuousAdaptiveCompact => 20,
+            Self::WindowContinuousAdaptiveCompactCutover => 21,
         }
     }
 
@@ -90,6 +104,8 @@ impl Mode {
                 | Self::WindowAdaptiveCompactCutover
                 | Self::WindowSlidingCompact
                 | Self::WindowSlidingCompactCutover
+                | Self::WindowContinuousAdaptiveCompact
+                | Self::WindowContinuousAdaptiveCompactCutover
         )
     }
     pub(super) fn window_cutover(self) -> bool {
@@ -101,6 +117,8 @@ impl Mode {
                 | Self::WindowAdaptiveCompactCutover
                 | Self::WindowSlidingCutover
                 | Self::WindowSlidingCompactCutover
+                | Self::WindowContinuousAdaptiveCutover
+                | Self::WindowContinuousAdaptiveCompactCutover
         )
     }
 
@@ -111,6 +129,16 @@ impl Mode {
                 | Self::WindowSlidingCutover
                 | Self::WindowSlidingCompact
                 | Self::WindowSlidingCompactCutover
+        ) || self.continuous_adaptive()
+    }
+
+    pub(super) fn continuous_adaptive(self) -> bool {
+        matches!(
+            self,
+            Self::WindowContinuousAdaptive
+                | Self::WindowContinuousAdaptiveCutover
+                | Self::WindowContinuousAdaptiveCompact
+                | Self::WindowContinuousAdaptiveCompactCutover
         )
     }
 
@@ -125,7 +153,9 @@ impl Mode {
     }
 
     pub(super) fn alpn(self) -> &'static [u8] {
-        if self.sliding() {
+        if self.continuous_adaptive() {
+            CONTINUOUS_ADAPTIVE_ALPN
+        } else if self.sliding() {
             SLIDING_ALPN
         } else if self.adaptive() {
             ADAPTIVE_ALPN
@@ -172,7 +202,9 @@ impl Config {
 
     pub(super) fn hello(self, group: [u8; 32]) -> [u8; HELLO_BYTES] {
         let mut out = [0; HELLO_BYTES];
-        out[..4].copy_from_slice(if self.mode.sliding() {
+        out[..4].copy_from_slice(if self.mode.continuous_adaptive() {
+            b"ILW5"
+        } else if self.mode.sliding() {
             b"ILW4"
         } else if self.mode.adaptive() {
             b"ILW3"

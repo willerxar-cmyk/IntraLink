@@ -5,19 +5,20 @@ use crate::stripe_window::Manifest;
 use window_wire::{FRAGMENT, HEADER_BYTES, extent, fragment_header, mask, request, write_fragment};
 
 pub(super) const SECONDARY_BUDGET: Duration = Duration::from_millis(750);
-pub(super) const ODD: u64 = 0xaaaa_aaaa_aaaa_aaaa;
 
 pub(super) struct Completion {
     pub payload: Vec<u8>,
     pub present: u64,
     pub repaired_bytes: u64,
     pub repair_us: u64,
+    pub timing: Option<(u64, u64)>,
 }
 
 pub(super) struct Record {
     pub manifest: Manifest,
     pub selection: u64,
     pub payload: Vec<u8>,
+    pub adaptive: bool,
 }
 
 impl Record {
@@ -81,11 +82,16 @@ pub(super) async fn send(
                     tokio::time::sleep(SECONDARY_BUDGET * 2).await;
                 }
                 #[cfg(test)]
+                if fault == Fault::SlowSecondary {
+                    tokio::time::sleep(Duration::from_millis(300)).await;
+                }
+                #[cfg(test)]
                 if fault == Fault::SlidingSecondaryPartial {
                     // Deliver one intact secondary fragment, then an actual
                     // truncated fragment followed by a FIN on this QUIC stream.
                     ensure!(
-                        record.payload.len() >= 4 * FRAGMENT && record.selection == ODD,
+                        record.payload.len() >= 4 * FRAGMENT
+                            && record.selection == adaptive::Share::Equal.mask(),
                         "Invalid partial test profile"
                     );
                     write_fragment(stream, record.sequence(), 1, &record.payload, Fault::None)
@@ -118,6 +124,13 @@ pub(super) async fn send(
             && bits & !(mask(record.payload.len()) & record.selection) == 0,
         "Invalid sliding repair bitmap"
     );
+    let timing = if record.adaptive {
+        let mut timing = [0; 16];
+        streams.primary.1.read_exact(&mut timing).await?;
+        Some(adaptive::parse_timing(timing)?)
+    } else {
+        None
+    };
     // A second request, trailing byte or missing FIN is terminal.
     streams.primary.1.read_to_end(0).await?;
     let started = Instant::now();
@@ -144,6 +157,7 @@ pub(super) async fn send(
             started.elapsed().as_micros() as u64
         },
         present: mask(record.payload.len()),
+        timing,
         payload: record.payload,
     })
 }
@@ -201,24 +215,30 @@ pub(super) async fn receive(
     let expected = mask(record.payload.len());
     let mut primary_present = 0;
     let mut secondary_present = 0;
-    {
+    let (primary_time, secondary_time) = {
         let (mut secondary, mut primary): (Vec<Range<'_>>, Vec<Range<'_>>) = record
             .payload
             .chunks_mut(FRAGMENT)
             .enumerate()
             .partition(|(index, _)| record.selection & (1u64 << index) != 0);
-        let read_primary = read_ranges(
-            &mut streams.primary.1,
-            sequence,
-            &mut primary,
-            &mut primary_present,
-            false,
-        );
+        let read_primary = async {
+            let started = Instant::now();
+            let ok = read_ranges(
+                &mut streams.primary.1,
+                sequence,
+                &mut primary,
+                &mut primary_present,
+                false,
+            )
+            .await?;
+            Ok::<_, anyhow::Error>((ok, started.elapsed()))
+        };
         let read_secondary = async {
+            let started = Instant::now();
             let Some(stream) = streams.secondary.as_mut() else {
-                return Ok::<_, anyhow::Error>(record.selection == 0);
+                return Ok::<_, anyhow::Error>((record.selection == 0, started.elapsed()));
             };
-            match timeout(
+            let ok = match timeout(
                 SECONDARY_BUDGET,
                 read_ranges(
                     stream,
@@ -230,11 +250,13 @@ pub(super) async fn receive(
             )
             .await
             {
-                Ok(result) => result,
-                Err(_) => Ok(false),
-            }
+                Ok(result) => result?,
+                Err(_) => false,
+            };
+            Ok::<_, anyhow::Error>((ok, started.elapsed()))
         };
-        let (primary_ok, secondary_ok) = tokio::try_join!(read_primary, read_secondary)?;
+        let ((primary_ok, primary_time), (secondary_ok, secondary_time)) =
+            tokio::try_join!(read_primary, read_secondary)?;
         ensure!(
             primary_ok && primary_present == expected & !record.selection,
             "Incomplete primary record"
@@ -242,7 +264,8 @@ pub(super) async fn receive(
         if !secondary_ok {
             close_secondary(&streams.secondary_connection);
         }
-    }
+        (primary_time, secondary_time)
+    };
     let missing = expected & !(primary_present | secondary_present);
     ensure!(missing & !record.selection == 0, "Missing primary fragment");
     let started = Instant::now();
@@ -266,6 +289,23 @@ pub(super) async fn receive(
             .write_all(&request(sequence, requested))
             .await?;
     }
+    let timing = if record.adaptive {
+        let timing = adaptive::timing(primary_time, secondary_time);
+        #[cfg(test)]
+        let timing = if fault == Fault::BadTiming {
+            [0; 16]
+        } else {
+            timing
+        };
+        streams.primary.0.write_all(&timing).await?;
+        // Preserve a malformed test report through FIN so the host rejects it.
+        Some((
+            primary_time.as_micros().max(1) as u64,
+            secondary_time.as_micros().max(1) as u64,
+        ))
+    } else {
+        None
+    };
     streams.primary.0.finish()?;
     let mut repaired = 0;
     if missing != 0 {
@@ -300,6 +340,7 @@ pub(super) async fn receive(
             started.elapsed().as_micros() as u64
         },
         present,
+        timing,
         payload: record.payload,
     })
 }
