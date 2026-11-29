@@ -161,7 +161,8 @@ fn xdo(args: &[&str]) -> Result<String> {
     let output = Command::new("xdotool").args(args).output()?;
     ensure!(
         output.status.success(),
-        "Fixture native driver: {}",
+        "Fixture native driver {:?}: {}",
+        args,
         String::from_utf8_lossy(&output.stderr)
     );
     Ok(String::from_utf8(output.stdout)?.trim().to_owned())

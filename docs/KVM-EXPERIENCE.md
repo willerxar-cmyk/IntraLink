@@ -317,3 +317,16 @@ screen workers, exclusive keyboard/mouse ownership and release-before-
 switch continue to use the existing engines. Advanced local port choice
 is optional; no remote IP entry is required for native identity-only
 pairing. A saved grant does not claim online presence.
+
+## X11 physical transition presentation refinement
+
+The fullscreen physical control panel keeps a complete checked pixmap.
+State/owner changes use the full 960x540 canvas; animation-only updates
+restore and repaint only the union of the old/new bounded effect patch.
+The ordinary FULL effect region is at most 89x89 pixels; REDUCED and OFF
+retain their existing behavior. This is local UI work, not the capture
+or network media pipeline. No visual marker affects input authority.
+The 100ms active motion deadline is unchanged. Local exit causes are
+reported on the SAFE map only after the previous owner has been
+acknowledged released (or no remote owner existed). Errors in ACK or
+native geometry still cancel the input workers.

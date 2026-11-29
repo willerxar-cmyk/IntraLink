@@ -507,3 +507,24 @@ fixtures for native input/capture tests; never send test input to a
 user desktop. Real physical paired input, owner-operated graphical
 review and WAN are distinct gates. Keep exact candidate SHA and
 archive verification separate. No Android run while unavailable.
+
+## X11 spatial rendering regression
+
+The previously observed isolated BadWindow was secondary to the active
+100ms motion watchdog closing a slow physical panel. On the ProLiant
+debug fixture, diagnostic instrumentation observed 121.7ms and 104.6ms
+poll gaps; full local paint/presentation took about 94-101ms. Typed
+row packing reduced observed full presentation to about 46-60ms and
+restored the fixture. Dirty-region uploads then removed repeated full
+canvas packing during animation. Keep the original motion deadline,
+local focus/visibility, scope and ACK checks. Do not disable them to
+make a test pass.
+
+Run strict Clippy for intralink-input-x11 and combined app, ordinary
+adapter/app tests and all isolated native_xvfb_ adapter tests. The
+physical-surface fixture checks an exact native dirty rectangle,
+neighboring pixels, repaint persistence and invalid input. Repeat
+native_xvfb_combined_base_physical_edges on independent Xvfb displays,
+and retain full/partial measured local panel timings separately from
+actual media/remote input latency. Never run XTEST fixtures on a user
+desktop. See benchmarks/x11-spatial-presentation-20261129.txt.

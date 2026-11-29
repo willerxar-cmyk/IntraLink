@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased - X11 spatial KVM presentation efficiency
+
+- Pack native X11 canvas rows into reusable typed pixels, with the common RGB visual fast path and exact byte-order/channel-mask conversion. No unsafe code or dependency changes.
+- Present only the restored/current dirty rectangle for physical transition animation, retaining the complete validated offscreen pixmap. Full renders still update real owner/status/layout changes.
+- Keep the 100ms physical motion watchdog and acknowledged release/activation rules unchanged. Report the local stop reason on return to the SAFE spatial map after confirmed release.
+- Validate native partial pixels, untouched neighbors, repaint persistence, invalid regions, exact byte order and native Xvfb traversal. Android remains deferred.
+
 ## Unreleased - Guided combined desktop and spatial KVM
 
 - Add role-aware Control Devices and Allow Control to the graphical home for the full Windows and native X11 combined builds. Reuse existing independent screen and keyboard/mouse engines and safe workspaces, including multi-CLIENT layout.

@@ -458,7 +458,8 @@ impl Control {
                 for entry in &self.entries {
                     entry.priority(ViewPriority::Background);
                 }
-                physical::run(&review, &mut self.entries, window).await?;
+                let reason = physical::run(&review, &mut self.entries, window).await?;
+                self.spatial.physical_finished(reason);
                 self.reset_presentation();
             }
             Action::Layout | Action::Map | Action::LayoutEdit(_) if self.in_overview => {

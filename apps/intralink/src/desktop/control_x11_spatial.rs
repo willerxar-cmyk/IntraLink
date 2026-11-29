@@ -151,6 +151,10 @@ impl Panel {
     pub fn mark_painted(&mut self) {
         self.painted = Some(self.revision);
     }
+    pub fn physical_finished(&mut self, reason: &'static str) {
+        self.notice = Some(reason);
+        self.changed();
+    }
     pub fn is_spatial(&self) -> bool {
         self.map || self.editing.is_some()
     }

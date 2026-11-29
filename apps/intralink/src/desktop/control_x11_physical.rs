@@ -177,8 +177,13 @@ struct Physical<'a> {
     last_poll: Option<Instant>,
     gesture: ArmGesture,
     panel: Panel,
+    stop_reason: Option<&'static str>,
 }
 impl Physical<'_> {
+    fn stop(&mut self, reason: &'static str) -> Result<bool> {
+        self.stop_reason = Some(reason);
+        Ok(false)
+    }
     fn id(&self) -> u8 {
         self.owner.as_ref().map_or(0, VirtualPointer::id)
     }
@@ -241,32 +246,41 @@ impl Physical<'_> {
         window: &mut Window,
         names: &[&str],
     ) -> Result<bool> {
-        if self.started.elapsed() >= SESSION || !parent_open(parent)? {
-            return Ok(false);
+        if self.started.elapsed() >= SESSION {
+            return self.stop("KVM SESSION EXPIRED / INPUT SAFE");
+        }
+        if !parent_open(parent)? {
+            return self.stop("PARENT WORKSPACE CLOSED / INPUT SAFE");
         }
         ensure!(
             self.review.valid(entries),
             "Reviewed input lane changed; stop physical KVM"
         );
         let poll = window.poll()?;
-        if poll.closed
-            || poll
-                .events
-                .iter()
-                .any(|e| matches!(e, PadEvent::Local | PadEvent::Select(_)))
+        if poll.closed {
+            if let Some(reason) = poll.stop_reason {
+                eprintln!("Physical X11 surface stopped: {reason}");
+            }
+            return self.stop("KVM SURFACE CLOSED / INPUT SAFE");
+        }
+        if poll
+            .events
+            .iter()
+            .any(|e| matches!(e, PadEvent::Local | PadEvent::Select(_)))
         {
-            return Ok(false);
+            return self.stop("KVM RELEASED LOCALLY / INPUT SAFE");
         }
         if self.armed.is_some() && (!poll.ready || poll.interrupted) {
-            return Ok(false);
+            return self.stop("KVM LOST FOCUS OR VISIBILITY / INPUT SAFE");
         }
         if self.owner.is_some() && self.last_poll.is_some_and(|t| t.elapsed() > MOTION_GAP) {
-            return Ok(false);
+            eprintln!("Physical X11 control exceeded local motion deadline");
+            return self.stop("KVM PROCESSING DELAY / INPUT SAFE / RETRY");
         }
         self.last_poll = Some(Instant::now());
         if self.armed.is_none() {
             match self.gesture.action(&poll, window)? {
-                Some(Action::Close) => return Ok(false),
+                Some(Action::Close) => return self.stop("KVM CLOSED LOCALLY / INPUT SAFE"),
                 Some(Action::Arm) if entries.iter().all(|e| e.input.spatial_entry_ready()) => {
                     self.armed = Some(Instant::now());
                     self.detector.reset();
@@ -308,12 +322,12 @@ impl Physical<'_> {
             }
         } else {
             if self.armed.is_some_and(|t| t.elapsed() >= ARM) {
-                return Ok(false);
+                return self.stop("KVM ARM EXPIRED / INPUT SAFE");
             }
             if !motions_only(&poll) || !window.neutral()? {
                 // BASE is local-only. No held chord or wheel enters a CLIENT.
                 self.detector.reset();
-                return Ok(false);
+                return self.stop("LOCAL INPUT NOT NEUTRAL / INPUT SAFE");
             }
             let point = window.physical_position().context("Missing BASE pointer")?;
             let now = self.started.elapsed();
@@ -381,7 +395,7 @@ pub(super) async fn run(
     review: &PhysicalReview,
     entries: &mut [Entry],
     parent: &mut Window,
-) -> Result<()> {
+) -> Result<&'static str> {
     ensure!(
         review.valid(entries) && intralink_input_x11::observe_primary()? == review.observed,
         "Review changed before physical admission"
@@ -403,6 +417,7 @@ pub(super) async fn run(
         last_poll: None,
         gesture: ArmGesture::default(),
         panel: Panel::new(),
+        stop_reason: None,
     };
     let result = async {
         let names: Vec<_> = std::iter::once("BASE")
@@ -423,14 +438,16 @@ pub(super) async fn run(
     }
     .await;
     let owner = state.id();
+    #[cfg(test)]
+    state.panel.report_fixture();
     drop(window);
     // On uncertainty, abort every input worker before returning to the
     // ordinary viewer. Never promote a second owner or retry activation.
-    if result.is_err() {
+    if let Err(error) = result {
         for entry in entries.iter_mut() {
             entry.input.cancel();
         }
-        return result;
+        return Err(error);
     }
     if owner != 0
         && let Err(error) = release(slot(entries, owner)?, parent, Event::Deactivate).await
@@ -440,7 +457,11 @@ pub(super) async fn run(
         }
         return Err(error);
     }
-    Ok(())
+    // The notice describes the SAFE state only after the release ACK or
+    // when no remote owner existed. Failure still cancels every input lane.
+    state
+        .stop_reason
+        .context("Physical KVM ended without a local stop reason")
 }
 
 #[cfg(test)]

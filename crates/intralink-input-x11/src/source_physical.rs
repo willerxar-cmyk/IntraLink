@@ -156,7 +156,33 @@ mod tests {
         let observed = geometry::observe_primary()?;
         let mut pad = Pad::open_physical(observed)?;
         let pixels = vec![0x123456; 960 * 540];
+        let mut pixels = pixels;
+        use intralink_core::overview::Rect;
+        let patch = Rect {
+            x: 13,
+            y: 19,
+            w: 7,
+            h: 5,
+        };
+        assert!(pad.present_physical_region(&pixels, patch).is_err());
         pad.present_visual(&pixels, (960, 540))?;
+        for y in patch.y..patch.y + patch.h {
+            pixels[y * 960 + patch.x..y * 960 + patch.x + patch.w].fill(0x45abdc);
+        }
+        pad.present_physical_region(&pixels, patch)?;
+        assert!(
+            pad.present_physical_region(
+                &pixels,
+                Rect {
+                    x: 959,
+                    y: 539,
+                    w: 2,
+                    h: 1
+                }
+            )
+            .is_err()
+        );
+        assert!(pad.present_physical_region(&pixels[..5], patch).is_err());
         let (driver, index) =
             Connection::connect_with_extensions(Some(&name), &[Extension::Test], &[])?;
         let root = driver
@@ -165,6 +191,36 @@ mod tests {
             .nth(index as usize)
             .context("Missing test root")?
             .root();
+        let screen = driver
+            .get_setup()
+            .roots()
+            .nth(index as usize)
+            .context("Missing fixture screen")?;
+        let format = crate::capture::PixelFormat::read(driver.get_setup(), screen)?;
+        // The window includes the centered physical-canvas offset (32,114).
+        // Verify the exact patch, its untouched neighbor, and repaint persistence.
+        for repaint in [false, true] {
+            if repaint {
+                pad.paint()?;
+            }
+            for (x, y, rgb) in [
+                (45, 133, 0x45abdc),
+                (51, 137, 0x45abdc),
+                (44, 133, 0x123456),
+                (52, 137, 0x123456),
+            ] {
+                let image = driver.wait_for_reply(driver.send_request(&x::GetImage {
+                    format: x::ImageFormat::ZPixmap,
+                    drawable: x::Drawable::Window(pad.window),
+                    x,
+                    y,
+                    width: 1,
+                    height: 1,
+                    plane_mask: u32::MAX,
+                }))?;
+                assert_eq!(image.data(), &format.encode_rgb(rgb));
+            }
+        }
         driver.send_and_check_request(&x::SetInputFocus {
             revert_to: x::InputFocus::PointerRoot,
             focus: pad.window,

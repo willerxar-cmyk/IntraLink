@@ -109,7 +109,20 @@ pub(super) struct Panel {
     painted: Option<(bool, u8, u64)>,
     last: Option<Instant>,
     animating: bool,
+    #[cfg(test)]
+    fixture_metrics: FixtureMetrics,
 }
+
+#[cfg(test)]
+#[derive(Default)]
+struct FixtureMetrics {
+    full: usize,
+    partial: usize,
+    partial_pixels: usize,
+    full_max: Duration,
+    partial_max: Duration,
+}
+
 impl Panel {
     pub(super) fn new() -> Self {
         Self {
@@ -119,6 +132,8 @@ impl Panel {
             painted: None,
             last: None,
             animating: false,
+            #[cfg(test)]
+            fixture_metrics: FixtureMetrics::default(),
         }
     }
     pub(super) fn transition(&mut self, t: Transfer) {
@@ -152,7 +167,54 @@ impl Panel {
         {
             return Ok(());
         }
+        #[cfg(test)]
+        let measured = Instant::now();
+        let full = self.painted != Some(state);
+        let previous = self.patch.bounds();
         self.patch.restore(&mut self.canvas, SIZE);
+        if full {
+            self.paint_base(layout, names, armed, id, seconds);
+        }
+        self.paint_cue(layout, full);
+        if full {
+            window.present_visual(&self.canvas, SIZE)?;
+            #[cfg(test)]
+            {
+                self.fixture_metrics.full += 1;
+                self.fixture_metrics.full_max =
+                    self.fixture_metrics.full_max.max(measured.elapsed());
+            }
+        } else if let Some(region) = union(previous, self.patch.bounds()) {
+            window.present_physical_region(&self.canvas, region)?;
+            #[cfg(test)]
+            {
+                self.fixture_metrics.partial += 1;
+                self.fixture_metrics.partial_pixels =
+                    self.fixture_metrics.partial_pixels.max(region.w * region.h);
+                self.fixture_metrics.partial_max =
+                    self.fixture_metrics.partial_max.max(measured.elapsed());
+            }
+        }
+        self.painted = Some(state);
+        self.animating = animate;
+        self.last = Some(Instant::now());
+        Ok(())
+    }
+
+    #[cfg(test)]
+    pub(super) fn report_fixture(&self) {
+        let m = &self.fixture_metrics;
+        println!(
+            "X11_PHYSICAL_PANEL_METRICS full={} partial={} partial_max_pixels={} full_max_ms={:.3} partial_max_ms={:.3}",
+            m.full,
+            m.partial,
+            m.partial_pixels,
+            m.full_max.as_secs_f64() * 1000.0,
+            m.partial_max.as_secs_f64() * 1000.0
+        );
+    }
+
+    fn paint_base(&mut self, layout: &Layout, names: &[&str], armed: bool, id: u8, seconds: u64) {
         self.canvas.fill(0x101923);
         let title = if id > 0 {
             format!("REMOTE INPUT ACTIVE / {}", names[usize::from(id)])
@@ -220,22 +282,28 @@ impl Panel {
             1,
             0xa8b9ca,
         );
+    }
+
+    fn paint_cue(&mut self, layout: &Layout, marker: bool) {
         if let Some(cue) = self.cue.as_ref() {
             let t = cue.transfer;
             if let Some(r) = layout.rect(t.target) {
                 let axis = |v: u16, n: usize| (usize::from(v) * (n - 1) + 32767) / 65535;
                 let at = (r.x + axis(t.x, r.w), r.y + axis(t.y, r.h));
-                // Acknowledged entry only, clipped to the local panel.
-                overview::fill(
-                    &mut self.canvas,
-                    Rect {
-                        x: at.0.saturating_sub(2),
-                        y: at.1.saturating_sub(2),
-                        w: 5,
-                        h: 5,
-                    },
-                    0x63ddc2,
-                );
+                // The marker is part of the static canvas. Partial updates
+                // restore the exact saved pixels before drawing the next cue.
+                if marker {
+                    overview::fill(
+                        &mut self.canvas,
+                        Rect {
+                            x: at.0.saturating_sub(2),
+                            y: at.1.saturating_sub(2),
+                            w: 5,
+                            h: 5,
+                        },
+                        0x63ddc2,
+                    );
+                }
                 self.patch.draw(
                     &mut self.canvas,
                     SIZE,
@@ -246,10 +314,54 @@ impl Panel {
                 );
             }
         }
-        window.present_visual(&self.canvas, SIZE)?;
-        self.painted = Some(state);
-        self.animating = animate;
-        self.last = Some(Instant::now());
-        Ok(())
+    }
+}
+
+fn union(previous: Option<Rect>, current: Option<Rect>) -> Option<Rect> {
+    match (previous, current) {
+        (Some(a), Some(b)) => {
+            let x = a.x.min(b.x);
+            let y = a.y.min(b.y);
+            Some(Rect {
+                x,
+                y,
+                w: (a.x + a.w).max(b.x + b.w) - x,
+                h: (a.y + a.h).max(b.y + b.h) - y,
+            })
+        }
+        (a, b) => a.or(b),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn dirty_cue_region_covers_restoration_and_new_pixels() {
+        let a = Rect {
+            x: 0,
+            y: 10,
+            w: 20,
+            h: 15,
+        };
+        let b = Rect {
+            x: 15,
+            y: 4,
+            w: 20,
+            h: 15,
+        };
+        assert_eq!(
+            union(Some(a), Some(b)),
+            Some(Rect {
+                x: 0,
+                y: 4,
+                w: 35,
+                h: 21
+            })
+        );
+        assert_eq!(union(Some(a), None), Some(a));
+        assert_eq!(union(None, Some(b)), Some(b));
+        assert_eq!(union(None, None), None);
     }
 }

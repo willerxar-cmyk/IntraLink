@@ -88,6 +88,30 @@ impl PixelFormat {
             x::ImageOrder::MsbFirst => pixel.to_be_bytes(),
         }
     }
+    /// Pack one already-validated source row into the native 32-bit visual.
+    /// Select the common RGB mask/byte order once per row. The fourth
+    /// byte is always zero, even if the input canvas carries alpha.
+    pub(crate) fn encode_row(self, source: &[u32], factor: usize, out: &mut [[u8; 4]]) {
+        debug_assert!(matches!(factor, 1 | 2));
+        debug_assert_eq!(source.len(), out.len() * factor);
+        match (self.shifts, self.order) {
+            ([16, 8, 0], x::ImageOrder::LsbFirst) => {
+                for (dest, &rgb) in out.iter_mut().zip(source.iter().step_by(factor)) {
+                    *dest = (rgb & 0x00ff_ffff).to_le_bytes();
+                }
+            }
+            ([16, 8, 0], x::ImageOrder::MsbFirst) => {
+                for (dest, &rgb) in out.iter_mut().zip(source.iter().step_by(factor)) {
+                    *dest = (rgb & 0x00ff_ffff).to_be_bytes();
+                }
+            }
+            _ => {
+                for (dest, &rgb) in out.iter_mut().zip(source.iter().step_by(factor)) {
+                    *dest = self.encode_rgb(rgb);
+                }
+            }
+        }
+    }
     fn decode(self, bytes: &[u8], size: (u16, u16), out: &mut Vec<u8>) -> Result<()> {
         let expected = byte_count(size)?;
         ensure!(
@@ -211,6 +235,31 @@ impl NativeCapture {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn visual_row_packing_matches_scalar_masks_endian_and_sampling() -> Result<()> {
+        let source = [0xff12_3456, 0x009a_bcde, 0x80ff_0001, 0x1234_5678];
+        for order in [x::ImageOrder::LsbFirst, x::ImageOrder::MsbFirst] {
+            for masks in [
+                [0xff0000, 0xff00, 0xff],
+                [0xff, 0xff00, 0xff0000],
+                [0xff000000, 0xff, 0xff0000],
+            ] {
+                let format = PixelFormat::new(order, 24, 0, masks, 32, 32)?;
+                for factor in [1, 2] {
+                    let mut row = vec![[0xff; 4]; source.len() / factor];
+                    format.encode_row(&source, factor, &mut row);
+                    let expected = source
+                        .iter()
+                        .step_by(factor)
+                        .map(|&pixel| format.encode_rgb(pixel))
+                        .collect::<Vec<_>>();
+                    assert_eq!(row, expected);
+                }
+            }
+        }
+        Ok(())
+    }
+
     #[test]
     fn decode_checks_real_channel_masks_endian_and_size() -> Result<()> {
         let mut out = Vec::new();

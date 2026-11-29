@@ -32,6 +32,22 @@ pub(super) struct Patch {
 }
 
 impl Patch {
+    #[cfg(all(
+        target_os = "linux",
+        feature = "input-x11-preview",
+        feature = "desktop-preview"
+    ))]
+    pub(super) fn bounds(&self) -> Option<intralink_core::overview::Rect> {
+        self.region
+            .as_ref()
+            .map(|region| intralink_core::overview::Rect {
+                x: region.left,
+                y: region.top,
+                w: region.width,
+                h: region.height,
+            })
+    }
+
     pub(super) fn restore(&mut self, pixels: &mut [u32], size: (usize, usize)) -> bool {
         let Some(region) = self.region.take() else {
             return false;

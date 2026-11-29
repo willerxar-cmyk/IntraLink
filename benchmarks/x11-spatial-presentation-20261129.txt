@@ -1,0 +1,16 @@
+IntraLink X11 spatial presentation qualification - 2026-11-29
+Starting clean Windows main d3d5252441784a72782ee7c6061c8cb797661eb2, previous functional 144860b9c2fc9d797eb226a822eec8f33280751e.
+All prior Rust CI 46246854953, 46246434300, 46246356692, 46245271238, 46244695750 completed success.
+Android explicitly unavailable; no Android contact, source change, APK or test.
+
+Root cause (isolated Xvfb on ProLiant, debug build):
+PID 460787 diagnostic reproduced BadWindow after motion watchdog closed owned fullscreen window while owner=1. Measured poll gap 121.692ms. PID 461537 repeated gap 104.566ms; full draw 94.402ms at first owner, prior draws 92.624-101.089ms, paint ~10-12ms. Fixture mousemove then saw destroyed window. No transport failure evidenced. Temporary diagnostic edits removed.
+Typed row packing (PID 462226) retained exact native masks, endian, unused alpha zero; full draw 45.870-60.044ms. Previously failing BASE/right/BASE/left/F12 sequence passed; native ownership ACK assertions unchanged.
+Final implementation also packs/uploads only old/new effect patch on animation-only frames, max 89x89 (7921 pixels) instead of 960x540 (518400 pixels). Checked full native pixmap remains the exposure source; invalid bounds rejected, no partial presentation before upload checks. Reuse existing staging buffer and no unsafe/new dependency. Keep 100ms watchdog. SAFE exit notices only after ACK or no owner. No network, ALPN, permission, capture, Android or Windows runtime changes.
+
+Final source: all ten changed Rust file git blob hashes matched on Windows and Linux qualification trees before commit. Windows PID 16260 exit0 strict full Clippy, Rustfmt, 135 unit +26 CLI +1 duration +6 online =168 tests, 21 default ignored; 33 Python tests. Linux PID 465295 exit0 strict adapter and combined app Clippy; 12 adapter ordinary tests, 11 explicit native Xvfb adapter tests, 121 app unit +17 CLI +6 online +4 X11 CLI =148 regular app tests (14 ignored); 121 standalone media. Explicit combined CLIENT 2 and BASE 3 tests passed (native generated capture, XTEST/memory inputs, stop orders, matching, reviewed layout, real isolated physical traversal). Two additional fresh independent Xvfb physical-edge runs passed. Three final physical-edge repetitions:
+full=7 partial=17 partial_max_pixels=7921 full_max_ms=51.964 partial_max_ms=2.595
+full=7 partial=17 partial_max_pixels=7921 full_max_ms=51.634 partial_max_ms=3.030
+full=7 partial=18 partial_max_pixels=7921 full_max_ms=54.693 partial_max_ms=3.264
+All exact native sequences and ACK assertions passed. Native pixel regression verifies bounded physical region, untouched neighbors, repaint persistence and rejects partial-before-full/outside/malformed.
+Metrics are local debug UI rendering timings, not network latency, real hardware KVM or physical 1080p60. Xvfb only; no personal desktop capture/injection. No production signing or WAN claim. Existing Windows verified candidate 144860b retained; no reason to overwrite it.

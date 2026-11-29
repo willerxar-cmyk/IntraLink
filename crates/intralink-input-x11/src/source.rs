@@ -357,6 +357,25 @@ impl Pad {
             .present(&self.conn, self.window, self.gc, pixels, size)
     }
 
+    /// Repaint only a bounded decorative region of a previously presented
+    /// physical controller canvas. The source must be native-size and the
+    /// caller still owns all foreground consent and input checks.
+    pub fn present_physical_region(
+        &mut self,
+        pixels: &[u32],
+        region: intralink_core::overview::Rect,
+    ) -> Result<()> {
+        ensure!(
+            !self.closed && self.physical.is_some(),
+            "Not an open physical KVM surface"
+        );
+        self.verify_physical_surface()?;
+        self.visual
+            .as_mut()
+            .context("Missing physical canvas")?
+            .present_region(&self.conn, self.window, self.gc, pixels, region)
+    }
+
     fn paint(&self) -> Result<()> {
         if let Some(visual) = &self.visual {
             return visual.repaint(&self.conn, self.window, self.gc);

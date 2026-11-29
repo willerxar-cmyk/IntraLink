@@ -567,3 +567,18 @@ before further routine polling. These are sampled checks, not atomic
 OS/transport guarantees. X11 retains existing native panel/local-grant
 checks. Physical lock/suspend, visibility and release tests remain
 necessary. Android is not touched in this cycle.
+
+## X11 bounded physical presentation updates
+
+The physical panel can update a bounded rectangle only on an already
+presented complete native-size canvas. Validate dimensions/overflow and
+exact physical window geometry; every native upload is checked before
+copying to the owned window. The reusable offscreen pixmap remains the
+source of exposure repaint. A failed upload invalidates the pixmap and
+fails the session rather than displaying an incomplete update. Typed
+packing preserves verified channel masks and image byte order, discards
+unused alpha, and uses safe Rust. The transition effect is decorative
+and never supplies pointer coordinates or grants. The existing local
+motion deadline, focus/visibility, neutral and ACK/ownership checks
+remain intact. Stop notices assert SAFE only after confirmed release or
+when no owner existed; uncertain release cancels the input workers.
