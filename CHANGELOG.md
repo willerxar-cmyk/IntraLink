@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased - Pending-grant cancellation and D3D11 packed readback
+
+- Observe cancellation of the pending fixed-pipeline capture reply independently of its deadline. Prioritize that loss over publication of a previous completion; retain the existing stop and join order.
+- Copy contiguous mapped texels in one operation, append only initialized rows for padded maps, and reuse capacity without zero-filling a frame before overwriting it. Preserve D3D11 identity, pitch, extent, map lifetime and removal checks.
+- Extend the native generated-texture check with exact full-HD and odd-width pixels and repeated allocation reuse. Keep the native timing mode opt-in; no combined, adaptive, input, codec, wire or permission expansion.
+
 ## Unreleased - Guarded fixed WGC host pacing
 
 - Enable explicit --precise-pacing on the locally reviewed fixed-quality v8 WGC read-only share pipeline in the full guarded Windows build.

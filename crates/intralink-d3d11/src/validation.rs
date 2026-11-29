@@ -12,13 +12,16 @@ use windows_capture::d3d11::create_d3d_device;
 use crate::Readback;
 
 fn texture(device: &ID3D11Device, width: u32, bytes: &[u8]) -> Result<ID3D11Texture2D> {
+    let row = crate::readback::layout(width, 1)?.0;
     ensure!(
-        bytes.len() == width as usize * 4 * 4,
+        !bytes.is_empty() && bytes.len().is_multiple_of(row),
         "Invalid fixture pixels"
     );
+    let height = u32::try_from(bytes.len() / row)?;
+    crate::readback::layout(width, height)?;
     let desc = D3D11_TEXTURE2D_DESC {
         Width: width,
-        Height: 4,
+        Height: height,
         MipLevels: 1,
         ArraySize: 1,
         Format: DXGI_FORMAT_R8G8B8A8_UNORM,
@@ -139,8 +142,30 @@ pub fn verify_native_boundary() -> Result<()> {
         output == bytes,
         "New readback after pending cancellation returned incorrect pixels"
     );
+    // Full-size and odd-width surfaces exercise the native packed/padded
+    // row layouts, including the allocation and recycled-output paths.
+    for (width, height) in [(1920, 1080), (1919, 7)] {
+        let (_, length) = crate::readback::layout(width, height)?;
+        let pixels: Vec<u8> = (0..length)
+            .map(|i| (i.wrapping_mul(37).wrapping_add(i / 127)) as u8)
+            .collect();
+        let source = texture(&device, width, &pixels)?;
+        let mut output = Vec::new();
+        let mut reader = Readback::default();
+        reader.copy_texture(&device, &context, &source, &mut output)?;
+        ensure!(
+            output == pixels,
+            "Native full-size or odd-width pixels changed"
+        );
+        let capacity = output.capacity();
+        reader.copy_texture(&device, &context, &source, &mut output)?;
+        ensure!(
+            output == pixels && output.capacity() == capacity && reader.allocations() == 1,
+            "Native recycled readback pixels or allocation changed"
+        );
+    }
     println!(
-        "Native staged readback: exact RGBA, single pending generation, reset rejection, reuse and cancellation passed"
+        "Native staged readback: exact RGBA, full-size and odd-width pixels, single pending generation, reset rejection, reuse and cancellation passed"
     );
     Ok(())
 }

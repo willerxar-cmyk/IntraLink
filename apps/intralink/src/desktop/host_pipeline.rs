@@ -71,6 +71,18 @@ impl DemandGate {
         Ok(started)
     }
 
+    /// Observe receiver cancellation independently of the capture deadline.
+    /// Dropping this wait leaves the grant and its single reply intact.
+    async fn wait_cancelled(&mut self) -> Result<()> {
+        self.pending
+            .as_mut()
+            .context("Missing pending capture demand")?
+            .reply
+            .closed()
+            .await;
+        Ok(())
+    }
+
     pub(super) fn cancel(&mut self) {
         self.pending.take();
     }
@@ -341,9 +353,16 @@ pub(super) async fn run(
             let busy = lane.as_ref().is_some_and(EncodeLane::busy);
             let available = lane.as_ref().is_none_or(EncodeLane::can_accept);
             let due = gate.due();
+            let pending = !gate.empty();
 
             tokio::select! {
                 biased;
+                cancelled = gate.wait_cancelled(), if pending => {
+                    cancelled?;
+                    // Do not wait for a low-FPS/background deadline or
+                    // publish an older completion after the grant is lost.
+                    break;
+                }
                 done = async { lane.as_mut().context("Missing encoder lane")?.complete().await }, if busy => {
                     let result = done?;
                     let active = source.as_mut().context("Missing capture source")?;
@@ -370,7 +389,7 @@ pub(super) async fn run(
                     encode_queue += result.queued_for;
                     lane.as_mut().context("Missing encoder lane")?.advance()?;
                 }
-                request = requests.recv(), if available && gate.empty() => {
+                request = requests.recv(), if available && !pending => {
                     let Some(request) = request else { break; };
                     indicator.update();
                     if task.is_finished() || stop_state.stopped_pipeline(indicator, precise_pacing)
@@ -609,6 +628,33 @@ mod tests {
         gate.cancel();
         assert!(gate.empty());
         assert!(third_response.blocking_recv().is_err());
+        Ok(())
+    }
+
+    #[tokio::test]
+    async fn pending_demand_cancellation_precedes_future_deadline() -> Result<()> {
+        let config = VideoConfig::new(540, 1, 75, 30).unwrap();
+        let mut gate = DemandGate::new(config);
+        let (first, response) = request(config);
+        gate.next = Instant::now() + Duration::from_secs(5);
+        gate.offer(first)?;
+        let due = gate.due().context("Missing test deadline")?;
+        // Cancel a select branch without losing or consuming the grant.
+        tokio::select! {
+            biased;
+            result = gate.wait_cancelled() => anyhow::bail!("Live demand canceled: {result:?}"),
+            _ = std::future::ready(()) => {}
+        }
+        assert_eq!(gate.due(), Some(due));
+        drop(response);
+        tokio::select! {
+            biased;
+            result = gate.wait_cancelled() => result?,
+            _ = wait_due(Some(due)) => anyhow::bail!("Canceled grant waited for its deadline"),
+        }
+        assert_eq!(gate.due(), Some(due));
+        gate.cancel();
+        assert!(gate.empty());
         Ok(())
     }
 

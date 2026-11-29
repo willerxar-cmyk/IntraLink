@@ -235,18 +235,28 @@ impl Readback {
         let pitch = mapped.RowPitch as usize;
         ensure!(!mapped.pData.is_null(), "Null D3D11 mapped pointer");
         let span = checked_span(row, pitch, rows)?;
-        output.resize(length, 0);
+        // Reuse capacity without zero-filling a fresh or retargeted frame.
+        // Packed maps need only one copy; padded maps must never read padding.
+        output.clear();
+        output.reserve(length);
         let base = mapped.pData.cast::<u8>();
-        // D3D11 guarantees the mapped rows are valid until Unmap. Only read
-        // initialized texels, not undefined row padding. The guard owns the map.
-        for (y, destination) in output.chunks_exact_mut(row).enumerate() {
-            let offset = y * pitch;
-            debug_assert!(offset + row <= span);
-            // SAFETY: checked_span proved offset arithmetic and isize limits;
-            // the validated texture has height rows of pitch bytes.
-            let source = unsafe { slice::from_raw_parts(base.add(offset), row) };
-            destination.copy_from_slice(source);
+        if pitch == row {
+            debug_assert_eq!(span, length);
+            // SAFETY: all mapped rows are contiguous initialized texels,
+            // checked_span bounds the full length, and Unmap is still owned.
+            let source = unsafe { slice::from_raw_parts(base, length) };
+            output.extend_from_slice(source);
+        } else {
+            for y in 0..rows {
+                let offset = y * pitch;
+                debug_assert!(offset + row <= span);
+                // SAFETY: checked_span bounds the offset and row length.
+                // Only initialized texels are read, never native padding.
+                let source = unsafe { slice::from_raw_parts(base.add(offset), row) };
+                output.extend_from_slice(source);
+            }
         }
+        debug_assert_eq!(output.len(), length);
         drop(_unmap);
         // SAFETY: the live device is queried after the copy and unmap; a
         // removed device must not publish the just-read pixels.

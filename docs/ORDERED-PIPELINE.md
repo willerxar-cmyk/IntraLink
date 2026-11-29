@@ -27,3 +27,16 @@ The diagnostic now uses a calm labeled scene instead of the previous dense visib
 ### Capture-start scheduling
 
 The fixed pipeline now reserves the next demand early, with a local single-use monotonic start grant. Future deadlines follow verified actual capture-call starts, and a shared foreground gate awaits one absolute deadline. Existing authorization and credit bounds remain intact. See [CAPTURE-GRANTS.md](CAPTURE-GRANTS.md).
+
+### Pending-demand cancellation (2026-11-29)
+
+The fixed pipeline separately awaits closure of the pending request's
+reply channel, even before the absolute capture deadline or while the
+ordered lane is occupied. The cancellation branch precedes completion
+and deadline branches; observed loss stops the session rather than
+publishing an older completion or waiting for a low-FPS deadline.
+Dropping the cancellation wait during another select branch does not
+consume the grant. The existing capture-start permit, local stop,
+geometry/health checks, ordered credit and network-first cleanup
+remain unchanged. A native driver call already in progress is not
+preemptible, and the checks are not an atomic network/OS guarantee.

@@ -710,3 +710,17 @@ shows benefit, but owner-operated physical sessions, actual lock/suspend,
 multi-device performance and WAN still require qualification. Do not
 enable this policy by default or propagate it into bound/adaptive
 combined producers until those gates pass.
+
+### Pending-demand cancellation and mapped texel copy gate (2026-11-29)
+
+Run the previous precise pacing gate plus the portable cancellation
+regression (pending reply lost before an otherwise future deadline).
+Run strict readback-adapter Clippy/tests and the Windows generated
+desktop-geometry-check; require native full-HD and odd-width exact
+RGBA and recycled capacity, prior device/context/geometry rejection,
+single staging ownership, reset/duplicate/cancel safety. The packed
+map path appends a single validated texel span; padded maps append only
+initialized row bytes, never padding. Copy timing includes Unmap and
+is CPU wall-clock, not isolated GPU execution. Retain the visual gate,
+compare old/new using identical generated workload and precise pacing
+with alternating runs, and do not infer physical presentation or WAN.

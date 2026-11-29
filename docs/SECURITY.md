@@ -658,3 +658,14 @@ capture, and join timer/encode/native work. Native read-only visibility
 checks use the existing guarded Windows adapter, not input injection.
 This is a sampled guard, not an atomic lock/suspend or OS/transport
 guarantee. Actual owner-operated physical qualification remains open.
+
+## Fixed pipeline pending-demand loss
+
+A pending authenticated demand's reply receiver is independently watched
+while waiting for its monotonic deadline. Observed cancellation has
+priority over a completed encoder publication; stop and existing
+network-first cleanup follow. No additional authority is granted by the
+timer or the wait. The packed D3D11 path retains all device, layout,
+extent, pitch, map lifetime and post-unmap device removal checks; padded
+row bytes are never copied. This does not preempt an already-running
+native driver call or replace the operator's separate consent.
