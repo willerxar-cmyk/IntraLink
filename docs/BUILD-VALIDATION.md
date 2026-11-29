@@ -596,3 +596,30 @@ decodes per full second, preserving stalls and excluding the partial
 tail. Short/fidelity diagnostics still work with the same bounds.
 No real 1080p60 certification from this fixture. See
 benchmarks/desktop-sustained-performance-20261129.txt.
+
+## Bounded software restart-row JPEG decoding
+
+Full desktop builds with jpeg-parallel can decode 720p/1080p narrow compatible
+single-scan baseline JFIF 8-bit 4:4:4 row-restart representation in two
+to four independent strips. The original full-image header, negotiated
+geometry, color, encoded and decoded size limits are checked first.
+Strip dimensions and restart count are derived from the checked MCU
+row interval; byte stuffing, ordering, nonempty segments and terminal
+EOI are checked. Each reconstructed strip is decoded by the existing
+Image decoder, not a new native backend. Reuse bounded compressed
+buffers and the existing unpublished RGB scratch; no pixels are
+published until every worker joins successfully. A process-wide
+nonblocking extra-worker budget limits parallel decode to at most
+three extra workers per frame and twelve total (also bounded by local
+available CPUs). Other valid JPEG layouts and CPU-budget-limited
+receivers retain the existing serial software path. Keep 540p serial in production: isolated four-strip timing regressed on Windows, although it improved on Linux. The diagnostic still explicitly compares both paths at all tiers.
+
+The explicit desktop-profile-check --encoder now also compares both
+real receiver paths on identical generated 2/4-strip JPEG payloads,
+including RGB-to-presentation conversion. Alternate order, warm
+buffers, 12 samples, and exact decoded pixel comparison. Test 540/720/1080,
+serial/parallel, malformed marker order, truncated end and unchanged
+published pixels. Run strict portable and full-feature lint/test;
+then the existing 1200-record WGC loopback and full visual comparison.
+These results are not real multi-device or sustained physical display
+qualification. See benchmarks/desktop-restart-jpeg-decode-20261129.txt.

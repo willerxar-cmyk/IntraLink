@@ -611,3 +611,18 @@ error, including cleanup errors that accompany an earlier session
 error. This is conservative local failure handling; an actual remote
 release still depends on confirmed ACK or the receiving owner's
 disconnect/stop watchdog. No new permissions or protocol.
+
+## Checked restart-row decoder acceleration
+
+Remote compressed data is not assumed to come from the local encoder.
+At 720p/1080p the optimized path recognizes only a narrow compatible baseline JFIF
+representation after normal bounded JPEG header/geometry validation.
+Check the MCU interval and expected nonempty strip ranges, byte
+stuffing, restart order, terminal EOI and reconstructed lengths before
+decoding each strip with the same existing Image library. Decode only
+into disjoint unpublished RGB scratch; a worker/scan error prevents
+publication. Ordinary layouts continue through the original decoder;
+the additional worker budget never expands protocol limits or grants.
+This is a structural optimization using the same library's decoding
+semantics, not independent entropy/security certification or a native
+hardware decoder admission. No unsafe code or new dependency.

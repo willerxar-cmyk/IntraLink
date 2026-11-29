@@ -150,6 +150,11 @@ pub(super) fn run() -> Result<()> {
         metrics("bounded_rust_jpeg", height, new.len(), new_times);
         metrics("parallel_2", height, two_bytes.len(), two_times);
         metrics("parallel_4", height, four_bytes.len(), four_times);
+        #[cfg(feature = "jpeg-parallel")]
+        {
+            compare_restart_decode(config, &two_bytes, 2)?;
+            compare_restart_decode(config, &four_bytes, 4)?;
+        }
         profile_stages(config, frame)?;
     }
     println!("encoder_check=passed; local generated pixels only, no capture or network.");
@@ -217,6 +222,88 @@ fn profile_stages(config: VideoConfig, frame: image::RgbaImage) -> Result<()> {
             config.height(),
             times[SAMPLES / 2 - 1].as_secs_f64() * 1000.0,
             times[SAMPLES - 1].as_secs_f64() * 1000.0
+        );
+    }
+    Ok(())
+}
+
+/// Compare both real decode paths on the same locally generated compressed
+/// record, including header validation and RGB-to-presentation conversion.
+#[cfg(feature = "jpeg-parallel")]
+fn compare_restart_decode(config: VideoConfig, record: &[u8], strips: usize) -> Result<()> {
+    use std::time::{Duration, Instant};
+    const SAMPLES: usize = 12;
+    ensure!(record.first() == Some(&JPEG_TAG), "Expected generated JPEG");
+    let data = &record[1..];
+    let mut serial_pixels = Vec::new();
+    let mut parallel_pixels = Vec::new();
+    let mut serial_scratch = Vec::new();
+    let mut parallel_scratch = Vec::new();
+    let mut restart = super::decoder::restart::RestartDecoder::default();
+    super::decoder::decode_jpeg(config, data, &mut serial_pixels, &mut serial_scratch, None)?;
+    if !super::decoder::decode_jpeg(
+        config,
+        data,
+        &mut parallel_pixels,
+        &mut parallel_scratch,
+        Some(&mut restart),
+    )? {
+        println!(
+            "restart_decode_comparison=skipped, height={}, strips={strips}, reason=local_worker_budget",
+            config.height()
+        );
+        return Ok(());
+    }
+    ensure!(
+        parallel_pixels == serial_pixels,
+        "Restart decode differs from full decode"
+    );
+    let mut serial = Vec::with_capacity(SAMPLES);
+    let mut parallel = Vec::with_capacity(SAMPLES);
+    for i in 0..SAMPLES {
+        for split in if i.is_multiple_of(2) {
+            [false, true]
+        } else {
+            [true, false]
+        } {
+            let start = Instant::now();
+            if split {
+                ensure!(
+                    super::decoder::decode_jpeg(
+                        config,
+                        data,
+                        &mut parallel_pixels,
+                        &mut parallel_scratch,
+                        Some(&mut restart)
+                    )?,
+                    "Local decode worker budget changed during isolated comparison"
+                );
+                parallel.push(start.elapsed());
+            } else {
+                super::decoder::decode_jpeg(
+                    config,
+                    data,
+                    &mut serial_pixels,
+                    &mut serial_scratch,
+                    None,
+                )?;
+                serial.push(start.elapsed());
+            }
+        }
+        ensure!(
+            parallel_pixels == serial_pixels,
+            "Restart decode pixel mismatch"
+        );
+    }
+    for (label, times) in [("full_image", &mut serial), ("restart_rows", &mut parallel)] {
+        times.sort_unstable();
+        let at = |p: usize| -> Duration { times[(SAMPLES * p).div_ceil(100) - 1] };
+        println!(
+            "decoder={label}, height={}, strips={strips}, samples={SAMPLES}, bytes={}, p50_ms={:.3}, p95_ms={:.3}, pixels_exact=true",
+            config.height(),
+            record.len(),
+            at(50).as_secs_f64() * 1000.,
+            at(95).as_secs_f64() * 1000.
         );
     }
     Ok(())

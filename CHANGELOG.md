@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased - Bounded parallel JPEG restart-row decoder
+
+- Decode compatible 720p/1080p baseline 4:4:4 row-restart JPEGs as independent bounded strips with the existing software decoder; join before publishing the complete validated canvas.
+- Keep ordinary JPEG formats and CPU-budget-limited viewers on the same full-image decoder. Validate original geometry, scan structure, ordered restart markers and bounded reconstructed strip sizes; retain atomic failure behavior.
+- Add same-compressed-record full-image/restart-row A/B timing and exact pixel comparison to the local encoder diagnostic. No codec quality, wire format, dependency, capture or permission changes.
+
 ## Unreleased - Sustained owned-window pipeline diagnostics
 
 - Extend the explicit Windows WGC generated-window/QUIC loopback diagnostic with a bounded 60-1200 record run, keeping the short serial/overlap and fidelity comparisons separate.

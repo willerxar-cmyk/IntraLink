@@ -1,0 +1,214 @@
+IntraLink restart-row JPEG decode optimization - 2026-11-29
+Starting clean main 177682c57bdf25d57c12b9ba94892e113a8fe065; CI 46269697556 and 46269591384 completed success. Android unavailable; no contact/build/test. No user vault, real monitor capture, physical native injection, firewall or network changes.
+
+Baseline: exact verified preserved diagnostic binary dist/desktop-sustained-diagnostic-20261129/intralink.exe SHA256 c438f0b27ee866966434d142963b4b383f5a4eee6681bc0004ef51aad084ae75. PID 29744 exit0. Existing encoder comparison, then same 1200-record generated moving chart WGC/QUIC local loopback diagnostic. Exact output follows:
+encoder=image_reference, height=1080, quality=75, sampling=444, samples=12, bytes=515502, p50_ms=46.073, p95_ms=48.053, worst_ms=48.053
+encoder=bounded_rust_jpeg, height=1080, quality=75, sampling=444, samples=12, bytes=517257, p50_ms=24.144, p95_ms=25.707, worst_ms=25.707
+encoder=parallel_2, height=1080, quality=75, sampling=444, samples=12, bytes=517262, p50_ms=15.850, p95_ms=16.975, worst_ms=16.975
+encoder=parallel_4, height=1080, quality=75, sampling=444, samples=12, bytes=517285, p50_ms=11.394, p95_ms=13.458, worst_ms=13.458
+profile_height=1080, jpeg_workers=4, jpeg_records=12, samples=12
+stage=resize_rgb, height=1080, p50_ms=1.085, worst_ms=2.195
+stage=tiles_compare, height=1080, p50_ms=0.192, worst_ms=0.205
+stage=jpeg, height=1080, p50_ms=11.664, worst_ms=12.538
+stage=total_encode, height=1080, p50_ms=12.906, worst_ms=14.936
+encoder=image_reference, height=720, quality=75, sampling=444, samples=12, bytes=249907, p50_ms=21.313, p95_ms=23.573, worst_ms=23.573
+encoder=bounded_rust_jpeg, height=720, quality=75, sampling=444, samples=12, bytes=250627, p50_ms=11.145, p95_ms=12.342, worst_ms=12.342
+encoder=parallel_2, height=720, quality=75, sampling=444, samples=12, bytes=250632, p50_ms=7.747, p95_ms=8.315, worst_ms=8.315
+encoder=parallel_4, height=720, quality=75, sampling=444, samples=12, bytes=250643, p50_ms=5.488, p95_ms=6.462, worst_ms=6.462
+profile_height=720, jpeg_workers=4, jpeg_records=12, samples=12
+stage=resize_rgb, height=720, p50_ms=0.529, worst_ms=1.097
+stage=tiles_compare, height=720, p50_ms=0.083, worst_ms=0.090
+stage=jpeg, height=720, p50_ms=5.530, worst_ms=5.865
+stage=total_encode, height=720, p50_ms=6.141, worst_ms=6.483
+encoder=image_reference, height=540, quality=75, sampling=444, samples=12, bytes=143529, p50_ms=11.719, p95_ms=12.577, worst_ms=12.577
+encoder=bounded_rust_jpeg, height=540, quality=75, sampling=444, samples=12, bytes=143907, p50_ms=6.081, p95_ms=6.667, worst_ms=6.667
+encoder=parallel_2, height=540, quality=75, sampling=444, samples=12, bytes=143929, p50_ms=4.351, p95_ms=4.645, worst_ms=4.645
+encoder=parallel_4, height=540, quality=75, sampling=444, samples=12, bytes=143931, p50_ms=3.121, p95_ms=3.425, worst_ms=3.425
+profile_height=540, jpeg_workers=4, jpeg_records=12, samples=12
+stage=resize_rgb, height=540, p50_ms=0.238, worst_ms=0.614
+stage=tiles_compare, height=540, p50_ms=0.043, worst_ms=0.052
+stage=jpeg, height=540, p50_ms=3.154, worst_ms=3.485
+stage=total_encode, height=540, p50_ms=3.450, worst_ms=4.013
+encoder_check=passed; local generated pixels only, no capture or network.
+pipeline=true, bounded_lock_wait=false, staged_readback=false, records=1200, changed=1193, repeats=7, no_updates=0, native_samples=1200, overlapping_captures=744, elapsed_s=25.920, records_fps=46.30, changed_fps=46.03, capture_ms=12346.827, encode_ms=15883.181, media_bytes=209761724
+validated_changed_decode_fps=46.00, receiver_elapsed_s=25.934, decoded_per_complete_second=[44, 55, 55, 56, 54, 55, 55, 53, 40, 42, 43, 43, 43, 44, 44, 43, 42, 42, 43, 43, 44, 43, 43, 43, 43], min=Some(40), scope=local_loopback_decode_not_presentation
+stage=capture_to_validated_decode, samples=1193, p50_ms=43.857, p95_ms=52.987, p99_ms=57.206, worst_ms=81.938
+stage=planned_wait, samples=1200, p50_ms=7.106, p95_ms=16.635, p99_ms=16.658, worst_ms=16.662
+stage=start_lateness, samples=1200, p50_ms=4.629, p95_ms=11.006, p99_ms=13.645, worst_ms=79.492
+stage=actual_capture_cadence, samples=1199, p50_ms=21.369, p95_ms=27.758, p99_ms=30.353, worst_ms=69.195
+stage=native_capture, samples=1200, p50_ms=10.057, p95_ms=13.210, p99_ms=14.979, worst_ms=58.413
+stage=encoder_queue, samples=1200, p50_ms=0.061, p95_ms=1.258, p99_ms=3.256, worst_ms=7.818
+stage=encode, samples=1200, p50_ms=14.079, p95_ms=18.952, p99_ms=21.072, worst_ms=23.913
+stage=publication_delay, samples=1200, p50_ms=4.307, p95_ms=10.581, p99_ms=12.237, worst_ms=14.413
+stage=local_delivery, samples=1193, p50_ms=1.618, p95_ms=2.222, p99_ms=3.167, worst_ms=4.801
+stage=viewer_decode, samples=1193, p50_ms=11.087, p95_ms=14.669, p99_ms=16.849, worst_ms=19.331
+capture_contention_polls=3, affected_attempts=2
+staged_map_polls=0, staged_wait_ms=0.000
+stage=staged_interpoll_wait, samples=1200, p50_ms=0.000, p95_ms=0.000, p99_ms=0.000, worst_ms=0.000
+stage=generation_notification_wait, samples=1200, p50_ms=0.000, p95_ms=0.000, p99_ms=3.213, worst_ms=16.641
+stage=callback_contention_wait, samples=1200, p50_ms=0.000, p95_ms=0.000, p99_ms=0.000, worst_ms=0.081
+stage=native_consume, samples=1200, p50_ms=10.002, p95_ms=12.868, p99_ms=14.115, worst_ms=41.696
+stage=scale_submission, samples=1200, p50_ms=0.387, p95_ms=0.596, p99_ms=1.786, worst_ms=3.575
+stage=copy_submission, samples=1200, p50_ms=0.004, p95_ms=0.008, p99_ms=0.078, worst_ms=0.164
+stage=map_wait, samples=1200, p50_ms=8.543, p95_ms=11.036, p99_ms=12.360, worst_ms=14.519
+stage=cpu_row_copy_unmap, samples=1200, p50_ms=0.926, p95_ms=2.502, p99_ms=3.277, worst_ms=5.350
+extended_pipeline_check=passed; generated owned window and authenticated QUIC loopback only.
+
+Implementation: with existing optional jpeg-parallel feature, validate original bounded Image JPEG header/geometry/color and only split narrow JFIF baseline 8-bit three-component 4:4:4 single interleaved scans with two standard table indices, complete expected DRI row interval and 2-4 restart strips. No trusted producer assumption. Verify ordered restart markers, byte stuffing, nonempty ranges and terminal EOI; reject malformed recognized scan structure. Reconstruct each independent strip from bounded header plus compressed range, adjust height/remove DRI, decode via same bounded Image JPEG decoder into disjoint RGB scratch slices; join before converting or publishing complete pixels. No remote native codec, dependency, wire format, capture permissions or codec quality change. Other JPEG representations or insufficient CPU worker budget retain original serial decoder. Nonblocking process-wide limit <=12 extra decode workers, <=3 per frame, caller decodes first strip. This is structural validation and same library's decoding behavior, not independent security certification of all JPEG entropy. Exact same-record alternating full-image versus restart-row comparison added to --encoder. First lint flagged benchmark-only function in example target; relocated to benchmark module, not suppressed.
+
+Initial parallel decoder (all heights), Windows PID 20832 exit0, strict full and portable Clippy, 178 ordinary Rust tests (145+26+1+6,22 ignored), optimized binary SHA256 80aa8e7f513f686fcd99e05e3df313b5b6fafe7efe8fc0ac6370306de9e8318f. Same-record benchmark exact pixels, 1200-record loopback, and visual fidelity passed. 540p four-strip median/p95 regressed, so do not enable parallel production decoding at 540p. Exact measured initial output:
+encoder=image_reference, height=1080, quality=75, sampling=444, samples=12, bytes=515502, p50_ms=46.890, p95_ms=49.166, worst_ms=49.166
+encoder=bounded_rust_jpeg, height=1080, quality=75, sampling=444, samples=12, bytes=517257, p50_ms=24.195, p95_ms=26.553, worst_ms=26.553
+encoder=parallel_2, height=1080, quality=75, sampling=444, samples=12, bytes=517262, p50_ms=15.917, p95_ms=17.533, worst_ms=17.533
+encoder=parallel_4, height=1080, quality=75, sampling=444, samples=12, bytes=517285, p50_ms=11.529, p95_ms=30.536, worst_ms=30.536
+decoder=full_image, height=1080, strips=2, samples=12, bytes=517262, p50_ms=9.459, p95_ms=11.041, pixels_exact=true
+decoder=restart_rows, height=1080, strips=2, samples=12, bytes=517262, p50_ms=7.825, p95_ms=8.285, pixels_exact=true
+decoder=full_image, height=1080, strips=4, samples=12, bytes=517285, p50_ms=9.449, p95_ms=10.437, pixels_exact=true
+decoder=restart_rows, height=1080, strips=4, samples=12, bytes=517285, p50_ms=7.045, p95_ms=7.902, pixels_exact=true
+profile_height=1080, jpeg_workers=4, jpeg_records=12, samples=12
+stage=resize_rgb, height=1080, p50_ms=1.280, worst_ms=1.661
+stage=tiles_compare, height=1080, p50_ms=0.185, worst_ms=0.209
+stage=jpeg, height=1080, p50_ms=11.506, worst_ms=12.879
+stage=total_encode, height=1080, p50_ms=13.036, worst_ms=14.220
+encoder=image_reference, height=720, quality=75, sampling=444, samples=12, bytes=249907, p50_ms=21.663, p95_ms=24.475, worst_ms=24.475
+encoder=bounded_rust_jpeg, height=720, quality=75, sampling=444, samples=12, bytes=250627, p50_ms=11.171, p95_ms=12.360, worst_ms=12.360
+encoder=parallel_2, height=720, quality=75, sampling=444, samples=12, bytes=250632, p50_ms=7.539, p95_ms=9.926, worst_ms=9.926
+encoder=parallel_4, height=720, quality=75, sampling=444, samples=12, bytes=250643, p50_ms=5.654, p95_ms=6.854, worst_ms=6.854
+decoder=full_image, height=720, strips=2, samples=12, bytes=250632, p50_ms=4.439, p95_ms=4.942, pixels_exact=true
+decoder=restart_rows, height=720, strips=2, samples=12, bytes=250632, p50_ms=3.748, p95_ms=4.336, pixels_exact=true
+decoder=full_image, height=720, strips=4, samples=12, bytes=250643, p50_ms=4.167, p95_ms=4.867, pixels_exact=true
+decoder=restart_rows, height=720, strips=4, samples=12, bytes=250643, p50_ms=3.323, p95_ms=3.872, pixels_exact=true
+profile_height=720, jpeg_workers=4, jpeg_records=12, samples=12
+stage=resize_rgb, height=720, p50_ms=0.596, worst_ms=0.880
+stage=tiles_compare, height=720, p50_ms=0.093, worst_ms=0.098
+stage=jpeg, height=720, p50_ms=6.203, worst_ms=6.430
+stage=total_encode, height=720, p50_ms=6.796, worst_ms=7.087
+encoder=image_reference, height=540, quality=75, sampling=444, samples=12, bytes=143529, p50_ms=11.805, p95_ms=14.671, worst_ms=14.671
+encoder=bounded_rust_jpeg, height=540, quality=75, sampling=444, samples=12, bytes=143907, p50_ms=6.322, p95_ms=7.593, worst_ms=7.593
+encoder=parallel_2, height=540, quality=75, sampling=444, samples=12, bytes=143929, p50_ms=5.179, p95_ms=7.112, worst_ms=7.112
+encoder=parallel_4, height=540, quality=75, sampling=444, samples=12, bytes=143931, p50_ms=3.759, p95_ms=8.350, worst_ms=8.350
+decoder=full_image, height=540, strips=2, samples=12, bytes=143929, p50_ms=2.299, p95_ms=2.489, pixels_exact=true
+decoder=restart_rows, height=540, strips=2, samples=12, bytes=143929, p50_ms=2.095, p95_ms=3.380, pixels_exact=true
+decoder=full_image, height=540, strips=4, samples=12, bytes=143931, p50_ms=2.230, p95_ms=2.441, pixels_exact=true
+decoder=restart_rows, height=540, strips=4, samples=12, bytes=143931, p50_ms=3.709, p95_ms=5.858, pixels_exact=true
+profile_height=540, jpeg_workers=4, jpeg_records=12, samples=12
+stage=resize_rgb, height=540, p50_ms=0.289, worst_ms=0.564
+stage=tiles_compare, height=540, p50_ms=0.039, worst_ms=0.050
+stage=jpeg, height=540, p50_ms=7.155, worst_ms=9.089
+stage=total_encode, height=540, p50_ms=7.484, worst_ms=9.489
+encoder_check=passed; local generated pixels only, no capture or network.
+pipeline=true, bounded_lock_wait=false, staged_readback=false, records=1200, changed=1191, repeats=9, no_updates=0, native_samples=1200, overlapping_captures=773, elapsed_s=24.067, records_fps=49.86, changed_fps=49.49, capture_ms=11673.918, encode_ms=16053.395, media_bytes=209406519
+validated_changed_decode_fps=49.47, receiver_elapsed_s=24.076, decoded_per_complete_second=[42, 48, 52, 49, 53, 53, 49, 52, 50, 48, 50, 49, 47, 49, 49, 48, 51, 49, 51, 49, 51, 46, 50, 51], min=Some(42), scope=local_loopback_decode_not_presentation
+stage=capture_to_validated_decode, samples=1191, p50_ms=35.582, p95_ms=44.094, p99_ms=49.413, worst_ms=65.440
+stage=planned_wait, samples=1200, p50_ms=7.786, p95_ms=16.632, p99_ms=16.656, worst_ms=16.661
+stage=start_lateness, samples=1200, p50_ms=2.572, p95_ms=7.571, p99_ms=10.315, worst_ms=82.179
+stage=actual_capture_cadence, samples=1199, p50_ms=19.290, p95_ms=24.302, p99_ms=27.186, worst_ms=57.150
+stage=native_capture, samples=1200, p50_ms=9.259, p95_ms=12.870, p99_ms=15.453, worst_ms=45.113
+stage=encoder_queue, samples=1200, p50_ms=0.066, p95_ms=0.325, p99_ms=2.036, worst_ms=5.384
+stage=encode, samples=1200, p50_ms=14.134, p95_ms=17.112, p99_ms=19.285, worst_ms=25.392
+stage=publication_delay, samples=1200, p50_ms=2.635, p95_ms=8.871, p99_ms=11.258, worst_ms=20.213
+stage=local_delivery, samples=1191, p50_ms=1.658, p95_ms=2.208, p99_ms=2.791, worst_ms=6.574
+stage=viewer_decode, samples=1191, p50_ms=6.143, p95_ms=9.933, p99_ms=14.645, worst_ms=20.473
+stage=staged_interpoll_wait, samples=1200, p50_ms=0.000, p95_ms=0.000, p99_ms=0.000, worst_ms=0.000
+stage=generation_notification_wait, samples=1200, p50_ms=0.000, p95_ms=0.000, p99_ms=3.322, worst_ms=14.104
+stage=callback_contention_wait, samples=1200, p50_ms=0.000, p95_ms=0.000, p99_ms=0.000, worst_ms=0.028
+stage=native_consume, samples=1200, p50_ms=9.182, p95_ms=12.521, p99_ms=14.521, worst_ms=30.947
+stage=scale_submission, samples=1200, p50_ms=0.388, p95_ms=0.637, p99_ms=1.773, worst_ms=3.652
+stage=copy_submission, samples=1200, p50_ms=0.005, p95_ms=0.008, p99_ms=0.101, worst_ms=0.179
+stage=map_wait, samples=1200, p50_ms=7.681, p95_ms=11.029, p99_ms=12.808, worst_ms=16.666
+stage=cpu_row_copy_unmap, samples=1200, p50_ms=0.915, p95_ms=2.412, p99_ms=2.803, worst_ms=3.348
+extended_pipeline_check=passed; generated owned window and authenticated QUIC loopback only.
+visual_fidelity pipeline=false, bounded_lock_wait=false, staged_readback=false, frames=60, pixels=124416000, lossless_frames=0, max_channel_mae=1.1546, max_block_mae=5.2227, max_large_error_fraction=0.000000
+visual_fidelity pipeline=true, bounded_lock_wait=false, staged_readback=false, frames=60, pixels=124416000, lossless_frames=0, max_channel_mae=1.1546, max_block_mae=5.2227, max_large_error_fraction=0.000000
+visual_check=passed; generated owned window and authenticated QUIC loopback only.
+RESTART_DECODE_WINDOWS_QUALIFICATION_PASS
+
+Initial Linux full-feature PID 524909 exit0, strict Clippy, 159 regular tests (132+17+6+4,16 ignored), optimized build 2m59s, same-payload A/B and 8-slot local calibration. All decoded pixels exact. Linux also benefits at 540p in this isolated one-record comparison; preserve conservative 540p serial production policy across platforms for predictable low-resource/thumbnail use (Windows 4-strip regression), revisit machine-specific policy using cohort measurements. Eight-slot calibration is serial-JPEG generated payload and varies with concurrent load; do not attribute result to restart acceleration or claim 8 connected devices.
+encoder=image_reference, height=1080, quality=75, sampling=444, samples=12, bytes=515502, p50_ms=145.636, p95_ms=194.530, worst_ms=194.530
+encoder=bounded_rust_jpeg, height=1080, quality=75, sampling=444, samples=12, bytes=517249, p50_ms=104.807, p95_ms=122.601, worst_ms=122.601
+encoder=parallel_2, height=1080, quality=75, sampling=444, samples=12, bytes=517258, p50_ms=58.302, p95_ms=80.845, worst_ms=80.845
+encoder=parallel_4, height=1080, quality=75, sampling=444, samples=12, bytes=517276, p50_ms=36.887, p95_ms=47.874, worst_ms=47.874
+decoder=full_image, height=1080, strips=2, samples=12, bytes=517258, p50_ms=37.231, p95_ms=37.823, pixels_exact=true
+decoder=restart_rows, height=1080, strips=2, samples=12, bytes=517258, p50_ms=29.381, p95_ms=29.955, pixels_exact=true
+decoder=full_image, height=1080, strips=4, samples=12, bytes=517276, p50_ms=37.163, p95_ms=37.302, pixels_exact=true
+decoder=restart_rows, height=1080, strips=4, samples=12, bytes=517276, p50_ms=25.173, p95_ms=25.596, pixels_exact=true
+profile_height=1080, jpeg_workers=4, jpeg_records=12, samples=12
+stage=resize_rgb, height=1080, p50_ms=3.616, worst_ms=9.635
+stage=tiles_compare, height=1080, p50_ms=0.688, worst_ms=1.259
+stage=jpeg, height=1080, p50_ms=38.477, worst_ms=42.101
+stage=total_encode, height=1080, p50_ms=43.866, worst_ms=48.050
+encoder=image_reference, height=720, quality=75, sampling=444, samples=12, bytes=249907, p50_ms=66.552, p95_ms=76.328, worst_ms=76.328
+encoder=bounded_rust_jpeg, height=720, quality=75, sampling=444, samples=12, bytes=250543, p50_ms=45.525, p95_ms=61.923, worst_ms=61.923
+encoder=parallel_2, height=720, quality=75, sampling=444, samples=12, bytes=250563, p50_ms=26.556, p95_ms=32.916, worst_ms=32.916
+encoder=parallel_4, height=720, quality=75, sampling=444, samples=12, bytes=250576, p50_ms=18.738, p95_ms=23.042, worst_ms=23.042
+decoder=full_image, height=720, strips=2, samples=12, bytes=250563, p50_ms=17.487, p95_ms=28.446, pixels_exact=true
+decoder=restart_rows, height=720, strips=2, samples=12, bytes=250563, p50_ms=13.954, p95_ms=21.563, pixels_exact=true
+decoder=full_image, height=720, strips=4, samples=12, bytes=250576, p50_ms=21.565, p95_ms=24.758, pixels_exact=true
+decoder=restart_rows, height=720, strips=4, samples=12, bytes=250576, p50_ms=15.153, p95_ms=17.406, pixels_exact=true
+profile_height=720, jpeg_workers=4, jpeg_records=12, samples=12
+stage=resize_rgb, height=720, p50_ms=1.544, worst_ms=2.450
+stage=tiles_compare, height=720, p50_ms=0.303, worst_ms=0.492
+stage=jpeg, height=720, p50_ms=18.163, worst_ms=21.239
+stage=total_encode, height=720, p50_ms=19.932, worst_ms=23.526
+encoder=image_reference, height=540, quality=75, sampling=444, samples=12, bytes=143529, p50_ms=38.158, p95_ms=45.633, worst_ms=45.633
+encoder=bounded_rust_jpeg, height=540, quality=75, sampling=444, samples=12, bytes=143851, p50_ms=28.991, p95_ms=40.182, worst_ms=40.182
+encoder=parallel_2, height=540, quality=75, sampling=444, samples=12, bytes=143868, p50_ms=16.542, p95_ms=23.285, worst_ms=23.285
+encoder=parallel_4, height=540, quality=75, sampling=444, samples=12, bytes=143862, p50_ms=10.696, p95_ms=14.268, worst_ms=14.268
+decoder=full_image, height=540, strips=2, samples=12, bytes=143868, p50_ms=9.962, p95_ms=11.266, pixels_exact=true
+decoder=restart_rows, height=540, strips=2, samples=12, bytes=143868, p50_ms=8.039, p95_ms=8.904, pixels_exact=true
+decoder=full_image, height=540, strips=4, samples=12, bytes=143862, p50_ms=9.890, p95_ms=10.248, pixels_exact=true
+decoder=restart_rows, height=540, strips=4, samples=12, bytes=143862, p50_ms=6.906, p95_ms=7.074, pixels_exact=true
+profile_height=540, jpeg_workers=4, jpeg_records=12, samples=12
+stage=resize_rgb, height=540, p50_ms=0.853, worst_ms=1.103
+stage=tiles_compare, height=540, p50_ms=0.176, worst_ms=0.567
+stage=jpeg, height=540, p50_ms=10.544, worst_ms=15.951
+stage=total_encode, height=540, p50_ms=11.607, worst_ms=17.322
+encoder_check=passed; local generated pixels only, no capture or network.
+cohort_height=1080, fixture=jpeg, workers=8, completed=48, wall_ms=398.032, worst_frame_ms=79.717, aggregate_decode_fps=120.59
+cohort_height=1080, fixture=compact_keyframe, workers=8, completed=48, wall_ms=49.823, worst_frame_ms=11.984, aggregate_decode_fps=963.41
+cohort_height=1080, fixture=tiles_delta, workers=8, completed=48, wall_ms=0.604, worst_frame_ms=0.203, aggregate_decode_fps=79435.35
+cohort_height=1080, fixture=compact_delta, workers=8, completed=48, wall_ms=0.613, worst_frame_ms=0.191, aggregate_decode_fps=78244.84
+cohort_height=1080, slot=1, measured_height=1080, effective_period_ms=66.339
+cohort_height=1080, slot=2, measured_height=1080, effective_period_ms=66.339
+cohort_height=1080, slot=3, measured_height=1080, effective_period_ms=79.613
+cohort_height=1080, slot=4, measured_height=1080, effective_period_ms=66.339
+cohort_height=1080, slot=5, measured_height=1080, effective_period_ms=71.363
+cohort_height=1080, slot=6, measured_height=1080, effective_period_ms=79.717
+cohort_height=1080, slot=7, measured_height=1080, effective_period_ms=79.494
+cohort_height=1080, slot=8, measured_height=1080, effective_period_ms=66.339
+cohort_height=720, fixture=jpeg, workers=8, completed=48, wall_ms=154.945, worst_frame_ms=34.524, aggregate_decode_fps=309.79
+cohort_height=720, fixture=compact_keyframe, workers=8, completed=48, wall_ms=8.139, worst_frame_ms=2.754, aggregate_decode_fps=5897.85
+cohort_height=720, fixture=tiles_delta, workers=8, completed=48, wall_ms=0.734, worst_frame_ms=0.127, aggregate_decode_fps=65351.56
+cohort_height=720, fixture=compact_delta, workers=8, completed=48, wall_ms=0.502, worst_frame_ms=0.100, aggregate_decode_fps=95589.35
+cohort_height=720, slot=1, measured_height=720, effective_period_ms=30.946
+cohort_height=720, slot=2, measured_height=720, effective_period_ms=25.824
+cohort_height=720, slot=3, measured_height=720, effective_period_ms=25.824
+cohort_height=720, slot=4, measured_height=720, effective_period_ms=31.254
+cohort_height=720, slot=5, measured_height=720, effective_period_ms=34.524
+cohort_height=720, slot=6, measured_height=720, effective_period_ms=30.729
+cohort_height=720, slot=7, measured_height=720, effective_period_ms=25.824
+cohort_height=720, slot=8, measured_height=720, effective_period_ms=31.552
+cohort_height=540, fixture=jpeg, workers=8, completed=48, wall_ms=124.682, worst_frame_ms=29.738, aggregate_decode_fps=384.98
+cohort_height=540, fixture=compact_keyframe, workers=8, completed=48, wall_ms=2.139, worst_frame_ms=0.356, aggregate_decode_fps=22438.19
+cohort_height=540, fixture=tiles_delta, workers=8, completed=48, wall_ms=0.499, worst_frame_ms=0.094, aggregate_decode_fps=96103.98
+cohort_height=540, fixture=compact_delta, workers=8, completed=48, wall_ms=0.896, worst_frame_ms=0.200, aggregate_decode_fps=53546.57
+cohort_height=540, slot=1, measured_height=540, effective_period_ms=20.780
+cohort_height=540, slot=2, measured_height=540, effective_period_ms=20.780
+cohort_height=540, slot=3, measured_height=540, effective_period_ms=20.780
+cohort_height=540, slot=4, measured_height=540, effective_period_ms=20.780
+cohort_height=540, slot=5, measured_height=540, effective_period_ms=20.780
+cohort_height=540, slot=6, measured_height=540, effective_period_ms=20.780
+cohort_height=540, slot=7, measured_height=540, effective_period_ms=20.780
+cohort_height=540, slot=8, measured_height=540, effective_period_ms=29.738
+recommended_slot=1, recommended_height=540, recommended_fps=36, slots=8, software_only=true
+recommended_slot=2, recommended_height=540, recommended_fps=36, slots=8, software_only=true
+recommended_slot=3, recommended_height=540, recommended_fps=36, slots=8, software_only=true
+recommended_slot=4, recommended_height=540, recommended_fps=36, slots=8, software_only=true
+recommended_slot=5, recommended_height=540, recommended_fps=36, slots=8, software_only=true
+recommended_slot=6, recommended_height=540, recommended_fps=36, slots=8, software_only=true
+recommended_slot=7, recommended_height=540, recommended_fps=36, slots=8, software_only=true
+recommended_slot=8, recommended_height=540, recommended_fps=25, slots=8, software_only=true
+RESTART_DECODE_LINUX_QUALIFICATION_PASS
+
+Final tier policy: production restart split restricted to 720p and 1080p. Diagnostic still compares both paths at 540p. Final Windows PID 23984 exit0 full and portable strict Clippy, 179 regular Rust tests (146+26+1+6; 22 ignored), 33 Python. Full three changed Rust blob hashes matched final Linux tree. The optimized performance/fidelity runs above used initial all-height binaries, before the final 540p policy; the 1080p behavior is unchanged. No exact final optimized package generated; preserve previously verified a300f7d release packages. No claims of full remote 1080p60, 8 live clients, real WAN, CPU/GPU usage, or independent JPEG security certification.
+Final Linux PID 530009 exit0 full/portable strict Clippy and six targeted decoder/restart-encoder tests, including thumbnail tier, malformed marker and atomicity; prior 159 ordinary tests passed before the tier correction. Final three changed Rust blob hashes identical across platforms. Initial Linux diagnostic binary SHA256 135e27d3b1f7fe783511226f718f2214a47aee33f7d8a64853b1d7a57ad26905.
