@@ -76,3 +76,7 @@ loss, jitter, goodput, resource cost and real presentation; test distinct
 interfaces and WAN only after owner authorization and direct-path validation.
 No promotion before actual codec/ordering/security/cancellation and
 multi-device physical qualification.
+
+## Qualification checkpoint
+
+See benchmarks/striped-transport-20261129.txt. All three modes worked on real Windows/Linux LAN. Loopback gain did not reproduce on the shared physical link; two LAN attempts timed out and a dual-connection retry was slower. Keep this opt-in only. Next gate: stage diagnostics, host readiness, bounded repair and actual distinct-route measurements.
