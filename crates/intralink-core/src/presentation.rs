@@ -75,6 +75,7 @@ impl PresentationSurface {
     }
 
     /// Only a separately validated complete keyframe may change geometry.
+    /// Its decoder must replace every pixel without reading the old canvas.
     pub fn update_keyframe<E: From<SurfaceError>>(
         &mut self,
         sequence: usize,
@@ -104,13 +105,9 @@ impl PresentationSurface {
         {
             return Err(SurfaceError::InvalidMetadata.into());
         }
-        if keyframe
-            && self
-                .metadata
-                .is_some_and(|old| dimensions != old.dimensions)
-            && Arc::strong_count(&self.pixels) != 1
-        {
-            // A full replacement never needs a copy of an obsolete snapshot.
+        if keyframe && Arc::strong_count(&self.pixels) != 1 {
+            // Full keyframes replace every pixel, even at the same geometry.
+            // Keep the presenter's immutable snapshot, not a copy of its pixels.
             self.pixels = Arc::new(Vec::new());
         }
         let pixels = Arc::make_mut(&mut self.pixels);
@@ -183,6 +180,46 @@ mod tests {
             surface.update_keyframe::<SurfaceError>(2, (2, 2), |_| panic!("Repeated sequence")),
             Err(SurfaceError::InvalidMetadata)
         );
+    }
+
+    #[test]
+    fn same_geometry_keyframe_never_copies_a_held_snapshot() {
+        let mut surface = PresentationSurface::default();
+        fill(&mut surface, 1, 7).unwrap();
+        let old = surface.snapshot_after(0).unwrap();
+        surface
+            .update_keyframe::<SurfaceError>(2, (2, 2), |pixels| {
+                assert!(pixels.is_empty(), "Obsolete pixels were copied");
+                pixels.resize(4, 9);
+                Ok(())
+            })
+            .unwrap();
+        assert_eq!(old.pixels(), &[7; 4]);
+        assert_eq!(surface.snapshot_after(1).unwrap().pixels(), &[9; 4]);
+        let failure = surface.update_keyframe::<SurfaceError>(3, (2, 2), |pixels| {
+            pixels.resize(4, 11);
+            Err(SurfaceError::InvalidPixelCount)
+        });
+        assert_eq!(failure, Err(SurfaceError::InvalidPixelCount));
+        assert!(surface.is_invalidated() && surface.snapshot_after(0).is_none());
+        assert_eq!(old.pixels(), &[7; 4]);
+    }
+
+    #[test]
+    fn unshared_full_keyframe_reuses_allocation() {
+        let mut surface = PresentationSurface::default();
+        fill(&mut surface, 1, 7).unwrap();
+        let before = surface.snapshot_after(0).unwrap().pixels().as_ptr();
+        surface
+            .update_keyframe::<SurfaceError>(2, (2, 2), |pixels| {
+                pixels.resize(4, 0);
+                pixels.fill(9);
+                Ok(())
+            })
+            .unwrap();
+        let after = surface.snapshot_after(1).unwrap();
+        assert_eq!(after.pixels().as_ptr(), before);
+        assert_eq!(after.pixels(), &[9; 4]);
     }
 
     #[test]

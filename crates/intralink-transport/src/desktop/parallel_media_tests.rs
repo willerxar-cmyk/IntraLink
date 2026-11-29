@@ -329,3 +329,105 @@ async fn parallel_endpoint_never_downgrades_to_v13() -> Result<()> {
     host.close().await;
     Ok(())
 }
+
+async fn extra_stream(connection: &Connection, bidirectional: bool) -> Result<()> {
+    if bidirectional {
+        let (mut send, _receive) = connection.open_bi().await?;
+        send.write_all(b"unexpected").await?;
+        send.finish()?;
+    } else {
+        let mut send = connection.open_uni().await?;
+        send.write_all(b"unexpected").await?;
+        send.finish()?;
+    }
+    Ok(())
+}
+
+#[tokio::test]
+async fn viewer_rejects_additional_peer_streams_without_publication() -> Result<()> {
+    for bidirectional in [false, true] {
+        let (host, viewer, address) = endpoints().await?;
+        let peer = async {
+            let connection = host.accept().await.context("Missing viewer")?.await?;
+            let (mut tx, mut rx) = connection.accept_bi().await?;
+            handshake::host(
+                &mut tx,
+                &mut rx,
+                SessionProfile::Desktop(profile(), ViewProtocol::Bounded),
+            )
+            .await?;
+            handshake::send_binding(&mut tx, &mut rx, binding()).await?;
+            let _lane = Sender::open(&connection, binding()).await?;
+            extra_stream(&connection, bidirectional).await?;
+            timeout(IO_LIMIT, connection.closed()).await?;
+            Ok::<(), anyhow::Error>(())
+        };
+        let mut delivered = 0;
+        let receive = view_with_observations(
+            &viewer,
+            host.id(),
+            std::slice::from_ref(&address),
+            mode(),
+            Vec::new,
+            |_| {
+                delivered += 1;
+                ready(Ok(()))
+            },
+            |_| ViewPriority::Foreground,
+        );
+        let (peer, receive) = timeout(Duration::from_secs(15), async {
+            tokio::join!(peer, receive)
+        })
+        .await?;
+        peer?;
+        let error = receive.unwrap_err();
+        assert!(format!("{error:#}").contains("Unexpected v14"), "{error:#}");
+        assert_eq!(delivered, 0);
+        viewer.close().await;
+        host.close().await;
+    }
+    Ok(())
+}
+
+#[tokio::test]
+async fn host_rejects_additional_peer_streams_and_cancels_capture() -> Result<()> {
+    for bidirectional in [false, true] {
+        let (host, viewer, address) = endpoints().await?;
+        let (source, mut requests) = mpsc::channel::<CaptureRequest>(1);
+        let peer = async {
+            let connection = viewer
+                .connect(
+                    EndpointAddr::new(host.id()).with_ip_addr(address),
+                    PARALLEL_VIEW_ALPN,
+                )
+                .await?;
+            let (mut tx, mut rx) = connection.open_bi().await?;
+            handshake::viewer(&mut tx, &mut rx, RequestedMode::Desktop(mode())).await?;
+            assert_eq!(handshake::read_binding(&mut tx, &mut rx).await?, binding());
+            let _lane = Receiver::accept(&connection, binding()).await?;
+            // Keep the first capture demand outstanding; an unexpected stream
+            // must cancel it rather than wait for a frame or admit more work.
+            let request = timeout(IO_LIMIT, requests.recv())
+                .await?
+                .context("Missing capture demand")?;
+            extra_stream(&connection, bidirectional).await?;
+            timeout(IO_LIMIT, connection.closed()).await?;
+            assert!(request.reply.is_closed());
+            assert!(requests.recv().await.is_none());
+            Ok::<(), anyhow::Error>(())
+        };
+        let (serve, peer) = timeout(Duration::from_secs(15), async {
+            tokio::join!(
+                serve_parallel_bound_view(&host, viewer.id(), profile(), source, binding()),
+                peer
+            )
+        })
+        .await?;
+        peer?;
+        let error = serve.unwrap_err();
+        assert!(format!("{error:#}").contains("Unexpected v14"), "{error:#}");
+        viewer.close().await;
+        host.close().await;
+    }
+    Ok(())
+}

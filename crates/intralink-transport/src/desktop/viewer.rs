@@ -58,82 +58,85 @@ where
         };
         let mut media_state = config.media_guard();
         let mut stats = Stats::default();
-        timeout(Duration::from_secs(config.seconds() + 10), async {
-            loop {
-                let mut header = [0; 4];
-                timeout(IO_LIMIT, rx.read_exact(&mut header)).await??;
-                let observation = parse_length(header).context("Oversized desktop record")?;
-                if observation != Record::End {
-                    crate::native_peer::check(admission, &connection)?;
-                }
-                match observation {
-                    Record::End => {
-                        if let Some(lane) = parallel.take() {
-                            lane.finish().await?;
-                        }
-                        timeout(IO_LIMIT, rx.read_to_end(0)).await??;
-                        tx.finish()?;
-                        return Ok::<Stats, anyhow::Error>(stats);
-                    }
-                    Record::Repeat => {
-                        ensure!(
-                            stats.frames > 0 && stats.records() < config.max_frames(),
-                            "Invalid repeat record"
-                        );
-                        stats.repeats += 1;
-                    }
-                    Record::NoUpdate => {
-                        ensure!(
-                            stats.frames > 0 && stats.records() < config.max_frames(),
-                            "Invalid no-update record"
-                        );
-                        stats.no_updates += 1;
-                    }
-                    Record::Frame(length) => {
-                        ensure!(stats.records() < config.max_frames(), "Too many frames");
-                        let height = if config.is_adaptive() {
-                            let mut bytes = [0; 2];
-                            timeout(IO_LIMIT, rx.read_exact(&mut bytes)).await??;
-                            Some(u16::from_be_bytes(bytes))
-                        } else {
-                            None
-                        };
-                        let mut data = take_buffer();
-                        prepare_payload(&mut data, length)?;
-                        timeout(IO_LIMIT, async {
-                            if let Some(lane) = &mut parallel {
-                                lane.read(&mut rx, stats.records() + 1, &mut data).await?;
-                            } else {
-                                rx.read_exact(&mut data).await?;
-                            }
-                            Ok::<(), anyhow::Error>(())
-                        })
-                        .await??;
+        parallel_media::guard_streams(parallel.is_some(), &connection, async {
+            timeout(Duration::from_secs(config.seconds() + 10), async {
+                loop {
+                    let mut header = [0; 4];
+                    timeout(IO_LIMIT, rx.read_exact(&mut header)).await??;
+                    let observation = parse_length(header).context("Oversized desktop record")?;
+                    if observation != Record::End {
                         crate::native_peer::check(admission, &connection)?;
-                        let frame_profile = media_state.accept(height, &data)?;
-                        stats.frames += 1;
-                        stats.media_bytes += length as u64;
-                        timeout(
-                            IO_LIMIT,
-                            display(MediaFrame {
-                                profile: frame_profile,
-                                payload: data,
-                                sequence: stats.records(),
-                                binding,
-                            }),
-                        )
-                        .await
-                        .context("Local media consumer stalled")??;
                     }
+                    match observation {
+                        Record::End => {
+                            if let Some(lane) = parallel.take() {
+                                lane.finish().await?;
+                            }
+                            timeout(IO_LIMIT, rx.read_to_end(0)).await??;
+                            tx.finish()?;
+                            return Ok::<Stats, anyhow::Error>(stats);
+                        }
+                        Record::Repeat => {
+                            ensure!(
+                                stats.frames > 0 && stats.records() < config.max_frames(),
+                                "Invalid repeat record"
+                            );
+                            stats.repeats += 1;
+                        }
+                        Record::NoUpdate => {
+                            ensure!(
+                                stats.frames > 0 && stats.records() < config.max_frames(),
+                                "Invalid no-update record"
+                            );
+                            stats.no_updates += 1;
+                        }
+                        Record::Frame(length) => {
+                            ensure!(stats.records() < config.max_frames(), "Too many frames");
+                            let height = if config.is_adaptive() {
+                                let mut bytes = [0; 2];
+                                timeout(IO_LIMIT, rx.read_exact(&mut bytes)).await??;
+                                Some(u16::from_be_bytes(bytes))
+                            } else {
+                                None
+                            };
+                            let mut data = take_buffer();
+                            prepare_payload(&mut data, length)?;
+                            timeout(IO_LIMIT, async {
+                                if let Some(lane) = &mut parallel {
+                                    lane.read(&mut rx, stats.records() + 1, &mut data).await?;
+                                } else {
+                                    rx.read_exact(&mut data).await?;
+                                }
+                                Ok::<(), anyhow::Error>(())
+                            })
+                            .await??;
+                            crate::native_peer::check(admission, &connection)?;
+                            let frame_profile = media_state.accept(height, &data)?;
+                            stats.frames += 1;
+                            stats.media_bytes += length as u64;
+                            timeout(
+                                IO_LIMIT,
+                                display(MediaFrame {
+                                    profile: frame_profile,
+                                    payload: data,
+                                    sequence: stats.records(),
+                                    binding,
+                                }),
+                            )
+                            .await
+                            .context("Local media consumer stalled")??;
+                        }
+                    }
+                    crate::native_peer::check(admission, &connection)?;
+                    let sequence = ack_with_priority(stats.records(), observe(observation))
+                        .context("Frame sequence exhausted")?;
+                    timeout(IO_LIMIT, tx.write_all(&sequence)).await??;
                 }
-                crate::native_peer::check(admission, &connection)?;
-                let sequence = ack_with_priority(stats.records(), observe(observation))
-                    .context("Frame sequence exhausted")?;
-                timeout(IO_LIMIT, tx.write_all(&sequence)).await??;
-            }
+            })
+            .await
+            .context("Negotiated desktop deadline exceeded")?
         })
         .await
-        .context("Negotiated desktop deadline exceeded")?
     })
     .await;
     guard.finish(result.as_ref().is_ok_and(|r| r.is_ok()));

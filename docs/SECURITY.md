@@ -794,3 +794,16 @@ requires actual successful JPEG decode and bound surface/mapping
 acceptance before ACK. Failed decode invalidates the surface and
 withholds the receipt; no partial publication. Legacy protocols and
 independent input/3 authority unchanged. See PARALLEL-MEDIA.md.
+
+## v14 unexpected stream ownership
+
+After the primary and exact secondary binding are established, the v14
+screen connection rejects any additional incoming peer-initiated
+bidirectional or unidirectional stream. The guard runs concurrently with
+normal ordered media/receipt IO. It never publishes an extra stream,
+grants capture or input, or consumes another logical credit. A protocol
+violation closes only that screen connection and cancels pending work.
+Normal connection closure remains owned by the existing End/IO logic.
+The negative QUIC regressions cover both peers and both stream types;
+they do not claim a frame already decoded before a later fault can be
+revoked. Earlier wire versions are unchanged.

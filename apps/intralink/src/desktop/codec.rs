@@ -228,6 +228,10 @@ impl Encoder {
 #[path = "codec_network_tests.rs"]
 mod network_tests;
 
+#[cfg(all(test, feature = "resource-monitor"))]
+#[path = "codec_bound_benchmark.rs"]
+mod bound_benchmark;
+
 #[cfg(test)]
 mod tests {
     use super::*;

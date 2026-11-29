@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased - Full-keyframe ownership and strict v14 stream guard
+
+- Avoid copying an obsolete same-geometry presentation canvas when a complete keyframe replaces it while a snapshot is held; preserve immutable snapshots, delta semantics and uniquely owned allocation reuse.
+- Reject extra peer-initiated v14 QUIC streams and cancel affected media work without expanding credits or permissions.
+- Add explicit real-JPEG v13/v14 controlled Release comparison and standalone surface-copy microbenchmark.
+
 ## Unreleased - Direct bound parallel JPEG product preview
 
 - Add separate v14 opt-in to the existing Windows/X11 combined KVM screen lanes; persistent primary/secondary QUIC streams, one payload buffer, exact binding and extents, unchanged credit and input/3 grants.

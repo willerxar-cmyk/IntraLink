@@ -137,3 +137,17 @@ fence for v14 before receipt; the queue and recycled payload pool stay
 bounded. Legacy queue-admission ACK behavior remains unchanged. The
 screen lane retains its own connection; input/3 approval and stop are
 independent. See [PARALLEL-MEDIA.md](PARALLEL-MEDIA.md).
+
+## Full keyframe snapshot ownership
+
+A decoder applying a separately validated complete keyframe must replace
+all pixels and never read the previous canvas. When the current allocation
+is shared by an immutable presentation snapshot, the full keyframe now
+starts with an empty canvas regardless of whether geometry changed. The
+old snapshot retains its exact pixels without cloning obsolete content.
+When uniquely owned, the existing allocation is reused. Deltas still use
+copy-on-write and require their previous pixels. Failed decode still
+invalidates the live surface and leaves previously retained snapshots
+unchanged. This eliminates the redundant old-frame copy, not all memory
+allocation, zero filling, native presentation or decoder costs. No wire,
+permission or input-policy change.

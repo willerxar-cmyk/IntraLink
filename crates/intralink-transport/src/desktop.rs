@@ -510,12 +510,15 @@ async fn serve_media_connection<W: PacerWait>(
             let _ = timeout(IO_LIMIT, connection.closed()).await;
             Ok::<Stats, anyhow::Error>(stats)
         };
-        tokio::pin!(stream);
-        tokio::select! {
-            biased;
-            result = &mut stream => result,
-            () = read_receipts => stream.await,
-        }
+        parallel_media::guard_streams(binding.is_some_and(|b| b.parallel), &connection, async {
+            tokio::pin!(stream);
+            tokio::select! {
+                biased;
+                result = &mut stream => result,
+                () = read_receipts => stream.await,
+            }
+        })
+        .await
     }
     .await;
     guard.finish(result.is_ok());

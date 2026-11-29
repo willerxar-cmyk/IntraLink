@@ -91,3 +91,36 @@ authorized 1080p60 capture and presentation, contention/backpressure,
 runtime lane repair, authenticated profile epochs and multi-device
 qualification. Do not present generated data or isolated Xvfb tests
 as physical KVM or WAN acceptance.
+
+## Strict stream ownership and comparable measurements
+
+The initial v14 receiver accepts exactly the one session-bound secondary
+stream. After setup, both peers concurrently guard against extra incoming
+bidirectional or unidirectional streams. A newly accepted unexpected stream
+is a protocol violation and closes that screen connection; it is not another
+credit or capability. Existing IO and End handling remain responsible for
+ordinary connection close. Tests open real extra QUIC streams on each peer,
+check terminal errors, verify a held host capture demand is canceled and
+verify no frame is published in the receiver-side fault cases.
+
+The ignored resource-monitor desktop test
+`bound_jpeg_v13_v14_comparison` uses the real Encoder, Decoder,
+PresentationSurface and v13/v14 transport APIs. It pre-encodes four distinct
+1080p JPEGs for each generated visual/dense workload, verifies exact payload
+identity and reference decoded samples, holds one previous snapshot during
+each full replacement, uses identical decode-before-ACK semantics and a
+recycled payload buffer for both variants. Six alternating runs per workload
+(180 records, 60 FPS ceiling, quality 75) report complete-second counts,
+logical bytes, local monotonic issue-to-payload and issue-to-surface
+percentiles, decode/surface and cadence percentiles, sampled process RSS and
+accumulated process CPU time. No native capture, input, GPU, WAN, physical
+presentation or cross-host one-way latency is measured. Fixture pre-encoding
+is outside the timed runs. Unlike the actual v13 workspace queue-acceptance
+ACK, this diagnostic waits for actual decode on both versions to control
+that variable. Resource sampling itself adds a small common overhead.
+
+A complete keyframe may replace a shared same-geometry canvas without
+cloning obsolete pixels; already-held snapshots stay immutable. Delta
+updates still require the existing copy-on-write reference. This does
+not remove the new canvas allocation when a snapshot is held. See
+WORKSPACE.md and the qualification report.

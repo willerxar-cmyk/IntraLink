@@ -40,6 +40,36 @@ fn extent(sequence: usize, total: usize) -> Result<(usize, [u8; HEADER_BYTES])> 
     Ok((first, header))
 }
 
+// Only the negotiated persistent streams belong to v14. Extra peer
+// streams are not another media lane or a grant. The normal IO loop owns
+// connection-close handling, including a successful End race.
+pub(super) async fn guard_streams<T>(
+    enabled: bool,
+    connection: &Connection,
+    work: impl std::future::Future<Output = Result<T>>,
+) -> Result<T> {
+    if !enabled {
+        return work.await;
+    }
+    let unexpected = async {
+        tokio::select! {
+            stream = connection.accept_uni() => {
+                ensure!(stream.is_err(), "Unexpected v14 unidirectional stream");
+            }
+            stream = connection.accept_bi() => {
+                ensure!(stream.is_err(), "Unexpected v14 bidirectional stream");
+            }
+        }
+        // A normal connection close is not an extra-stream violation.
+        std::future::pending::<Result<T>>().await
+    };
+    tokio::select! {
+        biased;
+        result = unexpected => result,
+        result = work => result,
+    }
+}
+
 pub(super) struct Sender(SendStream);
 
 impl Sender {

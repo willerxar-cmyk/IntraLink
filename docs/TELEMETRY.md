@@ -109,3 +109,20 @@ surface acceptance, not physical presentation. There is no second
 independent QUIC path metric or v5 service-cost sample; both streams
 use the same authenticated connection. Measure v13/v14 separately
 because ACK semantics differ. No inferred 1080p60 or network RTT.
+
+## Controlled v13/v14 JPEG comparison
+
+The explicit Release comparison in codec_bound_benchmark.rs uses 180
+pre-encoded 1080p JPEG records per run, four fixture phases, identical
+decode-before-ACK and one held immutable snapshot; 60 FPS is a ceiling,
+not a performance assertion. Report local issue-to-payload, decode/surface,
+issue-to-surface and cadence p50/p95/p99/max in microseconds. Count
+complete seconds from the first completed surface; discard the partial
+tail, retain all zero-count complete seconds. Process CPU milliseconds
+are accumulated user/system CPU across the local process; resident bytes
+are sampled every 16 records plus endpoints, not OS high-water mark.
+No GPU sampling, native presentation or network-only latency measurement.
+The two stream variants share the same payload and processing policy
+within each workload on a platform; compare repeated runs, not a single
+number. The actual legacy v13 workspace acknowledges queue acceptance,
+so the diagnostic intentionally does not compare that behavioral difference.

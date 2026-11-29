@@ -863,3 +863,32 @@ No Android, WAN, independent NIC, real display/input or stripe promotion.
 ### Direct bound parallel JPEG (v14)
 
 Run locked transport Clippy/tests with lan-fixture and full desktop app Clippy/tests on Windows and X11, including exact ALPN/route rejection and one bounded ordered ACK per complete record. The real JPEG tests must verify 1080/720/1080 profile transitions and the workspace decoder completion fence; malformed JPEG must invalidate the current surface without ACK and preserve already-held immutable snapshots. Run native_parallel_client_workers_stop_independently on Windows and native_xvfb_parallel_combined_client_bound_lanes on authenticated isolated Xvfb (-noreset; unset Wayland/SSH variables). Both stop orders must pass. The manual X11 candidate workflow now includes the latter. Validate Release --help on both platforms. Compare v13/v14 under equivalent real workloads before performance claims; v14 changes receipt semantics and does not aggregate independent NICs. See PARALLEL-MEDIA.md.
+
+## Generated bound JPEG v13/v14 comparison and surface copy gate
+
+Run core and full transport tests and strict Clippy, including the
+same-geometry held-snapshot and extra-stream v14 negative tests.
+Run the explicit ignored comparison alone in Release, not during another
+benchmark on that device. Windows:
+
+    cargo test --locked --release -p intralink --features wgc-preview,jpeg-parallel,resource-monitor,input-preview --bin intralink bound_jpeg_v13_v14_comparison -- --ignored --nocapture --test-threads=1
+
+Linux (source the existing qualification sysroot before setting the
+target path):
+
+    cargo +1.96.0 test --locked --release -p intralink --features desktop-preview,jpeg-parallel,resource-monitor,input-x11-preview --bin intralink bound_jpeg_v13_v14_comparison -- --ignored --nocapture --test-threads=1
+
+Require BOUND_JPEG_COMPARISON_PASS and twelve result lines. Preserve raw
+metrics and failures, not just medians. Both variants have an identical
+decode-before-ACK fence. No physical 1080p60 qualification.
+For a separate surface-only microbenchmark, copy
+tools/presentation_keyframe_compare.rs into a fresh scratch directory,
+extract the baseline presentation.rs with git show <baseline>:crates/intralink-core/src/presentation.rs
+as before.rs, and copy the working presentation.rs as after.rs. Use
+binary-safe extraction (Python subprocess or shell on Linux) to preserve
+UTF-8. Compile with rustc --test --edition=2024 -O -D warnings, run
+ordinary tests, then --ignored --nocapture --test-threads=1.
+The benchmark replaces 120 full 1920x1080 canvases with a held snapshot
+per trial; the old_canvas_bytes counter measures the extent already
+present at decode entry, not all memory traffic. Keep the same compiler
+and environment for both source versions.
