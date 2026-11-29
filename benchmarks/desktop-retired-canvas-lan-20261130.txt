@@ -1,0 +1,239 @@
+# Retired canvas reuse and physical private LAN generated JPEG qualification — 2026-11-30
+
+Base 9f787e27123b2d4ba46b1fe512891c1b70b9ff81, permanent Windows D:/IntraLink main and matching remote clean initially. Prior CI 46322605179 completed success. Linux new detached worktree ~/IntraLink-dense-lan-qualification-20261130; prior worktrees/candidates preserved. No independent autonomous subagent tool available; actual parallel work across three devices. Rust 1.96.0 Windows/Linux; second Windows existing Rust 1.95.0. No personal capture, input injection, saved grants, WAN, firewall or route modification.
+
+## Bounded retired surface ownership
+
+When a complete keyframe replaces a shared active canvas, keep at most one retired allocation. Reuse only if uniquely owned, capacity <=1920*1080 u32. Complete keyframe decoder must overwrite all pixels; no old pixel copy. Still-shared retired allocation is not modified; dropping the surface reference leaves held snapshots unchanged. Unshared active canvas retains its current allocation, delta COW unchanged. Decode failure invalidates live surface, drops retired slot, preserves held snapshots. Extra retained storage up to 7.91 MiB per surface; not all session memory. Core production change only; no wire/permission/codec change.
+
+Core presentation targeted tests: Windows PID24524 exit0 2.15s, Linux PID755311 exit0 4.69s, 11 passed each incl 2 new ownership/failure tests. Third Windows exact source baseline ec1d9d9a1009f03abfa28a5f8e39caeb4d99d31df337d96ce9b18a820161592d, candidate SHA256 6d9fce22905652b2b13f07b8a89c94896e74f94e1015edefc788c8ea2deec369 verified against primary normalized file. Scratch D:/IntraLink-retired-canvas-qualification-20261130; PID5700 exit0 10.25s, 20 before/after regular tests plus 1 explicit microbenchmark. Existing Rust 1.95.0 optimized -D warnings, 240 full 1080p replacements per trial, one held previous snapshot, alternating three repeats per version. Other processes present on third machine; timings characterize this workload only, not a controlled isolated hardware test. Initialized reuse counts deterministic.
+test result: ok. 20 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.06s
+test compare ... RETIRED_CANVAS_COMPARE version=old trial=1 frames=240 empty_at_entry=240 initialized_reused=0 elapsed_ms=1249.738 scope=full_keyframe_surface_only
+RETIRED_CANVAS_COMPARE version=new trial=2 frames=240 empty_at_entry=1 initialized_reused=239 elapsed_ms=276.318 scope=full_keyframe_surface_only
+RETIRED_CANVAS_COMPARE version=new trial=3 frames=240 empty_at_entry=1 initialized_reused=239 elapsed_ms=274.012 scope=full_keyframe_surface_only
+RETIRED_CANVAS_COMPARE version=old trial=4 frames=240 empty_at_entry=240 initialized_reused=0 elapsed_ms=1353.435 scope=full_keyframe_surface_only
+RETIRED_CANVAS_COMPARE version=old trial=5 frames=240 empty_at_entry=240 initialized_reused=0 elapsed_ms=1705.255 scope=full_keyframe_surface_only
+RETIRED_CANVAS_COMPARE version=new trial=6 frames=240 empty_at_entry=1 initialized_reused=239 elapsed_ms=562.471 scope=full_keyframe_surface_only
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 20 filtered out; finished in 5.45s
+✅ Process completed with exit code 0 (runtime: 10.25s)
+Median old/new 1353.435/276.318 ms, 79.6% less elapsed time in surface-only case. Empty canvas at entry 240 -> 1; initialized retired canvas reused 0 ->239. Reproducer tools/presentation_retired_canvas_compare.rs. Tracked formatted harness compiled and 20 tests passed PID5900 exit0 2.94s. Initial standalone rustfmt invocation attempted child module lookup (not in repo); corrected skip_children=true, then actual scratch compile passed.
+
+## First LAN attempt (preserved failure; not complete)
+
+Primary Windows Wi-Fi 192.168.1.151 -> Linux Ethernet 192.168.1.152, explicit previously approved private UDP 45940/45941, both free initially; host private Windows deadline timer for both wire variants. Pinned ephemeral public ready cards transferred byte-for-byte without serializing u64 fingerprints through floating-point JSON. Actual host/viewer direct transport, generated JPEGs only, ordered ACK after exact decoded sample validation, repeated payloads byte-identical to first verified fixture. 60 records per trial. Both hosts compiled optimized tests and strict Clippy after correcting too_many_arguments lint by grouping related values (no lint suppression). Windows PID21680 exit0 218.68s, Linux PID756566 exit0 211.82s. First test executables preserved in retired-canvas-lan-qualification-20261130 directories. First attempt used two host ALPN listeners sharing one endpoint identity and one viewer endpoint. First 9 visual cases complete (540 records each peer); transition back from v14 to v13 failed cryptographic ALPN handshake on host, viewer deadline elapsed. This is evidence of route-cache/protocol interaction, not a verified cause trace. No fallback/unauthenticated media. Corrected fixture to separate explicit ephemeral identities and endpoints for each ALPN on BOTH roles and bounded card reading; added normal tests rejecting duplicate/local IDs and route mismatch. Retry uses fresh cards/ports checked, no network configuration changes.
+Windows host PID18588:
+BOUND_LAN_RESULT role=host workload=visual protocol=v13 pacing=precise window=8 trial=1 records=60 bytes=8607390 wall_ms=3016 fps=19.890 mib_s=2.721 cpu_ms=359 sampled_peak_rss_bytes=23855104 local_timing_us=[17039, 17250, 17256, 17256] complete_seconds=[]
+BOUND_LAN_RESULT role=host workload=visual protocol=v14 pacing=precise window=8 trial=2 records=60 bytes=8607390 wall_ms=1123 fps=53.425 mib_s=7.309 cpu_ms=328 sampled_peak_rss_bytes=24322048 local_timing_us=[17123, 17294, 17378, 17378] complete_seconds=[]
+BOUND_LAN_RESULT role=host workload=visual protocol=v14 pacing=precise window=4 trial=3 records=60 bytes=8607390 wall_ms=1117 fps=53.711 mib_s=7.348 cpu_ms=250 sampled_peak_rss_bytes=24567808 local_timing_us=[17054, 18081, 20602, 20602] complete_seconds=[]
+BOUND_LAN_RESULT role=host workload=visual protocol=v14 pacing=precise window=2 trial=4 records=60 bytes=8607390 wall_ms=1174 fps=51.087 mib_s=6.989 cpu_ms=250 sampled_peak_rss_bytes=24690688 local_timing_us=[17047, 22398, 40314, 40314] complete_seconds=[]
+BOUND_LAN_RESULT role=host workload=visual protocol=v14 pacing=precise window=1 trial=5 records=60 bytes=8607390 wall_ms=1700 fps=35.283 mib_s=4.827 cpu_ms=219 sampled_peak_rss_bytes=24719360 local_timing_us=[25180, 36818, 51387, 51387] complete_seconds=[]
+BOUND_LAN_RESULT role=host workload=visual protocol=v14 pacing=precise window=1 trial=6 records=60 bytes=8607390 wall_ms=1748 fps=34.311 mib_s=4.694 cpu_ms=328 sampled_peak_rss_bytes=24645632 local_timing_us=[25228, 40639, 51586, 51586] complete_seconds=[]
+BOUND_LAN_RESULT role=host workload=visual protocol=v14 pacing=precise window=2 trial=7 records=60 bytes=8607390 wall_ms=1190 fps=50.416 mib_s=6.897 cpu_ms=234 sampled_peak_rss_bytes=24752128 local_timing_us=[17112, 25771, 37493, 37493] complete_seconds=[]
+BOUND_LAN_RESULT role=host workload=visual protocol=v14 pacing=precise window=4 trial=8 records=60 bytes=8607390 wall_ms=1128 fps=53.165 mib_s=7.273 cpu_ms=157 sampled_peak_rss_bytes=24862720 local_timing_us=[17041, 17363, 18926, 18926] complete_seconds=[]
+BOUND_LAN_RESULT role=host workload=visual protocol=v14 pacing=precise window=8 trial=9 records=60 bytes=8607390 wall_ms=1139 fps=52.671 mib_s=7.206 cpu_ms=281 sampled_peak_rss_bytes=24621056 local_timing_us=[17076, 18233, 18442, 18442] complete_seconds=[]
+Error: the cryptographic handshake failed: error 120: peer doesn't support any known protocol
+Caused by:
+the cryptographic handshake failed: error 120: peer doesn't support any known protocol
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 187 filtered out; finished in 32.44s
+✅ Process completed with exit code 101 (runtime: 33.48s)
+Linux viewer PID761914:
+BOUND_LAN_RESULT role=viewer workload=visual protocol=v13 pacing=precise window=8 trial=1 records=60 bytes=8607390 wall_ms=1082 fps=55.421 mib_s=7.582 cpu_ms=2160 sampled_peak_rss_bytes=41246720 local_timing_us=[10367, 13165, 26075, 26075] complete_seconds=[]
+BOUND_LAN_ACTIVE_FPS workload=visual protocol=v13 window=8 trial=1 fps=60.895
+BOUND_LAN_RESULT role=viewer workload=visual protocol=v14 pacing=precise window=8 trial=2 records=60 bytes=8607390 wall_ms=1044 fps=57.461 mib_s=7.861 cpu_ms=2100 sampled_peak_rss_bytes=41578496 local_timing_us=[9758, 14268, 27660, 27660] complete_seconds=[]
+BOUND_LAN_ACTIVE_FPS workload=visual protocol=v14 window=8 trial=2 fps=60.627
+BOUND_LAN_RESULT role=viewer workload=visual protocol=v14 pacing=precise window=4 trial=3 records=60 bytes=8607390 wall_ms=1048 fps=57.226 mib_s=7.829 cpu_ms=2080 sampled_peak_rss_bytes=41803776 local_timing_us=[9499, 13596, 25740, 25740] complete_seconds=[]
+BOUND_LAN_ACTIVE_FPS workload=visual protocol=v14 window=4 trial=3 fps=60.050
+BOUND_LAN_RESULT role=viewer workload=visual protocol=v14 pacing=precise window=2 trial=4 records=60 bytes=8607390 wall_ms=1086 fps=55.242 mib_s=7.558 cpu_ms=2200 sampled_peak_rss_bytes=41865216 local_timing_us=[10298, 14039, 22206, 22206] complete_seconds=[58]
+BOUND_LAN_ACTIVE_FPS workload=visual protocol=v14 window=2 trial=4 fps=57.852
+BOUND_LAN_RESULT role=viewer workload=visual protocol=v14 pacing=precise window=1 trial=5 records=60 bytes=8607390 wall_ms=1632 fps=36.749 mib_s=5.028 cpu_ms=2360 sampled_peak_rss_bytes=41877504 local_timing_us=[10230, 15993, 18544, 18544] complete_seconds=[40]
+BOUND_LAN_ACTIVE_FPS workload=visual protocol=v14 window=1 trial=5 fps=37.765
+BOUND_LAN_RESULT role=viewer workload=visual protocol=v14 pacing=precise window=1 trial=6 records=60 bytes=8607390 wall_ms=1670 fps=35.910 mib_s=4.913 cpu_ms=2350 sampled_peak_rss_bytes=41893888 local_timing_us=[10386, 12581, 19781, 19781] complete_seconds=[37]
+BOUND_LAN_ACTIVE_FPS workload=visual protocol=v14 window=1 trial=6 fps=36.903
+BOUND_LAN_RESULT role=viewer workload=visual protocol=v14 pacing=precise window=2 trial=7 records=60 bytes=8607390 wall_ms=1110 fps=54.026 mib_s=7.391 cpu_ms=2380 sampled_peak_rss_bytes=41918464 local_timing_us=[11315, 13820, 23310, 23310] complete_seconds=[57]
+BOUND_LAN_ACTIVE_FPS workload=visual protocol=v14 window=2 trial=7 fps=56.826
+BOUND_LAN_RESULT role=viewer workload=visual protocol=v14 pacing=precise window=4 trial=8 records=60 bytes=8607390 wall_ms=1042 fps=57.572 mib_s=7.876 cpu_ms=2450 sampled_peak_rss_bytes=41996288 local_timing_us=[11654, 14506, 24740, 24740] complete_seconds=[]
+BOUND_LAN_ACTIVE_FPS workload=visual protocol=v14 window=4 trial=8 fps=60.582
+BOUND_LAN_RESULT role=viewer workload=visual protocol=v14 pacing=precise window=8 trial=9 records=60 bytes=8607390 wall_ms=1063 fps=56.432 mib_s=7.720 cpu_ms=2470 sampled_peak_rss_bytes=42242048 local_timing_us=[11696, 14772, 24691, 24691] complete_seconds=[59]
+BOUND_LAN_ACTIVE_FPS workload=visual protocol=v14 window=8 trial=9 fps=58.753
+Error: deadline has elapsed
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 164 filtered out; finished in 41.63s
+✅ Process completed with exit code 101 (runtime: 41.70s)
+
+First attempt test executables retained for reproducibility, not qualified product artifacts:
+Windows 17224704 bytes SHA256 9276dfd7c7f42d8bfab11c5a0f66aaf53829f089442926cd9525578b68702c39.
+Linux 18900168 bytes SHA256 4d6223cc549df3a209d18a3560cddbd95158b5e86bf5050fd7a3a921c215f445.
+Corrected final application source verified identical on both primary Windows and Linux worktrees (normalized SHA256): presentation.rs 6d9fce22905652b2b13f07b8a89c94896e74f94e1015edefc788c8ea2deec369 (404 lines); codec_bound_benchmark.rs bf810a563e7da74bdbc286647e071ccb69bf88cadaf16d048e6738ae42b1e0fc (492 lines); codec_bound_lan.rs 474107a5d43a4b8899ad567a38003ac14dd438ebe85eaf98b6e26245e38fff65 (676 lines). Cargo.lock unchanged. Corrected app strict Clippy passed both platforms, no lint suppression. No production protocol changes.
+
+## Corrected physical direction A: Windows Wi-Fi host (precise), Linux Ethernet viewer
+Corrected release test build PID33976 exit0 189.22s Windows, PID765503 exit0 174.44s Linux. Normal public card validation passed both. Separate ephemeral identity per ALPN for both peers. 20 matching cases, 1200 frames, 396339900 exact logical payload bytes. Host PID39064 / viewer PID766292 completed.
+BOUND_LAN_RESULT role=host workload=visual protocol=v13 pacing=precise window=8 trial=1 records=60 bytes=8607390 wall_ms=3005 fps=19.965 mib_s=2.731 cpu_ms=281 sampled_peak_rss_bytes=23916544 local_timing_us=[17062, 17392, 18637, 18637] complete_seconds=[]
+BOUND_LAN_RESULT role=host workload=visual protocol=v14 pacing=precise window=8 trial=2 records=60 bytes=8607390 wall_ms=1138 fps=52.701 mib_s=7.210 cpu_ms=375 sampled_peak_rss_bytes=24690688 local_timing_us=[17113, 17641, 18426, 18426] complete_seconds=[]
+BOUND_LAN_RESULT role=host workload=visual protocol=v14 pacing=precise window=4 trial=3 records=60 bytes=8607390 wall_ms=1151 fps=52.094 mib_s=7.127 cpu_ms=250 sampled_peak_rss_bytes=24350720 local_timing_us=[17164, 17406, 18131, 18131] complete_seconds=[]
+BOUND_LAN_RESULT role=host workload=visual protocol=v14 pacing=precise window=2 trial=4 records=60 bytes=8607390 wall_ms=1216 fps=49.326 mib_s=6.748 cpu_ms=250 sampled_peak_rss_bytes=24440832 local_timing_us=[17188, 24015, 59023, 59023] complete_seconds=[]
+BOUND_LAN_RESULT role=host workload=visual protocol=v14 pacing=precise window=1 trial=5 records=60 bytes=8607390 wall_ms=1855 fps=32.344 mib_s=4.425 cpu_ms=282 sampled_peak_rss_bytes=24608768 local_timing_us=[27369, 40713, 58394, 58394] complete_seconds=[]
+BOUND_LAN_RESULT role=host workload=visual protocol=v14 pacing=precise window=1 trial=6 records=60 bytes=8607390 wall_ms=1912 fps=31.373 mib_s=4.292 cpu_ms=250 sampled_peak_rss_bytes=24711168 local_timing_us=[27466, 42815, 54387, 54387] complete_seconds=[]
+BOUND_LAN_RESULT role=host workload=visual protocol=v14 pacing=precise window=2 trial=7 records=60 bytes=8607390 wall_ms=1170 fps=51.273 mib_s=7.015 cpu_ms=265 sampled_peak_rss_bytes=24739840 local_timing_us=[17102, 25943, 37300, 37300] complete_seconds=[]
+BOUND_LAN_RESULT role=host workload=visual protocol=v14 pacing=precise window=4 trial=8 records=60 bytes=8607390 wall_ms=1134 fps=52.887 mib_s=7.236 cpu_ms=219 sampled_peak_rss_bytes=24854528 local_timing_us=[17125, 17426, 17843, 17843] complete_seconds=[]
+BOUND_LAN_RESULT role=host workload=visual protocol=v14 pacing=precise window=8 trial=9 records=60 bytes=8607390 wall_ms=1129 fps=53.131 mib_s=7.269 cpu_ms=219 sampled_peak_rss_bytes=24944640 local_timing_us=[17137, 17301, 17504, 17504] complete_seconds=[]
+BOUND_LAN_RESULT role=host workload=visual protocol=v13 pacing=precise window=8 trial=10 records=60 bytes=8607390 wall_ms=1128 fps=53.169 mib_s=7.274 cpu_ms=265 sampled_peak_rss_bytes=24846336 local_timing_us=[17095, 17289, 17596, 17596] complete_seconds=[]
+BOUND_LAN_RESULT role=host workload=dense protocol=v13 pacing=precise window=8 trial=1 records=60 bytes=31026600 wall_ms=2791 fps=21.492 mib_s=10.599 cpu_ms=812 sampled_peak_rss_bytes=27049984 local_timing_us=[43722, 65987, 80092, 80092] complete_seconds=[]
+BOUND_LAN_RESULT role=host workload=dense protocol=v14 pacing=precise window=8 trial=2 records=60 bytes=31026600 wall_ms=2879 fps=20.841 mib_s=10.278 cpu_ms=578 sampled_peak_rss_bytes=27979776 local_timing_us=[44277, 56980, 64757, 64757] complete_seconds=[]
+BOUND_LAN_RESULT role=host workload=dense protocol=v14 pacing=precise window=4 trial=3 records=60 bytes=31026600 wall_ms=2867 fps=20.922 mib_s=10.318 cpu_ms=531 sampled_peak_rss_bytes=26882048 local_timing_us=[44542, 60419, 73635, 73635] complete_seconds=[]
+BOUND_LAN_RESULT role=host workload=dense protocol=v14 pacing=precise window=2 trial=4 records=60 bytes=31026600 wall_ms=2929 fps=20.480 mib_s=10.100 cpu_ms=672 sampled_peak_rss_bytes=26238976 local_timing_us=[44201, 60725, 127828, 127828] complete_seconds=[]
+BOUND_LAN_RESULT role=host workload=dense protocol=v14 pacing=precise window=1 trial=5 records=60 bytes=31026600 wall_ms=5322 fps=11.274 mib_s=5.560 cpu_ms=704 sampled_peak_rss_bytes=25780224 local_timing_us=[85236, 109470, 114281, 114281] complete_seconds=[]
+BOUND_LAN_RESULT role=host workload=dense protocol=v14 pacing=precise window=1 trial=6 records=60 bytes=31026600 wall_ms=5126 fps=11.704 mib_s=5.772 cpu_ms=750 sampled_peak_rss_bytes=25219072 local_timing_us=[83613, 96429, 123499, 123499] complete_seconds=[]
+BOUND_LAN_RESULT role=host workload=dense protocol=v14 pacing=precise window=2 trial=7 records=60 bytes=31026600 wall_ms=3000 fps=19.998 mib_s=9.862 cpu_ms=625 sampled_peak_rss_bytes=26038272 local_timing_us=[45220, 75642, 124133, 124133] complete_seconds=[]
+BOUND_LAN_RESULT role=host workload=dense protocol=v14 pacing=precise window=4 trial=8 records=60 bytes=31026600 wall_ms=3336 fps=17.980 mib_s=8.867 cpu_ms=625 sampled_peak_rss_bytes=26714112 local_timing_us=[51947, 78030, 89870, 89870] complete_seconds=[]
+BOUND_LAN_RESULT role=host workload=dense protocol=v14 pacing=precise window=8 trial=9 records=60 bytes=31026600 wall_ms=2849 fps=21.057 mib_s=10.384 cpu_ms=797 sampled_peak_rss_bytes=27807744 local_timing_us=[44662, 51254, 57298, 57298] complete_seconds=[]
+BOUND_LAN_RESULT role=host workload=dense protocol=v13 pacing=precise window=8 trial=10 records=60 bytes=31026600 wall_ms=2832 fps=21.179 mib_s=10.445 cpu_ms=718 sampled_peak_rss_bytes=27746304 local_timing_us=[44289, 58021, 88709, 88709] complete_seconds=[]
+BOUND_LAN_PASS role=Host cases=20 records=1200 scope=generated_preencoded_jpeg_not_physical_kvm
+✅ Process completed with exit code 0 (runtime: 69.14s)
+BOUND_LAN_RESULT role=viewer workload=visual protocol=v13 pacing=precise window=8 trial=1 records=60 bytes=8607390 wall_ms=1073 fps=55.874 mib_s=7.644 cpu_ms=2630 sampled_peak_rss_bytes=41877504 local_timing_us=[12141, 14727, 33362, 33362] complete_seconds=[]
+BOUND_LAN_ACTIVE_FPS workload=visual protocol=v13 window=8 trial=1 fps=60.787
+BOUND_LAN_RESULT role=viewer workload=visual protocol=v14 pacing=precise window=8 trial=2 records=60 bytes=8607390 wall_ms=1060 fps=56.595 mib_s=7.743 cpu_ms=2570 sampled_peak_rss_bytes=42242048 local_timing_us=[12108, 16985, 30744, 30744] complete_seconds=[]
+BOUND_LAN_ACTIVE_FPS workload=visual protocol=v14 window=8 trial=2 fps=61.088
+BOUND_LAN_RESULT role=viewer workload=visual protocol=v14 pacing=precise window=4 trial=3 records=60 bytes=8607390 wall_ms=1075 fps=55.769 mib_s=7.630 cpu_ms=2600 sampled_peak_rss_bytes=42512384 local_timing_us=[12042, 15285, 24638, 24638] complete_seconds=[]
+BOUND_LAN_ACTIVE_FPS workload=visual protocol=v14 window=4 trial=3 fps=60.111
+BOUND_LAN_RESULT role=viewer workload=visual protocol=v14 pacing=precise window=2 trial=4 records=60 bytes=8607390 wall_ms=1137 fps=52.765 mib_s=7.219 cpu_ms=2580 sampled_peak_rss_bytes=42516480 local_timing_us=[12446, 13922, 24233, 24233] complete_seconds=[57]
+BOUND_LAN_ACTIVE_FPS workload=visual protocol=v14 window=2 trial=4 fps=56.890
+BOUND_LAN_RESULT role=viewer workload=visual protocol=v14 pacing=precise window=1 trial=5 records=60 bytes=8607390 wall_ms=1781 fps=33.686 mib_s=4.609 cpu_ms=2930 sampled_peak_rss_bytes=42520576 local_timing_us=[12461, 18623, 25225, 25225] complete_seconds=[34]
+BOUND_LAN_ACTIVE_FPS workload=visual protocol=v14 window=1 trial=5 fps=34.500
+BOUND_LAN_RESULT role=viewer workload=visual protocol=v14 pacing=precise window=1 trial=6 records=60 bytes=8607390 wall_ms=1834 fps=32.714 mib_s=4.476 cpu_ms=2880 sampled_peak_rss_bytes=42520576 local_timing_us=[12540, 13226, 24302, 24302] complete_seconds=[32]
+BOUND_LAN_ACTIVE_FPS workload=visual protocol=v14 window=1 trial=6 fps=33.393
+BOUND_LAN_RESULT role=viewer workload=visual protocol=v14 pacing=precise window=2 trial=7 records=60 bytes=8607390 wall_ms=1090 fps=55.042 mib_s=7.530 cpu_ms=2470 sampled_peak_rss_bytes=42708992 local_timing_us=[11624, 15102, 23978, 23978] complete_seconds=[58]
+BOUND_LAN_ACTIVE_FPS workload=visual protocol=v14 window=2 trial=7 fps=57.478
+BOUND_LAN_RESULT role=viewer workload=visual protocol=v14 pacing=precise window=4 trial=8 records=60 bytes=8607390 wall_ms=1051 fps=57.039 mib_s=7.804 cpu_ms=2460 sampled_peak_rss_bytes=42594304 local_timing_us=[11450, 13100, 24528, 24528] complete_seconds=[]
+BOUND_LAN_ACTIVE_FPS workload=visual protocol=v14 window=4 trial=8 fps=59.942
+BOUND_LAN_RESULT role=viewer workload=visual protocol=v14 pacing=precise window=8 trial=9 records=60 bytes=8607390 wall_ms=1050 fps=57.104 mib_s=7.812 cpu_ms=2460 sampled_peak_rss_bytes=42860544 local_timing_us=[11316, 14202, 23713, 23713] complete_seconds=[]
+BOUND_LAN_ACTIVE_FPS workload=visual protocol=v14 window=8 trial=9 fps=60.463
+BOUND_LAN_RESULT role=viewer workload=visual protocol=v13 pacing=precise window=8 trial=10 records=60 bytes=8607390 wall_ms=1049 fps=57.162 mib_s=7.820 cpu_ms=2380 sampled_peak_rss_bytes=43016192 local_timing_us=[11632, 13150, 24097, 24097] complete_seconds=[]
+BOUND_LAN_ACTIVE_FPS workload=visual protocol=v13 window=8 trial=10 fps=60.290
+BOUND_LAN_RESULT role=viewer workload=dense protocol=v13 pacing=precise window=8 trial=1 records=60 bytes=31026600 wall_ms=2711 fps=22.125 mib_s=10.911 cpu_ms=4830 sampled_peak_rss_bytes=46952448 local_timing_us=[29698, 34566, 50416, 50416] complete_seconds=[24, 23]
+BOUND_LAN_ACTIVE_FPS workload=dense protocol=v13 window=8 trial=1 fps=22.970
+BOUND_LAN_RESULT role=viewer workload=dense protocol=v14 pacing=precise window=8 trial=2 records=60 bytes=31026600 wall_ms=2809 fps=21.355 mib_s=10.532 cpu_ms=5130 sampled_peak_rss_bytes=47116288 local_timing_us=[29275, 33215, 49003, 49003] complete_seconds=[23, 23]
+BOUND_LAN_ACTIVE_FPS workload=dense protocol=v14 window=8 trial=2 fps=21.947
+BOUND_LAN_RESULT role=viewer workload=dense protocol=v14 pacing=precise window=4 trial=3 records=60 bytes=31026600 wall_ms=2790 fps=21.501 mib_s=10.603 cpu_ms=5230 sampled_peak_rss_bytes=47198208 local_timing_us=[29510, 33952, 49663, 49663] complete_seconds=[23, 22]
+BOUND_LAN_ACTIVE_FPS workload=dense protocol=v14 window=4 trial=3 fps=22.228
+BOUND_LAN_RESULT role=viewer workload=dense protocol=v14 pacing=precise window=2 trial=4 records=60 bytes=31026600 wall_ms=2848 fps=21.065 mib_s=10.388 cpu_ms=5150 sampled_peak_rss_bytes=47198208 local_timing_us=[29453, 32402, 49692, 49692] complete_seconds=[22, 22]
+BOUND_LAN_ACTIVE_FPS workload=dense protocol=v14 window=2 trial=4 fps=22.018
+BOUND_LAN_RESULT role=viewer workload=dense protocol=v14 pacing=precise window=1 trial=5 records=60 bytes=31026600 wall_ms=5240 fps=11.450 mib_s=5.647 cpu_ms=6960 sampled_peak_rss_bytes=47165440 local_timing_us=[37832, 39049, 50202, 50202] complete_seconds=[12, 11, 12, 11, 12]
+BOUND_LAN_ACTIVE_FPS workload=dense protocol=v14 window=1 trial=5 fps=11.534
+BOUND_LAN_RESULT role=viewer workload=dense protocol=v14 pacing=precise window=1 trial=6 records=60 bytes=31026600 wall_ms=5047 fps=11.886 mib_s=5.862 cpu_ms=6340 sampled_peak_rss_bytes=47919104 local_timing_us=[36515, 42424, 50211, 50211] complete_seconds=[12, 12, 12, 12]
+BOUND_LAN_ACTIVE_FPS workload=dense protocol=v14 window=1 trial=6 fps=12.002
+BOUND_LAN_RESULT role=viewer workload=dense protocol=v14 pacing=precise window=2 trial=7 records=60 bytes=31026600 wall_ms=2917 fps=20.565 mib_s=10.142 cpu_ms=4660 sampled_peak_rss_bytes=48046080 local_timing_us=[28578, 38157, 39162, 39162] complete_seconds=[23, 19]
+BOUND_LAN_ACTIVE_FPS workload=dense protocol=v14 window=2 trial=7 fps=21.097
+BOUND_LAN_RESULT role=viewer workload=dense protocol=v14 pacing=precise window=4 trial=8 records=60 bytes=31026600 wall_ms=3248 fps=18.473 mib_s=9.110 cpu_ms=4950 sampled_peak_rss_bytes=47423488 local_timing_us=[30249, 36606, 45241, 45241] complete_seconds=[21, 18, 18]
+BOUND_LAN_ACTIVE_FPS workload=dense protocol=v14 window=4 trial=8 fps=18.899
+BOUND_LAN_RESULT role=viewer workload=dense protocol=v14 pacing=precise window=8 trial=9 records=60 bytes=31026600 wall_ms=2769 fps=21.663 mib_s=10.683 cpu_ms=4990 sampled_peak_rss_bytes=48177152 local_timing_us=[28871, 36587, 43005, 43005] complete_seconds=[23, 23]
+BOUND_LAN_ACTIVE_FPS workload=dense protocol=v14 window=8 trial=9 fps=22.381
+BOUND_LAN_RESULT role=viewer workload=dense protocol=v13 pacing=precise window=8 trial=10 records=60 bytes=31026600 wall_ms=2753 fps=21.790 mib_s=10.746 cpu_ms=4680 sampled_peak_rss_bytes=47562752 local_timing_us=[29491, 36834, 48400, 48400] complete_seconds=[24, 22]
+BOUND_LAN_ACTIVE_FPS workload=dense protocol=v13 window=8 trial=10 fps=22.685
+BOUND_LAN_PASS role=Viewer cases=20 records=1200 scope=generated_preencoded_jpeg_not_physical_kvm
+✅ Process completed with exit code 0 (runtime: 64.47s)
+Viewer median of two trials (wall interval includes handshake and End; local decode p95 median):
+{"key":"visual v13 precise 8","n":2,"wall_fps":56.518,"mib_s":7.732,"decode_p95_us":13939}
+{"key":"visual v14 precise 8","n":2,"wall_fps":56.849,"mib_s":7.777,"decode_p95_us":15594}
+{"key":"visual v14 precise 4","n":2,"wall_fps":56.404,"mib_s":7.717,"decode_p95_us":14193}
+{"key":"visual v14 precise 2","n":2,"wall_fps":53.904,"mib_s":7.375,"decode_p95_us":14512}
+{"key":"visual v14 precise 1","n":2,"wall_fps":33.2,"mib_s":4.543,"decode_p95_us":15925}
+{"key":"dense v13 precise 8","n":2,"wall_fps":21.957,"mib_s":10.829,"decode_p95_us":35700}
+{"key":"dense v14 precise 8","n":2,"wall_fps":21.509,"mib_s":10.607,"decode_p95_us":34901}
+{"key":"dense v14 precise 4","n":2,"wall_fps":19.987,"mib_s":9.857,"decode_p95_us":35279}
+{"key":"dense v14 precise 2","n":2,"wall_fps":20.815,"mib_s":10.265,"decode_p95_us":35280}
+{"key":"dense v14 precise 1","n":2,"wall_fps":11.668,"mib_s":5.755,"decode_p95_us":40737}
+
+## Corrected physical direction B: Linux Ethernet host (Tokio), Windows Wi-Fi viewer
+20 matching cases, 1200 frames, 396287550 logical payload bytes. Host PID770577 / viewer PID14456 completed. No overlap with direction A benchmark.
+BOUND_LAN_RESULT role=host workload=visual protocol=v13 pacing=tokio window=8 trial=1 records=60 bytes=8602680 wall_ms=1198 fps=50.046 mib_s=6.843 cpu_ms=290 sampled_peak_rss_bytes=58523648 local_timing_us=[17944, 18331, 18430, 18430] complete_seconds=[]
+BOUND_LAN_RESULT role=host workload=visual protocol=v14 pacing=tokio window=8 trial=2 records=60 bytes=8602680 wall_ms=1220 fps=49.170 mib_s=6.723 cpu_ms=290 sampled_peak_rss_bytes=58646528 local_timing_us=[17972, 18441, 18648, 18648] complete_seconds=[]
+BOUND_LAN_RESULT role=host workload=visual protocol=v14 pacing=tokio window=4 trial=3 records=60 bytes=8602680 wall_ms=1305 fps=45.970 mib_s=6.286 cpu_ms=280 sampled_peak_rss_bytes=58703872 local_timing_us=[17866, 18759, 76747, 76747] complete_seconds=[]
+BOUND_LAN_RESULT role=host workload=visual protocol=v14 pacing=tokio window=2 trial=4 records=60 bytes=8602680 wall_ms=1217 fps=49.294 mib_s=6.740 cpu_ms=290 sampled_peak_rss_bytes=58732544 local_timing_us=[17811, 18684, 21267, 21267] complete_seconds=[]
+BOUND_LAN_RESULT role=host workload=visual protocol=v14 pacing=tokio window=1 trial=5 records=60 bytes=8602680 wall_ms=1427 fps=42.022 mib_s=5.746 cpu_ms=310 sampled_peak_rss_bytes=58757120 local_timing_us=[20413, 29481, 41562, 41562] complete_seconds=[]
+BOUND_LAN_RESULT role=host workload=visual protocol=v14 pacing=tokio window=1 trial=6 records=60 bytes=8602680 wall_ms=1468 fps=40.845 mib_s=5.585 cpu_ms=210 sampled_peak_rss_bytes=58777600 local_timing_us=[20330, 33674, 46880, 46880] complete_seconds=[]
+BOUND_LAN_RESULT role=host workload=visual protocol=v14 pacing=tokio window=2 trial=7 records=60 bytes=8602680 wall_ms=1245 fps=48.165 mib_s=6.586 cpu_ms=190 sampled_peak_rss_bytes=58777600 local_timing_us=[17859, 18656, 27204, 27204] complete_seconds=[]
+BOUND_LAN_RESULT role=host workload=visual protocol=v14 pacing=tokio window=4 trial=8 records=60 bytes=8602680 wall_ms=1281 fps=46.823 mib_s=6.402 cpu_ms=170 sampled_peak_rss_bytes=58802176 local_timing_us=[17711, 25734, 46226, 46226] complete_seconds=[]
+BOUND_LAN_RESULT role=host workload=visual protocol=v14 pacing=tokio window=8 trial=9 records=60 bytes=8602680 wall_ms=1206 fps=49.747 mib_s=6.802 cpu_ms=200 sampled_peak_rss_bytes=58802176 local_timing_us=[17677, 18410, 18698, 18698] complete_seconds=[]
+BOUND_LAN_RESULT role=host workload=visual protocol=v13 pacing=tokio window=8 trial=10 records=60 bytes=8602680 wall_ms=1219 fps=49.213 mib_s=6.729 cpu_ms=240 sampled_peak_rss_bytes=58814464 local_timing_us=[17649, 18577, 18626, 18626] complete_seconds=[]
+BOUND_LAN_RESULT role=host workload=dense protocol=v13 pacing=tokio window=8 trial=1 records=60 bytes=31026075 wall_ms=3050 fps=19.671 mib_s=9.701 cpu_ms=680 sampled_peak_rss_bytes=59133952 local_timing_us=[44059, 79160, 99566, 99566] complete_seconds=[]
+BOUND_LAN_RESULT role=host workload=dense protocol=v14 pacing=tokio window=8 trial=2 records=60 bytes=31026075 wall_ms=2922 fps=20.529 mib_s=10.124 cpu_ms=760 sampled_peak_rss_bytes=59252736 local_timing_us=[42301, 69044, 96048, 96048] complete_seconds=[]
+BOUND_LAN_RESULT role=host workload=dense protocol=v14 pacing=tokio window=4 trial=3 records=60 bytes=31026075 wall_ms=2975 fps=20.167 mib_s=9.945 cpu_ms=750 sampled_peak_rss_bytes=59281408 local_timing_us=[44719, 70025, 137235, 137235] complete_seconds=[]
+BOUND_LAN_RESULT role=host workload=dense protocol=v14 pacing=tokio window=2 trial=4 records=60 bytes=31026075 wall_ms=3028 fps=19.815 mib_s=9.772 cpu_ms=700 sampled_peak_rss_bytes=59301888 local_timing_us=[44811, 76756, 103030, 103030] complete_seconds=[]
+BOUND_LAN_RESULT role=host workload=dense protocol=v14 pacing=tokio window=1 trial=5 records=60 bytes=31026075 wall_ms=3888 fps=15.430 mib_s=7.609 cpu_ms=790 sampled_peak_rss_bytes=59326464 local_timing_us=[57183, 102705, 149867, 149867] complete_seconds=[]
+BOUND_LAN_RESULT role=host workload=dense protocol=v14 pacing=tokio window=1 trial=6 records=60 bytes=31026075 wall_ms=3954 fps=15.172 mib_s=7.482 cpu_ms=810 sampled_peak_rss_bytes=59326464 local_timing_us=[57969, 115097, 149942, 149942] complete_seconds=[]
+BOUND_LAN_RESULT role=host workload=dense protocol=v14 pacing=tokio window=2 trial=7 records=60 bytes=31026075 wall_ms=2943 fps=20.382 mib_s=10.051 cpu_ms=720 sampled_peak_rss_bytes=59326464 local_timing_us=[46008, 70998, 106952, 106952] complete_seconds=[]
+BOUND_LAN_RESULT role=host workload=dense protocol=v14 pacing=tokio window=4 trial=8 records=60 bytes=31026075 wall_ms=3030 fps=19.796 mib_s=9.762 cpu_ms=730 sampled_peak_rss_bytes=59326464 local_timing_us=[43217, 83600, 118330, 118330] complete_seconds=[]
+BOUND_LAN_RESULT role=host workload=dense protocol=v14 pacing=tokio window=8 trial=9 records=60 bytes=31026075 wall_ms=3182 fps=18.851 mib_s=9.296 cpu_ms=760 sampled_peak_rss_bytes=59445248 local_timing_us=[43245, 86761, 170391, 170391] complete_seconds=[]
+BOUND_LAN_RESULT role=host workload=dense protocol=v13 pacing=tokio window=8 trial=10 records=60 bytes=31026075 wall_ms=3009 fps=19.937 mib_s=9.832 cpu_ms=770 sampled_peak_rss_bytes=59445248 local_timing_us=[45112, 98194, 167391, 167391] complete_seconds=[]
+BOUND_LAN_PASS role=Host cases=20 records=1200 scope=generated_preencoded_jpeg_not_physical_kvm
+✅ Process completed with exit code 0 (runtime: 66.76s)
+BOUND_LAN_RESULT role=viewer workload=visual protocol=v13 pacing=tokio window=8 trial=1 records=60 bytes=8602680 wall_ms=2675 fps=22.424 mib_s=3.066 cpu_ms=1094 sampled_peak_rss_bytes=43307008 local_timing_us=[5783, 6512, 9963, 9963] complete_seconds=[58]
+BOUND_LAN_ACTIVE_FPS workload=visual protocol=v13 window=8 trial=1 fps=57.020
+BOUND_LAN_RESULT role=viewer workload=visual protocol=v14 pacing=tokio window=8 trial=2 records=60 bytes=8602680 wall_ms=1092 fps=54.938 mib_s=7.512 cpu_ms=1109 sampled_peak_rss_bytes=43679744 local_timing_us=[5726, 7073, 8343, 8343] complete_seconds=[57]
+BOUND_LAN_ACTIVE_FPS workload=visual protocol=v14 window=8 trial=2 fps=56.246
+BOUND_LAN_RESULT role=viewer workload=visual protocol=v14 pacing=tokio window=4 trial=3 records=60 bytes=8602680 wall_ms=1174 fps=51.075 mib_s=6.984 cpu_ms=688 sampled_peak_rss_bytes=43712512 local_timing_us=[6143, 8009, 9384, 9384] complete_seconds=[52]
+BOUND_LAN_ACTIVE_FPS workload=visual protocol=v14 window=4 trial=3 fps=52.062
+BOUND_LAN_RESULT role=viewer workload=visual protocol=v14 pacing=tokio window=2 trial=4 records=60 bytes=8602680 wall_ms=1088 fps=55.143 mib_s=7.540 cpu_ms=766 sampled_peak_rss_bytes=43798528 local_timing_us=[4110, 10092, 12122, 12122] complete_seconds=[57]
+BOUND_LAN_ACTIVE_FPS workload=visual protocol=v14 window=2 trial=4 fps=56.058
+BOUND_LAN_RESULT role=viewer workload=visual protocol=v14 pacing=tokio window=1 trial=5 records=60 bytes=8602680 wall_ms=1291 fps=46.440 mib_s=6.350 cpu_ms=1031 sampled_peak_rss_bytes=43630592 local_timing_us=[5454, 7471, 10878, 10878] complete_seconds=[47]
+BOUND_LAN_ACTIVE_FPS workload=visual protocol=v14 window=1 trial=5 fps=47.084
+BOUND_LAN_RESULT role=viewer workload=visual protocol=v14 pacing=tokio window=1 trial=6 records=60 bytes=8602680 wall_ms=1346 fps=44.568 mib_s=6.094 cpu_ms=1172 sampled_peak_rss_bytes=43622400 local_timing_us=[5439, 7037, 7828, 7828] complete_seconds=[45]
+BOUND_LAN_ACTIVE_FPS workload=visual protocol=v14 window=1 trial=6 fps=44.985
+BOUND_LAN_RESULT role=viewer workload=visual protocol=v14 pacing=tokio window=2 trial=7 records=60 bytes=8602680 wall_ms=1104 fps=54.342 mib_s=7.431 cpu_ms=1281 sampled_peak_rss_bytes=43782144 local_timing_us=[6290, 7560, 8911, 8911] complete_seconds=[57]
+BOUND_LAN_ACTIVE_FPS workload=visual protocol=v14 window=2 trial=7 fps=56.102
+BOUND_LAN_RESULT role=viewer workload=visual protocol=v14 pacing=tokio window=4 trial=8 records=60 bytes=8602680 wall_ms=1142 fps=52.515 mib_s=7.181 cpu_ms=1250 sampled_peak_rss_bytes=43945984 local_timing_us=[6090, 7936, 8768, 8768] complete_seconds=[52]
+BOUND_LAN_ACTIVE_FPS workload=visual protocol=v14 window=4 trial=8 fps=53.670
+BOUND_LAN_RESULT role=viewer workload=visual protocol=v14 pacing=tokio window=8 trial=9 records=60 bytes=8602680 wall_ms=1073 fps=55.879 mib_s=7.641 cpu_ms=1359 sampled_peak_rss_bytes=43995136 local_timing_us=[5884, 6582, 9472, 9472] complete_seconds=[57]
+BOUND_LAN_ACTIVE_FPS workload=visual protocol=v14 window=8 trial=9 fps=57.085
+BOUND_LAN_RESULT role=viewer workload=visual protocol=v13 pacing=tokio window=8 trial=10 records=60 bytes=8602680 wall_ms=1073 fps=55.881 mib_s=7.641 cpu_ms=688 sampled_peak_rss_bytes=44376064 local_timing_us=[6023, 8652, 10285, 10285] complete_seconds=[57]
+BOUND_LAN_ACTIVE_FPS workload=visual protocol=v13 window=8 trial=10 fps=56.820
+BOUND_LAN_RESULT role=viewer workload=dense protocol=v13 pacing=tokio window=8 trial=1 records=60 bytes=31026075 wall_ms=2912 fps=20.602 mib_s=10.160 cpu_ms=1609 sampled_peak_rss_bytes=47534080 local_timing_us=[13513, 23353, 28439, 28439] complete_seconds=[21, 22]
+BOUND_LAN_ACTIVE_FPS workload=dense protocol=v13 window=8 trial=1 fps=20.848
+BOUND_LAN_RESULT role=viewer workload=dense protocol=v14 pacing=tokio window=8 trial=2 records=60 bytes=31026075 wall_ms=2798 fps=21.444 mib_s=10.575 cpu_ms=1687 sampled_peak_rss_bytes=47382528 local_timing_us=[11339, 21391, 25209, 25209] complete_seconds=[23, 20]
+BOUND_LAN_ACTIVE_FPS workload=dense protocol=v14 window=8 trial=2 fps=21.644
+BOUND_LAN_RESULT role=viewer workload=dense protocol=v14 pacing=tokio window=4 trial=3 records=60 bytes=31026075 wall_ms=2836 fps=21.151 mib_s=10.431 cpu_ms=1594 sampled_peak_rss_bytes=47607808 local_timing_us=[10690, 17207, 24113, 24113] complete_seconds=[23, 19]
+BOUND_LAN_ACTIVE_FPS workload=dense protocol=v14 window=4 trial=3 fps=21.347
+BOUND_LAN_RESULT role=viewer workload=dense protocol=v14 pacing=tokio window=2 trial=4 records=60 bytes=31026075 wall_ms=2896 fps=20.715 mib_s=10.216 cpu_ms=1500 sampled_peak_rss_bytes=47464448 local_timing_us=[10602, 13946, 15194, 15194] complete_seconds=[20, 23]
+BOUND_LAN_ACTIVE_FPS workload=dense protocol=v14 window=2 trial=4 fps=20.926
+BOUND_LAN_RESULT role=viewer workload=dense protocol=v14 pacing=tokio window=1 trial=5 records=60 bytes=31026075 wall_ms=3763 fps=15.944 mib_s=7.863 cpu_ms=1204 sampled_peak_rss_bytes=47439872 local_timing_us=[7313, 14646, 16440, 16440] complete_seconds=[17, 16, 14]
+BOUND_LAN_ACTIVE_FPS workload=dense protocol=v14 window=1 trial=5 fps=15.992
+BOUND_LAN_RESULT role=viewer workload=dense protocol=v14 pacing=tokio window=1 trial=6 records=60 bytes=31026075 wall_ms=3825 fps=15.683 mib_s=7.734 cpu_ms=1203 sampled_peak_rss_bytes=47456256 local_timing_us=[10374, 12398, 16132, 16132] complete_seconds=[16, 17, 15]
+BOUND_LAN_ACTIVE_FPS workload=dense protocol=v14 window=1 trial=6 fps=15.989
+BOUND_LAN_RESULT role=viewer workload=dense protocol=v14 pacing=tokio window=2 trial=7 records=60 bytes=31026075 wall_ms=2814 fps=21.321 mib_s=10.514 cpu_ms=1422 sampled_peak_rss_bytes=47644672 local_timing_us=[11241, 16403, 23783, 23783] complete_seconds=[23, 20]
+BOUND_LAN_ACTIVE_FPS workload=dense protocol=v14 window=2 trial=7 fps=21.494
+BOUND_LAN_RESULT role=viewer workload=dense protocol=v14 pacing=tokio window=4 trial=8 records=60 bytes=31026075 wall_ms=2897 fps=20.708 mib_s=10.212 cpu_ms=1484 sampled_peak_rss_bytes=47529984 local_timing_us=[10317, 14141, 15981, 15981] complete_seconds=[21, 21]
+BOUND_LAN_ACTIVE_FPS workload=dense protocol=v14 window=4 trial=8 fps=20.902
+BOUND_LAN_RESULT role=viewer workload=dense protocol=v14 pacing=tokio window=8 trial=9 records=60 bytes=31026075 wall_ms=3062 fps=19.590 mib_s=9.661 cpu_ms=1422 sampled_peak_rss_bytes=47587328 local_timing_us=[11037, 15415, 17645, 17645] complete_seconds=[20, 21]
+BOUND_LAN_ACTIVE_FPS workload=dense protocol=v14 window=8 trial=9 fps=19.786
+BOUND_LAN_RESULT role=viewer workload=dense protocol=v13 pacing=tokio window=8 trial=10 records=60 bytes=31026075 wall_ms=2892 fps=20.746 mib_s=10.231 cpu_ms=1141 sampled_peak_rss_bytes=47673344 local_timing_us=[11024, 15959, 19475, 19475] complete_seconds=[23, 18]
+BOUND_LAN_ACTIVE_FPS workload=dense protocol=v13 window=8 trial=10 fps=20.937
+BOUND_LAN_PASS role=Viewer cases=20 records=1200 scope=generated_preencoded_jpeg_not_physical_kvm
+✅ Process completed with exit code 0 (runtime: 61.78s)
+Viewer median of two trials (wall interval includes handshake and End; local decode p95 median):
+{"key":"visual v13 tokio 8","n":2,"wall_fps":39.153,"mib_s":5.354,"decode_p95_us":7582}
+{"key":"visual v14 tokio 8","n":2,"wall_fps":55.409,"mib_s":7.576,"decode_p95_us":6828}
+{"key":"visual v14 tokio 4","n":2,"wall_fps":51.795,"mib_s":7.082,"decode_p95_us":7973}
+{"key":"visual v14 tokio 2","n":2,"wall_fps":54.742,"mib_s":7.486,"decode_p95_us":8826}
+{"key":"visual v14 tokio 1","n":2,"wall_fps":45.504,"mib_s":6.222,"decode_p95_us":7254}
+{"key":"dense v13 tokio 8","n":2,"wall_fps":20.674,"mib_s":10.195,"decode_p95_us":19656}
+{"key":"dense v14 tokio 8","n":2,"wall_fps":20.517,"mib_s":10.118,"decode_p95_us":18403}
+{"key":"dense v14 tokio 4","n":2,"wall_fps":20.929,"mib_s":10.322,"decode_p95_us":15674}
+{"key":"dense v14 tokio 2","n":2,"wall_fps":21.018,"mib_s":10.365,"decode_p95_us":15175}
+{"key":"dense v14 tokio 1","n":2,"wall_fps":15.814,"mib_s":7.799,"decode_p95_us":13522}
+
+## Interpretation and remaining gates
+Corrected bidirectional aggregate: 40 paired cases, 2400 changed JPEG frames, 792627450 logical payload bytes, matched per-case host/viewer records and byte counters, all four role processes exit0. Excludes first failed attempt's 540 frames. Actual verified private LAN, generated preencoded content; no native capture/display or physical input. No global clock setting, new firewall rule, peer vault, secret export or route modification.
+Viewer active FPS medians (two short repeats, first-to-last validated surface):
+A Windows precise -> Linux: visual v13/8 60.538, v14/8 60.776, v14/4 60.026, v14/2 57.184, v14/1 33.947; dense 22.828,22.164,20.564,21.558,11.768 respectively.
+B Linux Tokio -> Windows: visual 56.920,56.666,52.866,56.080,46.035; dense 20.892,20.715,21.125,21.210,15.991 respectively.
+Active FPS is receiver burst cadence (can exceed nominal sender cap over a short interval), not proof of >60 FPS source or sustained rendering. Wall FPS includes setup/End and may be biased by the first card startup; use active metrics alongside raw host issue intervals. Reverse v13 visual wall median is depressed by first startup. 60-record visual cases may contain no complete one-second interval. Do not select defaults from two short repeats. No consistent v14 superiority.
+Window 1 imposes a round-trip/decoder dependency for every record and loses throughput in both directions. Window 2 generally preserves useful throughput relative to larger windows in this fixture, but A visual is modestly slower; no claim of cross-host frame-age improvement from this LAN run because clocks were not synchronized and receipt RTT/transport queues were not instrumented. Prior loopback p95 results remain separate.
+Generated dense payload averages ~517 kB (approximately 505 KiB) per record; 60 records/s requires ~31 MB/s logical payload (~248 Mbps) excluding overhead. Observed dense viewer wall goodput ~10-11 MiB/s (~84-92 Mbps). Do not infer measured independent link capacity or packet loss. Need dedicated link/RTT counters and better codec/encode/decode pipeline, not merely more streams/credits. Linux dense local decode/surface p95 ~35 ms in A; Windows ~15-20 ms in B; unlike the surface-only microbenchmark no isolated production JPEG speedup has been established. Preserve fidelity and ordered ACK semantics. Existing v13 default and v14 opt-in unchanged; v15 recovery/resync, 1200-record native 1080p60 sustained, physical KVM and Android still open.
+
+## Final regression gates and candidates
+Functional commit d7fc10fb4faf41f14d71f1a572c874bf6191f501. Prior main CI 46322605179 successful. Rust 1.96.0; fmt and strict core/transport/application Clippy pass both OS. Each OS: core 150, transport 154 (including 40 striped fixture cases serially); regular app Windows 196, Linux 177. Total 981 regular executions; zero failures. Plus native Windows precise combined client (1.18s) and Linux isolated Xvfb combined JPEG v14/input3 (5.12s), both stop orders pass. Windows full gate PID33176 exit0, Release 3m11s; Linux gate PID771358 native regression passed. Standalone third-device microbenchmark 20 tests before/after, not added to regular count. Source parity confirmed; Cargo.lock unchanged.
+Windows isolated corrected candidate D:\IntraLink\dist\retired-canvas-lan-isolated-qualification-20261130:
+intralink.exe bytes=18186752 SHA256=BD38A37AF1F42659C4BA8243DAE48295F5119026A80DA5DBB346A470037EE76A
+intralink-lan-tests.exe bytes=17234944 SHA256=2382F73A913EA8F8D302E7DE19A741FEA24D0480E479E029C0C6CA184816274A
+Product version 0.22.0; client media-window/parallel-media/precise-pacing and control parallel-media CLI verified.
+Linux corrected LAN test candidate ~/IntraLink-candidates/retired-canvas-lan-isolated-qualification-20261130/intralink-lan-tests bytes=18910368 SHA256=071af2671317d96784b6b4d4662a2c3a62a3dd9a690457ae058ee4c05a6498e1.
+Linux full gate PID771358 exit0; Release 2m35s. Product candidate ~/IntraLink-candidates/retired-canvas-lan-isolated-qualification-20261130/intralink bytes=21082800 SHA256=33784eeb7f2f6f804f9937b6caef179eaafd1720026d5a3a9e2f85ae3c01fa53. Version 0.22.0; client media-window/parallel-media and control parallel-media verified; precise-pacing correctly absent on Linux; ldd no missing libraries. Candidates copied without overwriting earlier binaries.
