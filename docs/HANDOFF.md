@@ -1,5 +1,14 @@
 # IntraLink engineering handoff — 2026-11-26
 
+## 2026-11-29 - Direct bound parallel JPEG product adapter (v14)
+
+Functional revision 0ea025018005fc66b0c6fa2d3e145395885efbce, based on 7172186955138f37be5ad4037b01da585fae3a6f. Prior CI 46313606842 passed. Integrated explicit v14 JPEG two-stream adapter in combined Windows/X11 CLIENT/BASE on pinned private IPv4, exact display binding, one connection/credit window, disjoint bounded payload slices and real workspace decode-before-ACK. Invalid JPEG invalidates surface and withholds ACK; prior held snapshots immutable. Input/3 independent. Existing v13/Compact guided default, no downgrade, repair, route selection, independent NIC aggregation, in-session codec change, WAN, Android or physical KVM claim.
+
+Windows/Linux transport 149/149 each, app 194/175, fmt and strict Clippy both, two explicit native stop-order tests (Windows generated JPEG, X11 isolated real root capture). Initial CLI stack overflow repaired by extracting Windows ControlDesktopArgs; initial Xvfb reset fixed using existing CI -noreset invocation; corrected malformed JPEG test to check the intentional invalidation. All 21 changed Rust blobs match; lock unchanged. Both optimized product builds and version/CLI help passed; Linux ldd no missing libraries. Local build-only candidates preserved in new paths and SHA256 recorded in benchmarks/desktop-parallel-media-v14-20261129.txt. No new signed/public release. Manual X11 candidate workflow includes the v14 native gate.
+
+Next: comparative v13/v14 actual JPEG workload and private-LAN metrics, explicit versioned recovery/resync and epoch/barrier keyframe, bounded adaptive distribution only after qualification, physical 1080p60, KVM and WAN gates. Read docs/SUPER_PROMPT_CONTINUIDADE_PARALLEL_MEDIA_V14_20261129.md.
+
+
 ## 2026-11-29 - Selective repair after secondary QUIC lane loss
 
 Functional revision 550843ee88a92f937650dbf8cb9164b5de347daf, published from clean 4d55b8680464f9a91239a10d4a3babcd97ef9f72. Previous functional CI 46297273936 succeeded; current functional CI 46298639476 and prior docs CI 46297939428 in progress at observation. Linux checkout clean detached at exact functional revision. Source blob hashes matched on Windows and Linux: striped_fixture.rs 7be6866669c8367cbb07644fb7f745733f57c746, stripe_repair.rs dd11779f92ca03228c07882d0f0385ef27547e12. Cargo.lock unchanged.
