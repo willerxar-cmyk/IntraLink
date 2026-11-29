@@ -231,3 +231,43 @@ loopback passes all nine modes. The physical Windows/Linux attempt
 failed at primary connect/accept deadlines despite fresh peer-pin
 exchange; no cause was established, and no new route was attempted.
 See benchmarks/striped-wire-20261129.txt. No promotion to product build.
+
+## Adaptive allocation laboratory (v3)
+
+Four new opt-in modes use a separate ALPN
+intralink/fixture/stripe-window/3 and ILW3 negotiation:
+window-adaptive, window-adaptive-cutover, window-adaptive-compact,
+window-adaptive-compact-cutover. The nine v1/v2 modes remain available.
+One four-record global window and the original 32 KiB canonical
+fragments are retained. Each active batch negotiates and echoes a
+bounded share tag before data. Tags 1/2/3 select 25/50/75 percent
+secondary fragments per complete group of four (index 0 remains
+primary, index 1 secondary); tag 0 is reserved for a retired lane.
+Actual bytes vary with tail lengths and Compact record sizes. The same
+assignment constrains every repair bitmap; no primary-assigned range
+can be requested as a secondary repair. Retirement remains irreversible.
+
+The sender samples exactly one selected direct IP path per connection,
+before and after initial transfer. A changed path, counter regression,
+insufficient logical bytes or packets, invalid duration, absent
+congestion window or zero RTT invalidates an interval. Confidence requires
+at least 64 KiB of logical payload and 32 QUIC packets per lane, and
+sent-byte deltas covering the assigned logical bytes. Receiver-reported
+monotonic lane completion intervals are bounded to 1..5,000,000 us and
+advisory; they are not delivery receipts. The score combines useful
+bytes per completion interval (1 ms floor), cwnd/RTT capacity, optional
+bandwidth estimate, packet/byte loss and RTT/variation penalties.
+Three consecutive confident samples are required to change one share
+step. Entry thresholds are secondary score fraction below .35 or above
+.65; return thresholds are above .45 or below .55. Three uncertain
+samples revert to equal share instead of relying indefinitely on stale
+estimates. Lane retirement overrides the share policy.
+
+Controlled tests exercise actual QUIC traffic with a test-only 180 ms
+write delay on either lane, shifts in both directions, exact repair
+after the negotiated share changes, rejection of invalid share/echo,
+timing and repair masks, and lost ACK/primary failures. These are
+application-level delay experiments, not physical packet impairment or
+independent interface tests. Compact keyframe/delta validation remains
+unchanged. No new production protocol, grant, route, migration,
+continuous sliding window, JPEG, or profile transitions.

@@ -1,0 +1,84 @@
+# Adaptive negotiated stripe allocation v3 qualification - 2026-11-29
+
+Base published HEAD: bf08f0173203ac18ebb6ae549abf2891093f5e39.
+Functional revision: 3ab2efa966c37f611d06709d2318a8792fdcd43e.
+Previous hosted run 46302569716 completed/success.
+An uncommitted v3 implementation was already present in the Windows
+checkout at entry. Preserve and refine that work rather than reset it.
+Correct f64 abs_diff compile failure, add monotonic byte/packet
+confidence and loss handling, conservative equal-share reversion,
+wire regression tests, confidence counters, and modular config/summary.
+Initial 30 ms application delay test failed to establish stable
+asymmetry under parallel debug workload; 120 ms targeted run passed;
+final 180 ms test-only delay with bounded 128 KiB records and more
+pre-cutover batches passed. No production sleeps or suppressed warnings.
+No Cargo.lock/dependency or production desktop/input/Android change.
+
+Exact source Git blobs matched Windows and Linux:
+stripe_adaptive.rs        5282becd2eb612e295b5e621fa7e14d6492c9122 (343 lines)
+stripe_fixture_config.rs  8b24b82848bf293491f4f8b665a0fab8fff5b617 (262 lines)
+stripe_window_wire.rs     07a1f77396be7ccb24a78a028774ff97b344a12c (774 lines)
+striped_fixture.rs        a6689f23aeb5d1281c55f857100181438afc9968 (649 lines)
+striped_fixture_tests.rs  9d87efc947382ee60915f38cfde992ba834a1022 (310 lines)
+
+Rust 1.96.0 on both. Final targeted Windows PID32872 exit0 33.68s,
+7 tests pass; targeted tests are a subset of full suite.
+Windows PID33976 exit0 77.48s: fmt check, strict Clippy, 126 pass,
+1 ignored, Release 50.90s.
+Linux PID625218 exit0 141.05s: fmt check, strict Clippy 12.04s,
+126 pass, 1 ignored, Release 1m20s.
+Counts each: 114 unit + 7 binding + 2 dual + 3 multi-host.
+Seven adaptive tests verify canonical masks/timing, hysteresis and
+confidence, monotonic/loss/RTT/bandwidth scoring, real QUIC wire shifts
+with delay on primary or secondary, real negotiated repair after shift,
+Compact exact pixels and malformed controls, wrong peer and lost ACK.
+
+Artifacts (standalone laboratory fixtures, not desktop product):
+Windows dist/striped-adaptive-qualification-20261129/striped_media_acceptance.exe
+10136064 bytes SHA256 abed902f3dd33360d49dac9c82ca3034807f8a7f73ecb296eed93e2476e5fd7d
+Linux $HOME/IntraLink-candidates/striped-adaptive-qualification-20261129/striped_media_acceptance
+11925720 bytes SHA256 3d624910d332e18e5f4b454d2734f790e7102e2e0ed5fbe9ad15c18bb05a101f
+ldd no missing libraries. Prior candidate directories not overwritten.
+
+Windows PID25288 exit0 4.49s; Linux PID628075 exit0 8.74s.
+All 13 modes passed on both host and viewer; old five modes each
+12 x 196608 = 2359296 exact bytes, one-record repair-cutover 98304 bytes
+and six subsequent primary-only records. All 600-record windows have
+117964800 exact bytes, peak 4 records / 786432 encoded bytes. Compact
+modes have 12 actual keyframe/delta records, 1216356 exact encoded bytes,
+peak 4 records / 539532 bytes, exact source pixels verified.
+Same-build fixed/adaptive Release observations:
+platform mode host_MiB/s viewer_MiB/s repaired_records repaired_bytes primary_only viewer_repair_us
+Windows window 143.873 143.954 0 0 0 0
+Windows window-cutover 136.409 136.502 4 393216 300 2496
+Windows window-adaptive 144.023 144.102 0 0 0 0
+Windows window-adaptive-cutover 141.420 141.490 4 393216 300 2000
+Windows window-compact 20.321 24.719 0 0 0 0
+Windows window-compact-cutover 19.076 23.933 4 131072 4 718
+Windows window-adaptive-compact 17.564 21.715 0 0 0 0
+Windows window-adaptive-compact-cutover 18.810 23.201 4 131072 4 814
+Linux window 59.674 59.702 0 0 0 0
+Linux window-cutover 52.888 52.908 4 393216 300 7048
+Linux window-adaptive 69.135 69.165 0 0 0 0
+Linux window-adaptive-cutover 75.533 75.565 4 393216 300 3517
+Linux window-compact 5.220 6.561 0 0 0 0
+Linux window-compact-cutover 5.473 7.017 4 131072 4 2223
+Linux window-adaptive-compact 5.519 6.921 0 0 0 0
+Linux window-adaptive-compact-cutover 5.271 6.572 4 131072 4 2389
+
+Both platforms same reconciled adaptive assignment:
+mode active_equal_batches valid_host_samples primary_assigned_bytes secondary_assigned_bytes
+window-adaptive 150 150 58982400 58982400
+window-adaptive-cutover 75 74 88473600 29491200
+window-adaptive-compact 3 3 724836 491520
+window-adaptive-compact-cutover 2 1 855908 360448
+All zero uncertain samples and share changes in these normal/cutover
+benchmarks. Controlled test-only asymmetric writes, not these balanced
+runs, prove actual share changes both directions. Cutover batch excluded
+from training, but counted in initial assignment. Repair-phase timing
+excludes failure detection. Single sequential runs with no randomized
+order or confidence intervals do not prove a performance gain.
+No physical LAN retry in this cycle; prior v2 physical attempt failed
+at primary connect/accept. No independent-NIC or packet-impairment
+qualification, production integration, actual screen/input, physical
+FPS, WAN, Android or product candidate build. No new route or grants.

@@ -720,3 +720,17 @@ and do not authorize migration or distinct-route selection. Fixed
 diagnostic epoch and generated 540p Compact pixels only. No live screen,
 OS input, new trust, persistent grant, relay, Android or production ALPN
 change. Physical LAN connection was not established in this cycle.
+
+## Adaptive fixture v3 security boundary
+
+Adaptive share tags and their exact echoes are validated before data;
+each canonical fragment has a negotiated lane, and repair requests
+are limited to the missing secondary-assigned fragments of the current
+manifest. An invalid tag, timing encoding, echo, repair mask, payload,
+lost primary, or repeated repair is terminal. Reported timing is
+advisory only, cannot change authentication, credits, deadlines or
+receipts, and cannot open a new connection. Policy decisions are
+bounded to three share masks on the already authenticated pair.
+The nine previous fixture modes and production input/capture protocols
+are not replaced. No new authority, persistent grant, route migration
+or live desktop access.

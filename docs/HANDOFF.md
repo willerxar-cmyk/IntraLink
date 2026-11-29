@@ -1869,3 +1869,26 @@ benchmarks/striped-wire-20261129.txt. Next: authorized LAN retry,
 negotiated adaptive lane assignment with bounded hysteresis and
 time-based observations, continuous credit window, profile/JPEG/resync,
 physical capture/presentation and KVM gates. Android unavailable.
+
+## 2026-11-29 - Adaptive allocation v3 checkpoint
+
+Functional revision 3ab2efa966c37f611d06709d2318a8792fdcd43e.
+Four separate v3 experimental modes negotiate bounded fragment shares
+between two already authenticated connections. Hysteresis and
+confidence use observed lane timing and real QUIC path stats; invalid
+samples revert to equal allocation, secondary failure overrides the
+policy and triggers only missing-fragment recovery. Exact assignment
+reconciliation and sender confidence counters; no route migration.
+Existing nine modes, fixed four-credit bound, Compact source/decoder
+validation and production protocols preserved. Refactored fixture
+configuration and terminal report into stripe_fixture_config.rs.
+Windows and Linux each 126 tests pass + one ignored; strict gates,
+optimized binaries and 13-mode loopback pass. The last physical LAN
+attempt (v2) remains failed; not repeated in this cycle. No proof of
+distinct NIC aggregation, continuous sliding credit, JPEG, profile
+epochs, actual 1080p60, eight physical devices or WAN.
+Read SUPER_PROMPT_CONTINUIDADE_ADAPTIVE_20261129.md and
+benchmarks/striped-adaptive-20261129.txt. Next: improve streaming
+credit/buffer ownership, measured tail latency, explicit epoch and
+resync, verify current authorized physical route and compare repeated
+equal/adaptive runs under controlled conditions. Android unavailable.

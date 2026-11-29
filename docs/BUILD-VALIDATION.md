@@ -789,3 +789,19 @@ candidate hashes. No desktop product promotion, Android or WAN gate.
 Previous product candidates retained. Require authorized bilateral LAN
 retry and adaptive allocation, profile/resync and physical capture/
 presentation qualification before any production integration.
+
+## 2026-11-29 - Adaptive negotiated stripe allocation v3
+
+Functional revision 3ab2efa966c37f611d06709d2318a8792fdcd43e.
+Windows PID33976 exit0 77.48s; Linux PID625218 exit0 141.05s,
+Rust 1.96.0. Exact five source blobs match, fmt and strict transport
+Clippy pass, 126 tests pass and one ignored on each platform
+(114 unit + 7 binding + 2 dual + 3 multi-host). Seven targeted adaptive
+tests pass, including real QUIC delays on either lane, repair after
+allocation change and invalid wire controls. Standalone optimized
+fixtures passed 13 modes each in loopback (Windows PID25288 exit0,
+Linux PID628075 exit0). Prior binaries preserved, new hashes and
+exact results in benchmarks/striped-adaptive-20261129.txt.
+No physical LAN retry, independent NIC qualification, desktop product
+build, Android or WAN test. No performance improvement inferred from
+single-run loopback measurements.

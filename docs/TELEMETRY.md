@@ -38,3 +38,17 @@ wait, and is not network RTT or motion-to-photon latency. The high-water
 payload measure is not RSS or allocated capacity. No automatic route
 selection, telemetry upload or production UI changes. Benchmark and
 measure continuous time-normalized deltas before adaptive policy.
+
+## Adaptive allocation fixture observations (v3)
+
+STRIPE_ADAPTIVE reports initial logical bytes assigned to primary and
+secondary, active batch counts at each share and actual share changes.
+The sender and receiver reconcile those assignments; repaired bytes are
+reported separately. These counts are not wire bytes, goodput or NIC
+aggregation. STRIPE_ADAPTIVE_CONFIDENCE is sender-only and counts valid
+and uncertain completed active batches, decisions and confidence
+fallbacks. Retired batches and batches with a failed lane do not train
+the policy. Receiver-observed lane completion timing includes queue
+and scheduling delay; RTT variation is not measured packet jitter.
+All scoring is bounded to the currently authenticated connections and
+does not authorize or migrate any path. No IP/identity is logged.
