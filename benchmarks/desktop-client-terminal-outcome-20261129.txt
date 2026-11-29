@@ -1,0 +1,23 @@
+IntraLink combined CLIENT terminal outcome, 2026-11-29
+Initial clean main abb497d9ee377b7cc4279020928d254382eacaf0; previous functional 4722d32286faeab7798c99b28907420970046000.
+Windows full strict Clippy and app tests PID3388 exit0 59.36s: 189 regular tests (155+26+1+6+1); 25 ignored by default.
+Windows portable strict Clippy and native/cohort/Python PID32392 exit0 32.41s. Five explicitly selected native tests passed:
+NATIVE_CLIENT_WORKERS_PASS legacy and bound both stop orders; pinned loopback, generated media, no native injection
+NATIVE_MULTI_CLIENT_PASS distinct bound pixels; saved spatial map; physical admission blocked with visual owner; acknowledged release; lost ACK and disconnect invalidate review; no native input
+NATIVE_SHUTDOWN_OWNER_FIRST_PASS selected slot released before passive End; no native injection
+NATIVE_WINDOWS_END_ACK_LOSS_PASS failed_end_not_success=true rearm_blocked=true all_lanes_closed=true
+NATIVE_UNIFIED_WORKERS_PASS both stop orders; real pinned QUIC; generated media and memory-only input
+Transport test input::tests::eight_authenticated_input_hosts_share_one_endpoint passed (eight independently authenticated local endpoints, not physical devices).
+Python 33 tests passed.
+Linux strict fmt/Clippy and app PID575890 exit0 119.20s: 170 regular tests (142+17+6+1+4), 16 ignored by default.
+Linux PID582279 isolated Xvfb two combined CLIENT and four BASE native tests passed; release still compiling at this observation.
+Both platforms passed completed_input_error_survives_later_stop, only_requested_abort_is_an_ordinary_stop, independent_failures_survive_reaping_and_cleanup and nonrenewable pulse including backwards observation.
+Identical six source blob hashes Windows/Linux:
+client_host.rs 96fb574fb52ef601bc687a2daafe4958693275a4
+client_host_launch.rs 08ae57878c977dbf3e4c594038d40d00b558c994
+client_host_x11.rs debf749f3da211ad5b003799ad5d5edf08e6d779
+client_media.rs 20112d0d63dea8ad6f3dfeeb08a4481ff91bda06
+client_outcome.rs e01432031682f7b15b3b72cc1a71f4db01b2617b
+mod.rs ffb44ef6788919455c7f4a664c54fcae84f66d57
+No new dependencies, wire, input or capture permission, timer default or codec change. No new physical LAN/WAN session, personal desktop capture/injection or Android access. Existing benchmarks remain unchanged; no new throughput claim.
+Previous continuity prompt was valid UTF-8 but 188 question marks replaced non-ASCII text during PowerShell transport. Reconstructed Portuguese headings and instructions with Unicode escapes; exact historical English checkpoint preserved, 184 non-ASCII characters verified and zero question marks.

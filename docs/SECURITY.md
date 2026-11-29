@@ -669,3 +669,14 @@ timer or the wait. The packed D3D11 path retains all device, layout,
 extent, pitch, map lifetime and post-unmap device removal checks; padded
 row bytes are never copied. This does not preempt an already-running
 native driver call or replace the operator's separate consent.
+
+## Combined CLIENT terminal failure
+
+Reaping a failed lane cannot erase its terminal failure at final session
+close. Local input release and worker outcomes are both observed; a
+locally requested abort does not turn a completed transport error or
+panic into a successful stop. Screen/network cleanup remains separate
+from input release. Both platforms keep worker-observed screen UI pulse
+expiry or backwards time irreversible, with shared synchronization
+against foreground renewal. This is not an OS-wide atomic guarantee and
+does not expand consent, permissions or route admission.

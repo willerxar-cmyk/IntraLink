@@ -360,7 +360,6 @@ impl Args {
         if let Some(endpoint) = relay_endpoint {
             endpoint.close().await;
         }
-        result?;
-        closed
+        super::super::client_outcome::combine(result, closed)
     }
 }

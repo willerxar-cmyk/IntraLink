@@ -214,8 +214,8 @@ impl InputLane {
         Ok(())
     }
     fn finish(mut self, cancel: bool) -> JoinHandle<Result<()>> {
-        let completed = self.task.is_finished() && !cancel;
-        if !completed {
+        let cancel_requested = cancel || !self.task.is_finished();
+        if !self.task.is_finished() {
             self.task.abort();
         }
         self.deliveries.close();
@@ -228,12 +228,7 @@ impl InputLane {
             if let Some(endpoint) = self.endpoint {
                 endpoint.close().await;
             }
-            release?;
-            if completed {
-                joined??;
-            }
-            ensure!(!failed, "Input stopped after local rejection");
-            Ok(())
+            super::client_outcome::finish_input(joined, cancel_requested, release, failed)
         })
     }
 }
@@ -370,7 +365,12 @@ impl Live {
         } else {
             Ok(())
         };
-        input.and(screen)
+        super::client_outcome::finish_lanes(
+            input,
+            screen,
+            self.input_end == Status::Failed,
+            self.screen_end == Status::Failed,
+        )
     }
 }
 impl Args {
@@ -681,8 +681,7 @@ impl Args {
         if let Some(endpoint) = relay_endpoint {
             endpoint.close().await;
         }
-        run?;
-        cleanup
+        super::client_outcome::combine(run, cleanup)
     }
 }
 

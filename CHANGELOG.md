@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased - Combined CLIENT terminal failure and screen lease fencing
+
+- Preserve completed input worker errors and panics even when stop races cleanup; only an actually canceled task after a local cancellation request is an ordinary stop.
+- Preserve prior failed screen/input lane status after reaping, and combine independent cleanup failures without claiming successful termination. Await and release both lanes as before.
+- Latch a worker-observed expired or backwards screen UI pulse under the same lock as renewal; preserve an observed lease failure during a concurrent stop.
+- Apply the same local outcome policy on Windows and X11 without changing grants, wire protocols, dependencies, native input ownership, capture backend or timer defaults.
+
 ## Unreleased - Pending-grant cancellation and D3D11 packed readback
 
 - Observe cancellation of the pending fixed-pipeline capture reply independently of its deadline. Prioritize that loss over publication of a previous completion; retain the existing stop and join order.

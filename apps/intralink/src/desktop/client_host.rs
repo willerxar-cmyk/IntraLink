@@ -277,8 +277,8 @@ impl InputLane {
     /// Release native input synchronously on its creating UI thread, then
     /// join/close the independent network lane without stalling screen UI.
     fn finish(mut self) -> JoinHandle<Result<()>> {
-        let completed = self.task.is_finished() && !self.stopping;
-        if !completed {
+        let cancel_requested = self.stopping || !self.task.is_finished();
+        if !self.task.is_finished() {
             self.task.abort();
         }
         self.receiver.close();
@@ -293,12 +293,7 @@ impl InputLane {
             if let Some(endpoint) = endpoint {
                 endpoint.close().await;
             }
-            release?;
-            if completed {
-                joined??;
-            }
-            ensure!(!failed, "Input stopped after a local rejection");
-            Ok(())
+            super::client_outcome::finish_input(joined, cancel_requested, release, failed)
         })
     }
 }
@@ -417,7 +412,12 @@ impl Live {
         } else {
             Ok(())
         };
-        input.and(screen)
+        super::client_outcome::finish_lanes(
+            input,
+            screen,
+            self.input_end == Status::Failed,
+            self.screen_end == Status::Failed,
+        )
     }
     async fn run(
         &mut self,

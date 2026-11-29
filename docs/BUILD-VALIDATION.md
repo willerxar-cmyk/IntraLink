@@ -724,3 +724,17 @@ initialized row bytes, never padding. Copy timing includes Unmap and
 is CPU wall-clock, not isolated GPU execution. Retain the visual gate,
 compare old/new using identical generated workload and precise pacing
 with alternating runs, and do not infer physical presentation or WAN.
+
+### Combined CLIENT outcome regression
+
+Run strict full Windows and X11 Clippy/tests, and the portable gate.
+Exercise the shared outcome helper with real completed failed Tokio tasks,
+requested/unrequested abort, task panic, both reaped failures and combined
+release/network failures. Exercise screen pulse expiry and backwards
+observation, including attempts to renew after invalidation. Re-run the
+existing native Windows combined CLIENT legacy/bound independent stop
+orders, multi-CLIENT owner switch, lost End ACK, owner-first cleanup and
+shared-endpoint worker tests; Linux isolated Xvfb combined CLIENT and
+BASE tests, including routed v13/input3 and physical-edge fixtures.
+Run eight_authenticated_input_hosts_share_one_endpoint to check eight
+authenticated loopback endpoints; this is not eight physical devices.

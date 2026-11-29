@@ -49,7 +49,7 @@ pub(super) struct ApprovedMedia {
 
 struct Permit {
     stopped: AtomicBool,
-    pulse: Mutex<Instant>,
+    pulse: Mutex<Option<Instant>>,
     active: AtomicBool,
     indicator: Indicator,
 }
@@ -62,7 +62,7 @@ impl Permit {
     fn new(indicator: Indicator) -> Self {
         Self {
             stopped: AtomicBool::new(false),
-            pulse: Mutex::new(Instant::now()),
+            pulse: Mutex::new(Some(Instant::now())),
             active: AtomicBool::new(false),
             indicator,
         }
@@ -72,14 +72,16 @@ impl Permit {
             !self.stopped.load(Ordering::Acquire),
             "Local screen approval ended"
         );
-        ensure!(
-            self.pulse
+        {
+            let mut last = self
+                .pulse
                 .lock()
-                .map_err(|_| anyhow::anyhow!("Screen UI lease poisoned"))?
-                .elapsed()
-                <= UI_LEASE,
-            "Screen UI lease expired"
-        );
+                .map_err(|_| anyhow::anyhow!("Screen UI lease poisoned"))?;
+            ensure!(
+                check_pulse(&mut last, Instant::now()),
+                "Screen UI lease expired"
+            );
+        }
         #[cfg(target_os = "windows")]
         ensure!(
             intralink_input_win::indicator_on_input_desktop(self.indicator),
@@ -98,22 +100,31 @@ impl Permit {
             .lock()
             .map_err(|_| anyhow::anyhow!("Screen UI lease poisoned"))?;
         let now = Instant::now();
-        if self.stopped.load(Ordering::Acquire) || !renew_pulse(&mut last, now) {
-            self.stopped.store(true, Ordering::Release);
-            anyhow::bail!("Local screen UI lease ended");
-        }
+        ensure!(
+            !self.stopped.load(Ordering::Acquire) && renew_pulse(&mut last, now),
+            "Local screen UI lease ended"
+        );
         Ok(())
     }
 }
 
-fn renew_pulse(last: &mut Instant, now: Instant) -> bool {
-    if now
-        .checked_duration_since(*last)
-        .is_none_or(|elapsed| elapsed > UI_LEASE)
-    {
+// A sampled expiry or backward observation is irreversible, including when
+// the capture worker observes it before the foreground tries to renew.
+fn check_pulse(last: &mut Option<Instant>, now: Instant) -> bool {
+    let live = last
+        .and_then(|previous| now.checked_duration_since(previous))
+        .is_some_and(|elapsed| elapsed <= UI_LEASE);
+    if !live {
+        *last = None;
+    }
+    live
+}
+
+fn renew_pulse(last: &mut Option<Instant>, now: Instant) -> bool {
+    if !check_pulse(last, now) {
         return false;
     }
-    *last = now;
+    *last = Some(now);
     true
 }
 
@@ -372,14 +383,19 @@ impl ScreenLane {
         // Await both even when either returned an error. Native capture
         // may be inside an OS call; its result can never be published after stop.
         let (network, capture) = tokio::join!(&mut self.network, &mut self.capture);
-        capture.context("Combined capture worker failed")??;
-        if let Some(stats) = network.context("Combined screen worker failed")?? {
-            println!(
-                "Screen ended: {} changed / {} unchanged / {} no-update records; {} payload bytes",
-                stats.frames, stats.repeats, stats.no_updates, stats.media_bytes
-            );
-        }
-        Ok(())
+        let capture = capture
+            .context("Combined capture worker failed")
+            .and_then(|r| r);
+        let network = network.context("Combined screen worker failed").and_then(|r| r)
+            .map(|stats| {
+                if let Some(stats) = stats {
+                    println!(
+                        "Screen ended: {} changed / {} unchanged / {} no-update records; {} payload bytes",
+                        stats.frames, stats.repeats, stats.no_updates, stats.media_bytes
+                    );
+                }
+            });
+        super::super::client_outcome::combine(capture, network)
     }
 }
 
@@ -619,7 +635,20 @@ fn capture_loop(
         match result {
             Ok(true) => {}
             Ok(false) => break,
-            Err(_) if permit.stopped.load(Ordering::Acquire) => break,
+            Err(e) if permit.stopped.load(Ordering::Acquire) => {
+                // An observed lease expiry remains a failure even if the UI
+                // has subsequently signaled stop. Normal explicit stop can
+                // race with a canceled request or a native grant revocation.
+                if permit
+                    .pulse
+                    .lock()
+                    .map_err(|_| anyhow::anyhow!("Screen UI lease poisoned"))?
+                    .is_none()
+                {
+                    return Err(e);
+                }
+                break;
+            }
             Err(e) => return Err(e),
         }
     }
@@ -637,11 +666,18 @@ mod tests {
     #[test]
     fn expired_screen_ui_pulse_cannot_be_renewed() {
         let start = Instant::now();
-        let mut last = start;
+        let mut last = Some(start);
         assert!(renew_pulse(&mut last, start + Duration::from_millis(900)));
-        assert!(!renew_pulse(&mut last, start + Duration::from_millis(1901)));
-        assert_eq!(last, start + Duration::from_millis(900));
+        assert!(!check_pulse(&mut last, start + Duration::from_millis(1901)));
+        assert_eq!(last, None);
+        assert!(!renew_pulse(&mut last, start + Duration::from_millis(901)));
         assert!(!renew_pulse(&mut last, start));
+        let mut backward = Some(start + Duration::from_millis(1));
+        assert!(!check_pulse(&mut backward, start));
+        assert!(!renew_pulse(
+            &mut backward,
+            start + Duration::from_millis(2)
+        ));
     }
 
     #[test]

@@ -135,3 +135,21 @@ Full Windows combined hosting now checks the input desktop as well
 as window visibility, and observed UI-pulse expiry cannot be renewed.
 No Android permission or runtime change. Physical lock, input and WAN
 acceptance still require actual owner-operated tests.
+
+## Terminal outcome and nonrenewable screen lease
+
+Windows and X11 keep an observed failed screen or input lane terminal
+even after its worker has been joined and removed from the dashboard.
+The other already approved lane may continue; no new grant is created.
+When closing, combine existing lane and cleanup errors rather than
+returning a success solely because there are no remaining workers.
+For the input task, only a JoinError that is actually cancellation
+following a local cancellation request is an ordinary stop. A completed
+transport error, panic or native release failure is retained even when
+a subsequent stop is requested. Both independent cleanups still execute.
+
+The screen worker and UI share a mutex-protected pulse that is permanently
+invalidated by any observed expiry or backwards monotonic timestamp.
+A subsequent GUI renewal cannot revive it. This is sampled fencing,
+not atomic lock/suspend detection; explicit local stop, capture health,
+display binding and native visibility checks remain unchanged.
