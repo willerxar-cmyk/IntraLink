@@ -35,3 +35,18 @@ The software encoder reuses its two bounded RGB canvases, invalidates the previo
 Tests cover portable hysteresis, fixed-v8 separation, malformed geometry/mode and transition limits, encoder/keyframe reset, snapshot isolation, real authenticated loopback resolution sequence (1080/720/540/720/1080, 65 complete Compact images), unapproved identity, invalid local delta, raw authenticated peer invalid geometry before consumer/receipt, and v8-to-v10 ALPN mismatch. See the current benchmark log and handoff for actual executed gates.
 
 Still required: real locally consented two-device and multi-device network sessions, forced network/CPU load and automatic recovery measurements, native capture/scale lifecycle under device loss and display changes, platform-specific backends and mutually supported codec negotiation. Keep H.264 native input containment separate. Do not present fixture/loopback throughput as sustained physical 1080p60.
+
+## Receipt-priority consistency
+
+The existing serial production transport drains available ordered
+receipts before capture admission and again after any full-credit wait.
+A full-window wait still records foreground pressure even if several
+receipts arrive together, but the latest authenticated background
+priority makes the sample neutral. This prevents an intentional
+background transition from training JPEG quality or resolution down.
+Receipts available after a successful record write are also consumed
+before the next cadence decision. A closed or invalid receipt queue is
+terminal instead of silently treated as an empty queue. The fixed
+two-demand pipeline uses the same strict queue drain; its reservation,
+pacing, and ordered publication rules do not change. No extra capture
+credit, codec negotiation, input or screen permission is introduced.

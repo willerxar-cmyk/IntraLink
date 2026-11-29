@@ -85,3 +85,17 @@ traffic from adjacent in-flight records and are separately validated,
 not attributed to specific ACKs. STRIPE_SLIDING adds nearest-rank
 p99 local admission-to-ACK intervals alongside p50/p95/max.
 No IP addresses or identities are logged in these metrics.
+
+## Parallel lane admission and desktop pressure
+
+STRIPE_ADMISSION reports a local nearest-rank distribution (sample
+count, p50/p95/p99/max in microseconds) for the existing v4/v5
+manifest/echo and stream-binding operation. The host interval excludes
+source generation; the viewer interval includes waiting for the
+manifest. Neither interval is a physical RTT, motion-to-photon delay
+or proof of a distinct route. The adaptive lane timing wire and
+nonoverlapping path sampler are unchanged. Existing desktop receipt
+pressure remains a local application-backlog hint; an observed full
+window preserves foreground congestion evidence across a wait, but
+the newest valid background priority makes pressure neutral. No
+telemetry is uploaded or contains private peer identifiers.

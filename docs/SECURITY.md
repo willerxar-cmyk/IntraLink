@@ -767,3 +767,16 @@ authorize, open or migrate a new path, extend a deadline, grant a
 credit or bypass complete ordered pixel validation. Old-share ACKs
 do not train a new assignment. Secondary retirement remains
 irreversible. Production capture/input authority and ALPN unchanged.
+
+## Parallel binding and production receipt fencing
+
+Post-echo parallelism does not allow speculative media data or a new
+credit. The viewer reserves and validates the exact manifest before
+echoing, and validates both stream bindings before starting workers.
+A missing secondary is irreversibly retired; a malformed complete
+binding or failed primary is terminal. Existing exact per-record
+repair and ordered ACK fences still apply. No new ALPN or capability.
+The production desktop sender now treats a disconnected receipt queue
+as terminal before a new capture, and only uses validated ordered
+priority feedback for quality and cadence. No new capture/input grant
+or route is introduced.

@@ -65,50 +65,59 @@ impl Driver<'_> {
         let mut echoed = [0; ADMISSION_BYTES];
         self.rx.read_exact(&mut echoed).await?;
         ensure!(echoed == wire, "Sliding admission confirmation mismatch");
-        let (mut tx, rx) = self.primary.open_bi().await?;
-        let binding = wire;
-        #[cfg(test)]
-        let binding = if fault == Fault::BadRecordBinding {
-            let mut wrong = wire;
-            wrong[0] ^= 1;
-            wrong
-        } else {
-            binding
+        // The exact echo is still a hard admission fence. After it,
+        // establish the two independent lane bindings concurrently.
+        let primary = async {
+            let (mut tx, rx) = self.primary.open_bi().await?;
+            let binding = wire;
+            #[cfg(test)]
+            let binding = if fault == Fault::BadRecordBinding {
+                let mut wrong = wire;
+                wrong[0] ^= 1;
+                wrong
+            } else {
+                binding
+            };
+            tx.write_all(&binding).await?;
+            Ok::<_, anyhow::Error>((tx, rx))
         };
         #[cfg(not(test))]
         let _ = fault;
-        tx.write_all(&binding).await?;
+        let secondary = async {
+            let stream = if active && !cut && !is_retired(&self.secondary) {
+                match timeout(SECONDARY_BUDGET, async {
+                    let mut stream = self.secondary.open_uni().await?;
+                    let binding = wire;
+                    #[cfg(test)]
+                    let binding = if fault == Fault::BadSecondaryBinding {
+                        let mut wrong = wire;
+                        wrong[0] ^= 1;
+                        wrong
+                    } else {
+                        binding
+                    };
+                    stream.write_all(&binding).await?;
+                    Ok::<_, anyhow::Error>(stream)
+                })
+                .await
+                {
+                    Ok(Ok(stream)) => Some(stream),
+                    _ => {
+                        retire(&self.secondary);
+                        None
+                    }
+                }
+            } else {
+                None
+            };
+            Ok::<_, anyhow::Error>(stream)
+        };
+        let (primary, secondary) = tokio::try_join!(primary, secondary)?;
         if cut {
             retire(&self.secondary);
         }
-        let secondary = if active && !is_retired(&self.secondary) {
-            match timeout(SECONDARY_BUDGET, async {
-                let mut stream = self.secondary.open_uni().await?;
-                let binding = wire;
-                #[cfg(test)]
-                let binding = if fault == Fault::BadSecondaryBinding {
-                    let mut wrong = wire;
-                    wrong[0] ^= 1;
-                    wrong
-                } else {
-                    binding
-                };
-                stream.write_all(&binding).await?;
-                Ok::<_, anyhow::Error>(stream)
-            })
-            .await
-            {
-                Ok(Ok(stream)) => Some(stream),
-                _ => {
-                    retire(&self.secondary);
-                    None
-                }
-            }
-        } else {
-            None
-        };
         Ok(Pair {
-            primary: (tx, rx),
+            primary,
             secondary,
             secondary_connection: self.secondary.clone(),
             #[cfg(test)]
@@ -157,39 +166,48 @@ impl Driver<'_> {
         #[cfg(not(test))]
         let _ = fault;
         self.tx.write_all(&echoed).await?;
-        let (tx, mut rx) = self.primary.accept_bi().await?;
-        let mut binding = [0; ADMISSION_BYTES];
-        rx.read_exact(&mut binding).await?;
-        ensure!(binding == wire, "Sliding primary binding mismatch");
-        let secondary = if active && !is_retired(&self.secondary) {
-            match timeout(SECONDARY_BUDGET, async {
-                let Ok(mut stream) = self.secondary.accept_uni().await else {
-                    return Ok(None);
-                };
-                let mut binding = [0; ADMISSION_BYTES];
-                if stream.read_exact(&mut binding).await.is_err() {
-                    return Ok(None);
-                }
-                ensure!(binding == wire, "Sliding secondary binding mismatch");
-                Ok::<_, anyhow::Error>(Some(stream))
-            })
-            .await
-            {
-                Ok(Ok(Some(stream))) => Some(stream),
-                Ok(Err(error)) => return Err(error),
-                _ => {
-                    retire(&self.secondary);
-                    None
-                }
-            }
-        } else {
-            None
+        // Neither lane may consume payload before both binding checks
+        // finish. Secondary timeout is independent of primary progress.
+        let primary = async {
+            let (tx, mut rx) = self.primary.accept_bi().await?;
+            let mut binding = [0; ADMISSION_BYTES];
+            rx.read_exact(&mut binding).await?;
+            ensure!(binding == wire, "Sliding primary binding mismatch");
+            Ok::<_, anyhow::Error>((tx, rx))
         };
+        let secondary = async {
+            let stream = if active && !is_retired(&self.secondary) {
+                match timeout(SECONDARY_BUDGET, async {
+                    let Ok(mut stream) = self.secondary.accept_uni().await else {
+                        return Ok(None);
+                    };
+                    let mut binding = [0; ADMISSION_BYTES];
+                    if stream.read_exact(&mut binding).await.is_err() {
+                        return Ok(None);
+                    }
+                    ensure!(binding == wire, "Sliding secondary binding mismatch");
+                    Ok::<_, anyhow::Error>(Some(stream))
+                })
+                .await
+                {
+                    Ok(Ok(Some(stream))) => Some(stream),
+                    Ok(Err(error)) => return Err(error),
+                    _ => {
+                        retire(&self.secondary);
+                        None
+                    }
+                }
+            } else {
+                None
+            };
+            Ok::<_, anyhow::Error>(stream)
+        };
+        let (primary, secondary) = tokio::try_join!(primary, secondary)?;
         Ok((
             manifest,
             share,
             Pair {
-                primary: (tx, rx),
+                primary,
                 secondary,
                 secondary_connection: self.secondary.clone(),
                 #[cfg(test)]

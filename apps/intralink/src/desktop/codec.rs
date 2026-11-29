@@ -225,6 +225,10 @@ impl Encoder {
 }
 
 #[cfg(test)]
+#[path = "codec_network_tests.rs"]
+mod network_tests;
+
+#[cfg(test)]
 mod tests {
     use super::*;
 

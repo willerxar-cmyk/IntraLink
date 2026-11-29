@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased - Parallel stripe admission and production receipt feedback
+
+- Overlap authenticated primary/secondary stream binding after the exact v4/v5 manifest echo; preserve credit, wire and selective repair semantics. Add phase-specific admission percentiles.
+- Reconcile ordered receipt priority before production capture admission, including full-window waits; do not train adaptive quality from intentional background throttling. Reject disconnected and invalid receipt queues.
+- Add real bounded desktop JPEG profile-transition loopback regression with production encoder and decoder, plus receipt-priority regression over pinned QUIC.
+
 ## Unreleased - Continuous adaptive multichannel laboratory
 
 - Combine v4 continuous credits and v3 share hysteresis in a separate v5 negotiation. Bind immutable per-record shares, bounded advisory service timing and selective repair to authenticated record streams.

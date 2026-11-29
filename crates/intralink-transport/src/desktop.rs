@@ -108,6 +108,7 @@ pub use bound::{bind_bound_view, serve_bound_connection, serve_bound_view, view_
 mod handshake;
 mod pipeline;
 mod profile;
+mod receipts;
 pub use profile::ViewMode;
 use profile::{MediaFrame, RequestedMode, SessionProfile};
 
@@ -345,12 +346,9 @@ async fn serve_media_connection<W: PacerWait>(
                 let mut credit = CreditWindow::default();
                 while stats.records() < config.max_frames() && Instant::now() < deadline {
                     crate::native_peer::check(admission, &connection)?;
-                    while let Ok(received) = receipt_rx.try_recv() {
-                        ensure!(credit.acknowledge(received), "Invalid frame acknowledgment");
-                    }
-                    let receipt_pressure =
-                        ReceiptPressure::from_backlog(credit.outstanding(), credit.priority());
-                    if !credit.has_credit() {
+                    receipts::drain(&mut credit, &mut receipt_rx)?;
+                    let credit_wait = !credit.has_credit();
+                    if credit_wait {
                         let remaining = deadline.saturating_duration_since(Instant::now());
                         if remaining.is_zero() {
                             break;
@@ -362,7 +360,11 @@ async fn serve_media_connection<W: PacerWait>(
                             .context("Desktop receipt window stalled")?
                             .context("Desktop receipt stream closed")?;
                         ensure!(credit.acknowledge(received), "Invalid frame acknowledgment");
+                        receipts::drain(&mut credit, &mut receipt_rx)?;
                     }
+                    // A full window remains a pressure observation, but a newer
+                    // background receipt overrides quality adaptation.
+                    let receipt_pressure = receipts::pressure(&credit, credit_wait);
                     let started = Instant::now();
                     let remaining = deadline.saturating_duration_since(started);
                     if remaining.is_zero() {
@@ -443,6 +445,8 @@ async fn serve_media_connection<W: PacerWait>(
                     }
                     buffer = data;
                     buffer.clear();
+                    // Apply any newly available priority before choosing cadence.
+                    receipts::drain(&mut credit, &mut receipt_rx)?;
                     // No-update can reduce polling demand, but does not verify unchanged pixels.
                     let interval = pacer
                         .with_priority(!matches!(observation, Record::Frame(_)), credit.priority());

@@ -71,9 +71,7 @@ pub(super) async fn stream(
     let mut buffers = Vec::<Vec<u8>>::with_capacity(LOCAL_WINDOW);
 
     while stats.records() < config.max_frames() && Instant::now() < deadline {
-        while let Ok(bytes) = receipts.try_recv() {
-            ensure!(credit.acknowledge(bytes), "Invalid frame acknowledgment");
-        }
+        super::receipts::drain(&mut credit, receipts)?;
         let now = Instant::now();
         let cadence = if credit.priority() == ViewPriority::Background {
             interval.max(BACKGROUND_INTERVAL)

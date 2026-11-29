@@ -235,6 +235,15 @@ async fn wrong_ack_cannot_exceed_credit_window() -> Result<()> {
 
 #[tokio::test]
 async fn credit_allows_bounded_records_before_ack_and_drains_at_end() -> Result<()> {
+    credit_wait_priority(ViewPriority::Foreground).await
+}
+
+#[tokio::test]
+async fn background_receipt_releasing_full_window_is_neutral() -> Result<()> {
+    credit_wait_priority(ViewPriority::Background).await
+}
+
+async fn credit_wait_priority(priority: ViewPriority) -> Result<()> {
     let (host, controller, addr) = endpoints().await?;
     let (source, mut requests) = mpsc::channel::<CaptureRequest>(1);
     let profile = VideoConfig::new(540, 30, 75, 10).unwrap();
@@ -264,8 +273,13 @@ async fn credit_allows_bounded_records_before_ack_and_drains_at_end() -> Result<
         let req = timeout(IO_LIMIT, requests.recv())
             .await?
             .context("Missing next capture")?;
-        // Full-window pressure survives the wait for the next valid receipt.
-        assert_eq!(req.receipt_pressure, ReceiptPressure::High);
+        // Full-window congestion survives only while the latest ACK is foreground.
+        let expected = if priority == ViewPriority::Background {
+            ReceiptPressure::Neutral
+        } else {
+            ReceiptPressure::High
+        };
+        assert_eq!(req.receipt_pressure, expected);
         let mut data = req.buffer;
         data.push(MAX_IN_FLIGHT_RECORDS as u8);
         assert!(req.reply.send(Ok(Capture::Frame(data))).is_ok());
@@ -295,7 +309,8 @@ async fn credit_allows_bounded_records_before_ack_and_drains_at_end() -> Result<
             assert_eq!(data, [i as u8]);
         }
         timeout(IO_LIMIT, blocked_rx).await??;
-        tx.write_all(&ack(1).unwrap()).await?;
+        tx.write_all(&ack_with_priority(1, priority).unwrap())
+            .await?;
         let mut header = [0; 4];
         timeout(IO_LIMIT, rx.read_exact(&mut header)).await??;
         assert_eq!(parse_length(header), Some(Record::Frame(1)));

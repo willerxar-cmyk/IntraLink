@@ -371,3 +371,27 @@ production protocol, codec epoch, JPEG, WAN, display capture or
 input authority. Tests include repeated application-level delay on
 both lanes, reversal within one real QUIC session, cutover after
 adaptation, insufficient sample confidence and malformed control.
+
+## Parallel post-echo lane admission (v4/v5 refinement)
+
+The exact ordered manifest echo remains mandatory. Only after the
+host verifies it do the primary bidirectional and optional secondary
+unidirectional stream bindings proceed concurrently. The receiver
+reserves the existing detached credit and sends the exact echo before
+accepting both bindings concurrently. No payload worker starts until
+both binding operations have completed or the secondary has retired.
+The secondary budget starts independently of primary binding progress;
+malformed complete bindings remain terminal. A deliberate host cutover
+still follows completion of primary binding and opens no secondary stream
+for the cut record. All wire bytes, ALPNs, immutable record masks, four
+global credits, ordered publication, repair restrictions and deadlines
+are unchanged. This removes sequential lane setup, not the manifest
+echo round-trip. A preauthorized, speculative header/stream admission
+scheme would require a separately reviewed version and mixed-peer tests.
+
+STRIPE_ADMISSION measures local elapsed time around the admission
+operation, after host payload generation and before worker launch.
+The viewer interval includes waiting for the host manifest; it is not
+a standalone network RTT. Compare with STRIPE_SLIDING ACK intervals and
+sample process CPU/RSS separately. No change to v5 advisory FIN-inclusive
+service timing or allocation hysteresis, and no new product transport.

@@ -29,6 +29,11 @@ pub(super) struct Stats {
     pub peak_capacity: usize,
     pub primary_streams: usize,
     pub secondary_streams: usize,
+    pub admission_samples: usize,
+    pub admission_p50_us: u64,
+    pub admission_p95_us: u64,
+    pub admission_p99_us: u64,
+    pub admission_max_us: u64,
     pub ack_samples: usize,
     pub ack_p50_us: u64,
     pub ack_p95_us: u64,
@@ -53,6 +58,14 @@ impl Stats {
             self.ack_p95_us,
             self.ack_p99_us,
             self.ack_max_us
+        );
+        println!(
+            "STRIPE_ADMISSION role={role} samples={} p50_us={} p95_us={} p99_us={} max_us={} scope=local_manifest_echo_and_lane_binding_not_network_rtt",
+            self.admission_samples,
+            self.admission_p50_us,
+            self.admission_p95_us,
+            self.admission_p99_us,
+            self.admission_max_us,
         );
         if let Some(assignment) = &self.assignment {
             assignment.report(role);
@@ -86,6 +99,7 @@ struct Jobs {
     ready: BTreeMap<usize, Completion>,
     workers: JoinSet<Result<(usize, Completion)>>,
     stats: Stats,
+    admission_samples: Vec<u64>,
     ack_samples: Vec<u64>,
     sampler: Option<Sampler>,
 }
@@ -161,6 +175,11 @@ impl Jobs {
         Ok((credit, result))
     }
 
+    fn observe_admission(&mut self, started: Clock) {
+        self.admission_samples
+            .push(Clock::now().saturating_duration_since(started).as_micros() as u64);
+    }
+
     fn observe_ack(&mut self, credit: Credit) {
         let started = credit.deadline - IO;
         self.ack_samples
@@ -174,6 +193,15 @@ impl Jobs {
         );
         if let Some(sampler) = &self.sampler {
             self.stats.confidence = Some(sampler.confidence());
+        }
+        self.admission_samples.sort_unstable();
+        let count = self.admission_samples.len();
+        self.stats.admission_samples = count;
+        if count != 0 {
+            self.stats.admission_p50_us = self.admission_samples[count.div_ceil(2) - 1];
+            self.stats.admission_p95_us = self.admission_samples[(count * 95).div_ceil(100) - 1];
+            self.stats.admission_p99_us = self.admission_samples[(count * 99).div_ceil(100) - 1];
+            self.stats.admission_max_us = self.admission_samples[count - 1];
         }
         self.ack_samples.sort_unstable();
         let count = self.ack_samples.len();
@@ -361,12 +389,14 @@ pub(super) async fn send(
         } else {
             current_fault
         };
+        let admission_started = Clock::now();
         let streams = timeout_at(
             deadline,
             driver.host_admit(manifest, share, cut, current_fault),
         )
         .await
         .context("Sliding sender admission deadline")??;
+        jobs.observe_admission(admission_started);
         jobs.stats.primary_streams += 1;
         jobs.stats.secondary_streams += usize::from(streams.secondary.is_some());
         let credit = Credit {
@@ -459,12 +489,14 @@ pub(super) async fn receive(
         };
         let deadline = Clock::now() + IO;
         let current_fault = if sequence == 1 { fault } else { Fault::None };
+        let admission_started = Clock::now();
         let (manifest, share, streams) = timeout_at(
             deadline,
             driver.viewer_admit(sequence, &mut window, &mut announced_retired, current_fault),
         )
         .await
         .context("Sliding receiver admission deadline")??;
+        jobs.observe_admission(admission_started);
         let reused = payload.capacity() >= manifest.length;
         // Keep initialized capacity from the previous committed record.
         // Every canonical byte is overwritten and coverage checked before

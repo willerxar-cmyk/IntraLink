@@ -40,3 +40,12 @@ consume the grant. The existing capture-start permit, local stop,
 geometry/health checks, ordered credit and network-first cleanup
 remain unchanged. A native driver call already in progress is not
 preemptible, and the checks are not an atomic network/OS guarantee.
+
+### Shared ordered receipt drain
+
+The fixed two-demand scheduler now distinguishes an empty receipt
+queue from a disconnected queue, and fails closed on invalid ordered
+receipts before issuing another demand. The serial production path
+also honors the newest valid priority when choosing pressure and
+cadence. Existing reservations, grants, local stop and End fencing
+remain unchanged.
