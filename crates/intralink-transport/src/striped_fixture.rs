@@ -14,10 +14,15 @@ use std::{
 };
 use tokio::time::timeout;
 
+#[path = "stripe_path_metrics.rs"]
+mod path_metrics;
 #[path = "stripe_repair.rs"]
 mod repair;
+#[path = "stripe_window_wire.rs"]
+mod window_wire;
 
 const ALPN: &[u8] = b"intralink/fixture/stripe/1";
+const WINDOW_ALPN: &[u8] = b"intralink/fixture/stripe-window/2";
 const HELLO_BYTES: usize = 43;
 const IO: Duration = Duration::from_secs(5);
 const STARTUP: Duration = Duration::from_secs(20);
@@ -32,6 +37,10 @@ pub enum Mode {
     Connections,
     Repair,
     RepairCutover,
+    Window,
+    WindowCutover,
+    WindowCompact,
+    WindowCompactCutover,
 }
 impl Mode {
     pub fn parse(value: &str) -> Result<Self> {
@@ -41,7 +50,13 @@ impl Mode {
             "connections" => Ok(Self::Connections),
             "repair" => Ok(Self::Repair),
             "repair-cutover" => Ok(Self::RepairCutover),
-            _ => anyhow::bail!("Expected single, streams, connections, repair or repair-cutover"),
+            "window" => Ok(Self::Window),
+            "window-cutover" => Ok(Self::WindowCutover),
+            "window-compact" => Ok(Self::WindowCompact),
+            "window-compact-cutover" => Ok(Self::WindowCompactCutover),
+            _ => anyhow::bail!(
+                "Expected single, streams, connections, repair, repair-cutover, window, window-cutover, window-compact or window-compact-cutover"
+            ),
         }
     }
 
@@ -52,6 +67,10 @@ impl Mode {
             Self::Connections => 3,
             Self::Repair => 4,
             Self::RepairCutover => 5,
+            Self::Window => 6,
+            Self::WindowCutover => 7,
+            Self::WindowCompact => 8,
+            Self::WindowCompactCutover => 9,
         }
     }
 
@@ -59,8 +78,26 @@ impl Mode {
         matches!(self, Self::Repair | Self::RepairCutover)
     }
 
+    fn window(self) -> bool {
+        matches!(
+            self,
+            Self::Window | Self::WindowCutover | Self::WindowCompact | Self::WindowCompactCutover
+        )
+    }
+
+    fn compact(self) -> bool {
+        matches!(self, Self::WindowCompact | Self::WindowCompactCutover)
+    }
+    fn window_cutover(self) -> bool {
+        matches!(self, Self::WindowCutover | Self::WindowCompactCutover)
+    }
+
+    fn alpn(self) -> &'static [u8] {
+        if self.window() { WINDOW_ALPN } else { ALPN }
+    }
+
     fn connections(self) -> bool {
-        self == Self::Connections || self.repair()
+        self == Self::Connections || self.repair() || self.window()
     }
 
     fn lanes(self) -> usize {
@@ -79,6 +116,8 @@ impl Config {
         ensure!(
             (1..=MAX_RECORDS).contains(&records)
                 && (mode.lanes()..=MAX_FRAME_BYTES).contains(&bytes)
+                && (!mode.window() || bytes > window_wire::FRAGMENT)
+                && (!mode.compact() || (bytes == window_wire::COMPACT_LIMIT && records <= 120))
                 && bytes
                     .checked_mul(usize::from(records))
                     .is_some_and(|n| n <= MAX_BYTES),
@@ -93,7 +132,7 @@ impl Config {
 
     fn hello(self, group: [u8; 32]) -> [u8; HELLO_BYTES] {
         let mut out = [0; HELLO_BYTES];
-        out[..4].copy_from_slice(b"ILS1");
+        out[..4].copy_from_slice(if self.mode.window() { b"ILW2" } else { b"ILS1" });
         out[4] = self.mode.tag();
         out[5..7].copy_from_slice(&self.records.to_be_bytes());
         out[7..11].copy_from_slice(&(self.bytes as u32).to_be_bytes());
@@ -120,6 +159,11 @@ pub struct Summary {
     pub repaired_records: usize,
     pub repaired_bytes: u64,
     pub primary_only_records: usize,
+    pub window_peak_records: usize,
+    pub window_peak_payload_bytes: usize,
+    pub window_repair_us: u64,
+    pub window_codec_records: usize,
+    window_paths: Option<(path_metrics::Monitor, path_metrics::Monitor)>,
 }
 impl Summary {
     fn new(config: Config, started: Instant, connections: usize) -> Self {
@@ -132,6 +176,11 @@ impl Summary {
             repaired_records: 0,
             repaired_bytes: 0,
             primary_only_records: 0,
+            window_peak_records: 0,
+            window_peak_payload_bytes: 0,
+            window_repair_us: 0,
+            window_codec_records: 0,
+            window_paths: None,
         }
     }
 
@@ -142,9 +191,19 @@ impl Summary {
         self
     }
 
+    fn with_window(mut self, metrics: window_wire::Metrics) -> Self {
+        self.window_peak_records = metrics.peak_records;
+        self.window_peak_payload_bytes = metrics.peak_bytes;
+        self.window_repair_us = metrics.repair_us;
+        self.window_codec_records = metrics.codec_records;
+        self.bytes = metrics.logical_bytes;
+        self.window_paths = Some((metrics.primary_paths, metrics.secondary_paths));
+        self.with_recovery(metrics.recovery)
+    }
+
     pub fn report(&self, role: &str) {
         println!(
-            "STRIPE_PASS role={role} records={} exact_bytes={} connections={} data_streams={} elapsed_s={:.6} goodput_mib_s={:.3} repaired_records={} repaired_bytes={} primary_only_records={} scope=generated_records_one_credit_not_video_fps",
+            "STRIPE_PASS role={role} records={} exact_bytes={} connections={} data_streams={} elapsed_s={:.6} goodput_mib_s={:.3} repaired_records={} repaired_bytes={} primary_only_records={} window_peak_records={} window_peak_payload_bytes={} window_repair_us={} window_codec_records={} scope={}",
             self.records,
             self.bytes,
             self.connections,
@@ -153,8 +212,23 @@ impl Summary {
             self.bytes as f64 / (1024.0 * 1024.0) / self.elapsed.as_secs_f64(),
             self.repaired_records,
             self.repaired_bytes,
-            self.primary_only_records
+            self.primary_only_records,
+            self.window_peak_records,
+            self.window_peak_payload_bytes,
+            self.window_repair_us,
+            self.window_codec_records,
+            if self.window_codec_records > 0 {
+                "generated_rgb_compact_codec_window_not_video_fps"
+            } else if self.window_peak_records > 0 {
+                "generated_records_window_not_video_fps"
+            } else {
+                "generated_records_one_credit_not_video_fps"
+            }
         );
+        if let Some((primary, secondary)) = &self.window_paths {
+            primary.report(role, "primary");
+            secondary.report(role, "secondary");
+        }
     }
 }
 
@@ -220,9 +294,14 @@ async fn accept(endpoint: &Endpoint, peer: EndpointId) -> Result<Connection> {
     }
     Ok(connection)
 }
-async fn connect(endpoint: &Endpoint, peer: EndpointId, remote: SocketAddr) -> Result<Connection> {
+async fn connect(
+    endpoint: &Endpoint,
+    peer: EndpointId,
+    remote: SocketAddr,
+    mode: Mode,
+) -> Result<Connection> {
     let connection = endpoint
-        .connect(direct_target(peer, &[remote])?, ALPN)
+        .connect(direct_target(peer, &[remote])?, mode.alpn())
         .await?;
     ensure!(
         connection.remote_id() == peer,
@@ -378,6 +457,25 @@ async fn sender(
     }
     let connections = 1 + usize::from(second.is_some());
     let started = Instant::now();
+    if config.mode.window() {
+        let metrics = window_wire::send(
+            repair::Lanes {
+                control_tx,
+                control_rx,
+                primary: lane0,
+                secondary: lane1,
+                #[cfg(test)]
+                primary_connection: first.clone(),
+                secondary_connection: second.context("Window requires a separate connection")?,
+            },
+            &first,
+            config,
+            fault,
+            acknowledged,
+        )
+        .await?;
+        return Ok(Summary::new(config, started, connections).with_window(metrics));
+    }
     if config.mode.repair() {
         let recovery = repair::send(
             repair::Lanes {
@@ -460,7 +558,7 @@ async fn receiver(
     wrong_endpoint: Option<&Endpoint>,
     published: &AtomicUsize,
 ) -> Result<Summary> {
-    let first = timeout(STARTUP, connect(endpoint, peer, remote))
+    let first = timeout(STARTUP, connect(endpoint, peer, remote, config.mode))
         .await
         .context("Stripe viewer primary connect deadline")?
         .context("Stripe viewer primary authentication")?;
@@ -487,7 +585,12 @@ async fn receiver(
         if config.mode.connections() {
             let connection = timeout(
                 IO,
-                connect(wrong_endpoint.unwrap_or(endpoint), peer, remote),
+                connect(
+                    wrong_endpoint.unwrap_or(endpoint),
+                    peer,
+                    remote,
+                    config.mode,
+                ),
             )
             .await
             .context("Stripe viewer secondary connect deadline")?
@@ -510,6 +613,26 @@ async fn receiver(
     }
     let connections = 1 + usize::from(second.is_some());
     let started = Instant::now();
+    if config.mode.window() {
+        let metrics = window_wire::receive(
+            repair::Lanes {
+                control_tx,
+                control_rx,
+                primary: lane0,
+                secondary: lane1,
+                #[cfg(test)]
+                primary_connection: first.clone(),
+                secondary_connection: second.context("Window requires a separate connection")?,
+            },
+            &first,
+            config,
+            #[cfg(test)]
+            fault,
+            published,
+        )
+        .await?;
+        return Ok(Summary::new(config, started, connections).with_window(metrics));
+    }
     if config.mode.repair() {
         let recovery = repair::receive(
             repair::Lanes {
@@ -598,7 +721,12 @@ async fn loopback(
     published: &AtomicUsize,
     acknowledged: &AtomicUsize,
 ) -> Result<(Summary, Summary)> {
-    let host = bind_for_protocol(SecretKey::generate(), "127.0.0.1:0".parse()?, Some(ALPN)).await?;
+    let host = bind_for_protocol(
+        SecretKey::generate(),
+        "127.0.0.1:0".parse()?,
+        Some(config.mode.alpn()),
+    )
+    .await?;
     let viewer = bind_for_protocol(SecretKey::generate(), "127.0.0.1:0".parse()?, None).await?;
     let wrong = {
         #[cfg(test)]
@@ -647,7 +775,10 @@ pub async fn run_loopback(config: Config) -> Result<(Summary, Summary)> {
             && sent.bytes == received.bytes
             && sent.repaired_records == received.repaired_records
             && sent.repaired_bytes == received.repaired_bytes
-            && sent.primary_only_records == received.primary_only_records,
+            && sent.primary_only_records == received.primary_only_records
+            && sent.window_peak_records == received.window_peak_records
+            && sent.window_peak_payload_bytes == received.window_peak_payload_bytes
+            && sent.window_codec_records == received.window_codec_records,
         "Stripe record/ACK counts differ"
     );
     Ok((sent, received))
@@ -670,7 +801,7 @@ pub async fn run_lan(
         private(local) && private(remote) && local != remote && secret.public() != peer,
         "Expected distinct approved private fixture endpoints and identities"
     );
-    let endpoint = bind_for_protocol(secret, local, host.then_some(ALPN))
+    let endpoint = bind_for_protocol(secret, local, host.then_some(config.mode.alpn()))
         .await
         .context("Stripe private endpoint bind")?;
     // The caller exchanges the host pin only after this marker. All paths
@@ -696,56 +827,5 @@ pub async fn run_lan(
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn layout_is_bounded_and_odd_sizes_cover_exactly() -> Result<()> {
-        assert!(Config::new(Mode::Streams, 1, 1).is_err());
-        assert!(Config::new(Mode::Connections, 1201, 1024).is_err());
-        assert!(Config::new(Mode::Single, 1, MAX_FRAME_BYTES + 1).is_err());
-        assert!(Config::new(Mode::Connections, 1200, MAX_FRAME_BYTES).is_err());
-        let config = Config::new(Mode::Connections, 3, 513)?;
-        assert_eq!(config.split(), 257);
-        assert_eq!(config.bytes - config.split(), 256);
-        Ok(())
-    }
-
-    #[tokio::test]
-    async fn exact_reassembly_across_real_authenticated_streams_and_connections() -> Result<()> {
-        for mode in [Mode::Single, Mode::Streams, Mode::Connections] {
-            let (sent, received) = run_loopback(Config::new(mode, 12, 192 * 1024 + 1)?).await?;
-            assert_eq!(sent.records, 12);
-            assert_eq!(sent.bytes, received.bytes);
-            assert_eq!(received.data_streams, mode.lanes());
-            assert_eq!(
-                received.connections,
-                if mode == Mode::Connections { 2 } else { 1 }
-            );
-        }
-        Ok(())
-    }
-
-    #[tokio::test]
-    async fn wrong_group_peer_sequence_truncation_and_corruption_never_commit() -> Result<()> {
-        let config = Config::new(Mode::Connections, 3, 8193)?;
-        for fault in [
-            Fault::WrongGroup,
-            Fault::WrongPeer,
-            Fault::WrongRecord,
-            Fault::Truncated,
-            Fault::Corrupt,
-        ] {
-            let published = AtomicUsize::new(0);
-            let acknowledged = AtomicUsize::new(0);
-            assert!(
-                loopback(config, fault, &published, &acknowledged)
-                    .await
-                    .is_err()
-            );
-            assert_eq!(published.load(Ordering::Acquire), 0);
-            assert_eq!(acknowledged.load(Ordering::Acquire), 0);
-        }
-        Ok(())
-    }
-}
+#[path = "striped_fixture_tests.rs"]
+mod tests;
