@@ -27,3 +27,26 @@ GUIDED_HOST_INDICATOR_NATIVE_PASS waiting=8 sharing=8 capture=false.
 PID 3336 exit0: 33 Python and rustfmt check. No physical media capture,
 user vault modification, WAN or OS input. PID 35084 Release in progress.
 No APK change; prior Android Preview.25 remains.
+
+## 2026-11-29 - Guided CLIENT exact candidate and continuation
+
+Functional revision 4430e9513f2077bd561c3c745869d123eb73acc5.
+Windows optimized full Release PID 35084 exit0 (4m09s).
+Candidate independently verified PID 30956 exit0:
+dist/desktop-guided-client-lan-windows-20261129/intralink-0.22.0-windows-x64-4430e9513f20-candidate.zip
+Archive SHA256 f3783e9718acf108cc28d91b2e0fb8f22f464a2b279d867351f384298223b063
+Binary SHA256 87dead416f29d4c0f211a850ec241e13c6dd36811742fe8e6bf3bb0ab2205be9
+17739264 bytes, 630 payloads (631 entries including manifest),
+326 dependencies, 599 notice files. Existing enum-assoc review.
+Linux exact detached 4430e95 PID 416403 exit0: pinned 1.96.0 strict
+Clippy desktop-preview,input-x11-preview; 121 standalone media and
+139 app/CLI tests (112 unit +17 CLI +6 online +4 X11; 14 ignored).
+CI 46241782203 media-core Windows/Linux/macOS success, rest pending
+at observation. Original Release help described pairing only; fixed
+text in this follow-up, 13 actual CLI smoke tests PID 9780 exit0.
+Candidate is exact 4430e95 before help-only follow-up; do not claim a
+new Release hash for that minor change. No real physical capture/input
+or Android source change. Read docs/SUPER_PROMPT_NEXT_20261129.md for
+the consolidated next mission, evidence, risks and ordered priorities.
+Next graphical native CLIENT and independently authorized combined KVM,
+physical bilateral GUI, stop/minimize/lock/WAN, 1080p60 qualification.

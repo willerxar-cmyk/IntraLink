@@ -1,5 +1,5 @@
-//! Graphical local setup and signed pairing using the existing encrypted
-//! vault and enrollment protocol. No listener, session or implicit grant.
+//! Graphical setup, signed pairing and explicitly reviewed screen sessions.
+//! Reuse existing vault, capability leases and foreground engines; no implicit access.
 use super::{
     pairing::{CodePanel, approve_window},
     pairing_form::{self, Kind},

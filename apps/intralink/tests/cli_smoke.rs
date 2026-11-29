@@ -29,6 +29,9 @@ fn cli_help_and_version_exit_successfully() {
     any(target_os = "windows", target_os = "linux")
 ))]
 fn native_screen_workspace_has_no_input_and_requires_local_review() {
+    let wizard = stdout(&["pairing-wizard", "--help"]);
+    assert!(wizard.contains("explicitly reviewed screen sessions"));
+    assert!(!wizard.contains("no session or listener"));
     let help = stdout(&["native-workspace", "--help"]);
     assert!(help.contains("--online-relay") && help.contains("--choose"));
     assert!(!help.contains("--input-port") && !help.contains("--tailnet"));
