@@ -43,6 +43,25 @@ async fn fixture(
     fail_release: bool,
     matched: bool,
 ) -> Result<(Entry, Hosts)> {
+    fixture_with_ack_loss(
+        index,
+        base,
+        history,
+        color,
+        fail_release.then_some(Event::Deactivate),
+        matched,
+    )
+    .await
+}
+
+async fn fixture_with_ack_loss(
+    index: usize,
+    base: &SecretKey,
+    history: History,
+    color: [u8; 3],
+    fail_ack: Option<Event>,
+    matched: bool,
+) -> Result<(Entry, Hosts)> {
     let host = SecretKey::generate();
     let screen = bind_bound_view(host.clone(), "127.0.0.1:0".parse()?).await?;
     let input = bind_input_bound(host, "127.0.0.1:0".parse()?).await?;
@@ -114,7 +133,7 @@ async fn fixture(
             if d.record.event != Event::Heartbeat {
                 history.lock().unwrap().push((index, d.record.event));
             }
-            if fail_release && d.record.event == Event::Deactivate {
+            if fail_ack == Some(d.record.event) {
                 drop(d.accepted);
                 break;
             }
@@ -478,7 +497,7 @@ async fn native_xvfb_combined_base_spatial_review() -> Result<()> {
         click(&mut c, &mut w, &base, &window, (865, 525)).await?;
         assert!(c.in_overview && c.spatial.is_spatial());
         // A stopped lane invalidates the in-memory review, not the saved preference.
-        c.entries[1].input.end(&mut w).await;
+        c.entries[1].input.end(&mut w).await?;
         ensure!(
             c.tick(&mut w, &base).await?,
             "Controller stopped after passive lane ended"
@@ -701,6 +720,75 @@ async fn native_xvfb_combined_base_physical_edges() -> Result<()> {
     result.and(ca).and(cb)?;
     println!(
         "NATIVE_X11_PHYSICAL_EDGE_PASS reviewed BASE/right CLIENT/BASE/left CLIENT, confirmed ownership, native Xvfb only"
+    );
+    Ok(())
+}
+
+#[tokio::test]
+#[ignore = "requires dedicated authenticated Xvfb; generated loopback media and memory input only"]
+async fn native_xvfb_combined_base_end_ack_loss_closes_workspace() -> Result<()> {
+    let display = std::env::var("DISPLAY")?;
+    ensure!(
+        std::env::var("INTRALINK_X11_TEST_DISPLAY").as_deref() == Ok(display.as_str()),
+        "Dedicated Xvfb required"
+    );
+    let base = SecretKey::generate();
+    let history = History::default();
+    let (a, ha) = fixture_with_ack_loss(
+        0,
+        &base,
+        history.clone(),
+        [19, 31, 71],
+        Some(Event::End),
+        true,
+    )
+    .await?;
+    let (b, hb) = fixture(1, &base, history.clone(), [71, 29, 13], false, true).await?;
+    let mut c = Control::new(vec![a, b])?;
+    let mut w = Window::open_visual()?;
+    c.present(&mut w).await?;
+    let result = async {
+        until(&mut c, &mut w, &base, |c| {
+            c.entries.iter().all(|e| e.input.status == Lane::Live)
+        })
+        .await?;
+        c.action(Action::Select(0), &mut w, &base).await?;
+        let error = c
+            .action(Action::Input, &mut w, &base)
+            .await
+            .expect_err("End ACK loss must terminate workspace");
+        assert!(format!("{error:#}").contains("Input end not acknowledged"));
+        assert!(error.is::<crate::desktop::session_notice::InputUnconfirmed>());
+        assert_eq!(c.entries[0].input.status, Lane::Failed);
+        assert!(c.entries[0].input.slot.is_none());
+        assert!(c.shutdown(&mut w, true).await.is_err());
+        assert!(c.entries.iter().all(|e| e.input.slot.is_none()));
+        assert!(history.lock().unwrap().contains(&(0, Event::End)));
+        assert!(
+            !history
+                .lock()
+                .unwrap()
+                .iter()
+                .any(|(_, e)| *e == Event::Activate)
+        );
+        Ok::<(), anyhow::Error>(())
+    }
+    .await;
+    if result.is_err() {
+        let _ = c.shutdown(&mut w, true).await;
+    }
+    drop(w);
+    for h in [ha, hb] {
+        h.screen.close().await;
+        h.input.close().await;
+        let _ = timeout(Duration::from_secs(5), h.screen_task).await??;
+        let _ = timeout(Duration::from_secs(5), h.input_task).await??;
+        timeout(Duration::from_secs(5), h.producer).await???;
+        timeout(Duration::from_secs(5), h.consumer).await???;
+    }
+    result?;
+    println!(
+        "NATIVE_X11_END_ACK_LOSS_PASS failed_end_not_success=true all_lanes_closed=true no_activation=true"
     );
     Ok(())
 }

@@ -1,0 +1,76 @@
+//! Local-only recovery notice for uncertain remote input termination.
+//! Do not infer that the CLIENT released input merely because BASE closed.
+
+#[derive(Debug)]
+pub(super) struct InputUnconfirmed;
+impl std::fmt::Display for InputUnconfirmed {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str("Input ownership or termination not confirmed; check CLIENT")
+    }
+}
+impl std::error::Error for InputUnconfirmed {}
+
+#[cfg(any(
+    all(target_os = "windows", feature = "input-preview"),
+    all(target_os = "linux", feature = "input-x11-preview")
+))]
+pub(super) fn finish_control(
+    run: anyhow::Result<()>,
+    cleanup: anyhow::Result<()>,
+) -> anyhow::Result<()> {
+    match (run, cleanup) {
+        (Ok(()), result) | (result, Ok(())) => result,
+        (Err(error), Err(cleanup)) => {
+            // Preserve the original diagnostic and the classification
+            // of uncertain cleanup; never report a successful release.
+            eprintln!("Control cleanup: {cleanup:#}");
+            if cleanup.is::<InputUnconfirmed>() && !error.is::<InputUnconfirmed>() {
+                Err(error.context(InputUnconfirmed))
+            } else {
+                Err(error)
+            }
+        }
+    }
+}
+
+pub(super) fn guidance(error: &anyhow::Error) -> (&'static str, &'static str) {
+    if error.is::<InputUnconfirmed>() {
+        (
+            "INPUT STOP NOT CONFIRMED",
+            "STOP INPUT ON CLIENT / VERIFY LOCAL CONTROL BEFORE RETRY",
+        )
+    } else {
+        (
+            "DEVICE SESSION NOT AVAILABLE",
+            "CHECK CLIENT SESSION / APPROVAL / ROUTE BEFORE RETRY",
+        )
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn uncertain_notice_is_distinct_from_generic_connection_failure() {
+        let failure = anyhow::anyhow!("No route");
+        assert_eq!(guidance(&failure).0, "DEVICE SESSION NOT AVAILABLE");
+        let uncertain = failure.context(InputUnconfirmed);
+        assert_eq!(guidance(&uncertain).0, "INPUT STOP NOT CONFIRMED");
+    }
+
+    #[cfg(any(
+        all(target_os = "windows", feature = "input-preview"),
+        all(target_os = "linux", feature = "input-x11-preview")
+    ))]
+    #[test]
+    fn cleanup_uncertainty_is_not_hidden_by_prior_error() {
+        let result = finish_control(
+            Err(anyhow::anyhow!("Original session error")),
+            Err(InputUnconfirmed.into()),
+        )
+        .unwrap_err();
+        assert!(result.is::<InputUnconfirmed>());
+        assert!(format!("{result:#}").contains("Original session error"));
+        assert!(finish_control(Ok(()), Ok(())).is_ok());
+    }
+}

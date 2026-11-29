@@ -323,13 +323,27 @@ impl InputLane {
             self.status = Lane::Stopping;
         }
     }
-    pub(super) async fn end(&mut self, window: &mut Window) {
-        if let Some(slot) = self.slot.as_ref().filter(|slot| slot.connected())
-            && let Err(e) = release(slot, window, Event::End).await
-        {
-            eprintln!("Input End not acknowledged; disconnecting: {e:#}");
+    /// End is successful only if the connected peer acknowledged it.
+    /// Cancel an unestablished lane locally; do not turn an existing
+    /// failure into a successful End during cleanup.
+    pub(super) async fn end(&mut self, window: &mut Window) -> Result<()> {
+        if self.slot.is_none() && self.endpoint.is_none() {
+            return Ok(());
         }
-        self.close(false).await;
+        let result = match self.slot.as_ref() {
+            Some(slot) if slot.connected() => release(slot, window, Event::End)
+                .await
+                .context("Input end not acknowledged; close workspace and check CLIENT")
+                .context(crate::desktop::session_notice::InputUnconfirmed),
+            _ if self.status == Lane::Live => Err(anyhow::anyhow!(
+                "Input connection disappeared before End acknowledgment; check CLIENT"
+            )
+            .context(crate::desktop::session_notice::InputUnconfirmed)),
+            _ => Ok(()),
+        };
+        self.close(result.is_err() || self.status == Lane::Failed)
+            .await;
+        result
     }
     pub(super) async fn close(&mut self, failed: bool) {
         self.cancel();

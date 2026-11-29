@@ -439,7 +439,7 @@ impl Control {
             Action::Input if !self.in_overview => {
                 let e = &mut self.entries[self.selected];
                 if e.input.status.open() {
-                    e.input.end(window).await;
+                    e.input.end(window).await?;
                 } else if e.input.status.can_start() {
                     e.input.start(&e.target, e.route.as_ref(), secret).await?;
                 }
@@ -600,7 +600,7 @@ impl Control {
         for entry in &mut self.entries {
             entry.screen.stop();
         }
-        let uncertain = failed || self.disarm(window).await.is_err();
+        let mut uncertain = failed || self.disarm(window).await.is_err();
         if uncertain {
             // Abort all input workers first; never promote a new owner.
             for entry in &mut self.entries {
@@ -610,14 +610,15 @@ impl Control {
         for entry in &mut self.entries {
             if uncertain {
                 entry.input.close(true).await;
-            } else {
-                entry.input.end(window).await;
+            } else if let Err(error) = entry.input.end(window).await {
+                eprintln!("Input cleanup: {error:#}");
+                uncertain = true;
             }
         }
         for entry in &mut self.entries {
             entry.screen.close().await;
         }
-        ensure!(!uncertain, "Control stopped with uncertain input ownership");
+        ensure!(!uncertain, crate::desktop::session_notice::InputUnconfirmed);
         Ok(())
     }
 }

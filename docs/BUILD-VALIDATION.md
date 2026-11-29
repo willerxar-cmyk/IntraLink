@@ -542,3 +542,18 @@ preserves ciphertext and unverified confirmation does not close the
 review, then verifies a directional removal after explicit confirmation.
 Run only on a dedicated authenticated Xvfb display; no physical desktop
 or real grant is modified. See benchmarks/desktop-guided-links-20261129.txt.
+
+## Input termination and independent LAN regression
+
+Native Windows and dedicated isolated Xvfb combined-workspace fixtures
+deliberately drop the End acknowledgment after the generated memory
+receiver commits it. Verify the failed result, typed recovery state,
+blocked rearm and cleanup of all owned input lanes. Preserve the existing
+Deactivate-loss, ordered owner transfer, bound matching and both stop
+orders. No physical personal desktop capture or input. On the two actual
+authorized machines, a separate private LAN run of the preexisting
+optimized paired_network_acceptance input-drop scenario checks complete
+generated video and the memory sink's exact owned releases after loss
+of its independent input connection. Record scope and observed latency,
+not a real desktop FPS or physical input claim. See
+benchmarks/desktop-session-recovery-20261129.txt.

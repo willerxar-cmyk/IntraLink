@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased - Confirmed input termination and connection guidance
+
+- Propagate missing input End acknowledgments as failures and close the combined workspace. Never convert a failed End into a successful End during cleanup.
+- Prevent the single Windows CLIENT viewer from rearming after uncertain activation, release or forwarding; retain multi-device ownership barriers and clean up all lanes.
+- Show contextual idle, connecting, screen-only, binding-required, ready, stale and failed guidance. Distinguish an unconfirmed input stop from an ordinary route error and direct the operator to stop input locally on the CLIENT.
+- Exercise real pinned loopback End ACK loss and existing independent stop/handoff tests on native Windows and isolated X11. Preserve wire format, timeouts, approval and Android state.
+
 ## Unreleased - Grouped device home and reviewed link management
 
 - Organize BASE, CLIENT and HYBRID homes into up to four role-aware action groups. Keep every existing capability and display only compatible saved-route choices, including the two-CLIENT minimum for native spatial KVM.

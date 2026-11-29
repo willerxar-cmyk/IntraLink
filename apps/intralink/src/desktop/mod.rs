@@ -61,6 +61,7 @@ pub(crate) use setup::choose_setup_role;
 mod receive_limits;
 mod resize;
 mod screen_review;
+mod session_notice;
 pub use receive_limits::ReceiveProfileArgs;
 mod source_status;
 #[cfg(any(test, all(target_os = "windows", feature = "wgc-preview")))]

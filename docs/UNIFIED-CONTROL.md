@@ -234,3 +234,22 @@ handoff rules still apply. No automatic control, relay downgrade or
 reconnect. Portable builds without the relevant native combined engine
 do not offer these actions. CLI commands and their terminal checks
 remain unchanged.
+
+## Unconfirmed termination and visible recovery guidance
+
+The combined desktop viewer now derives local guidance from the actual
+screen/input lane state and current approved binding: connecting does not
+assert the peer is waiting for consent, a screen-only lane asks for a
+separate input request, and stale video blocks image control. An ordinary
+failed connection can be retried explicitly with a new local CLIENT
+approval. A connected input End must be acknowledged; a missing End
+acknowledgment or vanished previously live input lane is a failed stop,
+not an Ended success. The workspace terminates and closes its owned
+lanes, without promoting another input owner or retrying activation.
+A single Windows viewer also treats uncertain input ownership as
+terminal rather than allowing a fresh ARM in that window. When cleanup
+and session errors coincide, the original diagnostic and uncertain
+cleanup classification are preserved. The guided UI displays INPUT
+STOP NOT CONFIRMED and instructs the user to stop input on the CLIENT
+and verify local control before retrying. No claim of remote release is
+made merely because BASE closed.

@@ -43,6 +43,23 @@ async fn fixture(
     color: [u8; 3],
     fail_release: bool,
 ) -> Result<(Entry, Hosts)> {
+    fixture_with_ack_loss(
+        index,
+        base,
+        history,
+        color,
+        fail_release.then_some(Event::Deactivate),
+    )
+    .await
+}
+
+async fn fixture_with_ack_loss(
+    index: usize,
+    base: &SecretKey,
+    history: History,
+    color: [u8; 3],
+    fail_ack: Option<Event>,
+) -> Result<(Entry, Hosts)> {
     let host = SecretKey::generate();
     let screen = bind_bound_view(host.clone(), "127.0.0.1:0".parse()?).await?;
     let input = bind_input_bound(host, "127.0.0.1:0".parse()?).await?;
@@ -118,7 +135,7 @@ async fn fixture(
             if d.record.event != Event::Heartbeat {
                 history.lock().unwrap().push((index, d.record.event));
             }
-            if fail_release && d.record.event == Event::Deactivate {
+            if fail_ack == Some(d.record.event) {
                 // The host applied the event but intentionally loses the ACK.
                 drop(d.accepted);
                 break;
@@ -276,7 +293,7 @@ async fn scenario(window: &mut Window, fail_release: bool) -> Result<()> {
         assert!(panel.sync(&entries).reviewed);
         // Disconnect only this input lane; geometry review becomes stale
         // even though the other pinned input and video workers still exist.
-        entries[1].viewer.input.end(window).await;
+        entries[1].viewer.input.end(window).await?;
         let stale = panel.sync(&entries);
         assert!(!stale.ready && !stale.reviewed && !stale.map);
         assert!(entries[0].viewer.input.display().is_some());
@@ -286,7 +303,7 @@ async fn scenario(window: &mut Window, fail_release: bool) -> Result<()> {
         entry.viewer.screen.stop();
     }
     for entry in &mut entries {
-        entry.viewer.input.end(window).await;
+        entry.viewer.input.end(window).await?;
         entry.viewer.screen.close().await;
     }
     for (i, h) in [ha, hb].into_iter().enumerate() {
@@ -387,6 +404,56 @@ async fn native_workspace_shutdown_releases_selected_owner_first() -> Result<()>
         assert_eq!(records.iter().filter(|(_,e)| *e==Event::Activate).count(),1);
         println!("NATIVE_SHUTDOWN_OWNER_FIRST_PASS selected slot released before passive End; no native injection");
         Ok::<(),anyhow::Error>(())
+    }).await??;
+    Ok(())
+}
+
+#[tokio::test]
+#[ignore = "requires local native graphical desktop; generated loopback media and memory input only"]
+async fn native_workspace_end_ack_loss_is_terminal() -> Result<()> {
+    let mut window = Window::new(
+        "IntraLink | Generated End ACK fixture",
+        960,
+        540,
+        WindowOptions {
+            scale_mode: ScaleMode::AspectRatioStretch,
+            ..WindowOptions::default()
+        },
+    )
+    .map_err(|e| anyhow::anyhow!("{e}"))?;
+    window.set_target_fps(0);
+    timeout(Duration::from_secs(20), async {
+        let base = SecretKey::generate();
+        let history = History::default();
+        let (a, ha) = fixture_with_ack_loss(0, &base, history.clone(), [19, 31, 71], Some(Event::End)).await?;
+        let (b, hb) = fixture(1, &base, history.clone(), [71, 29, 13], false).await?;
+        let mut entries = vec![a,b];
+        let mut overview = Overview::new(2).unwrap();
+        await_workspace(&mut entries, &mut overview).await?;
+        let mut selection = Selection::new(2).unwrap();
+        choose_slot(&mut entries, &mut selection, 0, &mut window)?;
+        let entry = &mut entries[0];
+        let error = entry.viewer.handle(Action::Input, &mut window, &entry.target, entry.route.as_ref(), &base).await.expect_err("End ACK loss must terminate viewer");
+        assert!(format!("{error:#}").contains("Input end not acknowledged"));
+        assert!(error.is::<crate::desktop::session_notice::InputUnconfirmed>());
+        assert!(entry.viewer.unsafe_input);
+        assert_eq!(entry.viewer.input.status, Lane::Failed);
+        assert!(entry.viewer.input.slot.is_none());
+        assert!(entry.viewer.handle(Action::Arm, &mut window, &entry.target, entry.route.as_ref(), &base).await.is_err());
+        assert!(shutdown(&mut entries, 0, &mut window, true).await.is_err());
+        assert!(entries.iter().all(|e| e.viewer.input.slot.is_none()));
+        for h in [ha,hb] {
+            h.screen.close().await;
+            h.input.close().await;
+            let _ = h.screen_task.await?;
+            let _ = h.input_task.await?;
+            h.consumer.await??;
+            h.producer.await??;
+        }
+        assert!(history.lock().unwrap().contains(&(0, Event::End)));
+        assert!(!history.lock().unwrap().iter().any(|(_, e)| *e == Event::Activate));
+        println!("NATIVE_WINDOWS_END_ACK_LOSS_PASS failed_end_not_success=true rearm_blocked=true all_lanes_closed=true");
+        Ok::<(), anyhow::Error>(())
     }).await??;
     Ok(())
 }

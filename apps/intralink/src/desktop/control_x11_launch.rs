@@ -241,6 +241,6 @@ impl Args {
         if let Some(online) = online {
             online.endpoint.close().await;
         }
-        run.and(cleanup)
+        crate::desktop::session_notice::finish_control(run, cleanup)
     }
 }

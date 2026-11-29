@@ -278,7 +278,7 @@ pub(super) async fn run(
             // invalidates the entire workspace. No automatic promotion.
             ensure!(
                 !entries.iter().any(|e| e.viewer.unsafe_input),
-                "Input ownership uncertain; closing workspace"
+                crate::desktop::session_notice::InputUnconfirmed
             );
             let selected = selection.selected;
             if selection.overview || entries[selected].viewer.gate.state() == InputState::Safe {
@@ -385,7 +385,7 @@ pub(super) async fn run(
     if let Some(online) = online {
         online.endpoint.close().await;
     }
-    result.and(cleanup)
+    crate::desktop::session_notice::finish_control(result, cleanup)
 }
 
 /// Release the sole active owner before waiting for any unrelated lane.
@@ -417,17 +417,15 @@ async fn shutdown(
     for entry in entries.iter_mut() {
         if uncertain {
             entry.viewer.input.close(true).await;
-        } else {
-            entry.viewer.input.end(window).await;
+        } else if let Err(error) = entry.viewer.input.end(window).await {
+            eprintln!("Input cleanup: {error:#}");
+            uncertain = true;
         }
     }
     for entry in entries.iter_mut() {
         entry.viewer.screen.close().await;
     }
-    ensure!(
-        !uncertain,
-        "Workspace stopped with uncertain input ownership"
-    );
+    ensure!(!uncertain, crate::desktop::session_notice::InputUnconfirmed);
     Ok(())
 }
 

@@ -272,6 +272,10 @@ impl Viewer {
         route: Option<&Route>,
         secret: &SecretKey,
     ) -> Result<bool> {
+        ensure!(
+            !self.unsafe_input,
+            crate::desktop::session_notice::InputUnconfirmed
+        );
         if action != Action::Verify {
             self.verify_pending = false;
         }
@@ -279,6 +283,10 @@ impl Viewer {
             Action::Close => return Ok(false),
             Action::Devices if self.workspace => {
                 self.disarm(window).await;
+                ensure!(
+                    !self.unsafe_input,
+                    crate::desktop::session_notice::InputUnconfirmed
+                );
                 self.open_overview = true;
             }
             Action::Devices
@@ -288,6 +296,10 @@ impl Viewer {
             | Action::Physical => return Ok(true),
             Action::Screen => {
                 self.disarm(window).await;
+                ensure!(
+                    !self.unsafe_input,
+                    crate::desktop::session_notice::InputUnconfirmed
+                );
                 self.clear_frame();
                 if self.screen.status.open() {
                     self.screen.stop();
@@ -297,9 +309,16 @@ impl Viewer {
             }
             Action::Input => {
                 self.disarm(window).await;
+                ensure!(
+                    !self.unsafe_input,
+                    crate::desktop::session_notice::InputUnconfirmed
+                );
                 self.clear_match();
                 if self.input.status.open() {
-                    self.input.end(window).await;
+                    if let Err(error) = self.input.end(window).await {
+                        self.unsafe_input = true;
+                        return Err(error);
+                    }
                 } else if self.input.status.can_start() {
                     self.input.start(target, route, secret).await?;
                 }
@@ -382,6 +401,10 @@ impl Viewer {
         route: Option<&Route>,
         secret: &SecretKey,
     ) -> Result<bool> {
+        ensure!(
+            !self.unsafe_input,
+            crate::desktop::session_notice::InputUnconfirmed
+        );
         if !window.is_open() {
             return Ok(false);
         }
@@ -406,6 +429,10 @@ impl Viewer {
             self.snapshot = Snapshot::default();
             self.clear_match();
         }
+        ensure!(
+            !self.unsafe_input,
+            crate::desktop::session_notice::InputUnconfirmed
+        );
         if !self.screen.status.open() && self.frame.is_some() {
             self.clear_frame();
         }
@@ -429,6 +456,10 @@ impl Viewer {
         {
             self.disarm(window).await;
         }
+        ensure!(
+            !self.unsafe_input,
+            crate::desktop::session_notice::InputUnconfirmed
+        );
         let state = self.chrome(window);
         let mut dirty = new_frame
             || self
@@ -512,6 +543,12 @@ impl Viewer {
             }
             Decision::Idle => {}
         }
+        // Failed activation/release/forwarding is terminal for this
+        // workspace, including the single-CLIENT viewer.
+        ensure!(
+            !self.unsafe_input,
+            crate::desktop::session_notice::InputUnconfirmed
+        );
         if self.gate.state() != InputState::Active {
             let chrome = self.chrome(window);
             // Only interact with the controls that were actually displayed.

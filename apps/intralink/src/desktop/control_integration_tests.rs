@@ -229,7 +229,7 @@ async fn scenario(window: &mut Window, input_first: bool, bound: Option<bool>) -
             .handle(Action::Arm, window, &target, Some(&route), &secret)
             .await?;
         assert_eq!(viewer.gate.state(), InputState::Safe);
-        viewer.input.end(window).await;
+        viewer.input.end(window).await?;
         serve_input.await??;
         assert_eq!(consumer.await??, vec![Event::End]);
         let request = timeout(Duration::from_secs(5), requests.recv())
@@ -324,7 +324,7 @@ async fn scenario(window: &mut Window, input_first: bool, bound: Option<bool>) -
         assert!(viewer.gate.acknowledge(pad));
         generated_event(slot, Event::Deactivate).await?;
         viewer.gate.clear();
-        viewer.input.end(window).await;
+        viewer.input.end(window).await?;
         serve_input.await??;
         assert_eq!(
             consumer.await??,

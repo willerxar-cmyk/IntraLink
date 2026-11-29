@@ -144,6 +144,36 @@ impl Chrome {
             Action::LayoutEdit(_) => false,
         }
     }
+    fn guidance(self) -> &'static str {
+        if self.stale {
+            "LAST FRAME / NO NEW NATIVE SAMPLE - IMAGE CONTROL BLOCKED"
+        } else if self.state == InputState::Active {
+            "F12 RELEASES / LEAVING THE CONTENT OR FOCUS RELEASES"
+        } else if self.state == InputState::Waiting {
+            "ENTER REVIEWED CONTENT WITH ALL LOCAL KEYS AND BUTTONS RELEASED"
+        } else if self.input == Lane::Failed {
+            "INPUT FAILED / CHECK CLIENT APPROVAL AND ROUTE / START INPUT TO RETRY"
+        } else if self.screen == Lane::Failed {
+            "SCREEN FAILED / CHECK CLIENT APPROVAL AND ROUTE / START SCREEN TO RETRY"
+        } else if self.screen == Lane::Connecting || self.input == Lane::Connecting {
+            "CONNECTING / CHECK CLIENT APPROVAL AND SELECTED ROUTE"
+        } else if self.screen == Lane::Stopping || self.input == Lane::Stopping {
+            "STOPPING / WAIT FOR SESSION CLEANUP"
+        } else if self.verify_pending {
+            "CONFIRM ONLY IF YOU VERIFIED THIS VIDEO IS THE CLIENT PRIMARY DISPLAY"
+        } else if self.screen == Lane::Live && self.input.can_start() {
+            "SCREEN ONLY / START INPUT SEPARATELY TO REQUEST CONTROL"
+        } else if self.bound_mode && self.screen == Lane::Live && !self.verified {
+            "BOUND VIDEO / MATCHING INPUT SESSION REQUIRED - NO MANUAL OVERRIDE"
+        } else if self.screen == Lane::Live && !self.verified {
+            "VERIFY THAT VIDEO SHOWS THE CLIENT PRIMARY DISPLAY BEFORE ARMING"
+        } else if self.arm_allowed {
+            "READY / CLICK ARM INPUT THEN ENTER THE REVIEWED CONTENT"
+        } else {
+            "SEPARATE CLIENT APPROVALS / F12 RELEASES / ESC CLOSES"
+        }
+    }
+
     pub fn hit(self, point: Option<(usize, usize)>) -> Option<Action> {
         let (x, y) = point?;
         let (x, y) = (x / 2, y / 2);
@@ -447,26 +477,18 @@ impl Canvas {
             state.state != InputState::Safe,
         );
         button(&mut self.chrome, CLOSE, "CLOSE", true, true);
-        let footer = if state.stale {
-            "LAST FRAME / NO NEW NATIVE SAMPLE - INPUT SAFE"
-        } else if state.bound_mode && state.screen == Lane::Live && !state.verified {
-            "BOUND VIDEO / MATCHING INPUT SESSION REQUIRED - NO MANUAL OVERRIDE"
-        } else if state.verify_pending {
-            "CONFIRM ONLY IF YOU VERIFIED THIS VIDEO IS THE CLIENT PRIMARY DISPLAY"
-        } else if state.screen == Lane::Live && !state.verified {
-            "VERIFY THAT VIDEO SHOWS THE CLIENT PRIMARY DISPLAY BEFORE ARMING"
-        } else if state.state == InputState::Active {
-            "F12 RELEASES / LEAVING THE CONTENT OR FOCUS RELEASES"
-        } else {
-            "SEPARATE CLIENT APPROVALS / F12 RELEASES / ESC CLOSES"
-        };
+        let footer = state.guidance();
         label(
             &mut self.chrome,
             12,
             520,
             footer,
             1,
-            if state.stale { WARN } else { MUTED },
+            if state.stale || state.screen == Lane::Failed || state.input == Lane::Failed {
+                WARN
+            } else {
+                MUTED
+            },
         );
         if state.workspace {
             button(
@@ -520,12 +542,13 @@ impl Canvas {
                 );
             }
         } else {
-            let status = if screen == Lane::Connecting {
-                "WAITING FOR CLIENT SCREEN APPROVAL"
-            } else if screen == Lane::Stopping {
-                "STOPPING SCREEN"
-            } else {
-                "SCREEN OFF / START SCREEN OR INPUT"
+            let status = match screen {
+                Lane::Connecting => "CONNECTING / CHECK CLIENT APPROVAL",
+                Lane::Stopping => "STOPPING SCREEN",
+                Lane::Failed => "SCREEN FAILED / CHECK ROUTE AND APPROVAL",
+                Lane::Ended => "SCREEN ENDED / START SCREEN TO RETRY",
+                Lane::Live => "WAITING FOR CURRENT SCREEN FRAME",
+                Lane::Idle => "SCREEN OFF / START SCREEN OR INPUT",
             };
             label(&mut self.chrome, 220, 280, status, 2, MUTED);
         }

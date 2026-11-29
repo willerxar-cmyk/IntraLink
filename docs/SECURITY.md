@@ -596,3 +596,18 @@ replay receipts. The existing GUI verification gate requires separate
 fresh focused review and confirmation, and no network socket is opened.
 Errors from persistence are reported as an unconfirmed change, requiring
 a new unlock to check the actual saved state (not an assumed rollback).
+
+## Input stop acknowledgment and fail-closed recovery
+
+The combined viewer's End path now returns its bounded acknowledgment
+result and marks a failed stop instead of swallowing the error. An
+already failed lane is not overwritten with Ended by repeated cleanup.
+A previously established lane disappearing before End is treated as
+unconfirmed. Existing ACK budgets, authenticated binding and independent
+screen/input permissions are unchanged. Failed activation, Deactivate,
+forwarding or End must not permit a fresh activation in the same
+uncertain workspace. The guided recovery notice is driven by a typed
+error, including cleanup errors that accompany an earlier session
+error. This is conservative local failure handling; an actual remote
+release still depends on confirmed ACK or the receiving owner's
+disconnect/stop watchdog. No new permissions or protocol.

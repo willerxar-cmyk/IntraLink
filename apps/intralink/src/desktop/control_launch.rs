@@ -273,10 +273,15 @@ async fn run_inner(
     // input must not stay active while video decoding or shutdown stalls.
     viewer.screen.stop();
     viewer.disarm(&mut window).await;
-    viewer.input.end(&mut window).await;
+    let cleanup = if viewer.unsafe_input {
+        viewer.input.close(true).await;
+        Err(crate::desktop::session_notice::InputUnconfirmed.into())
+    } else {
+        viewer.input.end(&mut window).await
+    };
     viewer.screen.close().await;
     if let Some(online) = online {
         online.endpoint.close().await;
     }
-    result
+    crate::desktop::session_notice::finish_control(result, cleanup)
 }

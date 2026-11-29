@@ -545,11 +545,8 @@ fn run_action(path: &Path, cb: &mut Option<arboard::Clipboard>) -> Result<()> {
             Err(error) if error.is::<pairing_form::Canceled>() => {}
             Err(error) => {
                 eprintln!("Guided device session: {error:#}");
-                pairing_form::choose(
-                    "DEVICE SESSION NOT AVAILABLE",
-                    "CHECK PEER APPROVAL / SELECTED ROUTE / LOCAL VAULT",
-                    &["BACK"],
-                )?;
+                let (title, detail) = super::session_notice::guidance(&error);
+                pairing_form::choose(title, detail, &["BACK"])?;
             }
         }
         return Ok(());

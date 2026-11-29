@@ -187,6 +187,30 @@ fn native_unified_window_presents_screen_and_input_only_states() -> Result<()> {
 }
 
 #[test]
+fn guidance_distinguishes_idle_connecting_failure_and_screen_only() {
+    let mut chrome = state();
+    chrome.bound_mode = true;
+    chrome.input = Lane::Idle;
+    assert!(chrome.guidance().starts_with("SCREEN ONLY"));
+    chrome.input = Lane::Connecting;
+    assert!(chrome.guidance().starts_with("CONNECTING"));
+    chrome.input = Lane::Failed;
+    assert!(chrome.guidance().starts_with("INPUT FAILED"));
+    chrome.input = Lane::Live;
+    assert!(chrome.guidance().starts_with("BOUND VIDEO"));
+    chrome.verified = true;
+    chrome.arm_allowed = true;
+    assert!(chrome.guidance().starts_with("READY"));
+    chrome.stale = true;
+    assert!(chrome.guidance().starts_with("LAST FRAME"));
+    chrome.stale = false;
+    chrome.state = InputState::Waiting;
+    assert!(chrome.guidance().starts_with("ENTER REVIEWED"));
+    chrome.state = InputState::Active;
+    assert!(chrome.guidance().starts_with("F12"));
+}
+
+#[test]
 fn bound_mode_cannot_manually_override_a_missing_or_mismatched_binding() {
     let mut chrome = state();
     chrome.bound_mode = true;
