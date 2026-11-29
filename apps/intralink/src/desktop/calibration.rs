@@ -38,6 +38,10 @@ pub struct ProfileCheckArgs {
     /// Compare ordered serial/overlapped capture on an owned window and QUIC loopback.
     #[arg(long, conflicts_with_all = ["host", "encoder", "hardware", "slots"])]
     pipeline: bool,
+    /// Run one bounded overlapped pipeline on a generated window (60-1200 records).
+    /// Without this option, retain the short serial/overlap comparison.
+    #[arg(long, requires = "pipeline", value_parser = clap::value_parser!(u16).range(60..=1200))]
+    pipeline_records: Option<u16>,
     /// Compare every decoded pixel against an owned local captured reference (not a benchmark).
     #[arg(long, conflicts_with_all = ["host", "encoder", "hardware", "slots", "pipeline"])]
     visual: bool,
@@ -54,7 +58,12 @@ impl ProfileCheckArgs {
         if self.pipeline || self.visual || self.capture_lock || self.staged_readback {
             #[cfg(all(target_os = "windows", feature = "wgc-preview"))]
             return crate::run_async(|| {
-                super::pipeline_check::run(self.visual, self.capture_lock, self.staged_readback)
+                super::pipeline_check::run(
+                    self.visual,
+                    self.capture_lock,
+                    self.staged_readback,
+                    self.pipeline_records,
+                )
             });
             #[cfg(not(all(target_os = "windows", feature = "wgc-preview")))]
             anyhow::bail!("Native pipeline diagnostic requires Windows wgc-preview");
@@ -398,6 +407,31 @@ mod tests {
         }
         assert!(
             DiagnosticCli::try_parse_from(["test", "--staged-readback", "--slots", "1"]).is_err()
+        );
+    }
+
+    #[test]
+    fn extended_pipeline_requires_explicit_mode_and_bounded_records() {
+        let parsed =
+            DiagnosticCli::try_parse_from(["test", "--pipeline", "--pipeline-records", "1200"])
+                .unwrap();
+        assert_eq!(parsed.args.pipeline_records, Some(1200));
+        for count in ["0", "59", "1201", "65535"] {
+            assert!(
+                DiagnosticCli::try_parse_from(["test", "--pipeline", "--pipeline-records", count])
+                    .is_err()
+            );
+        }
+        assert!(DiagnosticCli::try_parse_from(["test", "--pipeline-records", "1200"]).is_err());
+        assert!(
+            DiagnosticCli::try_parse_from([
+                "test",
+                "--pipeline",
+                "--visual",
+                "--pipeline-records",
+                "1200"
+            ])
+            .is_err()
         );
     }
 

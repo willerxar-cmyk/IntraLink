@@ -110,7 +110,10 @@ fn metrics(label: &str, mut samples: Vec<Duration>) {
 // Count completed changed-frame submissions in non-overlapping full seconds.
 // Partial trailing intervals are deliberately excluded; an empty full second
 // is retained as zero rather than hiding a stall behind an overall average.
-fn changed_per_complete_second(elapsed: Duration, submissions: &[Duration]) -> Vec<usize> {
+pub(super) fn changed_per_complete_second(
+    elapsed: Duration,
+    submissions: &[Duration],
+) -> Vec<usize> {
     let mut counts = vec![0; elapsed.as_secs() as usize];
     for at in submissions {
         if let Some(count) = counts.get_mut(at.as_secs() as usize) {

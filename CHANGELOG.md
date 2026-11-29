@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased - Sustained owned-window pipeline diagnostics
+
+- Extend the explicit Windows WGC generated-window/QUIC loopback diagnostic with a bounded 60-1200 record run, keeping the short serial/overlap and fidelity comparisons separate.
+- Measure capture-start to validated changed-frame decode age on a single monotonic clock, receiver elapsed time and changed decodes per complete second, retaining zero-count seconds and excluding incomplete trailing intervals.
+- Preserve all production capture/transport/input/approval paths and their budgets. The extended diagnostic uses only its owned generated window, ephemeral pinned loopback endpoints and a finite lifetime; decode metrics are not display presentation or WAN latency.
+
 ## Unreleased - Confirmed input termination and connection guidance
 
 - Propagate missing input End acknowledgments as failures and close the combined workspace. Never convert a failed End into a successful End during cleanup.

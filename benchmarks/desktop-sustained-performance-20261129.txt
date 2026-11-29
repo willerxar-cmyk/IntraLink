@@ -1,0 +1,36 @@
+IntraLink sustained generated-window diagnostic and local receiver calibration - 2026-11-29
+Starting clean main 794b764be2f8ff4d2c1ec3981c7965dbb008e586; prior CI 46263269425, 46259616812, 46259519736, 46257674881 completed success. Preserve a300f7d verified Windows/Linux candidates. No Android access/build, real monitor capture, native input injection or user vault changes.
+
+Baseline Windows PID 5788 exit0, existing optimized Release from prior a300f7d candidate build; archive SHA256 rechecked; no independent executable hash immediately before this run. Command desktop-media-check --height 1080 --seconds 20 --codec compact --wgc --gpu-scale. Generated sparse moving window, local capture/encode/decode/native buffer submission, no network. Source 3336x1878, readback 1918x1080, output 1920x1080. 20.004s, 1102 iterations, 1099 native samples, 3 no_new_sample, 37 repeats, 1062 changed, 2999561 payload bytes, capture_fps=54.94 changed_fps=53.09. Complete-second counts [49,55,56,49,57,56,54,57,53,52,51,54,53,51,53,53,53,55,50,50]. Capture p50/p95/p99 9.461/17.097/28.101ms, encode 3.845/5.665/7.089ms, decode changed 0.011/0.018/0.041ms, buffer submission 1.836/2.842/3.463ms, local pipeline 15.425/22.470/33.107ms. Single staging/RGBA allocation, one GPU processor. This is not physical screen/remote end-to-end or sustained 60 changed FPS.
+
+Linux exact previous a300f7d optimized executable SHA256 d02e1f66ff25bbe29bd8b3bfbd348df15b2ff4722c966dc3e4e888f52287b900 verified before both calibration processes. PID 520304 exit0 eight slots, PID 520518 exit0 1/2/4 slots, 24 logical CPUs. Short generated JPEG, compact keyframe and tile/delta batches, 6 samples per slot; aggregate JPEG decode FPS at 1080: 1=20.64, 2=41.72, 4=80.79, 8=119.05; worst frame ms 48.850/48.323/50.318/80.792. At 720: 43.91/84.21/143.74/307.03 aggregate. At 540: 2=158.11,4=268.37,8=584.01 aggregate. Recommended measured per-slot: 1 -> 720p31; 2 -> 540p54 each; 4 -> 540p50/39/50/50; 8 -> 540p54/54/45/54/54/54/54/45. Compact delta throughput is much higher in these sparse fixtures, not representative of all motion. These are CPU decoder-only calibration batches, not concurrent network sessions or sustained presentation, not a claim of eight connected devices; actual process resource utilization and hardware codec qualification were not measured.
+
+Implemented explicit --pipeline --pipeline-records 60..1200: one bounded overlapped real WGC generated-window, QUIC pinned loopback, ordered encode/decode run. Capture-start to validated-decode trace, per-complete-second actual changed-decode buckets (zero counts retained), separate receive duration; no presentation or remote latency claim. Legacy short/visual/lock/staged diagnostics preserved. Windows full strict Clippy PID 35236 exit0, portable strict Clippy, 176 ordinary app tests (143+26+1+6; 22 ignored) PID 22204, optimized build 2m41s. First native 1200 run failed "Diagnostic demand canceled" exit1. Identified old diagnostic wire profile 12s/720 max records; cannot cover requested 1200 even at target FPS. Corrected extended-only transport profile to 42s, with producer still bounded 40s and original child 45s; short remains 12s. Added regression for wire count/deadline. Linux PID 518164 exit0 strict Clippy and 156 ordinary tests (129+17+6+4; 16 ignored) before Windows-only deadline correction. Both shared calibration/media_check source hashes matched; Windows-only module not compiled on Linux.
+
+Corrected Windows-only deadline regression PID 30744 exit0 (198.61s): strict full-feature Clippy, targeted deadline/record ceiling test, optimized build 2m33s. Diagnostic binary SHA256 c438f0b27ee866966434d142963b4b383f5a4eee6681bc0004ef51aad084ae75. Native extended run passed matching send/receive counts and ordered decoded marker validation. Full normal Windows suite previously passed 176 tests; final Windows-only change additionally passed its targeted test. No final package generated; preserve previous a300f7d candidate archives. No dependency changes. Exact logs:
+pipeline=true, bounded_lock_wait=false, staged_readback=false, records=1200, changed=1193, repeats=7, no_updates=0, native_samples=1200, overlapping_captures=633, elapsed_s=26.246, records_fps=45.72, changed_fps=45.45, capture_ms=12612.238, encode_ms=16162.903, media_bytes=209785750
+validated_changed_decode_fps=45.42, receiver_elapsed_s=26.264, decoded_per_complete_second=[45, 52, 54, 55, 52, 48, 54, 54, 43, 43, 42, 44, 42, 42, 42, 42, 43, 43, 43, 43, 43, 40, 44, 43, 42, 42], min=Some(40), scope=local_loopback_decode_not_presentation
+stage=capture_to_validated_decode, samples=1193, p50_ms=43.244, p95_ms=52.669, p99_ms=57.979, worst_ms=68.941
+stage=planned_wait, samples=1200, p50_ms=7.930, p95_ms=16.633, p99_ms=16.648, worst_ms=16.662
+stage=start_lateness, samples=1200, p50_ms=3.897, p95_ms=12.377, p99_ms=13.939, worst_ms=82.612
+stage=actual_capture_cadence, samples=1199, p50_ms=20.646, p95_ms=29.098, p99_ms=30.756, worst_ms=57.927
+stage=native_capture, samples=1200, p50_ms=10.299, p95_ms=14.147, p99_ms=16.178, worst_ms=42.968
+stage=encoder_queue, samples=1200, p50_ms=0.050, p95_ms=0.201, p99_ms=4.093, worst_ms=7.577
+stage=encode, samples=1200, p50_ms=14.378, p95_ms=17.158, p99_ms=18.766, worst_ms=21.385
+stage=publication_delay, samples=1200, p50_ms=0.662, p95_ms=10.255, p99_ms=12.351, worst_ms=20.107
+stage=local_delivery, samples=1193, p50_ms=1.731, p95_ms=2.314, p99_ms=2.611, worst_ms=3.551
+stage=viewer_decode, samples=1193, p50_ms=12.151, p95_ms=14.760, p99_ms=15.791, worst_ms=17.559
+capture_contention_polls=2, affected_attempts=1
+staged_map_polls=0, staged_wait_ms=0.000
+stage=staged_interpoll_wait, samples=1200, p50_ms=0.000, p95_ms=0.000, p99_ms=0.000, worst_ms=0.000
+stage=generation_notification_wait, samples=1200, p50_ms=0.000, p95_ms=0.000, p99_ms=4.175, worst_ms=11.628
+stage=callback_contention_wait, samples=1200, p50_ms=0.000, p95_ms=0.000, p99_ms=0.000, worst_ms=0.002
+stage=native_consume, samples=1200, p50_ms=10.196, p95_ms=13.918, p99_ms=15.470, worst_ms=31.285
+stage=scale_submission, samples=1200, p50_ms=0.414, p95_ms=0.626, p99_ms=0.908, worst_ms=2.868
+stage=copy_submission, samples=1200, p50_ms=0.005, p95_ms=0.008, p99_ms=0.086, worst_ms=0.166
+stage=map_wait, samples=1200, p50_ms=8.364, p95_ms=11.293, p99_ms=13.159, worst_ms=19.085
+stage=cpu_row_copy_unmap, samples=1200, p50_ms=1.014, p95_ms=2.959, p99_ms=3.528, worst_ms=5.718
+extended_pipeline_check=passed; generated owned window and authenticated QUIC loopback only.
+EXTENDED_PIPELINE_QUALIFICATION_PASS
+
+Conclusion: sparse local scene and dense chart loopback are different workloads; do not interpret their FPS difference as a regression. Dense pipeline falls below 60; capture median 10.299ms (map wait 8.364ms), encode 14.378ms, decode 12.151ms; actual cadence median 20.646ms, p95 29.098ms; end-to-end local validated decode age p50 43.244ms p95 52.669ms. Prioritize reducing expensive JPEG decode/encode and map/readback/cadence, repeat comparative measurements without weakening guards. No presentation FPS, physical remote session, real WAN or CPU/GPU resource utilization certification.

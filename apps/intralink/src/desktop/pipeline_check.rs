@@ -29,6 +29,10 @@ use super::{
 const SAMPLES: usize = 60;
 const STAGED_SAMPLES: usize = 180;
 const LIMIT: Duration = Duration::from_secs(18);
+// The generated child has its own 45s lifetime. Leave a margin for
+// cancellation and cleanup; a slow run fails rather than extending it.
+const EXTENDED_LIMIT: Duration = Duration::from_secs(40);
+const MAX_EXTENDED_RECORDS: usize = 1200;
 const STAGED_POLL: Duration = Duration::from_millis(1);
 
 #[derive(Clone, Copy)]
@@ -36,6 +40,7 @@ struct CapturePolicy {
     bounded_lock_wait: bool,
     staged_readback: bool,
     samples: usize,
+    limit: Duration,
 }
 
 struct CaptureAttempt {
@@ -54,6 +59,8 @@ struct Observations {
     capture: Duration,
     encode: Duration,
     elapsed: Duration,
+    origin: Option<Instant>,
+    capture_starts: Vec<Instant>,
     planned: Vec<Duration>,
     late: Vec<Duration>,
     cadence: Vec<Duration>,
@@ -94,6 +101,7 @@ impl Observations {
 struct DeliveryTrace {
     sequence: usize,
     published_at: Instant,
+    capture_started_at: Instant,
 }
 
 struct TraceChannels {
@@ -105,6 +113,9 @@ struct TraceChannels {
 struct ViewerTiming {
     delivery: Vec<Duration>,
     decode: Vec<Duration>,
+    capture_to_decoded: Vec<Duration>,
+    decoded_at: Vec<Instant>,
+    finished_at: Option<Instant>,
 }
 
 fn timing(label: &str, values: &[Duration]) {
@@ -124,9 +135,14 @@ fn timing(label: &str, values: &[Duration]) {
     );
 }
 
-fn check_source(child: &mut Fixture, target: &xcap::Window, started: Instant) -> Result<()> {
+fn check_source(
+    child: &mut Fixture,
+    target: &xcap::Window,
+    started: Instant,
+    limit: Duration,
+) -> Result<()> {
     ensure!(
-        started.elapsed() < LIMIT,
+        started.elapsed() < limit,
         "Local pipeline diagnostic deadline"
     );
     ensure!(
@@ -162,7 +178,7 @@ async fn produce(
     let mut pending = None::<CaptureAttempt>;
     let result = async {
         loop {
-            check_source(child, target, started)?;
+            check_source(child, target, started, policy.limit)?;
             if server.is_finished() { break; }
             let busy = lane.busy();
             let available = pending.is_none() && lane.can_accept() && (stats.submitted < samples || !busy);
@@ -173,7 +189,7 @@ async fn produce(
                 done = lane.complete(), if busy => {
                     let done = done?;
                     let source = session.as_mut().context("Missing owned capture session")?;
-                    check_source(child,target,started)?;
+                    check_source(child,target,started,policy.limit)?;
                     source.check_health()?;
                     ensure!(!done.reply.is_closed(), "Diagnostic response canceled");
                     let record = done.record?;
@@ -195,6 +211,7 @@ async fn produce(
                     if matches!(record, Capture::Frame(_)) {
                         traces.try_send(DeliveryTrace {
                             sequence: stats.completed+1, published_at,
+                            capture_started_at: *stats.capture_starts.get(stats.completed).context("Missing capture start trace")?,
                         }).context("Local delivery trace window exceeded")?;
                     }
                     ensure!(done.reply.send(Ok(record)).is_ok(), "Diagnostic response dropped");
@@ -213,14 +230,14 @@ async fn produce(
                     let source = session.as_mut().context("Missing staged capture session")?;
                     let attempt = pending.as_mut().context("Missing staged demand")?;
                     let polled = source.poll_staged(|| {
-                        check_source(child, target, started)?;
+                        check_source(child, target, started, policy.limit)?;
                         ensure!(!attempt.request.reply.is_closed() && !server.is_finished(), "Staged diagnostic demand canceled");
                         Ok(())
                     })?;
                     match polled {
                         Poll::Pending => attempt.next_poll = Instant::now() + STAGED_POLL,
                         Poll::Ready((frame, breakdown)) => {
-                            check_source(child, target, started)?;
+                            check_source(child, target, started, policy.limit)?;
                             source.check_health()?;
                             stats.submit_capture(pending.take().context("Missing completed staging demand")?, frame, breakdown, &mut lane)?;
                         }
@@ -238,12 +255,14 @@ async fn produce(
                     }
                     if session.is_none() {
                         first_demand = Some(Instant::now());
+                        stats.origin = first_demand;
                         session = Some(CaptureSession::start_fixture(pid,TITLE,Some((config.width(),config.height())))?);
                     }
                     let source = session.as_mut().context("Missing owned capture session")?;
                     let overlapping = lane.encoding();
                     let due = due.context("Missing diagnostic capture deadline")?;
                     let began = gate.begin(&mut request)?;
+                    stats.capture_starts.push(began);
                     stats.planned.push(due.saturating_duration_since(request.issued_at));
                     stats.late.push(began.saturating_duration_since(due.max(request.issued_at)));
                     if let Some(previous) = last_capture { stats.cadence.push(began.duration_since(previous)); }
@@ -254,11 +273,11 @@ async fn produce(
                         pending = Some(attempt);
                     } else {
                         let (frame, breakdown) = source.capture_profiled(|| {
-                            check_source(child,target,started)?;
+                            check_source(child,target,started,policy.limit)?;
                             ensure!(!attempt.request.reply.is_closed() && !server.is_finished(), "Diagnostic demand canceled");
                             Ok(())
                         }, policy.bounded_lock_wait)?;
-                        check_source(child,target,started)?;
+                        check_source(child,target,started,policy.limit)?;
                         source.check_health()?;
                         stats.submit_capture(attempt, frame, breakdown, &mut lane)?;
                     }
@@ -280,15 +299,34 @@ async fn produce(
     Ok(stats)
 }
 
+fn diagnostic_config(policy: CapturePolicy) -> Result<VideoConfig> {
+    // Fixed wire sessions have both a wall-clock deadline and a record
+    // ceiling. Preserve the short comparison's original 12s profile.
+    // The extended producer still stops at 40s; the wire budget only
+    // leaves two seconds for ordered termination within the child lifetime.
+    let seconds = if policy.limit == EXTENDED_LIMIT {
+        EXTENDED_LIMIT.as_secs() + 2
+    } else {
+        12
+    };
+    let config = VideoConfig::new(1080, 60, 75, seconds)
+        .context("Invalid diagnostic profile")?
+        .with_mode(CodecMode::Compact);
+    ensure!(
+        config.max_frames() > policy.samples,
+        "Diagnostic record ceiling leaves no room for termination"
+    );
+    Ok(config)
+}
+
 async fn run_one(overlap: bool, verify: bool, policy: CapturePolicy) -> Result<()> {
     let CapturePolicy {
         bounded_lock_wait,
         staged_readback,
         samples,
+        limit: _,
     } = policy;
-    let config = VideoConfig::new(1080, 60, 75, 12)
-        .unwrap()
-        .with_mode(CodecMode::Compact);
+    let config = diagnostic_config(policy)?;
     let mut child = Fixture(
         Command::new(std::env::current_exe()?)
             .args([
@@ -371,11 +409,19 @@ async fn run_one(overlap: bool, verify: bool, policy: CapturePolicy) -> Result<(
                         );
                         fidelity.check(config, &reference, &pixels)?;
                     }
+                    let validated = Instant::now();
+                    timing.capture_to_decoded.push(
+                        validated
+                            .checked_duration_since(trace.capture_started_at)
+                            .context("Decode preceded capture start")?,
+                    );
+                    timing.decoded_at.push(validated);
                     Ok(())
                 })())
             },
         )
         .await?;
+        timing.finished_at = Some(Instant::now());
         ensure!(reference_rx.try_recv().is_err(), "Unused visual reference");
         ensure!(trace_rx.try_recv().is_err(), "Unused publication trace");
         Ok::<_, anyhow::Error>((received, fidelity, timing))
@@ -417,7 +463,9 @@ async fn run_one(overlap: bool, verify: bool, policy: CapturePolicy) -> Result<(
     );
     let breakdown = &local.capture_breakdown;
     ensure!(
-        breakdown.len() == samples && local.native_times.len() == samples,
+        breakdown.len() == samples
+            && local.native_times.len() == samples
+            && local.capture_starts.len() == samples,
         "Missing capture timing samples"
     );
     let reads: Vec<_> = breakdown
@@ -474,10 +522,43 @@ async fn run_one(overlap: bool, verify: bool, policy: CapturePolicy) -> Result<(
     );
     ensure!(
         viewer_timing.delivery.len() == served.frames
-            && viewer_timing.decode.len() == served.frames,
+            && viewer_timing.decode.len() == served.frames
+            && viewer_timing.capture_to_decoded.len() == served.frames
+            && viewer_timing.decoded_at.len() == served.frames,
         "Missing changed-frame timing"
     );
+    // Use a single monotonic clock in this process. Report only validated
+    // changed-frame decodes, and retain zero-count complete seconds.
+    let origin = local.origin.context("Missing capture measurement origin")?;
+    let elapsed = viewer_timing
+        .finished_at
+        .context("Missing receiver finish time")?
+        .checked_duration_since(origin)
+        .context("Receiver finished before capture origin")?;
+    let decoded_at = viewer_timing
+        .decoded_at
+        .iter()
+        .map(|at| {
+            at.checked_duration_since(origin)
+                .context("Decode preceded measurement origin")
+        })
+        .collect::<Result<Vec<_>>>()?;
+    ensure!(
+        !elapsed.is_zero() && decoded_at.iter().all(|at| *at <= elapsed),
+        "Invalid receiver measurement interval"
+    );
+    let per_second = super::media_check::changed_per_complete_second(elapsed, &decoded_at);
+    println!(
+        "validated_changed_decode_fps={:.2}, receiver_elapsed_s={:.3}, decoded_per_complete_second={per_second:?}, min={:?}, scope=local_loopback_decode_not_presentation",
+        served.frames as f64 / elapsed.as_secs_f64(),
+        elapsed.as_secs_f64(),
+        per_second.iter().min()
+    );
     for (label, values) in [
+        (
+            "capture_to_validated_decode",
+            &viewer_timing.capture_to_decoded,
+        ),
         ("planned_wait", &local.planned),
         ("start_lateness", &local.late),
         ("actual_capture_cadence", &local.cadence),
@@ -554,7 +635,12 @@ async fn run_one(overlap: bool, verify: bool, policy: CapturePolicy) -> Result<(
     Ok(())
 }
 
-pub(super) async fn run(verify: bool, compare_lock: bool, compare_staged: bool) -> Result<()> {
+pub(super) async fn run(
+    verify: bool,
+    compare_lock: bool,
+    compare_staged: bool,
+    extended_records: Option<u16>,
+) -> Result<()> {
     super::require_graphical_environment()?;
     println!(
         "Local labeled visual test window only. No real monitor capture. Focus window and press ESC to cancel."
@@ -563,8 +649,28 @@ pub(super) async fn run(verify: bool, compare_lock: bool, compare_staged: bool) 
         bounded_lock_wait: false,
         staged_readback: false,
         samples: SAMPLES,
+        limit: LIMIT,
     };
-    if compare_staged {
+    if let Some(records) = extended_records {
+        let samples = usize::from(records);
+        ensure!(
+            (SAMPLES..=MAX_EXTENDED_RECORDS).contains(&samples)
+                && !verify
+                && !compare_lock
+                && !compare_staged,
+            "Invalid extended pipeline mode or record count"
+        );
+        run_one(
+            true,
+            false,
+            CapturePolicy {
+                samples,
+                limit: EXTENDED_LIMIT,
+                ..baseline
+            },
+        )
+        .await?;
+    } else if compare_staged {
         for staged_readback in [false, true, true, false] {
             run_one(
                 true,
@@ -620,7 +726,9 @@ pub(super) async fn run(verify: bool, compare_lock: bool, compare_staged: bool) 
     }
     println!(
         "{}=passed; generated owned window and authenticated QUIC loopback only.",
-        if compare_staged {
+        if extended_records.is_some() {
+            "extended_pipeline_check"
+        } else if compare_staged {
             "staged_readback_check"
         } else if compare_lock {
             "capture_lock_check"
@@ -631,4 +739,38 @@ pub(super) async fn run(verify: bool, compare_lock: bool, compare_staged: bool) 
         }
     );
     Ok(())
+}
+
+#[cfg(test)]
+mod extended_tests {
+    use super::*;
+
+    #[test]
+    fn diagnostic_wire_deadline_covers_extended_records_and_preserves_short_run() -> Result<()> {
+        let short = CapturePolicy {
+            bounded_lock_wait: false,
+            staged_readback: false,
+            samples: SAMPLES,
+            limit: LIMIT,
+        };
+        assert_eq!(diagnostic_config(short)?.seconds(), 12);
+        assert!(
+            diagnostic_config(CapturePolicy {
+                samples: MAX_EXTENDED_RECORDS,
+                ..short
+            })
+            .is_err()
+        );
+        let extended = CapturePolicy {
+            samples: MAX_EXTENDED_RECORDS,
+            limit: EXTENDED_LIMIT,
+            ..short
+        };
+        let config = diagnostic_config(extended)?;
+        assert_eq!(config.seconds(), 42);
+        assert!(config.max_frames() > extended.samples);
+        assert!(Duration::from_secs(config.seconds()) > extended.limit);
+        assert!(config.seconds() < 45);
+        Ok(())
+    }
 }

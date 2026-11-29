@@ -571,3 +571,28 @@ Second Windows DESKTOP-453E44T is online, Git/GitHub CLI/Python/Cargo available,
 Android remains explicitly unavailable. No Android contact, install, build, wake or test. Preserve Preview.25.
 
 Next: use matching verified candidate archives for owner-operated graphical pairing and independent scope consent on same-LAN Windows/Linux. Qualify physical screen/input/stop, lock/suspend, geometry, actual KVM and then up to 8 devices. Verify second Windows on reachable authorized network or explicit trusted native Iroh origin; no invented relay or silent fallback. Measure sustained real dynamic 1080p60 pipeline and latency/resources. Continue UX and official platform adapters. No production promotion before physical qualification, legal review and signing. Detailed continuation: docs/SUPER_PROMPT_CONTINUIDADE_FINAL_20261129.md; benchmark: benchmarks/desktop-release-closure-20261129.txt.
+
+## Extended native generated-window pipeline measurement
+
+On a Windows full WGC build, the explicit diagnostic
+
+    intralink desktop-profile-check --pipeline --pipeline-records 1200
+
+runs one ordered overlapped capture/encode/QUIC loopback/decode sequence
+of 1200 records (60-1200 accepted; requires --pipeline). The existing
+short serial/overlap comparison, staged-readback/lock comparisons and
+full pixel fidelity checks remain separate. The extended producer is
+limited to 40 seconds with the existing owned child hard lifetime of
+45 seconds; the extended fixed wire profile is 42 seconds (short profile remains 12 seconds). It fails rather than granting an unlimited test. No user
+vault, actual monitor, remote device, arbitrary window or OS input.
+
+The report distinguishes total records, repeats, no native updates and
+changed frames, and verifies matching send/receive counts and ordered
+trace sequence. Capture-start to validated changed-frame decode uses
+one local monotonic clock; it includes the local capture, encode,
+queue, delivery and decode/marker validation, not the time between
+monitors, remote input latency or visible presentation. Report changed
+decodes per full second, preserving stalls and excluding the partial
+tail. Short/fidelity diagnostics still work with the same bounds.
+No real 1080p60 certification from this fixture. See
+benchmarks/desktop-sustained-performance-20261129.txt.
