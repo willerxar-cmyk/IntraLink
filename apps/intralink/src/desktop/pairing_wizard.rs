@@ -239,6 +239,7 @@ enum HomeAction {
     Control,
     AllowControl,
     Pair,
+    Manage,
 }
 
 fn combined_available() -> bool {
@@ -288,6 +289,9 @@ fn home_actions(profile: &Profile) -> Vec<HomeAction> {
         }
     }
     choices.push(HomeAction::Pair);
+    if !profile.peers().is_empty() || profile.pending_invite().is_some() {
+        choices.push(HomeAction::Manage);
+    }
     choices
 }
 
@@ -301,6 +305,82 @@ impl HomeAction {
             Self::Control => "CONTROL DEVICES / SCREEN AND KEYBOARD",
             Self::AllowControl => "ALLOW CONTROL / INDEPENDENT APPROVAL",
             Self::Pair => "PAIR A DEVICE / SECURE QR AND CODES",
+            Self::Manage => "MANAGE SAVED LINKS",
+        }
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum HomeGroup {
+    Connect,
+    Receive,
+    Pair,
+    Manage,
+}
+impl HomeGroup {
+    fn label(self) -> &'static str {
+        match self {
+            Self::Connect => "CONNECT TO YOUR CLIENTS",
+            Self::Receive => "SHARE SCREEN OR ALLOW CONTROL",
+            Self::Pair => HomeAction::Pair.label(),
+            Self::Manage => HomeAction::Manage.label(),
+        }
+    }
+}
+impl HomeAction {
+    fn group(self) -> HomeGroup {
+        match self {
+            Self::LocalScreens | Self::NativeScreens | Self::Control => HomeGroup::Connect,
+            Self::ShareLocal | Self::ShareNative | Self::AllowControl => HomeGroup::Receive,
+            Self::Pair => HomeGroup::Pair,
+            Self::Manage => HomeGroup::Manage,
+        }
+    }
+}
+
+fn groups(actions: &[HomeAction]) -> Vec<HomeGroup> {
+    [
+        HomeGroup::Connect,
+        HomeGroup::Receive,
+        HomeGroup::Pair,
+        HomeGroup::Manage,
+    ]
+    .into_iter()
+    .filter(|group| actions.iter().any(|action| action.group() == *group))
+    .collect()
+}
+
+fn choose_home(profile: &Profile, detail: &str) -> Result<HomeAction> {
+    let actions = home_actions(profile);
+    let groups = groups(&actions);
+    let labels = groups.iter().map(|group| group.label()).collect::<Vec<_>>();
+    loop {
+        let selected = groups[pairing_form::choose("YOUR DEVICES", detail, &labels)?];
+        match selected {
+            HomeGroup::Pair => return Ok(HomeAction::Pair),
+            HomeGroup::Manage => return Ok(HomeAction::Manage),
+            HomeGroup::Connect | HomeGroup::Receive => {
+                let choices = actions
+                    .iter()
+                    .copied()
+                    .filter(|a| a.group() == selected)
+                    .collect::<Vec<_>>();
+                let mut labels = choices.iter().map(|a| a.label()).collect::<Vec<_>>();
+                labels.push("BACK TO YOUR DEVICES");
+                let title = if selected == HomeGroup::Connect {
+                    "CONNECT TO CLIENTS"
+                } else {
+                    "ALLOW LOCAL ACCESS"
+                };
+                let choice = pairing_form::choose(
+                    title,
+                    "SELECT A CAPABILITY / NO SESSION STARTS YET",
+                    &labels,
+                )?;
+                if let Some(action) = choices.get(choice) {
+                    return Ok(*action);
+                }
+            }
         }
     }
 }
@@ -333,7 +413,19 @@ fn run_action(path: &Path, cb: &mut Option<arboard::Clipboard>) -> Result<()> {
     // an identity, and no decrypted profile/password while displaying a code.
     let (vault, mut profile, pass) = if path.try_exists()? {
         let pass = password(cb)?;
-        let vault = Vault::lock(path)?;
+        let vault = match Vault::lock(path) {
+            Ok(vault) => vault,
+            Err(error) => {
+                drop(pass);
+                eprintln!("Local vault unavailable: {error:#}");
+                pairing_form::choose(
+                    "LOCAL VAULT NOT AVAILABLE",
+                    "CLOSE ACTIVE SCREEN / INPUT SESSIONS OR OTHER VAULT ACTIONS",
+                    &["BACK"],
+                )?;
+                return Ok(());
+            }
+        };
         let profile = match vault.load(pass.as_bytes()) {
             Ok(profile) => profile,
             Err(error) => {
@@ -351,8 +443,6 @@ fn run_action(path: &Path, cb: &mut Option<arboard::Clipboard>) -> Result<()> {
     } else {
         setup(path, cb)?
     };
-    let home = home_actions(&profile);
-    let labels = home.iter().map(|action| action.label()).collect::<Vec<_>>();
     let role = match profile.role() {
         Role::Controller => "BASE",
         Role::Host => "CLIENT",
@@ -365,15 +455,30 @@ fn run_action(path: &Path, cb: &mut Option<arboard::Clipboard>) -> Result<()> {
         .count();
     let bases = profile.peers().len() - clients;
     let detail = format!("{role} / {clients} SAVED CLIENTS / {bases} SAVED BASES / NOT CONNECTED");
-    let selection = home[if labels.len() <= 5 {
-        pairing_form::choose("YOUR DEVICES", &detail, &labels)?
-    } else {
-        pairing_form::choose_list(
-            "YOUR DEVICES",
-            &detail,
-            &labels.iter().map(|s| s.to_string()).collect::<Vec<_>>(),
-        )?
-    }];
+    let selection = choose_home(&profile, &detail)?;
+    if selection == HomeAction::Manage {
+        let result = super::guided_links::run(&vault, &profile, pass.as_bytes());
+        drop((profile, pass, vault));
+        match result {
+            Ok(()) => {
+                let _ = pairing_form::choose(
+                    "LOCAL CHANGE SAVED",
+                    "OTHER DEVICE MAY RETAIN ITS OWN SAVED LINK / NO NEW ACCESS",
+                    &["DONE"],
+                );
+            }
+            Err(error) if error.is::<pairing_form::Canceled>() => {}
+            Err(error) => {
+                eprintln!("Local management: {error:#}");
+                pairing_form::choose(
+                    "CHECK LOCAL VAULT",
+                    "CHANGE COULD NOT BE CONFIRMED / UNLOCK TO CHECK SAVED STATE",
+                    &["BACK"],
+                )?;
+            }
+        }
+        return Ok(());
+    }
 
     if selection != HomeAction::Pair {
         let native = if matches!(
@@ -390,6 +495,14 @@ fn run_action(path: &Path, cb: &mut Option<arboard::Clipboard>) -> Result<()> {
         } else {
             None
         };
+        #[cfg(any(
+            all(target_os = "windows", feature = "input-preview"),
+            all(target_os = "linux", feature = "input-x11-preview")
+        ))]
+        let routes = super::guided_control::RouteOptions::from_profile(
+            &profile,
+            selection == HomeAction::AllowControl,
+        );
         let identity = profile.public_id();
         let role = profile.role();
         drop(profile);
@@ -406,6 +519,7 @@ fn run_action(path: &Path, cb: &mut Option<arboard::Clipboard>) -> Result<()> {
                         path,
                         unlock,
                         selection == HomeAction::AllowControl,
+                        routes,
                         cb,
                     )
                 })
@@ -534,7 +648,7 @@ mod tests {
         if super::super::guided_host::native_available() {
             expected.push(HomeAction::ShareNative);
         }
-        expected.push(HomeAction::Pair);
+        expected.extend([HomeAction::Pair, HomeAction::Manage]);
         assert_eq!(home_actions(&client), expected);
         base.add_peer(Peer::new_with_route(
             "native",
@@ -546,7 +660,7 @@ mod tests {
         if combined_available() {
             expected_base.push(HomeAction::Control);
         }
-        expected_base.push(HomeAction::Pair);
+        expected_base.extend([HomeAction::Pair, HomeAction::Manage]);
         assert_eq!(home_actions(&base), expected_base);
         base.add_peer(Peer::new(
             "public",
@@ -565,6 +679,38 @@ mod tests {
         assert_eq!(home_actions(&base), expected_base);
         Ok(())
     }
+    #[test]
+    fn hybrid_home_is_grouped_and_empty_profile_has_only_pairing() -> Result<()> {
+        let mut hybrid = Profile::new(Role::Hybrid);
+        assert_eq!(groups(&home_actions(&hybrid)), vec![HomeGroup::Pair]);
+        let peer = Profile::new(Role::Hybrid).public_id();
+        hybrid.add_peer(Peer::new(
+            "client",
+            peer,
+            Direction::Outbound,
+            Some(Route::new("192.168.1.20", 45100)?),
+        )?)?;
+        hybrid.add_peer(Peer::new("base", peer, Direction::Inbound, None)?)?;
+        assert_eq!(
+            groups(&home_actions(&hybrid)),
+            vec![
+                HomeGroup::Connect,
+                HomeGroup::Receive,
+                HomeGroup::Pair,
+                HomeGroup::Manage
+            ]
+        );
+        hybrid.revoke("client")?;
+        hybrid.revoke("base")?;
+        let controller = Profile::new(Role::Controller).public_id();
+        hybrid.create_invite_with_route(controller, PairingRoute::native_peer(), 1000, TTL)?;
+        assert_eq!(
+            groups(&home_actions(&hybrid)),
+            vec![HomeGroup::Pair, HomeGroup::Manage]
+        );
+        Ok(())
+    }
+
     #[test]
     fn public_card_matches_android_and_signed_native_exchange() -> Result<()> {
         let directory = tempfile::tempdir()?;

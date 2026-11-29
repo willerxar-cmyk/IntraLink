@@ -528,3 +528,17 @@ native_xvfb_combined_base_physical_edges on independent Xvfb displays,
 and retain full/partial measured local panel timings separately from
 actual media/remote input latency. Never run XTEST fixtures on a user
 desktop. See benchmarks/x11-spatial-presentation-20261129.txt.
+
+## Guided link management and grouped routes
+
+Run strict app and vault Clippy, full app tests and vault tests.
+New regressions validate directional removal, unchanged ciphertext on
+wrong password/stale invitation, pending reply cancellation, opposite
+direction preservation and exclusive locks. The home/route tests cover
+empty, inbound, outbound, hybrid, native-only and addressed grants.
+The ignored native Xvfb guided-link test exercises the real menu and
+review window with a temporary generated vault, checks that cancel
+preserves ciphertext and unverified confirmation does not close the
+review, then verifies a directional removal after explicit confirmation.
+Run only on a dedicated authenticated Xvfb display; no physical desktop
+or real grant is modified. See benchmarks/desktop-guided-links-20261129.txt.

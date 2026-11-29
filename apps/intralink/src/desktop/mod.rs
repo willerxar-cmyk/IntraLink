@@ -32,6 +32,7 @@ mod decoder_process;
 ))]
 mod guided_control;
 mod guided_host;
+mod guided_links;
 #[cfg(all(target_os = "windows", feature = "nvenc-preview"))]
 pub mod h264_check;
 mod host_capture;

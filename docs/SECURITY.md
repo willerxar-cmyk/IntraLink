@@ -582,3 +582,17 @@ and never supplies pointer coordinates or grants. The existing local
 motion deadline, focus/visibility, neutral and ACK/ownership checks
 remain intact. Stop notices assert SAFE only after confirmed release or
 when no owner existed; uncertain release cancels the input workers.
+
+## Local graphical link administration
+
+Only an authenticated exclusive Vault can perform the new reviewed
+mutations. Screen and input leases block this exclusive operation;
+there is no live session revocation or remote administrative access.
+Exact reviewed Peer/Invitation equality is enforced on the newly
+decrypted profile before its atomic ciphertext replacement. Wrong
+password, changed or missing record, or replaced invitation are
+rejected. Preserve identity, role, remaining grants and invitation
+replay receipts. The existing GUI verification gate requires separate
+fresh focused review and confirmation, and no network socket is opened.
+Errors from persistence are reported as an unconfirmed change, requiring
+a new unlock to check the actual saved state (not an assumed rollback).

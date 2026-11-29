@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased - Grouped device home and reviewed link management
+
+- Organize BASE, CLIENT and HYBRID homes into up to four role-aware action groups. Keep every existing capability and display only compatible saved-route choices, including the two-CLIENT minimum for native spatial KVM.
+- Add foreground saved-link management with complete identity, direction and route review; revoke exactly one reviewed local grant or cancel exactly one outstanding invitation under the exclusive authenticated vault.
+- Keep opposite-direction grants, role, local identity and replay receipts intact. No live revocation, remote mutation, additional permissions, automatic discovery or network session.
+- Reuse the separate verification/confirmation gesture and show a local vault-busy/error message instead of silently closing the launcher.
+
 ## Unreleased - X11 spatial KVM presentation efficiency
 
 - Pack native X11 canvas rows into reusable typed pixels, with the common RGB visual fast path and exact byte-order/channel-mask conversion. No unsafe code or dependency changes.

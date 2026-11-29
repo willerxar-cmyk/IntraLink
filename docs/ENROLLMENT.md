@@ -101,3 +101,17 @@ X11 clipboard ownership may require keeping the QR window open until
 paste. A copied code is not encrypted and may remain in the clipboard;
 transfer only to the intended owner. A local grant alone is not proof
 that the other device confirmed it. The wizard does not open a session.
+
+## Reviewed local revocation and pending invitation cancellation
+
+The desktop Manage Saved Links action uses the same exclusive Vault
+as signed enrollment. Its two independent local gestures review and
+confirm the removal of a single exact directional pin. The backend
+authenticates the current ciphertext and compares alias, direction,
+identity and route against the complete reviewed Peer before writing.
+Canceling a pending invitation compares the complete Invitation,
+including nonce, route and expiry; a stale review cannot cancel a
+replacement. Removing a grant does not erase replay receipts or the
+opposite-direction pin. The old signed reply cannot complete a canceled
+local pending offer. A remote device's already saved grant is not
+modified by this operation. No change to vault schema or wire format.

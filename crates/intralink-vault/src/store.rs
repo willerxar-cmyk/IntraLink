@@ -8,7 +8,7 @@ use std::{
 use anyhow::{Context, Result, ensure};
 use tempfile::NamedTempFile;
 
-use crate::{Profile, RoleChange, envelope};
+use crate::{Invitation, Peer, Profile, RoleChange, envelope};
 
 pub struct Vault {
     path: PathBuf,
@@ -209,6 +209,30 @@ impl Vault {
         Ok(impact)
     }
 
+    /// Remove exactly the locally reviewed grant under the exclusive vault
+    /// lock. Never trust an alias alone or replace replay receipts.
+    pub fn revoke_reviewed(&self, password: &[u8], expected: &Peer) -> Result<()> {
+        let mut current = self.load(password)?;
+        ensure!(
+            current.peer(expected.name(), expected.direction())? == expected,
+            "Reviewed peer changed; review again"
+        );
+        current.revoke(expected.name())?;
+        self.write(&current, password, true)
+    }
+
+    /// Cancel only the reviewed outstanding offer, including its nonce.
+    /// A replaced offer must never be canceled by an old review.
+    pub fn cancel_reviewed_invite(&self, password: &[u8], expected: &Invitation) -> Result<()> {
+        let mut current = self.load(password)?;
+        ensure!(
+            current.pending_invite() == Some(expected),
+            "Outstanding invitation changed; review again"
+        );
+        current.cancel_invite()?;
+        self.write(&current, password, true)
+    }
+
     /// Rename without accepting a replacement identity or role from the caller.
     pub fn rename_device(&self, password: &[u8], name: &str) -> Result<()> {
         let mut current = self.load(password)?;
@@ -255,7 +279,7 @@ fn reject_symlink(path: &Path) -> Result<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::{Direction, Peer, Route};
+    use crate::{Direction, PairingRoute, Route};
     use intralink_core::Role;
 
     #[cfg(unix)]
@@ -319,13 +343,20 @@ mod tests {
         }
         {
             let vault = Vault::lock(&controller_path)?;
-            let mut profile = vault.load(password)?;
+            let profile = vault.load(password)?;
             let peer = profile.peer("host", Direction::Outbound)?;
             assert_eq!(peer.identity()?, host_id);
             assert_eq!(peer.pairing_route(), Some(&PairingRoute::native_peer()));
             assert!(peer.route().is_none());
-            profile.revoke("host")?;
-            vault.save(&profile, password)?;
+            let expected = peer.clone();
+            let stale = Peer::new_with_route(
+                "host",
+                host_id,
+                Direction::Outbound,
+                Some(Route::new("192.168.1.20", 45100)?.into()),
+            )?;
+            assert!(vault.revoke_reviewed(password, &stale).is_err());
+            vault.revoke_reviewed(password, &expected)?;
         }
         assert!(
             Vault::lock(&controller_path)?
@@ -339,6 +370,70 @@ mod tests {
                 .confirm_invite("base", &reply, 1003)
                 .is_err()
         );
+        Ok(())
+    }
+
+    #[test]
+    fn reviewed_management_is_directional_and_cancels_only_exact_offer() -> Result<()> {
+        let directory = tempfile::tempdir()?;
+        let path = directory.path().join("local.vault");
+        let password = b"generated local fixture";
+        let mut profile = Profile::new(Role::Hybrid);
+        let identity = profile.public_id();
+        let other = Profile::new(Role::Hybrid).public_id();
+        let outbound = Peer::new_with_route(
+            "client",
+            other,
+            Direction::Outbound,
+            Some(PairingRoute::native_peer()),
+        )?;
+        let inbound = Peer::new("base", other, Direction::Inbound, None)?;
+        profile.add_peer(outbound.clone())?;
+        profile.add_peer(inbound.clone())?;
+        let mut target = Profile::new(Role::Controller);
+        let first = profile.create_invite_with_route(
+            target.public_id(),
+            PairingRoute::native_peer(),
+            1000,
+            300,
+        )?;
+        let stale = Invitation::inspect_offer(&first, 1001)?;
+        let offer = profile.create_invite_with_route(
+            target.public_id(),
+            PairingRoute::native_peer(),
+            1001,
+            300,
+        )?;
+        let reply = target.accept_invite("client", &offer, 1002)?;
+        let expected = profile.pending_invite().context("Missing offer")?.clone();
+        let vault = Vault::lock(&path)?;
+        vault.initialize(&profile, password)?;
+        let before = fs::read(&path)?;
+        assert!(
+            vault
+                .revoke_reviewed(b"incorrect password", &inbound)
+                .is_err()
+        );
+        assert!(vault.cancel_reviewed_invite(password, &stale).is_err());
+        assert_eq!(fs::read(&path)?, before);
+        vault.revoke_reviewed(password, &inbound)?;
+        vault.cancel_reviewed_invite(password, &expected)?;
+        assert!(vault.revoke_reviewed(password, &inbound).is_err());
+        assert!(vault.cancel_reviewed_invite(password, &expected).is_err());
+        drop(vault);
+        let screen = SessionVault::lock(&path, SessionKind::Screen)?;
+        assert!(Vault::lock(&path).is_err());
+        drop(screen);
+        let input = SessionVault::lock(&path, SessionKind::Input)?;
+        assert!(Vault::lock(&path).is_err());
+        drop(input);
+        let vault = Vault::lock(&path)?;
+        let mut persisted = vault.load(password)?;
+        assert_eq!(persisted.public_id(), identity);
+        assert_eq!(persisted.role(), Role::Hybrid);
+        assert_eq!(persisted.peers(), &[outbound]);
+        assert!(persisted.pending_invite().is_none());
+        assert!(persisted.confirm_invite("target", &reply, 1003).is_err());
         Ok(())
     }
 

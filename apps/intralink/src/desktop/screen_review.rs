@@ -195,16 +195,32 @@ fn render(canvas: &mut [u32], page: &Page, number: usize, total: usize, remainin
 pub(super) fn approve_screen_page(
     deadline: Instant,
     action_label: &str,
+    render_content: impl FnMut(&mut [u32], u64),
+) -> Result<()> {
+    approve_local_page(
+        "IntraLink | Review screen access",
+        deadline,
+        action_label,
+        render_content,
+    )
+}
+
+/// The same separate verification/confirmation gate for local vault
+/// management. Merely presenting metadata cannot authorize a change.
+pub(super) fn approve_local_page(
+    title: &str,
+    deadline: Instant,
+    action_label: &str,
     mut render_content: impl FnMut(&mut [u32], u64),
 ) -> Result<()> {
     super::require_graphical_environment()?;
-    let mut window = window("IntraLink | Review screen access")?;
+    let mut window = window(title)?;
     let mut canvas = vec![0; WIDTH * HEIGHT];
     let mut input = ReviewInput::default();
     let mut painted = None;
     while window.is_open() && !window.is_key_down(Key::Escape) {
         let remaining = deadline.saturating_duration_since(Instant::now()).as_secs();
-        ensure!(remaining > 0, "Screen review expired; no session opened");
+        ensure!(remaining > 0, "Local review expired; no action authorized");
         let state = (remaining, input.verified);
         if painted != Some(state) {
             canvas.fill(BG);
@@ -227,7 +243,7 @@ pub(super) fn approve_screen_page(
                 &mut canvas,
                 102,
                 416,
-                "I REVIEWED THE DISPLAYED CONNECTION DETAILS",
+                "I REVIEWED THE DISPLAYED DETAILS",
                 2,
                 INK,
             );
@@ -263,7 +279,7 @@ pub(super) fn approve_screen_page(
             Some(Action::Approve) => {
                 ensure!(
                     Instant::now() < deadline,
-                    "Screen review expired; no session opened"
+                    "Local review expired; no action authorized"
                 );
                 return Ok(());
             }
@@ -271,7 +287,7 @@ pub(super) fn approve_screen_page(
             _ => {}
         }
     }
-    Err(super::pairing_form::Canceled("Screen review canceled; no session opened").into())
+    Err(super::pairing_form::Canceled("Local review canceled; no action authorized").into())
 }
 
 pub(super) fn approve(targets: &[Target], native: Option<&RelayRoute>) -> Result<()> {

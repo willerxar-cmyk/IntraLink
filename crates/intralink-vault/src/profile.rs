@@ -448,6 +448,11 @@ impl Profile {
         Ok(())
     }
 
+    /// Read-only metadata of the locally issued offer. This is not a grant.
+    pub fn pending_invite(&self) -> Option<&Invitation> {
+        self.pending_invite.as_ref()
+    }
+
     pub fn cancel_invite(&mut self) -> Result<()> {
         ensure!(
             self.pending_invite.take().is_some(),

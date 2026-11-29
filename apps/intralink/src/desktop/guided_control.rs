@@ -130,17 +130,86 @@ struct SelectedRoute {
     edges: bool,
 }
 
-fn choose_route(host: bool, cb: &mut Option<arboard::Clipboard>) -> Result<SelectedRoute> {
-    let mut options = vec!["LOCAL WI-FI OR LAN", "INTERNET / DIRECT P2P"];
-    if !host {
-        options.push("INTERNET / SPATIAL KVM (2-8 CLIENTS)");
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum RouteChoice {
+    Lan,
+    Native,
+    Spatial,
+}
+impl RouteChoice {
+    fn label(self) -> &'static str {
+        match self {
+            Self::Lan => "LOCAL WI-FI OR LAN",
+            Self::Native => "INTERNET / DIRECT P2P",
+            Self::Spatial => "INTERNET / SPATIAL KVM (2-8 CLIENTS)",
+        }
     }
-    let selected = pairing_form::choose(
+}
+#[derive(Clone, Copy)]
+pub(super) struct RouteOptions {
+    lan: bool,
+    native: bool,
+    spatial: bool,
+}
+impl RouteOptions {
+    pub(super) fn from_profile(profile: &Profile, host: bool) -> Self {
+        if host {
+            let inbound = profile.role().can_receive()
+                && profile
+                    .peers()
+                    .iter()
+                    .any(|p| p.direction() == Direction::Inbound);
+            return Self {
+                lan: inbound,
+                native: inbound,
+                spatial: false,
+            };
+        }
+        let count = profile
+            .peers()
+            .iter()
+            .filter(|p| p.direction() == Direction::Outbound)
+            .count();
+        let base = profile.role().can_initiate();
+        Self {
+            lan: base
+                && profile
+                    .peers()
+                    .iter()
+                    .any(super::device_picker::supports_private_screen),
+            native: base && count > 0,
+            spatial: base && count >= 2,
+        }
+    }
+    fn choices(self) -> Vec<RouteChoice> {
+        [
+            (self.lan, RouteChoice::Lan),
+            (self.native, RouteChoice::Native),
+            (self.spatial, RouteChoice::Spatial),
+        ]
+        .into_iter()
+        .filter_map(|(enabled, route)| enabled.then_some(route))
+        .collect()
+    }
+}
+
+fn choose_route(
+    host: bool,
+    routes: RouteOptions,
+    cb: &mut Option<arboard::Clipboard>,
+) -> Result<SelectedRoute> {
+    let choices = routes.choices();
+    ensure!(!choices.is_empty(), "No saved device supports this action");
+    let options = choices
+        .iter()
+        .map(|choice| choice.label())
+        .collect::<Vec<_>>();
+    let selected = choices[pairing_form::choose(
         "HOW TO CONNECT",
-        "CHOOSE THE SAME ROUTE ON BOTH DEVICES",
+        "SAVED ROUTES ONLY / PEER APPROVAL STILL REQUIRED",
         &options,
-    )?;
-    if selected != 0 {
+    )?];
+    if selected != RouteChoice::Lan {
         let origin = pairing_form::entry(
             "TRUSTED HTTPS RENDEZVOUS",
             "USE THE SAME OWNER-TRUSTED HTTPS ORIGIN ON BOTH DEVICES",
@@ -151,7 +220,7 @@ fn choose_route(host: bool, cb: &mut Option<arboard::Clipboard>) -> Result<Selec
             address: None,
             input: None,
             origin: Some(pairing_form::rendezvous(&origin)?),
-            edges: selected == 2,
+            edges: selected == RouteChoice::Spatial,
         });
     }
     let address = if host {
@@ -176,6 +245,7 @@ pub(super) async fn run(
     path: &Path,
     unlock: Unlock,
     host: bool,
+    routes: RouteOptions,
     cb: &mut Option<arboard::Clipboard>,
 ) -> Result<()> {
     super::require_graphical_environment()?;
@@ -189,7 +259,7 @@ pub(super) async fn run(
         input,
         origin,
         edges,
-    } = choose_route(host, cb)?;
+    } = choose_route(host, routes, cb)?;
     #[cfg(target_os = "windows")]
     {
         if host {
@@ -377,6 +447,43 @@ pub(super) fn review_base<'a>(
 mod tests {
     use super::*;
     use intralink_vault::PairingRoute;
+
+    #[test]
+    fn route_menu_does_not_offer_incompatible_saved_routes() -> Result<()> {
+        let mut profile = Profile::new(Role::Controller);
+        assert!(
+            RouteOptions::from_profile(&profile, false)
+                .choices()
+                .is_empty()
+        );
+        let peer = Profile::new(Role::Host).public_id();
+        profile.add_peer(Peer::new_with_route(
+            "native",
+            peer,
+            Direction::Outbound,
+            Some(PairingRoute::native_peer()),
+        )?)?;
+        assert_eq!(
+            RouteOptions::from_profile(&profile, false).choices(),
+            vec![RouteChoice::Native]
+        );
+        profile.add_peer(Peer::new(
+            "lan",
+            Profile::new(Role::Host).public_id(),
+            Direction::Outbound,
+            Some(Route::new("192.168.1.20", 45100)?),
+        )?)?;
+        assert_eq!(
+            RouteOptions::from_profile(&profile, false).choices(),
+            vec![RouteChoice::Lan, RouteChoice::Native, RouteChoice::Spatial]
+        );
+        assert!(
+            RouteOptions::from_profile(&profile, true)
+                .choices()
+                .is_empty()
+        );
+        Ok(())
+    }
 
     #[test]
     fn unlock_fences_identity_and_role() -> Result<()> {

@@ -75,3 +75,27 @@ minimized-window and physical lock/suspend behavior still need
 platform-specific qualification. Return to the locked home afterward.
 Native internet CLIENT share and physical input/KVM are not integrated
 into this guided home yet.
+
+## Grouped home and saved-device administration
+
+The graphical desktop home now shows up to four categories:
+Connect to your CLIENTs; Share screen or allow control; Pair a device;
+Manage saved links. Categories reflect the unlocked role and saved
+directional pins, never presence. HYBRID no longer paginates the main
+home. Select the capability in its group; the combined route chooser
+only offers LAN when saved private IPv4 CLIENT routes exist, direct
+native when outbound pins exist, and spatial native when at least two
+outbound CLIENT pins exist. The CLIENT still chooses its own active
+local interface or explicit trusted HTTPS origin. Each session is
+separately reviewed under the existing read-only capability leases.
+
+Manage saved links lists the local devices and, when present, the
+outstanding invitation separately. Device cards have direction and
+identity suffix; the removal review includes full identity, exact saved
+route and local consequence. Verify the details, then explicitly
+Remove Link or Cancel Invite. Close/cancel without a commit preserves
+the encrypted vault. Changes are local only: the other device may
+retain its own grant and may need independent removal. Stop all active
+screen/input sessions before modifying links. The app reports that
+the local vault is unavailable when its exclusive lock is busy.
+No new session, automatic remote grant or background discovery.

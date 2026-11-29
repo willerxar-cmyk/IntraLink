@@ -45,6 +45,7 @@ jobs:
           cargo test --locked -p intralink --no-default-features --features "$features"
           xvfb-run -a -s "-screen 0 1024x768x24 -nolisten tcp -noreset" sh -c 'unset WAYLAND_DISPLAY SSH_CONNECTION SSH_TTY; export XDG_SESSION_TYPE=x11 INTRALINK_X11_TEST_DISPLAY="$DISPLAY"; cargo test --locked -p intralink --no-default-features --features desktop-preview,jpeg-simd,jpeg-parallel,resource-monitor,input-x11-preview native_xvfb_combined_client -- --ignored --nocapture --test-threads=1'
           xvfb-run -a -s "-screen 0 1024x768x24 -nolisten tcp -noreset" sh -c 'unset WAYLAND_DISPLAY SSH_CONNECTION SSH_TTY; export XDG_SESSION_TYPE=x11 INTRALINK_X11_TEST_DISPLAY="$DISPLAY"; cargo test --locked -p intralink --no-default-features --features desktop-preview,jpeg-simd,jpeg-parallel,resource-monitor,input-x11-preview native_xvfb_combined_base -- --ignored --nocapture --test-threads=1'
+          timeout 180s xvfb-run -a -s "-screen 0 1024x768x24 -nolisten tcp -noreset" sh -c 'unset WAYLAND_DISPLAY SSH_CONNECTION SSH_TTY; export XDG_SESSION_TYPE=x11 INTRALINK_X11_TEST_DISPLAY="$DISPLAY"; cargo test --locked -p intralink --no-default-features --features desktop-preview,jpeg-simd,jpeg-parallel,resource-monitor,input-x11-preview native_xvfb_guided_link_removal_requires_separate_review -- --ignored --nocapture --test-threads=1'
           cargo build --locked --release -p intralink --no-default-features --features "$features"
           target/release/intralink --version
           target/release/intralink input host --help
