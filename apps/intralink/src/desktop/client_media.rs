@@ -1,6 +1,6 @@
 //! One-shot screen lane for the combined CLIENT. Own capture and encoding
 //! on one blocking worker, separate from the local stop/input window.
-//! No new wire protocol; this reuses the approved v8/v10/v11/v12 pipeline.
+//! Reuses the approved legacy and bound media protocols.
 use super::super::codec::Encoder;
 #[cfg(target_os = "windows")]
 use super::super::host_capture::{CaptureBackend, HostCapture, HostDisplay, Identity};
@@ -9,7 +9,7 @@ use crate::input_ui::topology_store::{Observed, observe_base};
 use anyhow::{Context, Result, ensure};
 use intralink_core::{
     adaptive::{AdaptiveResolution, ViewProtocol},
-    desktop::VideoConfig,
+    desktop::{LocalCreditLimit, VideoConfig},
     display_binding::DisplayBinding,
     quality::AdaptiveQuality,
 };
@@ -17,7 +17,8 @@ use intralink_core::{
 use intralink_input_x11::{ClientGrant, DisplayObservation as Observed, NativeCapture};
 use intralink_transport::desktop::{
     Capture, CaptureRequest, Stats, bind_bound_view, bind_parallel_bound_view,
-    bind_view_with_protocol, serve_bound_view, serve_parallel_bound_view, serve_view_with_protocol,
+    bind_view_with_protocol, serve_bound_view, serve_parallel_bound_view_with_limit,
+    serve_view_with_protocol,
 };
 use iroh::{EndpointId, SecretKey};
 use std::{
@@ -40,12 +41,33 @@ pub(super) struct ApprovedMedia {
     pub observed: Observed,
     pub binding: Option<DisplayBinding>,
     pub parallel_media: bool,
+    pub window: LocalCreditLimit,
+    pub precise_pacing: bool,
     #[cfg(target_os = "windows")]
     pub identity: Identity,
     pub config: VideoConfig,
     #[cfg(target_os = "windows")]
     pub backend: CaptureBackend,
     pub protocol: ViewProtocol,
+}
+
+#[derive(Clone, Copy)]
+struct ScreenTransport {
+    binding: Option<DisplayBinding>,
+    parallel: bool,
+    window: LocalCreditLimit,
+    precise: bool,
+}
+
+impl ApprovedMedia {
+    fn transport(&self) -> ScreenTransport {
+        ScreenTransport {
+            binding: self.binding,
+            parallel: self.parallel_media,
+            window: self.window,
+            precise: self.precise_pacing,
+        }
+    }
 }
 
 struct Permit {
@@ -155,6 +177,15 @@ impl ScreenLane {
         );
         let permit = Arc::new(Permit::new(indicator));
         permit.check()?;
+        ensure!(
+            approved.parallel_media
+                || (!approved.precise_pacing && approved.window == LocalCreditLimit::MAX),
+            "Local pacing/window options require parallel media"
+        );
+        ensure!(
+            !approved.precise_pacing || cfg!(all(target_os = "windows", feature = "wgc-preview")),
+            "Precise pacing requires Windows wgc-preview"
+        );
         // No capture, encoder or native screenshot is constructed here.
         // They are created only upon an authenticated capture demand.
         let endpoint = if approved.parallel_media {
@@ -181,7 +212,7 @@ impl ScreenLane {
             peer,
             config,
             protocol,
-            (approved.binding, approved.parallel_media),
+            approved.transport(),
             permit,
             move |requests, permit| capture_loop(&approved, requests, permit),
         ))
@@ -194,7 +225,7 @@ impl ScreenLane {
         approved: ApprovedMedia,
         grant: ClientGrant,
     ) -> Result<(Self, SocketAddr)> {
-        let binding = approved.binding.context("Missing fixture binding")?;
+        approved.binding.context("Missing fixture binding")?;
         let endpoint = if approved.parallel_media {
             bind_parallel_bound_view(secret, "127.0.0.1:0".parse()?).await?
         } else {
@@ -212,7 +243,7 @@ impl ScreenLane {
             peer,
             approved.config,
             approved.protocol,
-            (Some(binding), approved.parallel_media),
+            approved.transport(),
             permit,
             move |requests, permit| capture_loop(&approved, requests, permit),
         );
@@ -228,7 +259,9 @@ impl ScreenLane {
         ensure!(
             approved.binding.is_some()
                 && approved.protocol == ViewProtocol::Bounded
-                && !approved.parallel_media,
+                && !approved.parallel_media
+                && !approved.precise_pacing
+                && approved.window == LocalCreditLimit::MAX,
             "Online screen requires a current v13 binding"
         );
         let permit = Arc::new(Permit::new(indicator));
@@ -238,7 +271,7 @@ impl ScreenLane {
             peer,
             approved.config,
             approved.protocol,
-            (approved.binding, approved.parallel_media),
+            approved.transport(),
             permit,
             move |requests, permit| capture_loop(&approved, requests, permit),
         ))
@@ -249,11 +282,16 @@ impl ScreenLane {
         peer: EndpointId,
         config: VideoConfig,
         protocol: ViewProtocol,
-        screen: (Option<DisplayBinding>, bool),
+        screen: ScreenTransport,
         permit: Arc<Permit>,
         producer: impl FnOnce(mpsc::Receiver<CaptureRequest>, &Permit) -> Result<()> + Send + 'static,
     ) -> Self {
-        let (binding, parallel) = screen;
+        let ScreenTransport {
+            binding,
+            parallel,
+            window,
+            precise,
+        } = screen;
         let (source, requests) = mpsc::channel::<CaptureRequest>(1);
         let (stop, mut stopped) = oneshot::channel();
         let network = tokio::spawn(async move {
@@ -265,7 +303,22 @@ impl ScreenLane {
                         result=async{
                             if parallel {
                                 let binding=binding.context("Missing parallel display binding")?;
-                                serve_parallel_bound_view(&endpoint,peer,config,source,binding).await
+                                if precise {
+                                    #[cfg(all(target_os = "windows", feature = "wgc-preview"))]
+                                    {
+                                        use intralink_transport::desktop::serve_parallel_bound_view_with_waiter;
+                                        let mut timer=super::super::precise_pacing::DeadlineTimer::start().await?;
+                                        let result=serve_parallel_bound_view_with_waiter(&endpoint,peer,config,source,binding,window,&mut timer).await;
+                                        let closed=timer.close();
+                                        let stats=result?;
+                                        closed?;
+                                        Ok(stats)
+                                    }
+                                    #[cfg(not(all(target_os = "windows", feature = "wgc-preview")))]
+                                    anyhow::bail!("Precise pacing requires Windows wgc-preview");
+                                } else {
+                                    serve_parallel_bound_view_with_limit(&endpoint,peer,config,source,binding,window).await
+                                }
                             } else if let Some(binding)=binding{serve_bound_view(&endpoint,peer,config,source,binding).await}
                             else{serve_view_with_protocol(&endpoint,peer,config,source,protocol).await}
                         }=>result.map(Some),
@@ -304,6 +357,7 @@ impl ScreenLane {
         indicator: usize,
         binding: Option<DisplayBinding>,
         parallel: bool,
+        precise: bool,
     ) -> Result<(Self, SocketAddr)> {
         let protocol = if binding.is_some() {
             ViewProtocol::Bounded
@@ -332,7 +386,16 @@ impl ScreenLane {
             peer,
             config,
             protocol,
-            (binding, parallel),
+            ScreenTransport {
+                binding,
+                parallel,
+                precise,
+                window: if precise {
+                    LocalCreditLimit::new(2).unwrap()
+                } else {
+                    LocalCreditLimit::MAX
+                },
+            },
             permit,
             move |mut requests, permit| {
                 let mut sequence = 0u8;

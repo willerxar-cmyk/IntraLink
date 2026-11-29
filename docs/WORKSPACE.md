@@ -151,3 +151,15 @@ invalidates the live surface and leaves previously retained snapshots
 unchanged. This eliminates the redundant old-frame copy, not all memory
 allocation, zero filling, native presentation or decoder costs. No wire,
 permission or input-policy change.
+
+## Local CLIENT v14 send-window and pacing preview
+
+The existing receiver decode fence is unchanged. A v14 CLIENT can
+select a smaller local outstanding record cap (1..8) and Windows
+can explicitly select the existing native deadline timer when built
+with wgc-preview. Both options require the explicit bound JPEG direct
+session; the CLIENT review identifies the selected policy. A smaller
+queue cannot increase credits, skip decoded updates or change
+input ownership. Default remains eight, standard pacing. Both peer
+identities, display binding, local stop and capability separation
+stay unchanged. See PARALLEL-MEDIA.md.

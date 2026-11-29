@@ -140,6 +140,12 @@ async fn scenario(input_first: bool, routed: bool, parallel: bool) -> Result<()>
         });
     let approved = ApprovedMedia {
         parallel_media: parallel,
+        window: if parallel {
+            LocalCreditLimit::new(2).unwrap()
+        } else {
+            LocalCreditLimit::MAX
+        },
+        precise_pacing: false,
         observed,
         binding: Some(binding),
         config,

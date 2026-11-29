@@ -7,7 +7,10 @@ use super::CaptureBackend;
 use crate::{MediaMode, input_host::private_lan};
 use anyhow::{Context, Result, ensure};
 use intralink_core::{
-    adaptive::ViewProtocol, desktop::VideoConfig, display_binding::DisplayBinding, input::Event,
+    adaptive::ViewProtocol,
+    desktop::{LocalCreditLimit, VideoConfig},
+    display_binding::DisplayBinding,
+    input::Event,
 };
 use intralink_input_x11::{
     ClientDetails, ClientGrant, ClientPanel, DisplayObservation, Lane, NativeInput, PortalStyle,
@@ -58,6 +61,9 @@ pub(crate) struct Args {
     /// Opt in to v14 parallel JPEG streams on an explicitly bound direct LAN screen.
     #[arg(long, requires = "bound_display", conflicts_with_all=["online_relay","tailnet"])]
     parallel_media: bool,
+    /// Local maximum unacknowledged v14 records (1-8); default preserves wire ceiling.
+    #[arg(long, requires = "parallel_media", value_parser=clap::value_parser!(u8).range(1..=8))]
+    media_window: Option<u8>,
     /// Snapshot uses the verified native X11 root, not an alternate backend.
     #[arg(long, value_enum, default_value = "snapshot")]
     capture: CaptureBackend,
@@ -398,6 +404,7 @@ impl Args {
             native_peer,
             bound_display: true,
             parallel_media: false,
+            media_window: None,
             capture: CaptureBackend::Snapshot,
             seconds: 300,
             fps: 60,
@@ -416,6 +423,15 @@ impl Args {
         unlock: Option<super::guided_control::Unlock>,
     ) -> Result<()> {
         let guided = unlock.is_some();
+        ensure!(
+            self.parallel_media || self.media_window.is_none(),
+            "Local media window requires parallel media"
+        );
+        let window = self
+            .media_window
+            .map(LocalCreditLimit::new)
+            .unwrap_or(Some(LocalCreditLimit::MAX))
+            .context("Invalid local media window")?;
         ensure!(
             !self.parallel_media
                 || (self.bound_display
@@ -540,7 +556,7 @@ impl Args {
                 screen_route,
                 input_route,
                 profile: format!(
-                    "{}P / {} FPS / {} SEC / {:?} / {}+INPUT3 / CUE {}",
+                    "{}P / {} FPS / {} SEC / {:?} / {}+INPUT3 / CUE {}{}",
                     config.height(),
                     config.fps(),
                     config.seconds(),
@@ -550,7 +566,12 @@ impl Args {
                     } else {
                         "V13"
                     },
-                    portal.label()
+                    portal.label(),
+                    if self.parallel_media {
+                        format!(" / WIN {}", window.get())
+                    } else {
+                        String::new()
+                    }
                 ),
             },
         )?;
@@ -583,6 +604,8 @@ impl Args {
             observed,
             binding: Some(binding),
             parallel_media: self.parallel_media,
+            window,
+            precise_pacing: false,
             config,
             protocol: ViewProtocol::Bounded,
         };

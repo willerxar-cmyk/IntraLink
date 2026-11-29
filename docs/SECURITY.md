@@ -807,3 +807,17 @@ Normal connection closure remains owned by the existing End/IO logic.
 The negative QUIC regressions cover both peers and both stream types;
 they do not claim a frame already decoded before a later fault can be
 revoked. Earlier wire versions are unchanged.
+
+## Local media pacing/credit controls
+
+The optional v14 direct CLIENT window may only reduce the existing
+ordered eight-record limit (valid 1..8); never serialize it or accept
+a remote request to enlarge it. Both record and receipt counters
+retain their absolute bounds, sequence, priority, End and fail-closed
+checks. No capture request while local credit is full. The explicit
+Windows private deadline waiter is session-owned after visible
+approval; no global clock or permission change. Existing monotonic
+early-return check remains mandatory. Stopping the screen cancels
+the local waiter and joins its worker. Input/3 retains independent
+approval, leases and teardown. No hidden fallback to another timer
+if explicitly selected, no changes to old ALPNs.

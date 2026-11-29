@@ -107,7 +107,8 @@ mod bound;
 use bound::BoundSession;
 pub use bound::{
     bind_bound_view, bind_parallel_bound_view, serve_bound_connection, serve_bound_view,
-    serve_parallel_bound_view, view_bound_online,
+    serve_bound_view_with_waiter, serve_parallel_bound_view, serve_parallel_bound_view_with_limit,
+    serve_parallel_bound_view_with_waiter, view_bound_online,
 };
 mod parallel_media;
 pub use parallel_media::PARALLEL_VIEW_ALPN;
@@ -357,7 +358,8 @@ async fn serve_media_connection<W: PacerWait>(
                 let mut media_state = config.media_guard();
                 let mut stats = Stats::default();
                 let mut buffer = Vec::new();
-                let mut credit = CreditWindow::default();
+                let mut credit =
+                    CreditWindow::with_limit(binding.map_or(Default::default(), |b| b.limit));
                 while stats.records() < config.max_frames() && Instant::now() < deadline {
                     crate::native_peer::check(admission, &connection)?;
                     receipts::drain(&mut credit, &mut receipt_rx)?;

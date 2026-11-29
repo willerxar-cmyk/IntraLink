@@ -195,6 +195,33 @@ pub fn ack_with_priority(sequence: usize, priority: ViewPriority) -> Option<[u8;
     )
 }
 
+/// Locally selected stricter ceiling. It is never serialized or accepted
+/// from a peer, and cannot enlarge the existing protocol window.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct LocalCreditLimit(u8);
+
+impl LocalCreditLimit {
+    pub const MAX: Self = Self(MAX_IN_FLIGHT_RECORDS as u8);
+
+    pub const fn new(limit: u8) -> Option<Self> {
+        if limit > 0 && limit as usize <= MAX_IN_FLIGHT_RECORDS {
+            Some(Self(limit))
+        } else {
+            None
+        }
+    }
+
+    pub const fn get(self) -> usize {
+        self.0 as usize
+    }
+}
+
+impl Default for LocalCreditLimit {
+    fn default() -> Self {
+        Self::MAX
+    }
+}
+
 /// Ordered receipt credit. This limits application backlog, not authorization.
 /// The negotiated frame budget is separately enforced by the transport.
 #[derive(Debug, Default)]
@@ -202,15 +229,27 @@ pub struct CreditWindow {
     sent: usize,
     received: usize,
     priority: ViewPriority,
+    limit: LocalCreditLimit,
 }
 
 impl CreditWindow {
+    pub fn with_limit(limit: LocalCreditLimit) -> Self {
+        Self {
+            limit,
+            ..Self::default()
+        }
+    }
+
+    pub const fn limit(&self) -> LocalCreditLimit {
+        self.limit
+    }
+
     pub fn outstanding(&self) -> usize {
         self.sent - self.received
     }
 
     pub fn has_credit(&self) -> bool {
-        self.outstanding() < MAX_IN_FLIGHT_RECORDS && self.sent < MAX_FRAMES
+        self.outstanding() < self.limit.get() && self.sent < MAX_FRAMES
     }
 
     /// Called exactly once after a complete record is written.
@@ -337,6 +376,35 @@ mod tests {
         }
         assert_eq!(credit.outstanding(), 0);
         assert!(!credit.acknowledge(ack(MAX_IN_FLIGHT_RECORDS + 2).unwrap()));
+    }
+
+    #[test]
+    fn local_credit_limits_preserve_order_and_absolute_wire_ceiling() {
+        assert!(LocalCreditLimit::new(0).is_none());
+        assert!(LocalCreditLimit::new(9).is_none());
+        assert!(LocalCreditLimit::new(u8::MAX).is_none());
+        for cap in 1..=MAX_IN_FLIGHT_RECORDS {
+            let limit = LocalCreditLimit::new(cap as u8).unwrap();
+            let mut credit = CreditWindow::with_limit(limit);
+            for _ in 0..cap {
+                assert!(credit.record_sent());
+            }
+            assert_eq!(credit.limit(), limit);
+            assert_eq!(credit.outstanding(), cap);
+            assert!(!credit.has_credit() && !credit.record_sent());
+            assert!(!credit.acknowledge(ack(2).unwrap()));
+            assert!(credit.acknowledge(ack(1).unwrap()));
+            assert!(!credit.acknowledge(ack(1).unwrap()));
+            assert!(credit.record_sent());
+            for sequence in 2..=cap + 1 {
+                assert!(credit.acknowledge(ack(sequence).unwrap()));
+            }
+            assert_eq!(credit.outstanding(), 0);
+            assert!(credit.has_credit());
+        }
+        assert_eq!(CreditWindow::default().limit(), LocalCreditLimit::MAX);
+        let config = VideoConfig::new(1080, 60, 75, 30).unwrap();
+        assert_eq!(config.encode()[6] as usize, MAX_IN_FLIGHT_RECORDS);
     }
 
     #[test]

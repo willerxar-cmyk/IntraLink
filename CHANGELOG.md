@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased - Explicit v14 local deadline and credit policies
+
+- Add a stricter local 1-8 record window to direct bound JPEG CLIENTs on Windows/X11. Keep negotiated credits, ordered ACKs, consent, codec fidelity policy and legacy defaults; do not train congestion on intentional small-window backpressure.
+- Reuse the cancellation-safe private Windows DeadlineTimer for explicit v14 pacing, with the existing negotiated monotonic FPS guard and joined shutdown.
+- Add real authenticated QUIC cap/pacing regressions, native stop-order and CLI gates, and a controlled 1080p timer/window comparison.
+
 ## Unreleased - Full-keyframe ownership and strict v14 stream guard
 
 - Avoid copying an obsolete same-geometry presentation canvas when a complete keyframe replaces it while a snapshot is held; preserve immutable snapshots, delta semantics and uniquely owned allocation reuse.

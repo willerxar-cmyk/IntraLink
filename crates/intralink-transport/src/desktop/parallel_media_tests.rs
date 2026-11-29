@@ -431,3 +431,173 @@ async fn host_rejects_additional_peer_streams_and_cancels_capture() -> Result<()
     }
     Ok(())
 }
+
+#[tokio::test]
+async fn local_credit_cap_blocks_next_capture_until_ordered_receipt() -> Result<()> {
+    use intralink_core::desktop::LocalCreditLimit;
+    for cap in [1u8, 2, 4, 8] {
+        let limit = LocalCreditLimit::new(cap).unwrap();
+        let (host, viewer, address) = endpoints().await?;
+        let (source, mut requests) = mpsc::channel::<CaptureRequest>(1);
+        let (entered, first) = oneshot::channel();
+        let (release, held) = oneshot::channel();
+        let mut gate = Some((entered, held));
+        let payload = vec![JPEG_TAG; 4097];
+        let producer = async {
+            for _ in 0..cap {
+                let request = requests.recv().await.context("Missing reserved capture")?;
+                let mut data = request.buffer;
+                data.extend_from_slice(&payload);
+                ensure!(
+                    request
+                        .reply
+                        .send(Ok(Capture::AdaptiveFrame { height: 540, data }))
+                        .is_ok(),
+                    "Reserved capture canceled"
+                );
+            }
+            first
+                .await
+                .context("Receiver did not hold the first record")?;
+            // The viewer deliberately withholds its first receipt while every
+            // locally allowed credit is used. No more capture is permitted.
+            ensure!(
+                timeout(Duration::from_millis(120), requests.recv())
+                    .await
+                    .is_err(),
+                "Capture exceeded local window {cap}"
+            );
+            release
+                .send(())
+                .map_err(|_| anyhow::anyhow!("Viewer gate closed"))?;
+            let request = requests.recv().await.context("Missing refilled capture")?;
+            assert_eq!(
+                request.receipt_pressure,
+                if cap == 8 {
+                    ReceiptPressure::High
+                } else {
+                    ReceiptPressure::Neutral
+                }
+            );
+            let mut data = request.buffer;
+            data.extend_from_slice(&payload);
+            ensure!(
+                request
+                    .reply
+                    .send(Ok(Capture::AdaptiveFrame { height: 540, data }))
+                    .is_ok(),
+                "Refilled capture canceled"
+            );
+            let end = requests.recv().await.context("Missing terminal demand")?;
+            ensure!(end.reply.send(Ok(Capture::End)).is_ok(), "End canceled");
+            Ok::<_, anyhow::Error>(())
+        };
+        let mut seen = 0;
+        let receiver = view_with_observations(
+            &viewer,
+            host.id(),
+            std::slice::from_ref(&address),
+            mode(),
+            Vec::new,
+            |frame| {
+                seen += 1;
+                assert_eq!(frame.sequence, seen);
+                assert_eq!(frame.payload, payload);
+                let first = gate.take();
+                async move {
+                    if let Some((entered, held)) = first {
+                        entered
+                            .send(())
+                            .map_err(|_| anyhow::anyhow!("Producer gate closed"))?;
+                        held.await.context("Release canceled")?;
+                    }
+                    Ok(())
+                }
+            },
+            |_| ViewPriority::Foreground,
+        );
+        let result = timeout(Duration::from_secs(20), async {
+            tokio::try_join!(
+                serve_parallel_bound_view_with_limit(
+                    &host,
+                    viewer.id(),
+                    profile(),
+                    source,
+                    binding(),
+                    limit
+                ),
+                receiver,
+                producer
+            )
+        })
+        .await;
+        viewer.close().await;
+        host.close().await;
+        let (sent, received, ()) = result??;
+        assert_eq!(sent, received);
+        assert_eq!(sent.frames, usize::from(cap) + 1);
+        assert_eq!(seen, sent.frames);
+    }
+    Ok(())
+}
+
+struct EarlyWait;
+impl PacerWait for EarlyWait {
+    async fn wait(&mut self, _delay: Duration) -> Result<()> {
+        Ok(())
+    }
+}
+
+#[tokio::test]
+async fn parallel_local_waiter_cannot_issue_early_capture() -> Result<()> {
+    use intralink_core::desktop::LocalCreditLimit;
+    let (host, viewer, address) = endpoints().await?;
+    let (source, mut requests) = mpsc::channel::<CaptureRequest>(1);
+    let config = VideoConfig::new(540, 2, 75, 10).unwrap();
+    let producer = async {
+        let request = requests.recv().await.context("Missing capture demand")?;
+        assert!(
+            request
+                .reply
+                .send(Ok(Capture::AdaptiveFrame {
+                    height: 540,
+                    data: vec![JPEG_TAG; 257]
+                }))
+                .is_ok()
+        );
+        assert!(requests.recv().await.is_none());
+        Ok::<_, anyhow::Error>(())
+    };
+    let mut waiter = EarlyWait;
+    let result = timeout(Duration::from_secs(15), async {
+        tokio::join!(
+            serve_parallel_bound_view_with_waiter(
+                &host,
+                viewer.id(),
+                config,
+                source,
+                binding(),
+                LocalCreditLimit::MAX,
+                &mut waiter
+            ),
+            view_with_observations(
+                &viewer,
+                host.id(),
+                std::slice::from_ref(&address),
+                mode(),
+                Vec::new,
+                |_| ready(Ok(())),
+                |_| ViewPriority::Foreground
+            ),
+            producer
+        )
+    })
+    .await;
+    viewer.close().await;
+    host.close().await;
+    let (host, viewer, producer) = result?;
+    producer?;
+    assert!(format!("{:#}", host.unwrap_err()).contains("Media pacing wait returned early"));
+    assert!(viewer.is_err());
+    Ok(())
+}

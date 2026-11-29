@@ -107,6 +107,7 @@ async fn scenario(
     input_first: bool,
     bound: bool,
     parallel: bool,
+    precise: bool,
 ) -> Result<()> {
     let observed = observe_base()?;
     let physical = physical_primary()?;
@@ -161,6 +162,7 @@ async fn scenario(
         dashboard.handle(),
         binding,
         parallel,
+        precise,
     )
     .await?;
     let offer = client.create_invite(
@@ -176,6 +178,12 @@ async fn scenario(
     let approved = Approved {
         media: ApprovedMedia {
             parallel_media: parallel,
+            window: if precise {
+                LocalCreditLimit::new(2).unwrap()
+            } else {
+                LocalCreditLimit::MAX
+            },
+            precise_pacing: precise,
             observed,
             binding,
             identity,
@@ -356,7 +364,7 @@ async fn native_combined_client_workers_stop_independently() -> Result<()> {
     for (input_first, bound) in [(true, false), (false, false), (true, true), (false, true)] {
         timeout(
             Duration::from_secs(30),
-            scenario(&mut dashboard, input_first, bound, false),
+            scenario(&mut dashboard, input_first, bound, false, false),
         )
         .await??;
     }
@@ -373,12 +381,30 @@ async fn native_parallel_client_workers_stop_independently() -> Result<()> {
     for input_first in [true, false] {
         timeout(
             Duration::from_secs(30),
-            scenario(&mut dashboard, input_first, true, true),
+            scenario(&mut dashboard, input_first, true, true, false),
         )
         .await??;
     }
     println!(
         "NATIVE_PARALLEL_CLIENT_PASS generated JPEG v14, input/3, both stop orders; no native injection"
+    );
+    Ok(())
+}
+
+#[cfg(feature = "wgc-preview")]
+#[tokio::test]
+#[ignore = "requires native Windows timer and visible generated CLIENT dashboard"]
+async fn native_precise_parallel_client_stop_orders() -> Result<()> {
+    let mut dashboard = Dashboard::open()?;
+    for input_first in [true, false] {
+        timeout(
+            Duration::from_secs(30),
+            scenario(&mut dashboard, input_first, true, true, true),
+        )
+        .await??;
+    }
+    println!(
+        "NATIVE_PRECISE_PARALLEL_CLIENT_PASS window=2 both_stop_orders=true generated_only=true"
     );
     Ok(())
 }

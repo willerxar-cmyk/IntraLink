@@ -104,6 +104,12 @@ impl DeadlineTimer {
     }
 }
 
+impl intralink_transport::desktop::PacerWait for DeadlineTimer {
+    async fn wait(&mut self, delay: Duration) -> Result<()> {
+        DeadlineTimer::wait(self, Instant::now() + delay).await
+    }
+}
+
 impl Drop for DeadlineTimer {
     fn drop(&mut self) {
         if let Err(error) = self.close() {

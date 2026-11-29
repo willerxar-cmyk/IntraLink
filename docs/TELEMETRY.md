@@ -126,3 +126,17 @@ The two stream variants share the same payload and processing policy
 within each workload on a platform; compare repeated runs, not a single
 number. The actual legacy v13 workspace acknowledges queue acceptance,
 so the diagnostic intentionally does not compare that behavioral difference.
+
+## Bound JPEG local policy diagnostic
+
+BOUND_JPEG_RESULT now includes pacing=tokio/precise, window=1..8,
+and pending_peak (issued changed demands minus completely validated
+surfaces, sampled at each issue). It is a local diagnostic bound on
+pending changed frames, not the number of packets, actual receipt
+window high-water mark, frame age across machines or network RTT.
+The comparison pre-encodes four fixed JPEGs per workload, retains
+the same 180 records, profile, credit/ACK checks and decoded sample
+validation. Windows compares v13 and v14 standard/precise at window
+8 and v14 precise at window 2. Linux compares v14 standard at 8/2.
+Three runs per setting, reversed middle order. Same timing arrays
+and process CPU/RSS samples as the prior controlled comparison.

@@ -23,6 +23,8 @@ impl Args {
             native_peer,
             bound_display: true,
             parallel_media: false,
+            media_window: None,
+            precise_pacing: false,
             capture: CaptureBackend::Wgc,
             seconds: 300,
             fps: 60,
@@ -44,6 +46,19 @@ impl Args {
         unlock: Option<super::super::guided_control::Unlock>,
     ) -> Result<()> {
         let guided = unlock.is_some();
+        ensure!(
+            !self.precise_pacing || cfg!(feature = "wgc-preview"),
+            "Precise pacing requires Windows wgc-preview"
+        );
+        ensure!(
+            self.parallel_media || (self.media_window.is_none() && !self.precise_pacing),
+            "Local pacing/window options require parallel media"
+        );
+        let window = self
+            .media_window
+            .map(LocalCreditLimit::new)
+            .unwrap_or(Some(LocalCreditLimit::MAX))
+            .context("Invalid local media window")?;
         ensure!(
             !self.parallel_media
                 || (self.bound_display
@@ -133,6 +148,8 @@ impl Args {
                 observed,
                 binding: None,
                 parallel_media: self.parallel_media,
+                window,
+                precise_pacing: self.precise_pacing,
                 identity,
                 config,
                 backend: self.capture,
@@ -176,7 +193,7 @@ impl Args {
             )
         };
         let description = format!(
-            "{}P / {} FPS / {} SEC / {:?} / {:?} / {:?}{}",
+            "{}P / {} FPS / {} SEC / {:?} / {:?} / {:?}{}{}",
             config.height(),
             config.fps(),
             config.seconds(),
@@ -189,6 +206,19 @@ impl Args {
                 " / BOUND V13 + INPUT3"
             } else {
                 ""
+            },
+            if self.parallel_media {
+                format!(
+                    " / WIN {}{}",
+                    window.get(),
+                    if self.precise_pacing {
+                        " / PRECISE"
+                    } else {
+                        ""
+                    }
+                )
+            } else {
+                String::new()
             }
         );
         let details = Details {

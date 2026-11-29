@@ -892,3 +892,31 @@ The benchmark replaces 120 full 1920x1080 canvases with a held snapshot
 per trial; the old_canvas_bytes counter measures the extent already
 present at decode entry, not all memory traffic. Keep the same compiler
 and environment for both source versions.
+
+## Explicit direct v14 local pacing and credit limit
+
+Core tests cover caps 1..8 and unchanged wire configuration. Real
+authenticated QUIC tests hold the first consumer receipt and prove
+limits 1/2/4/8 prevent extra capture until release, with all records
+and ordered receipts reconciled. A deliberately early local waiter
+must terminate the session, never issue a second capture. CLI gates
+reject invalid window values, missing opt-in and unattended review,
+unsupported native pacing and routed conflicts. Windows run
+`native_deadline_wait_survives_cancelled_select_without_early_start`
+and `native_precise_parallel_client_stop_orders` with wgc-preview
+on the owned generated native dashboard; Linux rerun
+`native_xvfb_parallel_combined_client_bound_lanes` on authenticated
+isolated Xvfb using the established -noreset invocation.
+No native pointer/key injection on a personal desktop.
+
+Explicit Release comparison (run alone):
+
+    cargo test --locked --release -p intralink --features wgc-preview,jpeg-parallel,resource-monitor,input-preview --bin intralink bound_jpeg_local_policy_comparison -- --ignored --nocapture --test-threads=1
+
+    cargo +1.96.0 test --locked --release -p intralink --features desktop-preview,jpeg-parallel,resource-monitor,input-x11-preview --bin intralink bound_jpeg_local_policy_comparison -- --ignored --nocapture --test-threads=1
+
+Require BOUND_JPEG_LOCAL_POLICY_PASS; 30 Windows and 12 Linux
+cases (three per setting/workload). Inspect actual raw counts,
+latency distributions, fidelity and resource use. The original
+v13/v14 diagnostic remains available. Do not claim physical
+presentation or general transport superiority from these fixtures.

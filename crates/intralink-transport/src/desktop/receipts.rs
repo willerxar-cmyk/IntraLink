@@ -19,6 +19,18 @@ pub(super) fn drain(
 pub(super) fn pressure(credit: &CreditWindow, credit_wait: bool) -> ReceiptPressure {
     // Preserve foreground congestion evidence across a credit wait,
     // but never train quality on intentional background throttling.
+    if credit.limit().get() < MAX_IN_FLIGHT_RECORDS {
+        // A deliberately small local window is not evidence of congestion.
+        // Never lower fidelity just because its configured ceiling was reached.
+        return if credit.priority() == ViewPriority::Foreground
+            && !credit_wait
+            && credit.outstanding() == 0
+        {
+            ReceiptPressure::Low
+        } else {
+            ReceiptPressure::Neutral
+        };
+    }
     let outstanding = if credit_wait {
         MAX_IN_FLIGHT_RECORDS
     } else {
@@ -48,6 +60,27 @@ mod tests {
         tx.try_send(ack(3).unwrap()).unwrap();
         drain(&mut credit, &mut rx).unwrap();
         assert_eq!(pressure(&credit, true), ReceiptPressure::High);
+    }
+
+    #[test]
+    fn small_local_window_does_not_train_quality_on_intentional_backpressure() {
+        use intralink_core::desktop::LocalCreditLimit;
+        for cap in 1..MAX_IN_FLIGHT_RECORDS {
+            let mut credit = CreditWindow::with_limit(LocalCreditLimit::new(cap as u8).unwrap());
+            assert_eq!(pressure(&credit, false), ReceiptPressure::Low);
+            for _ in 0..cap {
+                assert!(credit.record_sent());
+            }
+            assert_eq!(pressure(&credit, false), ReceiptPressure::Neutral);
+            assert!(credit.acknowledge(ack(1).unwrap()));
+            assert_eq!(pressure(&credit, true), ReceiptPressure::Neutral);
+            if cap > 1 {
+                assert!(
+                    credit.acknowledge(ack_with_priority(2, ViewPriority::Background).unwrap())
+                );
+                assert_eq!(pressure(&credit, false), ReceiptPressure::Neutral);
+            }
+        }
     }
 
     #[test]

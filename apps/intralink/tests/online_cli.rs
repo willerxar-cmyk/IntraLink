@@ -609,3 +609,85 @@ fn parallel_media_requires_bound_jpeg_direct_and_local_review() {
         }
     }
 }
+
+#[test]
+fn local_parallel_media_window_is_explicit_bounded_and_unattended_review_fails() {
+    let dir = tempfile::tempdir().unwrap();
+    let vault = dir.path().join("profile.vault");
+    let help = Command::new(env!("CARGO_BIN_EXE_intralink"))
+        .args(["client-desktop", "--help"])
+        .output()
+        .unwrap();
+    assert!(help.status.success());
+    let help = String::from_utf8_lossy(&help.stdout);
+    assert!(help.contains("--media-window"));
+    let mut cases = vec![
+        (vec!["--media-window", "2"], "--parallel-media"),
+        (
+            vec!["--parallel-media", "--media-window", "0"],
+            "invalid value",
+        ),
+        (
+            vec!["--parallel-media", "--media-window", "9"],
+            "invalid value",
+        ),
+        (
+            vec!["--parallel-media", "--media-window", "2"],
+            "interactive graphical terminal",
+        ),
+        (
+            vec!["--parallel-media", "--media-window", "8"],
+            "interactive graphical terminal",
+        ),
+    ];
+    #[cfg(target_os = "windows")]
+    {
+        assert!(help.contains("--precise-pacing"));
+        cases.push((vec!["--precise-pacing"], "--parallel-media"));
+        cases.push((
+            vec![
+                "--parallel-media",
+                "--precise-pacing",
+                "--media-window",
+                "2",
+            ],
+            if cfg!(feature = "wgc-preview") {
+                "interactive graphical terminal"
+            } else {
+                "Precise pacing requires Windows wgc-preview"
+            },
+        ));
+    }
+    #[cfg(target_os = "linux")]
+    {
+        assert!(!help.contains("--precise-pacing"));
+        cases.push((
+            vec!["--parallel-media", "--precise-pacing"],
+            "unexpected argument",
+        ));
+    }
+    for (args, expected) in cases {
+        let out = Command::new(env!("CARGO_BIN_EXE_intralink"))
+            .arg("--vault")
+            .arg(&vault)
+            .args([
+                "client-desktop",
+                "--controller",
+                "base",
+                "--bind",
+                "192.168.1.20:45100",
+                "--input-port",
+                "45101",
+                "--bound-display",
+                "--codec",
+                "jpeg",
+            ])
+            .args(&args)
+            .output()
+            .unwrap();
+        let error = String::from_utf8_lossy(&out.stderr);
+        assert!(!out.status.success(), "{args:?}");
+        assert!(error.contains(expected), "{args:?}: {error}");
+        assert_eq!(std::fs::read_dir(dir.path()).unwrap().count(), 0);
+    }
+}

@@ -18,7 +18,9 @@ use crate::{
 };
 use anyhow::{Context, Result, ensure};
 use intralink_core::{
-    desktop::VideoConfig, display_binding::DisplayBinding, input::Event,
+    desktop::{LocalCreditLimit, VideoConfig},
+    display_binding::DisplayBinding,
+    input::Event,
     physical_edge::PhysicalScreen,
 };
 use intralink_input_win::{PortalStyle, physical_primary};
@@ -85,6 +87,12 @@ pub(crate) struct Args {
     /// Opt in to v14 parallel JPEG streams on an explicitly bound direct LAN screen.
     #[arg(long, requires = "bound_display", conflicts_with_all=["online_relay","tailnet"])]
     parallel_media: bool,
+    /// Local maximum unacknowledged v14 records (1-8); default preserves wire ceiling.
+    #[arg(long, requires = "parallel_media", value_parser=clap::value_parser!(u8).range(1..=8))]
+    media_window: Option<u8>,
+    /// Use a private native high-resolution timer (Windows wgc-preview).
+    #[arg(long, requires = "parallel_media")]
+    precise_pacing: bool,
     /// Optional native click-through arrival effect on the primary desktop.
     #[arg(long, value_enum)]
     entry_portal: Option<EntryPortalMode>,

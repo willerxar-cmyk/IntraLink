@@ -7,7 +7,7 @@ use anyhow::{Context, Result, ensure};
 use image::{Rgba, RgbaImage};
 use intralink_core::{
     adaptive::ViewProtocol,
-    desktop::{CodecMode, VideoConfig, ViewPriority},
+    desktop::{CodecMode, LocalCreditLimit, VideoConfig, ViewPriority},
     display_binding::DisplayBinding,
     display_geometry::Display,
     media::JPEG_TAG,
@@ -17,7 +17,7 @@ use intralink_transport::{
     bind,
     desktop::{
         Capture, CaptureRequest, ViewMode, bind_bound_view, bind_parallel_bound_view,
-        serve_bound_view, serve_parallel_bound_view, view_with_observations,
+        serve_bound_view, serve_parallel_bound_view_with_limit, view_with_observations,
     },
 };
 use iroh::SecretKey;
@@ -25,7 +25,10 @@ use std::{
     cell::RefCell,
     future::ready,
     net::SocketAddr,
-    sync::{Arc, Mutex},
+    sync::{
+        Arc, Mutex,
+        atomic::{AtomicUsize, Ordering},
+    },
     time::{Duration, Instant},
 };
 use sysinfo::{Pid, ProcessRefreshKind, ProcessesToUpdate, System};
@@ -154,13 +157,35 @@ fn micros(duration: Duration) -> u64 {
     duration.as_micros() as u64
 }
 
+#[derive(Clone, Copy)]
+struct TrialPolicy {
+    parallel: bool,
+    precise: bool,
+    limit: LocalCreditLimit,
+}
+
+impl TrialPolicy {
+    fn new(parallel: bool, precise: bool, limit: u8) -> Self {
+        Self {
+            parallel,
+            precise,
+            limit: LocalCreditLimit::new(limit).unwrap(),
+        }
+    }
+}
+
 async fn run(
     config: VideoConfig,
     fixture: Arc<Vec<Frame>>,
-    parallel: bool,
+    policy: TrialPolicy,
     workload: &str,
     trial: usize,
 ) -> Result<()> {
+    let TrialPolicy {
+        parallel,
+        precise,
+        limit,
+    } = policy;
     let binding = DisplayBinding::new(
         *SecretKey::generate().public().as_bytes(),
         1,
@@ -192,6 +217,10 @@ async fn run(
     let (source, mut requests) = mpsc::channel::<CaptureRequest>(1);
     let issues = Arc::new(Mutex::new(Vec::with_capacity(RECORDS)));
     let producer_issues = issues.clone();
+    let completed = Arc::new(AtomicUsize::new(0));
+    let producer_completed = completed.clone();
+    let peak_pending = Arc::new(AtomicUsize::new(0));
+    let producer_peak = peak_pending.clone();
     let producer_fixture = fixture.clone();
     let listener = host.clone();
     let approved = viewer.id();
@@ -204,6 +233,10 @@ async fn run(
                 let request = requests.recv().await.context("Missing capture demand")?;
                 ensure!(request.desktop_config == Some(config), "Profile changed");
                 producer_issues.lock().unwrap().push(request.issued_at);
+                producer_peak.fetch_max(
+                    (index + 1).saturating_sub(producer_completed.load(Ordering::Acquire)),
+                    Ordering::Relaxed,
+                );
                 let mut data = request.buffer;
                 data.clear();
                 data.extend_from_slice(&producer_fixture[index % FIXTURES].payload);
@@ -223,8 +256,36 @@ async fn run(
             Ok::<(), anyhow::Error>(())
         };
         let serve = async {
-            if parallel {
-                serve_parallel_bound_view(&listener, approved, config, source, binding).await
+            if precise {
+                #[cfg(all(target_os = "windows", feature = "wgc-preview"))]
+                {
+                    use intralink_transport::desktop::{
+                        serve_bound_view_with_waiter, serve_parallel_bound_view_with_waiter,
+                    };
+                    let mut timer = crate::desktop::precise_pacing::DeadlineTimer::start().await?;
+                    let result = if parallel {
+                        serve_parallel_bound_view_with_waiter(
+                            &listener, approved, config, source, binding, limit, &mut timer,
+                        )
+                        .await
+                    } else {
+                        serve_bound_view_with_waiter(
+                            &listener, approved, config, source, binding, &mut timer,
+                        )
+                        .await
+                    };
+                    let closed = timer.close();
+                    let stats = result?;
+                    closed?;
+                    Ok(stats)
+                }
+                #[cfg(not(all(target_os = "windows", feature = "wgc-preview")))]
+                anyhow::bail!("Native precise comparison requires Windows wgc-preview");
+            } else if parallel {
+                serve_parallel_bound_view_with_limit(
+                    &listener, approved, config, source, binding, limit,
+                )
+                .await
             } else {
                 serve_bound_view(&listener, approved, config, source, binding).await
             }
@@ -292,6 +353,7 @@ async fn run(
                 );
                 held = Some(current);
                 *recycle.borrow_mut() = frame.payload;
+                completed.store(index + 1, Ordering::Release);
                 if index.is_multiple_of(16) {
                     resources.read()?;
                 }
@@ -334,8 +396,15 @@ async fn run(
             *count += 1;
         }
     }
+    let pending = peak_pending.load(Ordering::Relaxed);
+    ensure!(
+        pending <= limit.get(),
+        "Observed source backlog exceeded local credit limit"
+    );
+    let pacing = if precise { "precise" } else { "tokio" };
+    let window = limit.get();
     println!(
-        "BOUND_JPEG_RESULT workload={workload} protocol={protocol} trial={trial} records={} bytes={} fps={fps:.3} complete_seconds={:?} wall_ms={} process_cpu_ms={cpu_ms} sampled_peak_rss_bytes={} resource_samples={} issue_to_payload_us={:?} decode_surface_us={:?} issue_to_surface_us={:?} cadence_us={:?}",
+        "BOUND_JPEG_RESULT workload={workload} protocol={protocol} pacing={pacing} window={window} pending_peak={pending} trial={trial} records={} bytes={} fps={fps:.3} complete_seconds={:?} wall_ms={} process_cpu_ms={cpu_ms} sampled_peak_rss_bytes={} resource_samples={} issue_to_payload_us={:?} decode_surface_us={:?} issue_to_surface_us={:?} cadence_us={:?}",
         sent.frames,
         sent.media_bytes,
         per_second,
@@ -360,11 +429,61 @@ async fn bound_jpeg_v13_v14_comparison() -> Result<()> {
             .into_iter()
             .enumerate()
         {
-            run(config, fixture.clone(), parallel, workload, trial + 1).await?;
+            run(
+                config,
+                fixture.clone(),
+                TrialPolicy::new(parallel, false, 8),
+                workload,
+                trial + 1,
+            )
+            .await?;
         }
     }
     println!(
         "BOUND_JPEG_COMPARISON_PASS scope=preencoded_generated_local_loopback_decode_surface_not_presentation"
+    );
+    Ok(())
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+#[ignore = "explicit 1080p generated bound JPEG local timer/window comparison; run alone in Release"]
+async fn bound_jpeg_local_policy_comparison() -> Result<()> {
+    let config = VideoConfig::new(1080, 60, 75, 30).context("Comparison profile")?;
+    #[cfg(all(target_os = "windows", feature = "wgc-preview"))]
+    let policies = [
+        TrialPolicy::new(false, false, 8),
+        TrialPolicy::new(true, false, 8),
+        TrialPolicy::new(false, true, 8),
+        TrialPolicy::new(true, true, 8),
+        TrialPolicy::new(true, true, 2),
+    ];
+    #[cfg(not(all(target_os = "windows", feature = "wgc-preview")))]
+    let policies = [
+        TrialPolicy::new(true, false, 8),
+        TrialPolicy::new(true, false, 2),
+    ];
+    for (workload, dense) in [("visual", false), ("dense", true)] {
+        let fixture = Arc::new(fixtures(config, dense)?);
+        for repetition in 0..3 {
+            for index in 0..policies.len() {
+                let selected = if repetition == 1 {
+                    policies.len() - 1 - index
+                } else {
+                    index
+                };
+                run(
+                    config,
+                    fixture.clone(),
+                    policies[selected],
+                    workload,
+                    repetition * policies.len() + index + 1,
+                )
+                .await?;
+            }
+        }
+    }
+    println!(
+        "BOUND_JPEG_LOCAL_POLICY_PASS scope=preencoded_generated_local_loopback_decode_surface_not_presentation"
     );
     Ok(())
 }

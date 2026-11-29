@@ -1,10 +1,12 @@
 //! Explicit v13/v14 bound endpoints, no downgrade to legacy or H.264.
 use super::*;
+use intralink_core::desktop::LocalCreditLimit;
 
 #[derive(Clone, Copy)]
 pub(super) struct BoundSession {
     pub binding: DisplayBinding,
     pub parallel: bool,
+    pub limit: LocalCreditLimit,
 }
 
 impl BoundSession {
@@ -35,6 +37,50 @@ pub async fn serve_parallel_bound_view(
     source: mpsc::Sender<CaptureRequest>,
     binding: DisplayBinding,
 ) -> Result<Stats> {
+    serve_parallel_bound_view_with_waiter(
+        endpoint,
+        approved,
+        config,
+        source,
+        binding,
+        LocalCreditLimit::MAX,
+        &mut TokioWait,
+    )
+    .await
+}
+
+/// A stricter local cap only; no negotiation or extra authority.
+pub async fn serve_parallel_bound_view_with_limit(
+    endpoint: &Endpoint,
+    approved: EndpointId,
+    config: VideoConfig,
+    source: mpsc::Sender<CaptureRequest>,
+    binding: DisplayBinding,
+    limit: LocalCreditLimit,
+) -> Result<Stats> {
+    serve_parallel_bound_view_with_waiter(
+        endpoint,
+        approved,
+        config,
+        source,
+        binding,
+        limit,
+        &mut TokioWait,
+    )
+    .await
+}
+
+/// An explicitly selected local pacing policy, with the same v14 wire,
+/// identity, credit ordering and approved timing bounds.
+pub async fn serve_parallel_bound_view_with_waiter<W: PacerWait>(
+    endpoint: &Endpoint,
+    approved: EndpointId,
+    config: VideoConfig,
+    source: mpsc::Sender<CaptureRequest>,
+    binding: DisplayBinding,
+    limit: LocalCreditLimit,
+    waiter: &mut W,
+) -> Result<Stats> {
     ensure!(
         config.mode() == CodecMode::Jpeg,
         "Parallel media requires JPEG"
@@ -49,11 +95,12 @@ pub async fn serve_parallel_bound_view(
         approved,
         SessionProfile::Desktop(config, ViewProtocol::Bounded),
         source,
-        &mut TokioWait,
+        waiter,
         false,
         Some(BoundSession {
             binding,
             parallel: true,
+            limit,
         }),
     ))
     .await
@@ -70,16 +117,29 @@ pub async fn serve_bound_view(
     source: mpsc::Sender<CaptureRequest>,
     binding: DisplayBinding,
 ) -> Result<Stats> {
+    serve_bound_view_with_waiter(endpoint, approved, config, source, binding, &mut TokioWait).await
+}
+
+/// Local comparison/host pacing hook for the existing bound single stream.
+pub async fn serve_bound_view_with_waiter<W: PacerWait>(
+    endpoint: &Endpoint,
+    approved: EndpointId,
+    config: VideoConfig,
+    source: mpsc::Sender<CaptureRequest>,
+    binding: DisplayBinding,
+    waiter: &mut W,
+) -> Result<Stats> {
     Box::pin(serve_media(
         endpoint,
         approved,
         SessionProfile::Desktop(config, ViewProtocol::Bounded),
         source,
-        &mut TokioWait,
+        waiter,
         false,
         Some(BoundSession {
             binding,
             parallel: false,
+            limit: LocalCreditLimit::MAX,
         }),
     ))
     .await
@@ -104,6 +164,7 @@ pub async fn serve_bound_connection(
         Some(BoundSession {
             binding,
             parallel: false,
+            limit: LocalCreditLimit::MAX,
         }),
     ))
     .await

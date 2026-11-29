@@ -124,3 +124,56 @@ cloning obsolete pixels; already-held snapshots stay immutable. Delta
 updates still require the existing copy-on-write reference. This does
 not remove the new canvas allocation when a snapshot is held. See
 WORKSPACE.md and the qualification report.
+
+## Optional local host pacing and reduced send window
+
+On both Windows and Linux CLIENTs, `--media-window N` (1..8) requires
+`--parallel-media --bound-display --codec jpeg`. The default is eight,
+unchanged. The local sender may restrict its application receipt window
+but the negotiated wire ceiling is still eight. This counts changed
+frames, Repeat and NoUpdate records identically. Before issuing a new
+capture demand it drains ordered receipts and waits when the selected
+limit is reached. Invalid/duplicate/skipped ACKs remain terminal. End
+still drains all outstanding records. No frame discard or speculative
+ACK, no protocol/ALPN change or increased authority. With the maximum
+2 MiB per changed record, window 2 bounds the logical outstanding
+media payload at 4 MiB rather than 16 MiB, excluding the active codec,
+presentation surfaces, QUIC, OS and other local buffers.
+
+A deliberately reduced window must not masquerade as congestion.
+For a local limit below eight, foreground empty-window observations
+without credit wait are Low; other observations are Neutral.
+Background is always Neutral. This prevents a deliberately small
+queue from training a quality/resolution decrease solely due to its
+ceiling. Encode pressure may still drive the existing adaptation.
+This conservative policy does not measure actual congestion or RTT.
+
+On Windows CLIENT builds with wgc-preview, `--precise-pacing` also
+requires the explicit v14 profile. It reuses the existing private
+DeadlineTimer worker after local approval, not a global timer request,
+busy-spin, GPU dependency or silent fallback. The transport still
+checks the negotiated FPS interval against its monotonic deadline.
+One bounded request and one response, short absolute wait slices,
+cancellation and joined close. Input/3 stays independent; the screen
+timer is not an input permission. Linux CLIENT does not expose this
+flag. Native timer startup/wait failure is terminal for the selected
+screen lane.
+
+Examples (previously paired approved aliases, actual private LAN):
+
+```text
+intralink client-desktop --controller BASE --bind <private-ip:screen-port> --input-port <input-port> --bound-display --parallel-media --codec jpeg --media-window 2 --precise-pacing
+intralink control-desktop --device CLIENT --input-port <input-port> --bound-display --parallel-media --codec jpeg
+```
+
+Remove the precise flag on Linux. The BASE needs no extra flag, because
+these controls are local to the CLIENT. Both remain opt-in. Guided
+v13/Compact defaults and existing routed/legacy protocols unchanged.
+
+The Release local-policy diagnostic compares v13/v14 with equal
+decode-before-ACK semantics and fixed generated JPEG content, varying
+only pacing and the local cap. Windows includes the private native
+timer; Linux compares v14 window 8 versus 2 with Tokio. It reports
+peak local issued-minus-validated frame count at demand issuance,
+not the QUIC wire credit or a GPU measurement. See qualification
+report. No physical LAN performance or recovery protocol claim.
