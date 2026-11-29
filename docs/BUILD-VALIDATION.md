@@ -761,3 +761,14 @@ Run fmt, strict transport Clippy with lan-fixture, full feature suite and stripe
 ### Selective stripe repair
 
 Run strict full transport gates on Windows/Linux and the targeted striped_fixture suite including actual secondary close, truncated/delayed fragment recovery, exact normal/repair counts and negative protocol/content cases. Build a separate Release fixture. Verify loopback repair and repair-cutover, plus private LAN with the explicit host-ready barrier; require both terminal exact counts and record the repaired bytes and primary-only records. No real desktop, production transport promotion or WAN claim.
+
+## 2026-11-29 - Ordered reassembly state machine
+
+Functional revision 6a95c4d27c82d1aec13e67ec11937d4d898ab2a4.
+Windows PID22472 exit0 74.71s; Linux PID610327 exit0 129.00s. Identical
+five source blobs; fmt, strict transport Clippy, 115 tests pass plus one
+ignored on each platform; Release generated fixture and loopback 600 x
+196608 bytes both pass with one secondary repair and exact counts. See
+benchmarks/striped-window-20261129.txt for full results and hashes. No
+runtime change, therefore no desktop product build, Android, physical LAN
+repetition or WAN qualification; previous product candidates retained.

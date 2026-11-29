@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased - Bounded ordered reassembly laboratory
+
+- Add feature-gated global reassembly limits, ordered manifests, canonical fragment extents, exact duplicate checks, selective missing-range bitmap, profile barriers, ordered codec commit and terminal cancellation/deadline handling.
+- Exercise real Compact keyframe/delta dependency over authenticated QUIC streams; reject invalid codec before receipt. Test primary cut during existing repair, repeated repair receipt and lost ACK after local publication.
+- No new negotiated wire or production video/input behavior, dependencies, or capture authority. Preserve prior candidates; qualify Windows and Linux transport gates.
+
 ## Unreleased - Selective recovery of a retired stripe lane
 
 - Add explicit repair and repair-cutover generated-record modes. Retransmit only the missing secondary range on the authenticated primary; commit one complete record and one ACK.

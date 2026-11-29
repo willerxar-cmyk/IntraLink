@@ -688,3 +688,17 @@ A feature-gated fixture ALPN accepts only a pinned ephemeral peer, exact approve
 ## Opt-in stripe recovery
 
 Only explicit repair modes can retire the secondary and retransmit one missing bounded range over the already authenticated primary. No new path or grant is created. A fully malformed header or corrupted complete payload is terminal; only secondary transport failure or bounded delay may trigger a repair request. Sequence-specific receipt, irreversible retirement, one logical credit and full generated-byte validation precede ACK. A missing primary or repeated repair fails closed. No production codec or capture permission change.
+
+## 2026-11-29 - Experimental ordered reassembly boundary
+
+stripe_window is only compiled with lan-fixture. No new ALPN, listener,
+route, grant, persistent identity, input/capture authority or default
+protocol. Manifest limits and codec reference ordering precede payload
+allocation and publication; reject conflicts and invalid geometry/codec
+through the validator; discard stale committed data without issuing an ACK;
+release all pending bytes on error/deadline/abort. A local receipt is not
+proof of remote application acceptance; lost ACK after valid publication
+is a terminal ambiguous outcome, not safe auto-replay. No new route or
+relay on primary failure. The actual codec loopback test is test-only and
+uses fresh pinned identities. The state machine is not yet a complete
+wire/credit/timer driver and must not be promoted before full qualification.

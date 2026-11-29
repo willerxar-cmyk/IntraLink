@@ -1,0 +1,69 @@
+# 2026-11-29 - Bounded ordered reassembly and codec dependency qualification
+
+Starting published revision 0ebbf12b111f556ed39d976f58cf87a2d23a8428, clean main == origin/main.
+Functional revision 6a95c4d27c82d1aec13e67ec11937d4d898ab2a4.
+Windows and Linux staged source blobs matched before functional commit:
+lib.rs 7fd5d64311309d4014c3820e07eda66d57390755
+stripe_repair.rs ab7acfffae9195d7abb71b1a6613c3b5bb52d34f
+stripe_window.rs a83c3da8dfbf6a46863517ebef67203a72f10bc8
+stripe_window_tests.rs ad3afd102039a00a9d9b45b238fb793ffd3bdb16
+striped_fixture.rs 9fcf6a1d49bb721eb54cddb9f574f32e5790077a
+Cargo.lock unchanged. Rust 1.96.0; feature lan-fixture only.
+
+Windows targeted first pass PID27108 exit0 21.99s, 7 new window tests.
+Windows targeted final PID32568 exit0 10.04s, 15 stripe tests (subset of full).
+Windows gate PID22472 exit0 74.71s: git diff --check, fmt, strict Clippy
+all-targets 4.64s, full tests 103 unit +7 binding +2 dual +3 multi-host
+= 115 passed, 1 ignored, 0 failed; optimized fixture 44.71s.
+Git's existing autocrlf line-ending notices during staging/diff are not Rust warnings.
+Linux gate PID610327 exit0 129.00s: matching patch/index and strict fmt,
+Clippy 14.48s, 115 passed (same breakdown), 1 ignored, 0 failed;
+optimized fixture 1m08s. Native ldd no missing libraries.
+
+Release fixture loopback, repair-cutover, 600 records x196608 bytes:
+Windows HOST 0.600361s, 187.387 MiB/s; VIEWER 0.599384s, 187.693 MiB/s.
+Linux HOST 1.866478s, 60.274 MiB/s; VIEWER 1.866024s, 60.289 MiB/s.
+All four reports: exact_bytes=117964800, connections=2, data_streams=2,
+repaired_records=1, repaired_bytes=98304, primary_only_records=300.
+This is the existing one-credit generated-record fixture, not throughput
+of the new multi-record state machine or live desktop. No causal gain claim.
+Preserved new binaries without replacing prior artifacts:
+Windows dist/striped-window-qualification-20261129/striped_media_acceptance.exe
+10018304 bytes SHA256 2eeafc6d43345c621fe70c3d795bc8fd0bfa6f995f45bafbe882f448f49f1c6f
+Linux $HOME/IntraLink-candidates/striped-window-qualification-20261129/striped_media_acceptance
+11817336 bytes SHA256 040d4623fe2975e8d1d65749875bacf91d0a81030dc67583417142b3f3eb798e
+Previous Windows/Linux repair fixture hashes matched the previous checkpoint.
+
+Tests: multiple admitted records with later fragment before base, exact
+duplicates versus conflicts, stale discard, selective missing bitmap, 64
+fragments of 2 MiB frame, record/byte limit, wrong epoch/extent/index/base,
+absolute expiry, abort, early End, barrier, invalid codec before receipt.
+Real Compact keyframe and delta encoded from generated 540p RGB; delta
+sent first over separate authenticated QUIC stream, keyframe sent after
+local selective repair request on another stream; ordered codec application
+matched sequential-decoder reference pixels. This test does NOT serialize
+a new media manifest/repair/ACK protocol and is not physical presentation.
+Existing repair mode test faults close the actual primary after secondary
+retirement and repair request, submit repeated repair receipt, and close
+the primary after local publication before ACK. Sender ACK count zero in
+all; publication zero except lost-ACK case (one valid local publication).
+No claim of exactly-once across reconnect after a lost receipt.
+
+Iroh/noq/noq-proto pinned 1.5.0 source inspected locally. Iroh Connection
+paths(), paths_stream(), path_events(), rtt(PathId), stats() and per-path
+PathRef stats/id/local_addr/remote_addr/is_selected exist. noq PathStats
+includes RTT, cwnd, bandwidth estimate (optional), sent/lost packet and
+byte counters; noq Connection open_path accepts FourTuple (local IP
+optional), SendStream set_affinity exists, but affinity is separate from
+packet scheduling and sticky paths can stall connection-wide send window.
+No StreamAffinity symbol found in Iroh source; verify public exported
+types and exact APIs via a compile probe rather than assume access.
+Do not open additional paths or introduce dependencies until direct-route
+authorization, metric deltas, route binding and fallback policy are proven.
+No independent physical interface, WAN, desktop runtime, Android, signing,
+live video or new multi-record wire qualification in this cycle.
+
+CI observed before new push: 46297939428 success (4d55b86),
+46298639476 and 46299052878 in progress. New CI status must be checked
+after publishing. Full previous physical LAN evidence remains in
+benchmarks/striped-repair-20261129.txt.

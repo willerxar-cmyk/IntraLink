@@ -1829,3 +1829,21 @@ or Android source change. Read docs/SUPER_PROMPT_NEXT_20261129.md for
 the consolidated next mission, evidence, risks and ordered priorities.
 Next graphical native CLIENT and independently authorized combined KVM,
 physical bilateral GUI, stop/minimize/lock/WAN, 1080p60 qualification.
+
+## 2026-11-29 - Ordered reassembly and real codec dependency checkpoint
+
+Functional revision 6a95c4d27c82d1aec13e67ec11937d4d898ab2a4. Added
+feature-gated window with ordered manifest admission, bounded global encoded
+payload budget, out-of-order canonical fragments, exact duplicate checks,
+one missing bitmap repair request, profile barrier and ordered keyframe/delta
+commit. No production wire change. Real pinned QUIC stream codec test and
+actual primary cut/lost ACK/repeated repair faults on existing fixture.
+Windows/Linux strict gates both passed 115 tests, 1 ignored; new generated
+Release artifacts preserved, both 600-record loopbacks reconciled exactly.
+See docs/STRIPED-TRANSPORT.md and benchmarks/striped-window-20261129.txt.
+Iroh 1.5.0 public path observations and noq 1.5.0 affinity inspected;
+not yet a verified independent-route scheduler. Continue with explicit
+versioned negotiated multi-record fixture, global sender/receiver credit,
+wire repair and commit receipts, timer/cancellation ownership, telemetry,
+codec/profile/resync and physical KVM gates. Android unavailable. Read
+SUPER_PROMPT_CONTINUIDADE_WINDOW_20261129.md.
