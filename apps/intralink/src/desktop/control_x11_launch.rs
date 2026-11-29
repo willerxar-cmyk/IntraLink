@@ -102,9 +102,13 @@ impl Args {
         };
         let limits = ReceiverLimits::new(self.max_height, self.max_fps)
             .context("Receiver limits require 540/720/1080 and 1-60 FPS")?;
-        let mode = ViewMode::new(self.codec.into(), ViewProtocol::Bounded)
-            .with_limits(limits)
-            .with_display_binding();
+        let mode = if guided {
+            guided_control::view_mode()
+        } else {
+            ViewMode::new(self.codec.into(), ViewProtocol::Bounded)
+                .with_limits(limits)
+                .with_display_binding()
+        };
         // Check the actual local X11 boundary before vault unlock or GUI selection.
         intralink_input_x11::observe_primary()?;
         let vault = SessionVault::lock(path, SessionKind::Screen)?;
