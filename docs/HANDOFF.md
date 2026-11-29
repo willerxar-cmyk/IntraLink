@@ -1,5 +1,14 @@
 # IntraLink engineering handoff — 2026-11-26
 
+## 2026-11-29 - Full-keyframe ownership, strict v14 stream guard and comparative metrics
+
+Functional revision 3d157742d9f5e12ad4b660c4d269a9cfdbe6c214. Complete same-geometry keyframes now replace a shared canvas without copying obsolete pixels, preserve old snapshots and delta COW; unique allocation reused and decode failure invalidates live surface. Independent third Windows Rust 1.95 surface-only comparison 569.672 -> 427.174 ms median for 120 1080p replacements, obsolete pixels 995328000 bytes ->0, not end-to-end FPS. Explicit v14 extra-peer-stream guard on both peers, real adversarial QUIC regressions cancel outstanding capture and reject publication in receiver test. Legacy paths and grants unchanged.
+
+Windows/Linux strict core/transport/app Clippy and fmt, 147 core and 151 transport tests each (Linux parallel run initially failed old v5 no-repair assertion, isolated and serial retry passed), app 194/175, v14 native client stop orders passed Windows generated media and Linux isolated Xvfb. Previous macOS CI 46316256049 job 141513706435 failed the same v5 assertion. CI timing-sensitive striped_fixture group now serial per OS, no deadline or assertion changes; next hosted CI must confirm. Seven exact source hashes matched, Cargo.lock unchanged.
+
+Controlled Release v13/v14 generated JPEG compare 24 cases/4320 changed frames, equal decode-before-ACK semantics, no native capture/presentation. Windows visual 33.404/33.155 FPS; dense 45.524/45.918. Linux visual 56.317/56.256; dense 35.745/36.081. v14 dense p95 issue-to-surface worse on both platforms; no demonstrated superiority, preserve default v13. Windows visual ~30.8ms cadence, compare explicit existing precise waiter; Linux dense ~26.5ms decode and queue backlog. Full raw metrics, artifact hashes and failed attempts in benchmarks/desktop-bound-jpeg-comparison-20261129.txt. No new physical LAN JPEG, V15 repair/resync, WAN, Android or physical 1080p60 qualification. Next: precise pacing product integration, decode/backpressure, bilateral JPEG measurements, explicit versioned recovery and profile epochs. Read docs/SUPER_PROMPT_CONTINUIDADE_BOUND_JPEG_METRICS_20261129.md.
+
+
 ## 2026-11-29 - Direct bound parallel JPEG product adapter (v14)
 
 Functional revision 0ea025018005fc66b0c6fa2d3e145395885efbce, based on 7172186955138f37be5ad4037b01da585fae3a6f. Prior CI 46313606842 passed. Integrated explicit v14 JPEG two-stream adapter in combined Windows/X11 CLIENT/BASE on pinned private IPv4, exact display binding, one connection/credit window, disjoint bounded payload slices and real workspace decode-before-ACK. Invalid JPEG invalidates surface and withholds ACK; prior held snapshots immutable. Input/3 independent. Existing v13/Compact guided default, no downgrade, repair, route selection, independent NIC aggregation, in-session codec change, WAN, Android or physical KVM claim.
