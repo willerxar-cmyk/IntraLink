@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased - Bounded authenticated transport striping laboratory
+
+- Compare one QUIC data stream, two streams on one connection, and two distinct authenticated QUIC connections in the explicit generated-record LAN fixture.
+- Validate peer, group, lane, sequence and extent; assemble disjoint byte ranges concurrently with one complete-record credit and no partial publication. Reject wrong group/identity/sequence, truncated and altered data.
+- Keep normal video/input protocols and desktop candidates unchanged. Add hosted regression for the opt-in fixture.
+
 ## Unreleased - High-resolution staged readback diagnostics
 
 - Extend the explicitly bounded local generated-window pipeline with --pipeline-staged and independent --pipeline-verify (exactly 60 records).

@@ -753,3 +753,7 @@ changed/repeat/no-update, wake lateness, Map CPU time, interpoll wait,
 capture-to-decode age, publication, resources and minimum per second.
 A lower Map CPU-call duration alone is not proof of lower GPU latency.
 Keep user-authorized physical presentation and WAN qualification separate.
+
+### Authenticated striped transport laboratory
+
+Run fmt, strict transport Clippy with lan-fixture, full feature suite and striped_fixture regressions on Windows and Linux. Use a separate optimized striped_media_acceptance fixture, never a product candidate. Compare single/streams/connections under the same generated record budget, validate both private LAN endpoints, and retain exact byte/count/ACK evidence. No real screen or OS input. See STRIPED-TRANSPORT.md.

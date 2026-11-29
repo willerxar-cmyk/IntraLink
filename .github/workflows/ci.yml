@@ -75,6 +75,8 @@ jobs:
       - name: Check opt-in physical LAN fixture feature
         if: runner.os == 'Linux'
         run: cargo clippy --locked -p intralink-transport --features lan-fixture --all-targets -- -D warnings
+      - name: Test bounded striped fixture over authenticated QUIC
+        run: cargo test --locked -p intralink-transport --features lan-fixture striped_fixture
       - name: Test native Android screen-only protocol on the host
         if: runner.os == 'Linux'
         run: |
