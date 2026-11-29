@@ -1,11 +1,8 @@
 //! Explicit local launch and route review for the native X11 BASE.
 use super::{Args, Control, Entry, OnlineBase, PadEvent, TICK, Target, Window};
-use crate::{
-    desktop::{
-        device_picker::{self, Kind},
-        require_graphical_terminal,
-    },
-    local::prompt_password,
+use crate::desktop::{
+    device_picker::{self, Kind},
+    guided_control,
 };
 use anyhow::{Context, Result, ensure};
 use intralink_core::{
@@ -18,6 +15,44 @@ use tokio::time::sleep;
 
 impl Args {
     pub(crate) async fn run(self, path: &Path) -> Result<()> {
+        self.run_inner(path, None).await
+    }
+
+    pub(in crate::desktop) async fn run_graphical(
+        path: &Path,
+        unlock: guided_control::Unlock,
+        input_port: Option<u16>,
+        relay: Option<intralink_transport::online::RelayRoute>,
+        edges: bool,
+    ) -> Result<()> {
+        ensure!(
+            !edges
+                || relay
+                    .as_ref()
+                    .is_some_and(intralink_transport::online::RelayRoute::is_native),
+            "Spatial KVM requires native direct routing"
+        );
+        let native_peer = relay.is_some();
+        Self {
+            device: Vec::new(),
+            choose: true,
+            input_port,
+            online_relay: relay,
+            tailnet: false,
+            native_peer,
+            tailnet_edges: false,
+            native_edges: edges,
+            bound_display: true,
+            max_height: 1080,
+            max_fps: 60,
+            codec: crate::MediaMode::Compact,
+        }
+        .run_inner(path, Some(unlock))
+        .await
+    }
+
+    async fn run_inner(self, path: &Path, unlock: Option<guided_control::Unlock>) -> Result<()> {
+        let guided = unlock.is_some();
         ensure!(
             (self.choose && self.device.is_empty())
                 || (!self.choose && (1..=MAX_DEVICES).contains(&self.device.len())),
@@ -32,7 +67,7 @@ impl Args {
             !edges || self.choose || self.device.len() >= 2,
             "Remote edge preview requires at least two selected CLIENTs"
         );
-        require_graphical_terminal()?;
+        guided_control::require_environment(guided)?;
         ensure!(
             self.bound_display,
             "Linux control-desktop requires explicit --bound-display"
@@ -74,14 +109,14 @@ impl Args {
         intralink_input_x11::observe_primary()?;
         let vault = SessionVault::lock(path, SessionKind::Screen)?;
         let _input_vault = SessionVault::lock(path, SessionKind::Input)?;
-        let password = prompt_password()?;
-        let profile = vault.load(password.as_bytes())?;
-        drop(password);
+        let profile = guided_control::load(&vault, unlock)?;
         ensure!(
             profile.role().can_initiate(),
             "Profile cannot initiate sessions"
         );
-        let names = if self.choose {
+        let names = if guided {
+            device_picker::choose_graphical_control(&profile, shared_route.is_some()).await?
+        } else if self.choose {
             device_picker::choose(
                 &profile,
                 Kind::Control {
@@ -109,11 +144,15 @@ impl Args {
             let peer = profile.peer(&name, Direction::Outbound)?;
             let identity = peer.identity()?;
             ensure!(identities.insert(identity), "Duplicate CLIENT identity");
-            let (route, input) = crate::desktop::shared_route::selected_routes(
-                peer,
-                shared_route.as_ref(),
-                self.input_port,
-            )?;
+            let (route, input) = if guided {
+                guided_control::selected_routes(peer, shared_route.as_ref(), self.input_port)?
+            } else {
+                crate::desktop::shared_route::selected_routes(
+                    peer,
+                    shared_route.as_ref(),
+                    self.input_port,
+                )?
+            };
             if let Some(status) = &tailnet_status {
                 status.peer(route.as_ref().context("Tailnet address route missing")?)?;
             }
@@ -142,7 +181,14 @@ impl Args {
         }
         let secret = profile.secret_key();
         drop(profile);
-        if let Some(shared) = &shared_route {
+        if guided {
+            guided_control::review_base(
+                entries
+                    .iter()
+                    .map(|entry| (&entry.target, entry.route.as_ref())),
+                shared_route.as_ref(),
+            )?;
+        } else if let Some(shared) = &shared_route {
             crate::local::approve(&format!(
                 "ONLINE BASE: {} selected CLIENT(s) via {shared}. The network operator may see connection metadata; QUIC authentication and encryption remain end-to-end. No alternate route or LAN fallback. Each CLIENT must approve its capabilities locally. F12 releases; Escape closes.",
                 entries.len()

@@ -114,3 +114,24 @@ lane cleanup releases only that lane; the enclosing CLIENT owns the shared
 endpoint. Direct mode, genuine single-output native X11 and stop/lease checks
 are unchanged. See ONLINE-REMOTE-PREVIEW.md and the exact native fixture/CI
 results; physical online qualification is separate.
+
+## Guided combined CLIENT (2026-11-29)
+
+Use the graphical launcher on the full Windows WGC/input candidate or
+the native X11 desktop/input candidate. Unlock, select **Allow Control /
+Independent Approval**, choose LAN or Internet Direct P2P, choose the
+paired BASE, review the actual routes and primary display, and approve
+SCREEN and/or INPUT on the existing native panel. The two permissions
+start OFF and cannot be added after launch. No terminal passphrase,
+automatic listener, input grant or route fallback. A local LAN address
+is selected from active private IPv4 interfaces; the standard input port
+is adjacent to the standard screen port (45101), or choose the same
+explicit alternative input port on both devices. Native uses the complete
+owner-trusted HTTPS origin reviewed before the final panel, without
+a saved-address fallback. Both routes require v13/input3 and Compact
+with the existing 1080p60 ceiling, 300s duration and concrete backend.
+Windows uses WGC; X11 uses the existing approved native root capture.
+Full Windows combined hosting now checks the input desktop as well
+as window visibility, and observed UI-pulse expiry cannot be renewed.
+No Android permission or runtime change. Physical lock, input and WAN
+acceptance still require actual owner-operated tests.

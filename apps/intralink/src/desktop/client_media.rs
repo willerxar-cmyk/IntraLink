@@ -82,7 +82,7 @@ impl Permit {
         );
         #[cfg(target_os = "windows")]
         ensure!(
-            intralink_input_win::indicator_visible(self.indicator),
+            intralink_input_win::indicator_on_input_desktop(self.indicator),
             "Local sharing indicator hidden or closed"
         );
         #[cfg(target_os = "linux")]
@@ -93,12 +93,28 @@ impl Permit {
         Ok(())
     }
     fn pulse(&self) -> Result<()> {
-        *self
+        let mut last = self
             .pulse
             .lock()
-            .map_err(|_| anyhow::anyhow!("Screen UI lease poisoned"))? = Instant::now();
+            .map_err(|_| anyhow::anyhow!("Screen UI lease poisoned"))?;
+        let now = Instant::now();
+        if self.stopped.load(Ordering::Acquire) || !renew_pulse(&mut last, now) {
+            self.stopped.store(true, Ordering::Release);
+            anyhow::bail!("Local screen UI lease ended");
+        }
         Ok(())
     }
+}
+
+fn renew_pulse(last: &mut Instant, now: Instant) -> bool {
+    if now
+        .checked_duration_since(*last)
+        .is_none_or(|elapsed| elapsed > UI_LEASE)
+    {
+        return false;
+    }
+    *last = now;
+    true
 }
 
 enum Listener {
@@ -618,6 +634,16 @@ fn capture_loop(
 mod tests {
     use super::*;
     use intralink_core::desktop::CodecMode;
+    #[test]
+    fn expired_screen_ui_pulse_cannot_be_renewed() {
+        let start = Instant::now();
+        let mut last = start;
+        assert!(renew_pulse(&mut last, start + Duration::from_millis(900)));
+        assert!(!renew_pulse(&mut last, start + Duration::from_millis(1901)));
+        assert_eq!(last, start + Duration::from_millis(900));
+        assert!(!renew_pulse(&mut last, start));
+    }
+
     #[test]
     fn combined_host_preserves_existing_negotiation_ceiling() {
         let config = VideoConfig::new(1080, 60, 75, 300)

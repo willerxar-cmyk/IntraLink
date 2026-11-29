@@ -17,7 +17,7 @@ use intralink_transport::{
         Delivery, bind_input_bound, bind_input_geometry, serve_input_bound, serve_input_geometry,
     },
 };
-use intralink_vault::Profile;
+use intralink_vault::{Direction, Profile};
 use std::net::SocketAddr;
 use tokio::sync::mpsc;
 

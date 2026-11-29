@@ -15,7 +15,6 @@ use crate::{
     input_command::EntryPortalMode,
     input_host::{WindowsInput, private_lan},
     input_ui::topology_store::{Observed, observe_base},
-    local::prompt_password,
 };
 use anyhow::{Context, Result, ensure};
 use intralink_core::{
@@ -428,7 +427,14 @@ impl Live {
         online: bool,
     ) -> Result<()> {
         let mut last_geometry = Instant::now();
+        let mut last_ui = Instant::now();
         loop {
+            let now = Instant::now();
+            ensure!(
+                now.duration_since(last_ui) <= Duration::from_secs(1),
+                "Local CLIENT UI lease expired"
+            );
+            last_ui = now;
             let phase = self.phase();
             dashboard.paint(details, phase)?;
             if dashboard.closed() {

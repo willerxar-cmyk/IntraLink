@@ -3,7 +3,47 @@ use super::*;
 
 impl Args {
     pub(crate) async fn run(self, path: &Path) -> Result<()> {
-        super::super::require_graphical_terminal()?;
+        self.run_inner(path, None).await
+    }
+
+    pub(in crate::desktop) async fn run_graphical(
+        path: &Path,
+        unlock: super::super::guided_control::Unlock,
+        bind: Option<SocketAddr>,
+        input_port: Option<u16>,
+        relay: Option<intralink_transport::online::RelayRoute>,
+    ) -> Result<()> {
+        let native_peer = relay.is_some();
+        Self {
+            controller: String::new(),
+            bind,
+            input_port,
+            online_relay: relay,
+            tailnet: false,
+            native_peer,
+            bound_display: true,
+            capture: CaptureBackend::Wgc,
+            seconds: 300,
+            fps: 60,
+            height: 1080,
+            quality: 75,
+            codec: crate::MediaMode::Compact,
+            entry_portal: None,
+            adaptive_resolution: false,
+            negotiate_codec: false,
+            negotiate_profile: true,
+        }
+        .run_inner(path, Some(unlock))
+        .await
+    }
+
+    async fn run_inner(
+        mut self,
+        path: &Path,
+        unlock: Option<super::super::guided_control::Unlock>,
+    ) -> Result<()> {
+        let guided = unlock.is_some();
+        super::super::guided_control::require_environment(guided)?;
         let tailnet = if self.tailnet {
             Some(
                 super::super::tailnet::Status::read()
@@ -45,9 +85,10 @@ impl Args {
         // through all workers and cleanup. No duplicate listener per profile.
         let screen_vault = SessionVault::lock(path, SessionKind::Screen)?;
         let _input_vault = SessionVault::lock(path, SessionKind::Input)?;
-        let password = prompt_password()?;
-        let profile = screen_vault.load(password.as_bytes())?;
-        drop(password);
+        let profile = super::super::guided_control::load(&screen_vault, unlock)?;
+        if guided {
+            self.controller = super::super::guided_host::select_base(&profile)?.0;
+        }
         ensure!(
             profile.role().can_receive(),
             "Profile cannot receive sessions"
@@ -104,7 +145,11 @@ impl Args {
                     "NATIVE PEER: {relay} / rendezvous only before direct admission. Ephemeral IPv4/IPv6 UDP sockets; no Tailscale daemon. Loss of direct path closes the lane."
                 );
                 (
-                    "NATIVE P2P (see terminal)".into(),
+                    if guided {
+                        "NATIVE P2P / REVIEWED HTTPS ORIGIN".into()
+                    } else {
+                        "NATIVE P2P (see terminal)".into()
+                    },
                     "DIRECT IP REQUIRED".into(),
                 )
             } else {
@@ -141,6 +186,18 @@ impl Args {
             input_route: &input_route,
             profile: &description,
         };
+        if guided {
+            if let Some(address) = screen_address {
+                super::super::guided_host::verify_local_route(address)?;
+            }
+            if let Some(origin) = self.online_relay.as_ref() {
+                super::super::guided_host::review_origin(
+                    origin,
+                    std::time::Instant::now() + Duration::from_secs(300),
+                    "INTRALINK / CLIENT CONTROL",
+                )?;
+            }
+        }
         let mut dashboard = Dashboard::open()?;
         println!(
             "BASE: {} ({peer})\nPrimary monitor: {} / {}x{}\nReview the separate permissions in the visible dashboard. No listener is open.",
@@ -150,6 +207,9 @@ impl Args {
             return Ok(());
         };
         approved.verify_primary()?;
+        if guided && let Some(address) = screen_address {
+            super::super::guided_host::verify_local_route(address)?;
+        }
         if self.bound_display {
             // Generate a fresh public random group identifier only after
             // explicit local approval. No key or binding is persisted.

@@ -4,7 +4,7 @@
 mod media;
 use self::media::{ApprovedMedia, ScreenLane};
 use super::CaptureBackend;
-use crate::{MediaMode, input_host::private_lan, local::prompt_password};
+use crate::{MediaMode, input_host::private_lan};
 use anyhow::{Context, Result, ensure};
 use intralink_core::{
     adaptive::ViewProtocol, desktop::VideoConfig, display_binding::DisplayBinding, input::Event,
@@ -375,7 +375,44 @@ impl Live {
 }
 impl Args {
     pub(crate) async fn run(self, path: &Path) -> Result<()> {
-        super::require_graphical_terminal()?;
+        self.run_inner(path, None).await
+    }
+
+    pub(in crate::desktop) async fn run_graphical(
+        path: &Path,
+        unlock: super::guided_control::Unlock,
+        bind: Option<SocketAddr>,
+        input_port: Option<u16>,
+        relay: Option<intralink_transport::online::RelayRoute>,
+    ) -> Result<()> {
+        let native_peer = relay.is_some();
+        Self {
+            controller: String::new(),
+            bind,
+            input_port,
+            online_relay: relay,
+            tailnet: false,
+            native_peer,
+            bound_display: true,
+            capture: CaptureBackend::Snapshot,
+            seconds: 300,
+            fps: 60,
+            height: 1080,
+            quality: 75,
+            codec: crate::MediaMode::Compact,
+            entry_portal: None,
+        }
+        .run_inner(path, Some(unlock))
+        .await
+    }
+
+    async fn run_inner(
+        mut self,
+        path: &Path,
+        unlock: Option<super::guided_control::Unlock>,
+    ) -> Result<()> {
+        let guided = unlock.is_some();
+        super::guided_control::require_environment(guided)?;
         ensure!(
             self.bound_display,
             "Linux client-desktop requires explicit --bound-display"
@@ -419,9 +456,10 @@ impl Args {
         )?;
         let screen_vault = SessionVault::lock(path, SessionKind::Screen)?;
         let _input_vault = SessionVault::lock(path, SessionKind::Input)?;
-        let password = prompt_password()?;
-        let profile = screen_vault.load(password.as_bytes())?;
-        drop(password);
+        let profile = super::guided_control::load(&screen_vault, unlock)?;
+        if guided {
+            self.controller = super::guided_host::select_base(&profile)?.0;
+        }
         ensure!(
             profile.role().can_receive(),
             "Profile cannot receive sessions"
@@ -447,7 +485,11 @@ impl Args {
                     "NATIVE PEER: {relay} / rendezvous only before direct admission. Ephemeral IPv4/IPv6 UDP sockets; no Tailscale daemon. Loss of direct path closes the lane."
                 );
                 (
-                    "NATIVE P2P (see terminal)".into(),
+                    if guided {
+                        "NATIVE P2P / REVIEWED HTTPS ORIGIN".into()
+                    } else {
+                        "NATIVE P2P (see terminal)".into()
+                    },
                     "DIRECT IP REQUIRED".into(),
                 )
             } else {
@@ -465,6 +507,18 @@ impl Args {
                 input_address.context("Missing input route")?.to_string(),
             )
         };
+        if guided {
+            if let Some(address) = screen_address {
+                super::guided_host::verify_local_route(address)?;
+            }
+            if let Some(origin) = self.online_relay.as_ref() {
+                super::guided_host::review_origin(
+                    origin,
+                    std::time::Instant::now() + Duration::from_secs(300),
+                    "INTRALINK / CLIENT CONTROL",
+                )?;
+            }
+        }
         let mut panel = ClientPanel::open(
             observed,
             ClientDetails {
@@ -498,6 +552,9 @@ impl Args {
             observe_primary()? == observed,
             "Approved X11 geometry changed"
         );
+        if guided && let Some(address) = screen_address {
+            super::guided_host::verify_local_route(address)?;
+        }
         let binding = DisplayBinding::new(
             *SecretKey::generate().public().as_bytes(),
             observed.monitor,

@@ -109,7 +109,7 @@ fn inbound_peers(profile: &Profile) -> Vec<&Peer> {
         .collect()
 }
 
-fn select_base(profile: &Profile) -> Result<(String, EndpointId)> {
+pub(super) fn select_base(profile: &Profile) -> Result<(String, EndpointId)> {
     let peers = inbound_peers(profile);
     let labels = peers
         .iter()
@@ -223,10 +223,10 @@ fn reviewed_origin(origin: &RelayRoute) -> Result<String> {
     Ok(canonical)
 }
 
-fn review_origin(origin: &RelayRoute, deadline: Instant) -> Result<()> {
+pub(super) fn review_origin(origin: &RelayRoute, deadline: Instant, heading: &str) -> Result<()> {
     let canonical = reviewed_origin(origin)?;
     approve_screen_page(deadline, "NEXT REVIEW", |canvas, remaining| {
-        label(canvas, 48, 20, "INTRALINK / SHARE MY SCREEN", 2, ACCENT);
+        label(canvas, 48, 20, heading, 2, ACCENT);
         label(canvas, 48, 49, "REVIEW INTERNET DIRECT P2P", 3, INK);
         label(canvas, 48, 99, "TRUSTED HTTPS RENDEZVOUS", 2, INK);
         for (index, row) in canonical.as_bytes().chunks(72).enumerate() {
@@ -432,7 +432,7 @@ pub(super) async fn run(
     };
     let deadline = Instant::now() + Duration::from_secs(300);
     if let Some(origin) = &native {
-        review_origin(origin, deadline)?;
+        review_origin(origin, deadline, "INTRALINK / SHARE MY SCREEN")?;
     }
     let review = ShareReview {
         name: &name,

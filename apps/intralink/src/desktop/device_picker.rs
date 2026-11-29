@@ -344,6 +344,13 @@ pub(crate) enum Kind {
     Control {
         native: bool,
     },
+    #[cfg(any(
+        all(target_os = "windows", feature = "input-preview"),
+        all(target_os = "linux", feature = "input-x11-preview")
+    ))]
+    GuidedControl {
+        native: bool,
+    },
     #[cfg(all(target_os = "windows", feature = "input-preview"))]
     Input(Protocol),
 }
@@ -356,7 +363,7 @@ impl Kind {
                 all(target_os = "windows", feature = "input-preview"),
                 all(target_os = "linux", feature = "input-x11-preview")
             ))]
-            Self::Control { native } => native,
+            Self::Control { native } | Self::GuidedControl { native } => native,
             _ => false,
         }
     }
@@ -368,7 +375,7 @@ impl Kind {
                 all(target_os = "windows", feature = "input-preview"),
                 all(target_os = "linux", feature = "input-x11-preview")
             ))]
-            Self::Control { .. } => None,
+            Self::Control { .. } | Self::GuidedControl { .. } => None,
             #[cfg(all(target_os = "windows", feature = "input-preview"))]
             Self::Input(protocol) => {
                 let ids = _devices.iter().map(|device| device.id).collect::<Vec<_>>();
@@ -391,6 +398,13 @@ pub(super) fn supports_private_screen(peer: &Peer) -> bool {
 }
 
 fn eligible(peer: &Peer, kind: Kind) -> bool {
+    #[cfg(any(
+        all(target_os = "windows", feature = "input-preview"),
+        all(target_os = "linux", feature = "input-x11-preview")
+    ))]
+    if matches!(kind, Kind::GuidedControl { native: false }) {
+        return supports_private_screen(peer);
+    }
     peer.direction() == Direction::Outbound
         && if matches!(kind, Kind::PrivateScreen) {
             supports_private_screen(peer)
@@ -419,6 +433,20 @@ pub(super) async fn choose_graphical_screen(
         Kind::PrivateScreen
     };
     Ok(choose_inner(profile, kind, true).await?.0)
+}
+
+#[cfg(any(
+    all(target_os = "windows", feature = "input-preview"),
+    all(target_os = "linux", feature = "input-x11-preview")
+))]
+pub(super) async fn choose_graphical_control(
+    profile: &Profile,
+    native: bool,
+) -> Result<Vec<String>> {
+    super::require_graphical_environment()?;
+    Ok(choose_inner(profile, Kind::GuidedControl { native }, true)
+        .await?
+        .0)
 }
 
 async fn choose_inner(
@@ -456,7 +484,7 @@ async fn choose_inner(
         all(target_os = "windows", feature = "input-preview"),
         all(target_os = "linux", feature = "input-x11-preview")
     ))]
-    if matches!(kind, Kind::Control { .. }) {
+    if matches!(kind, Kind::Control { .. } | Kind::GuidedControl { .. }) {
         selection.control = true;
     }
     let mut hints = Hints::new();

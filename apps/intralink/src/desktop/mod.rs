@@ -26,6 +26,11 @@ pub use calibration::ProfileCheckArgs;
 pub mod decoder_ipc;
 #[cfg(all(target_os = "windows", feature = "nvenc-preview"))]
 mod decoder_process;
+#[cfg(any(
+    all(target_os = "windows", feature = "input-preview"),
+    all(target_os = "linux", feature = "input-x11-preview")
+))]
+mod guided_control;
 mod guided_host;
 #[cfg(all(target_os = "windows", feature = "nvenc-preview"))]
 pub mod h264_check;

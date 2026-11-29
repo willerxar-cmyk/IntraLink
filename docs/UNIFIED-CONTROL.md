@@ -213,3 +213,24 @@ paired clients. Native routes require direct IP before application streams;
 ordinary relay-only and native cards remain unchanged. The remote KVM
 preview uses the same fresh ACK admission, local review and visible ARM
 as the Tailnet preview. See NATIVE-PEER.md for constraints.
+
+## Guided BASE combined workspace (2026-11-29)
+
+Use the role-aware graphical launcher, unlock and choose **Control
+Devices / Screen and Keyboard**. Select LAN, Internet Direct P2P or the
+separate Internet Spatial KVM preview. The private LAN selection filters
+saved private IPv4 CLIENT routes and uses one explicit, distinct input
+port (standard 45101 or reviewed alternative). Internet routes pin the
+same identities and discard any saved address as a dial fallback. Spatial
+preview requires 2-8 selected CLIENTs and explicit native direct routing.
+Choose up to eight devices, then review every full pinned identity,
+the complete trusted HTTPS origin for native routing and the exact
+selected route/ports. The existing BASE workspace opens SAFE; the
+operator separately starts SCREEN and INPUT and explicitly arms control.
+Each CLIENT must independently approve the corresponding capability.
+For spatial control, current authenticated display bindings, layout
+review, neutral input, fresh ARM, recent ACKs and existing single-owner
+handoff rules still apply. No automatic control, relay downgrade or
+reconnect. Portable builds without the relevant native combined engine
+do not offer these actions. CLI commands and their terminal checks
+remain unchanged.

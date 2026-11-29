@@ -539,3 +539,31 @@ guard; not an atomic OS lock or guarantee about already queued bytes.
 Physical lock, suspend, display changes and WAN tests are still
 required. Do not expose this guided native host in portable/X11
 builds until equivalent safeguards are implemented and qualified.
+
+## Guided combined desktop admission (2026-11-29)
+
+The explicit graphical entry is not a CLI TTY bypass: only the wizard
+can supply its typed local unlock context. The old exclusive wizard
+lock is dropped; both existing session capability leases are acquired
+in fixed order, the profile is decrypted again and local identity and
+role are compared. The password is discarded after load. Select the
+actual pinned BASE/CLIENT grant from that freshly loaded profile.
+BASE reviews all identities and route intent before outbound registration.
+LAN uses only saved private IPv4 routes and distinct nonzero input/screen
+ports; native guided routes never retain a saved address as a fallback
+and use the full canonical reviewed HTTPS origin. Spatial native routing
+is separately explicit and requires at least two CLIENTs. The CLIENT
+native panel/dashboard is the authority for independent scope selection;
+the BASE review does not grant remote capabilities. Input always starts
+SAFE and requires existing explicit ARM, matching current binding for
+visual control, bounded ACKs, release and stop rules. No new ALPN,
+persistent grant, input sink or capture backend.
+
+Windows combined CLIENT dashboard and screen worker now require the
+read-only active input-desktop flag in addition to window visibility.
+The existing one-second media UI lease refuses renewal after expiry;
+an observed UI-loop gap over one second closes the combined CLIENT
+before further routine polling. These are sampled checks, not atomic
+OS/transport guarantees. X11 retains existing native panel/local-grant
+checks. Physical lock/suspend, visibility and release tests remain
+necessary. Android is not touched in this cycle.

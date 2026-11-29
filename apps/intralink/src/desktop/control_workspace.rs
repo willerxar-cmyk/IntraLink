@@ -4,6 +4,7 @@
 use super::*;
 use crate::desktop::overview::{CardState, Overview};
 use intralink_core::{overview, workspace::MAX_DEVICES};
+use std::path::Path;
 
 const OVERVIEW_REFRESH: Duration = Duration::from_millis(100);
 

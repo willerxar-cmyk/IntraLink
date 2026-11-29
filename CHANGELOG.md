@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased - Guided combined desktop and spatial KVM
+
+- Add role-aware Control Devices and Allow Control to the graphical home for the full Windows and native X11 combined builds. Reuse existing independent screen and keyboard/mouse engines and safe workspaces, including multi-CLIENT layout.
+- Add explicit guided private LAN, direct native P2P and opt-in native spatial BASE route selection. Review every pinned CLIENT, complete canonical HTTPS origin, and both LAN ports; retain an advanced input-port option without changing saved grants.
+- Reopen and authenticate the profile under both existing session leases, fence local identity/role, require v13/input3, and retain both independently authorized capability lifetimes. Preserve interactive CLI entry checks and existing legacy routes.
+- Strengthen the existing Windows combined CLIENT indicator with input-desktop visibility and nonrenewable local UI expiry. X11 retains its native local grant and panel checks.
+- Preserve Android Preview.25; physical Android qualification is deferred while the test device is unavailable.
+
 ## Unreleased - Guided Windows CLIENT internet direct screen
 
 - Offer Share My Screen / Internet Direct P2P from the full Windows guided home only for a receiving role with an inbound pin. Review the complete explicit TLS rendezvous origin, BASE identity, primary display and WGC-only read-only profile.

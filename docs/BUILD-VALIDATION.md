@@ -492,3 +492,18 @@ or network. Run existing LAN review, indicator and two-source
 generated viewer tests again. Actual generated Windows/Linux LAN
 fixture remains separate from owner-operated WAN/physical input.
 See benchmarks/desktop-guided-native-client-20261129.txt.
+
+## Combined guided BASE/CLIENT qualification
+
+Build the same source with strict Clippy in the workspace, portable
+desktop and both full Windows/X11 feature sets. Ordinary tests cover
+fresh unlock identity/role, guided route and complete pin review,
+private distinct ports, native address-fallback rejection, up to eight
+distinct CLIENTs and irreversible media UI-pulse expiry. Re-run existing
+explicit generated native combined CLIENT, independent BASE stops,
+bound visual matching and multi-CLIENT release-before-switch tests.
+On Linux use the existing isolated X11 sysroot and controlled Xvfb
+fixtures for native input/capture tests; never send test input to a
+user desktop. Real physical paired input, owner-operated graphical
+review and WAN are distinct gates. Keep exact candidate SHA and
+archive verification separate. No Android run while unavailable.

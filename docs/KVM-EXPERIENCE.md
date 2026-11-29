@@ -301,3 +301,19 @@ topology and input workers remain intact. Next integrate combined
 screen/input and independent scope/stop controls into the graphical
 home, then extend native host to X11 with its real visibility and
 session guards. Do not show online status from a saved grant.
+
+## Combined guided device home and explicit spatial preview
+
+The home now exposes the existing unified BASE and CLIENT engines rather
+than creating another remote-control implementation. Full Windows
+(WGC/input) and native X11 builds offer a role-appropriate combined
+action after pairing. Choose LAN, native direct P2P, or the separate
+2-8 CLIENT native spatial BASE option. Native CLIENT uses the ordinary
+Internet Direct P2P combined option; it still reviews and approves
+each scope separately. All routes open the existing SAFE workspace
+and existing stop-only CLIENT dashboard. Multi-device selection,
+current display-bound layout review, card/map navigation, separate
+screen workers, exclusive keyboard/mouse ownership and release-before-
+switch continue to use the existing engines. Advanced local port choice
+is optional; no remote IP entry is required for native identity-only
+pairing. A saved grant does not claim online presence.

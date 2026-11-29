@@ -56,6 +56,11 @@ pub(super) enum Kind {
     Offer,
     Reply,
     PrivateRoute,
+    #[cfg(any(
+        all(target_os = "windows", feature = "input-preview"),
+        all(target_os = "linux", feature = "input-x11-preview")
+    ))]
+    InputPort,
     Rendezvous,
 }
 
@@ -67,6 +72,11 @@ impl Kind {
             Self::BaseCard => MAX_CARD_BYTES,
             Self::Offer | Self::Reply => MAX_CODE_BYTES,
             Self::PrivateRoute => 21,
+            #[cfg(any(
+                all(target_os = "windows", feature = "input-preview"),
+                all(target_os = "linux", feature = "input-x11-preview")
+            ))]
+            Self::InputPort => 5,
             Self::Rendezvous => 512,
         }
     }
@@ -89,6 +99,11 @@ impl Kind {
             Self::BaseCard => c.is_ascii_graphic(),
             Self::Offer | Self::Reply => c.is_ascii_alphanumeric() || matches!(c, '.' | '_' | '-'),
             Self::PrivateRoute => c.is_ascii_digit() || matches!(c, '.' | ':'),
+            #[cfg(any(
+                all(target_os = "windows", feature = "input-preview"),
+                all(target_os = "linux", feature = "input-x11-preview")
+            ))]
+            Self::InputPort => c.is_ascii_digit(),
             Self::Rendezvous => {
                 c.is_ascii_alphanumeric() || matches!(c, '.' | ':' | '/' | '-' | '[' | ']')
             }
@@ -111,6 +126,11 @@ impl Kind {
                 (value.starts_with("IL1A.") || value.starts_with("IL2A.")) && value.len() > 5
             }
             Self::PrivateRoute => private_route(value).is_some(),
+            #[cfg(any(
+                all(target_os = "windows", feature = "input-preview"),
+                all(target_os = "linux", feature = "input-x11-preview")
+            ))]
+            Self::InputPort => value.parse::<u16>().is_ok_and(|port| port != 0),
             Self::Rendezvous => rendezvous(value).is_ok(),
         }
     }

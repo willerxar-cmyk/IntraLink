@@ -183,7 +183,7 @@ impl Dashboard {
         self.window.get_window_handle() as usize
     }
     pub fn visible(&self) -> bool {
-        self.window.is_open() && intralink_input_win::indicator_visible(self.handle())
+        self.window.is_open() && intralink_input_win::indicator_on_input_desktop(self.handle())
     }
     pub fn closed(&self) -> bool {
         !self.visible() || self.window.is_key_down(Key::Escape)

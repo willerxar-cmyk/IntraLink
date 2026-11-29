@@ -236,7 +236,20 @@ enum HomeAction {
     NativeScreens,
     ShareLocal,
     ShareNative,
+    Control,
+    AllowControl,
     Pair,
+}
+
+fn combined_available() -> bool {
+    cfg!(any(
+        all(
+            target_os = "windows",
+            feature = "input-preview",
+            feature = "wgc-preview"
+        ),
+        all(target_os = "linux", feature = "input-x11-preview")
+    ))
 }
 
 fn home_actions(profile: &Profile) -> Vec<HomeAction> {
@@ -255,6 +268,9 @@ fn home_actions(profile: &Profile) -> Vec<HomeAction> {
             .any(|peer| peer.direction() == Direction::Outbound)
         {
             choices.push(HomeAction::NativeScreens);
+            if combined_available() {
+                choices.push(HomeAction::Control);
+            }
         }
     }
     if profile.role().can_receive()
@@ -264,6 +280,9 @@ fn home_actions(profile: &Profile) -> Vec<HomeAction> {
             .any(|peer| peer.direction() == Direction::Inbound)
     {
         choices.push(HomeAction::ShareLocal);
+        if combined_available() {
+            choices.push(HomeAction::AllowControl);
+        }
         if super::guided_host::native_available() {
             choices.push(HomeAction::ShareNative);
         }
@@ -279,6 +298,8 @@ impl HomeAction {
             Self::NativeScreens => "VIEW SCREENS / INTERNET DIRECT P2P",
             Self::ShareLocal => "SHARE MY SCREEN / LOCAL WI-FI OR LAN",
             Self::ShareNative => "SHARE MY SCREEN / INTERNET DIRECT P2P",
+            Self::Control => "CONTROL DEVICES / SCREEN AND KEYBOARD",
+            Self::AllowControl => "ALLOW CONTROL / INDEPENDENT APPROVAL",
             Self::Pair => "PAIR A DEVICE / SECURE QR AND CODES",
         }
     }
@@ -344,7 +365,16 @@ fn run_action(path: &Path, cb: &mut Option<arboard::Clipboard>) -> Result<()> {
         .count();
     let bases = profile.peers().len() - clients;
     let detail = format!("{role} / {clients} SAVED CLIENTS / {bases} SAVED BASES / NOT CONNECTED");
-    let selection = home[pairing_form::choose("YOUR DEVICES", &detail, &labels)?];
+    let selection = home[if labels.len() <= 5 {
+        pairing_form::choose("YOUR DEVICES", &detail, &labels)?
+    } else {
+        pairing_form::choose_list(
+            "YOUR DEVICES",
+            &detail,
+            &labels.iter().map(|s| s.to_string()).collect::<Vec<_>>(),
+        )?
+    }];
+
     if selection != HomeAction::Pair {
         let native = if matches!(
             selection,
@@ -364,7 +394,30 @@ fn run_action(path: &Path, cb: &mut Option<arboard::Clipboard>) -> Result<()> {
         let role = profile.role();
         drop(profile);
         drop(vault);
-        let result = if matches!(selection, HomeAction::ShareLocal | HomeAction::ShareNative) {
+        let result = if matches!(selection, HomeAction::Control | HomeAction::AllowControl) {
+            #[cfg(any(
+                all(target_os = "windows", feature = "input-preview"),
+                all(target_os = "linux", feature = "input-x11-preview")
+            ))]
+            {
+                let unlock = super::guided_control::Unlock::new(pass, identity, role);
+                crate::local::run_async(|| {
+                    super::guided_control::run(
+                        path,
+                        unlock,
+                        selection == HomeAction::AllowControl,
+                        cb,
+                    )
+                })
+            }
+            #[cfg(not(any(
+                all(target_os = "windows", feature = "input-preview"),
+                all(target_os = "linux", feature = "input-x11-preview")
+            )))]
+            {
+                anyhow::bail!("Combined desktop control is unavailable in this build")
+            }
+        } else if matches!(selection, HomeAction::ShareLocal | HomeAction::ShareNative) {
             crate::local::run_async(|| {
                 super::guided_host::run(path, pass, identity, role, native, cb)
             })
@@ -377,9 +430,9 @@ fn run_action(path: &Path, cb: &mut Option<arboard::Clipboard>) -> Result<()> {
             Ok(()) => {}
             Err(error) if error.is::<pairing_form::Canceled>() => {}
             Err(error) => {
-                eprintln!("Guided screen session: {error:#}");
+                eprintln!("Guided device session: {error:#}");
                 pairing_form::choose(
-                    "SCREEN SESSION NOT AVAILABLE",
+                    "DEVICE SESSION NOT AVAILABLE",
                     "CHECK PEER APPROVAL / SELECTED ROUTE / LOCAL VAULT",
                     &["BACK"],
                 )?;
@@ -475,6 +528,9 @@ mod tests {
             None,
         )?)?;
         let mut expected = vec![HomeAction::ShareLocal];
+        if combined_available() {
+            expected.push(HomeAction::AllowControl);
+        }
         if super::super::guided_host::native_available() {
             expected.push(HomeAction::ShareNative);
         }
@@ -486,34 +542,27 @@ mod tests {
             Direction::Outbound,
             Some(PairingRoute::native_peer()),
         )?)?;
-        assert_eq!(
-            home_actions(&base),
-            vec![HomeAction::NativeScreens, HomeAction::Pair]
-        );
+        let mut expected_base = vec![HomeAction::NativeScreens];
+        if combined_available() {
+            expected_base.push(HomeAction::Control);
+        }
+        expected_base.push(HomeAction::Pair);
+        assert_eq!(home_actions(&base), expected_base);
         base.add_peer(Peer::new(
             "public",
             Profile::new(Role::Host).public_id(),
             Direction::Outbound,
             Some(Route::new("8.8.8.8", 45100)?),
         )?)?;
-        assert_eq!(
-            home_actions(&base),
-            vec![HomeAction::NativeScreens, HomeAction::Pair]
-        );
+        assert_eq!(home_actions(&base), expected_base);
         base.add_peer(Peer::new(
             "lan",
             Profile::new(Role::Host).public_id(),
             Direction::Outbound,
             Some(Route::new("192.168.1.10", 45100)?),
         )?)?;
-        assert_eq!(
-            home_actions(&base),
-            vec![
-                HomeAction::LocalScreens,
-                HomeAction::NativeScreens,
-                HomeAction::Pair
-            ]
-        );
+        expected_base.insert(0, HomeAction::LocalScreens);
+        assert_eq!(home_actions(&base), expected_base);
         Ok(())
     }
     #[test]
