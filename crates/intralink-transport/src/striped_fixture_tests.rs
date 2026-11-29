@@ -308,3 +308,152 @@ async fn striped_fixture_adaptive_repair_after_share_change_and_lost_ack() -> Re
     assert_eq!(acknowledged.load(Ordering::Acquire), 0);
     Ok(())
 }
+
+#[tokio::test]
+async fn striped_fixture_sliding_real_quic_continuous_refill_and_compact() -> Result<()> {
+    for mode in [Mode::WindowSliding, Mode::WindowSlidingCompact] {
+        let config = Config::new(
+            mode,
+            16,
+            if mode.compact() {
+                window_wire::COMPACT_LIMIT
+            } else {
+                6 * window_wire::FRAGMENT + 17
+            },
+        )?;
+        let (sent, received) = run_loopback(config).await?;
+        for summary in [sent, received] {
+            let stats = summary.sliding.context("Missing sliding metrics")?;
+            assert_eq!(summary.records, 16);
+            assert_eq!(summary.window_peak_records, 4);
+            assert_eq!(stats.refills, 12);
+            assert!(stats.reused >= 11);
+            assert!(stats.peak_capacity <= 4 * config.bytes);
+            assert_eq!(summary.repaired_bytes, 0);
+            assert_eq!(
+                summary.window_codec_records,
+                if mode.compact() { 16 } else { 0 }
+            );
+        }
+    }
+    Ok(())
+}
+
+#[tokio::test]
+async fn striped_fixture_sliding_later_records_complete_before_base() -> Result<()> {
+    let config = Config::new(Mode::WindowSlidingCompact, 12, window_wire::COMPACT_LIMIT)?;
+    let published = AtomicUsize::new(0);
+    let acknowledged = AtomicUsize::new(0);
+    let (sent, received) = loopback(config, Fault::SlowPrimary, &published, &acknowledged).await?;
+    assert_eq!(published.load(Ordering::Acquire), 12);
+    assert_eq!(acknowledged.load(Ordering::Acquire), 12);
+    assert_eq!(sent.bytes, received.bytes);
+    assert_eq!(received.window_codec_records, 12);
+    let stats = received.sliding.context("Missing sliding statistics")?;
+    assert!(stats.out_of_order > 0);
+    assert_eq!(stats.refills, 8);
+    Ok(())
+}
+
+#[tokio::test]
+async fn striped_fixture_sliding_real_secondary_cutover_and_deadline() -> Result<()> {
+    for mode in [
+        Mode::WindowSlidingCutover,
+        Mode::WindowSlidingCompactCutover,
+    ] {
+        let config = Config::new(
+            mode,
+            16,
+            if mode.compact() {
+                window_wire::COMPACT_LIMIT
+            } else {
+                6 * window_wire::FRAGMENT
+            },
+        )?;
+        let (sent, received) = run_loopback(config).await?;
+        for summary in [sent, received] {
+            assert_eq!(summary.records, 16);
+            assert_eq!(summary.primary_only_records, 8);
+            assert!(summary.repaired_records >= 1 && summary.repaired_records <= 4);
+            assert!(summary.repaired_bytes > 0);
+            assert_eq!(
+                summary.sliding.context("Missing sliding stats")?.refills,
+                12
+            );
+        }
+    }
+    let config = Config::new(Mode::WindowSliding, 12, 4 * window_wire::FRAGMENT)?;
+    let published = AtomicUsize::new(0);
+    let acknowledged = AtomicUsize::new(0);
+    let (sent, received) = loopback(config, Fault::Delayed, &published, &acknowledged).await?;
+    assert_eq!(published.load(Ordering::Acquire), 12);
+    assert_eq!(acknowledged.load(Ordering::Acquire), 12);
+    assert_eq!(sent.repaired_bytes, received.repaired_bytes);
+    assert!(sent.repaired_bytes >= 2 * window_wire::FRAGMENT as u64);
+    Ok(())
+}
+
+#[tokio::test]
+async fn striped_fixture_sliding_invalid_wire_and_ambiguous_ack_fail_closed() -> Result<()> {
+    let config = Config::new(Mode::WindowSliding, 8, 4 * window_wire::FRAGMENT)?;
+    for fault in [
+        Fault::WrongGroup,
+        Fault::WrongPeer,
+        Fault::WrongRecord,
+        Fault::Corrupt,
+        Fault::Truncated,
+        Fault::BadAdmission,
+        Fault::BadRecordBinding,
+        Fault::BadSecondaryBinding,
+        Fault::BadOrderedReceipt,
+        Fault::ExtraPrimaryByte,
+        Fault::BadRepairMask,
+        Fault::PrimaryDuringRepair,
+        Fault::RepeatedRepair,
+        Fault::LostAck,
+        Fault::BadEnd,
+    ] {
+        let published = AtomicUsize::new(0);
+        let acknowledged = AtomicUsize::new(0);
+        assert!(
+            loopback(config, fault, &published, &acknowledged)
+                .await
+                .is_err(),
+            "Unexpected success for fault"
+        );
+        assert_eq!(
+            published.load(Ordering::Acquire),
+            if fault == Fault::BadEnd {
+                8
+            } else {
+                usize::from(matches!(fault, Fault::LostAck | Fault::BadOrderedReceipt))
+            }
+        );
+        assert_eq!(
+            acknowledged.load(Ordering::Acquire),
+            if fault == Fault::BadEnd { 8 } else { 0 }
+        );
+    }
+    Ok(())
+}
+
+#[tokio::test]
+async fn striped_fixture_sliding_partial_secondary_repairs_only_missing_fragment() -> Result<()> {
+    let config = Config::new(Mode::WindowSliding, 1, 4 * window_wire::FRAGMENT)?;
+    let published = AtomicUsize::new(0);
+    let acknowledged = AtomicUsize::new(0);
+    let (sent, received) = loopback(
+        config,
+        Fault::SlidingSecondaryPartial,
+        &published,
+        &acknowledged,
+    )
+    .await?;
+    assert_eq!(published.load(Ordering::Acquire), 1);
+    assert_eq!(acknowledged.load(Ordering::Acquire), 1);
+    for summary in [sent, received] {
+        assert_eq!(summary.repaired_records, 1);
+        assert_eq!(summary.repaired_bytes, window_wire::FRAGMENT as u64);
+    }
+    Ok(())
+}

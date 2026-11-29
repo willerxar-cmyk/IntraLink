@@ -16,6 +16,10 @@ pub enum Mode {
     WindowAdaptiveCutover,
     WindowAdaptiveCompact,
     WindowAdaptiveCompactCutover,
+    WindowSliding,
+    WindowSlidingCutover,
+    WindowSlidingCompact,
+    WindowSlidingCompactCutover,
 }
 impl Mode {
     pub fn parse(value: &str) -> Result<Self> {
@@ -33,8 +37,12 @@ impl Mode {
             "window-adaptive-cutover" => Ok(Self::WindowAdaptiveCutover),
             "window-adaptive-compact" => Ok(Self::WindowAdaptiveCompact),
             "window-adaptive-compact-cutover" => Ok(Self::WindowAdaptiveCompactCutover),
+            "window-sliding" => Ok(Self::WindowSliding),
+            "window-sliding-cutover" => Ok(Self::WindowSlidingCutover),
+            "window-sliding-compact" => Ok(Self::WindowSlidingCompact),
+            "window-sliding-compact-cutover" => Ok(Self::WindowSlidingCompactCutover),
             _ => anyhow::bail!(
-                "Expected a supported single, streams, connections, repair, window or window-adaptive mode (including cutover and Compact variants)"
+                "Expected a supported single, streams, connections, repair, window, window-adaptive or window-sliding mode (including cutover and Compact variants)"
             ),
         }
     }
@@ -54,6 +62,10 @@ impl Mode {
             Self::WindowAdaptiveCutover => 11,
             Self::WindowAdaptiveCompact => 12,
             Self::WindowAdaptiveCompactCutover => 13,
+            Self::WindowSliding => 14,
+            Self::WindowSlidingCutover => 15,
+            Self::WindowSlidingCompact => 16,
+            Self::WindowSlidingCompactCutover => 17,
         }
     }
 
@@ -66,6 +78,7 @@ impl Mode {
             self,
             Self::Window | Self::WindowCutover | Self::WindowCompact | Self::WindowCompactCutover
         ) || self.adaptive()
+            || self.sliding()
     }
 
     pub(super) fn compact(self) -> bool {
@@ -75,6 +88,8 @@ impl Mode {
                 | Self::WindowCompactCutover
                 | Self::WindowAdaptiveCompact
                 | Self::WindowAdaptiveCompactCutover
+                | Self::WindowSlidingCompact
+                | Self::WindowSlidingCompactCutover
         )
     }
     pub(super) fn window_cutover(self) -> bool {
@@ -84,6 +99,18 @@ impl Mode {
                 | Self::WindowCompactCutover
                 | Self::WindowAdaptiveCutover
                 | Self::WindowAdaptiveCompactCutover
+                | Self::WindowSlidingCutover
+                | Self::WindowSlidingCompactCutover
+        )
+    }
+
+    pub(super) fn sliding(self) -> bool {
+        matches!(
+            self,
+            Self::WindowSliding
+                | Self::WindowSlidingCutover
+                | Self::WindowSlidingCompact
+                | Self::WindowSlidingCompactCutover
         )
     }
 
@@ -98,7 +125,9 @@ impl Mode {
     }
 
     pub(super) fn alpn(self) -> &'static [u8] {
-        if self.adaptive() {
+        if self.sliding() {
+            SLIDING_ALPN
+        } else if self.adaptive() {
             ADAPTIVE_ALPN
         } else if self.window() {
             WINDOW_ALPN
@@ -143,7 +172,9 @@ impl Config {
 
     pub(super) fn hello(self, group: [u8; 32]) -> [u8; HELLO_BYTES] {
         let mut out = [0; HELLO_BYTES];
-        out[..4].copy_from_slice(if self.mode.adaptive() {
+        out[..4].copy_from_slice(if self.mode.sliding() {
+            b"ILW4"
+        } else if self.mode.adaptive() {
             b"ILW3"
         } else if self.mode.window() {
             b"ILW2"
@@ -183,6 +214,7 @@ pub struct Summary {
     window_paths: Option<(path_metrics::Monitor, path_metrics::Monitor)>,
     pub(super) adaptive_allocation: Option<adaptive::Allocation>,
     pub(super) adaptive_confidence: Option<adaptive::Confidence>,
+    pub(super) sliding: Option<sliding::Stats>,
 }
 impl Summary {
     pub(super) fn new(config: Config, started: Instant, connections: usize) -> Self {
@@ -202,6 +234,7 @@ impl Summary {
             window_paths: None,
             adaptive_allocation: None,
             adaptive_confidence: None,
+            sliding: None,
         }
     }
 
@@ -221,6 +254,7 @@ impl Summary {
         self.window_paths = Some((metrics.primary_paths, metrics.secondary_paths));
         self.adaptive_allocation = metrics.allocation;
         self.adaptive_confidence = metrics.confidence;
+        self.sliding = metrics.sliding;
         self.with_recovery(metrics.recovery)
     }
 
@@ -257,6 +291,9 @@ impl Summary {
         }
         if let Some(confidence) = &self.adaptive_confidence {
             confidence.report(role);
+        }
+        if let Some(sliding) = &self.sliding {
+            sliding.report(role);
         }
     }
 }

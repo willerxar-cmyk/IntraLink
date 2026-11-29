@@ -16,16 +16,21 @@ use tokio::time::timeout;
 
 #[path = "stripe_adaptive.rs"]
 mod adaptive;
+#[path = "stripe_window_codec.rs"]
+mod codec;
 #[path = "stripe_path_metrics.rs"]
 mod path_metrics;
 #[path = "stripe_repair.rs"]
 mod repair;
+#[path = "stripe_sliding.rs"]
+mod sliding;
 #[path = "stripe_window_wire.rs"]
 mod window_wire;
 
 const ALPN: &[u8] = b"intralink/fixture/stripe/1";
 const WINDOW_ALPN: &[u8] = b"intralink/fixture/stripe-window/2";
 const ADAPTIVE_ALPN: &[u8] = b"intralink/fixture/stripe-window/3";
+const SLIDING_ALPN: &[u8] = b"intralink/fixture/stripe-window/4";
 const HELLO_BYTES: usize = 43;
 const IO: Duration = Duration::from_secs(5);
 const STARTUP: Duration = Duration::from_secs(20);
@@ -70,6 +75,20 @@ enum Fault {
     BadTiming,
     #[cfg(test)]
     BadRepairMask,
+    #[cfg(test)]
+    BadAdmission,
+    #[cfg(test)]
+    BadRecordBinding,
+    #[cfg(test)]
+    ExtraPrimaryByte,
+    #[cfg(test)]
+    BadEnd,
+    #[cfg(test)]
+    SlidingSecondaryPartial,
+    #[cfg(test)]
+    BadSecondaryBinding,
+    #[cfg(test)]
+    BadOrderedReceipt,
 }
 impl Fault {
     fn wrong_group(self) -> bool {
@@ -274,6 +293,25 @@ async fn sender(
     }
     let connections = 1 + usize::from(second.is_some());
     let started = Instant::now();
+    if config.mode.sliding() {
+        let metrics = sliding::send(
+            repair::Lanes {
+                control_tx,
+                control_rx,
+                primary: lane0,
+                secondary: lane1,
+                #[cfg(test)]
+                primary_connection: first.clone(),
+                secondary_connection: second.context("Sliding requires a separate connection")?,
+            },
+            &first,
+            config,
+            fault,
+            acknowledged,
+        )
+        .await?;
+        return Ok(Summary::new(config, started, connections).with_window(metrics));
+    }
     if config.mode.window() {
         let metrics = window_wire::send(
             repair::Lanes {
@@ -430,6 +468,25 @@ async fn receiver(
     }
     let connections = 1 + usize::from(second.is_some());
     let started = Instant::now();
+    if config.mode.sliding() {
+        let metrics = sliding::receive(
+            repair::Lanes {
+                control_tx,
+                control_rx,
+                primary: lane0,
+                secondary: lane1,
+                #[cfg(test)]
+                primary_connection: first.clone(),
+                secondary_connection: second.context("Sliding requires a separate connection")?,
+            },
+            &first,
+            config,
+            fault,
+            published,
+        )
+        .await?;
+        return Ok(Summary::new(config, started, connections).with_window(metrics));
+    }
     if config.mode.window() {
         let metrics = window_wire::receive(
             repair::Lanes {
@@ -596,7 +653,9 @@ pub async fn run_loopback(config: Config) -> Result<(Summary, Summary)> {
             && sent.window_peak_records == received.window_peak_records
             && sent.window_peak_payload_bytes == received.window_peak_payload_bytes
             && sent.window_codec_records == received.window_codec_records
-            && sent.adaptive_allocation == received.adaptive_allocation,
+            && sent.adaptive_allocation == received.adaptive_allocation
+            && sent.sliding.as_ref().map(|s| s.refills)
+                == received.sliding.as_ref().map(|s| s.refills),
         "Stripe record/ACK counts differ"
     );
     Ok((sent, received))

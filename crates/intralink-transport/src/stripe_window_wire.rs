@@ -3,16 +3,14 @@
 use super::*;
 use crate::stripe_window::{FrameKind, Insertion, Manifest, Window};
 use tokio::{sync::mpsc, time::Instant as Clock};
-#[path = "stripe_window_codec.rs"]
-mod codec;
 pub(super) const COMPACT_LIMIT: usize = codec::ENCODED_LIMIT;
 
 const WIDTH: usize = 4;
 pub(super) const FRAGMENT: usize = MAX_FRAME_BYTES.div_ceil(64);
 const SECONDARY_BUDGET: Duration = Duration::from_millis(750);
 const EPOCH: u32 = 1;
-const MANIFEST_BYTES: usize = 17;
-const HEADER_BYTES: usize = 13;
+pub(super) const MANIFEST_BYTES: usize = 17;
+pub(super) const HEADER_BYTES: usize = 13;
 
 #[derive(Default)]
 pub(super) struct Metrics {
@@ -26,6 +24,7 @@ pub(super) struct Metrics {
     pub secondary_paths: path_metrics::Monitor,
     pub allocation: Option<adaptive::Allocation>,
     pub confidence: Option<adaptive::Confidence>,
+    pub sliding: Option<sliding::Stats>,
 }
 
 fn batch_header(first: u32, count: usize, active: bool) -> [u8; 6] {
@@ -36,7 +35,11 @@ fn batch_header(first: u32, count: usize, active: bool) -> [u8; 6] {
     out
 }
 
-fn parse_manifest(raw: [u8; MANIFEST_BYTES], sequence: u32, config: Config) -> Result<Manifest> {
+pub(super) fn parse_manifest(
+    raw: [u8; MANIFEST_BYTES],
+    sequence: u32,
+    config: Config,
+) -> Result<Manifest> {
     let length = u32::from_be_bytes(raw[8..12].try_into()?) as usize;
     let m = Manifest {
         sequence: sequence as usize,
@@ -53,7 +56,7 @@ fn parse_manifest(raw: [u8; MANIFEST_BYTES], sequence: u32, config: Config) -> R
     Ok(m)
 }
 
-fn manifest_wire(m: Manifest) -> [u8; MANIFEST_BYTES] {
+pub(super) fn manifest_wire(m: Manifest) -> [u8; MANIFEST_BYTES] {
     let mut out = [0; MANIFEST_BYTES];
     out[..4].copy_from_slice(&(m.sequence as u32).to_be_bytes());
     out[4..8].copy_from_slice(&m.epoch.to_be_bytes());
@@ -65,7 +68,7 @@ fn manifest_wire(m: Manifest) -> [u8; MANIFEST_BYTES] {
     out
 }
 
-fn mask(length: usize) -> u64 {
+pub(super) fn mask(length: usize) -> u64 {
     u64::MAX >> (64 - length.div_ceil(FRAGMENT))
 }
 
@@ -81,12 +84,12 @@ fn assignment(manifests: &[Manifest], selection: u64) -> u64 {
         .sum()
 }
 
-fn extent(length: usize, index: usize) -> std::ops::Range<usize> {
+pub(super) fn extent(length: usize, index: usize) -> std::ops::Range<usize> {
     let start = index * FRAGMENT;
     start..(start + FRAGMENT).min(length)
 }
 
-fn fragment_header(sequence: u32, index: usize, length: usize) -> [u8; HEADER_BYTES] {
+pub(super) fn fragment_header(sequence: u32, index: usize, length: usize) -> [u8; HEADER_BYTES] {
     let mut out = [0; HEADER_BYTES];
     out[..4].copy_from_slice(&sequence.to_be_bytes());
     out[4..8].copy_from_slice(&EPOCH.to_be_bytes());
@@ -95,7 +98,7 @@ fn fragment_header(sequence: u32, index: usize, length: usize) -> [u8; HEADER_BY
     out
 }
 
-fn request(sequence: u32, bitmap: u64) -> [u8; 16] {
+pub(super) fn request(sequence: u32, bitmap: u64) -> [u8; 16] {
     let mut out = [0; 16];
     out[..4].copy_from_slice(&sequence.to_be_bytes());
     out[4..8].copy_from_slice(&EPOCH.to_be_bytes());
@@ -103,7 +106,7 @@ fn request(sequence: u32, bitmap: u64) -> [u8; 16] {
     out
 }
 
-fn ack(sequence: u32) -> [u8; 8] {
+pub(super) fn ack(sequence: u32) -> [u8; 8] {
     let mut out = [0; 8];
     out[..4].copy_from_slice(&sequence.to_be_bytes());
     out[4..].copy_from_slice(&EPOCH.to_be_bytes());
@@ -119,7 +122,7 @@ fn retire<T>(lanes: &mut repair::Lanes<T>, monitor: &mut path_metrics::Monitor) 
     }
 }
 
-async fn write_fragment(
+pub(super) async fn write_fragment(
     tx: &mut SendStream,
     sequence: u32,
     index: usize,

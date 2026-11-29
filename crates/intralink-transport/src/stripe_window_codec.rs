@@ -41,6 +41,7 @@ pub(super) fn kind(compact: bool, sequence: usize) -> FrameKind {
 pub(super) struct Source {
     compact: bool,
     previous: Vec<u8>,
+    scratch: Vec<u8>,
 }
 
 impl Source {
@@ -48,37 +49,49 @@ impl Source {
         Self {
             compact,
             previous: Vec::new(),
+            scratch: Vec::new(),
         }
     }
 
     pub fn encode(&mut self, sequence: u32, limit: usize) -> Result<(Manifest, Vec<u8>)> {
+        self.encode_reusing(sequence, limit, Vec::new())
+    }
+
+    pub fn encode_reusing(
+        &mut self,
+        sequence: u32,
+        limit: usize,
+        mut payload: Vec<u8>,
+    ) -> Result<(Manifest, Vec<u8>)> {
         let kind = kind(self.compact, sequence as usize);
-        let payload = if self.compact {
+        payload.clear();
+        if payload.capacity() < limit {
+            payload.reserve_exact(limit);
+        }
+        if self.compact {
             let config = profile();
             let pixels = config.width() as usize * config.height() as usize;
-            let mut rgb = Vec::with_capacity(pixels * 3);
-            for index in 0..pixels {
-                rgb.extend_from_slice(&color(config, sequence as usize, index));
+            self.scratch.resize(pixels * 3, 0);
+            for (index, rgb) in self.scratch.chunks_exact_mut(3).enumerate() {
+                rgb.copy_from_slice(&color(config, sequence as usize, index));
             }
-            let mut payload = Vec::with_capacity(limit);
             match kind {
                 FrameKind::Keyframe => ensure!(
-                    media::encode_keyframe(config, &rgb, &mut payload, limit)
+                    media::encode_keyframe(config, &self.scratch, &mut payload, limit)
                         .map_err(|error| anyhow::anyhow!("Compact keyframe: {error:?}"))?,
                     "Compact keyframe exceeds negotiated budget"
                 ),
                 FrameKind::Delta { .. } => ensure!(
-                    media::encode_delta(config, &self.previous, &rgb, &mut payload, limit)
+                    media::encode_delta(config, &self.previous, &self.scratch, &mut payload, limit)
                         .map_err(|error| anyhow::anyhow!("Compact delta: {error:?}"))?
                         == Delta::Encoded,
                     "Compact delta exceeds negotiated budget or did not change"
                 ),
             }
-            self.previous = rgb;
-            payload
+            std::mem::swap(&mut self.previous, &mut self.scratch);
         } else {
-            (0..limit).map(|i| byte(sequence, i)).collect()
-        };
+            payload.extend((0..limit).map(|i| byte(sequence, i)));
+        }
         ensure!(
             !payload.is_empty() && payload.len() <= limit,
             "Invalid generated record extent"

@@ -336,3 +336,66 @@ fn striped_fixture_window_rejects_malformed_codec_before_receipt() -> Result<()>
     );
     Ok(())
 }
+
+#[test]
+fn striped_fixture_window_detached_buffers_are_bounded_and_recycled_in_order() -> Result<()> {
+    let now = Instant::now();
+    let mut w = window();
+    let first = manifest(1, FRAGMENT + 1);
+    let second = manifest(2, 2);
+    w.reserve_detached(first, now)?;
+    w.reserve_detached(second, now)?;
+    w.restore_complete(second, vec![8; 2], 1, now)?;
+    assert!(
+        w.commit_next_recycled(now, |_, _| panic!("base missing"))?
+            .is_none()
+    );
+    let bytes = vec![7; first.length];
+    let ptr = bytes.as_ptr();
+    w.restore_complete(first, bytes, 3, now)?;
+    let (m, recycled) = w
+        .commit_next_recycled(now, |m, data| {
+            assert_eq!(m, first);
+            assert_eq!(data.as_ptr(), ptr);
+            assert!(data.iter().all(|&b| b == 7));
+            Ok(())
+        })?
+        .unwrap();
+    assert_eq!(m, first);
+    assert_eq!(recycled.as_ptr(), ptr);
+    assert_eq!(w.outstanding(), 1);
+    let third = manifest(3, FRAGMENT + 1);
+    w.reserve_detached(third, now)?;
+    w.restore_complete(third, recycled, 3, now)?;
+    for expected in [second, third] {
+        assert_eq!(
+            w.commit_next_recycled(now, |m, _| {
+                assert_eq!(m, expected);
+                Ok(())
+            })?
+            .unwrap()
+            .0,
+            expected
+        );
+    }
+    w.finish(3, now)?;
+    let mut w = window();
+    w.reserve_detached(first, now)?;
+    assert!(
+        w.restore_complete(first, vec![7; first.length], 1, now)
+            .is_err()
+    );
+    assert_eq!(w.reserved_bytes(), 0);
+    let mut w = window();
+    w.reserve_detached(first, now)?;
+    assert!(w.insert(1, 1, 0, &vec![1; FRAGMENT], now).is_err());
+    assert_eq!(w.reserved_bytes(), 0);
+    let mut w = window();
+    w.reserve_detached(first, now)?;
+    assert!(
+        w.restore_complete(first, vec![7; first.length], 3, now + LIFE)
+            .is_err()
+    );
+    assert_eq!(w.reserved_bytes(), 0);
+    Ok(())
+}

@@ -33,6 +33,7 @@ struct Pending {
     present: u64,
     expected: u64,
     repair_requested: bool,
+    detached: bool,
 }
 
 /// One global credit and allocation budget, not one per lane. Control admits
@@ -132,11 +133,19 @@ impl Window {
 
     pub fn reserve(&mut self, manifest: Manifest, now: Instant) -> Result<()> {
         self.check_deadlines(now)?;
-        let result = self.reserve_inner(manifest, now);
+        let result = self.reserve_inner(manifest, now, false);
         self.checked(result)
     }
 
-    fn reserve_inner(&mut self, manifest: Manifest, now: Instant) -> Result<()> {
+    // The sliding driver owns one admitted buffer in a bounded worker. It
+    // must return that exact complete record before ordered validation.
+    pub(crate) fn reserve_detached(&mut self, manifest: Manifest, now: Instant) -> Result<()> {
+        self.check_deadlines(now)?;
+        let result = self.reserve_inner(manifest, now, true);
+        self.checked(result)
+    }
+
+    fn reserve_inner(&mut self, manifest: Manifest, now: Instant, detached: bool) -> Result<()> {
         ensure!(
             manifest.sequence == self.next + self.pending.len()
                 && manifest.sequence <= MAX_FRAMES
@@ -162,11 +171,16 @@ impl Window {
             .ok_or_else(|| anyhow::anyhow!("Invalid deadline"))?;
         self.pending.push_back(Pending {
             manifest,
-            bytes: vec![0; manifest.length],
+            bytes: if detached {
+                Vec::new()
+            } else {
+                vec![0; manifest.length]
+            },
             deadline,
             present: 0,
             expected,
             repair_requested: false,
+            detached,
         });
         self.reserved_bytes += manifest.length;
         self.needs_keyframe = false;
@@ -206,7 +220,7 @@ impl Window {
             .get_mut(sequence - self.next)
             .ok_or_else(|| anyhow::anyhow!("Fragment without admitted manifest"))?;
         ensure!(
-            index < 64 && record.expected & (1u64 << index) != 0,
+            !record.detached && index < 64 && record.expected & (1u64 << index) != 0,
             "Invalid fragment index"
         );
         let bit = 1u64 << index;
@@ -241,7 +255,7 @@ impl Window {
             .ok_or_else(|| anyhow::anyhow!("Unknown repair record"))?;
         let missing = record.expected & !record.present;
         ensure!(
-            !record.repair_requested && missing != 0,
+            !record.detached && !record.repair_requested && missing != 0,
             "Repeated or empty repair request"
         );
         record.repair_requested = true;
@@ -256,6 +270,52 @@ impl Window {
         now: Instant,
         validate: impl FnOnce(Manifest, &[u8]) -> Result<()>,
     ) -> Result<Option<Manifest>> {
+        Ok(self
+            .commit_next_recycled(now, validate)?
+            .map(|(manifest, _)| manifest))
+    }
+
+    // The caller retains a bounded record credit until the verified complete
+    // detached buffer is returned. No fragment insertion is permitted while
+    // it is detached.
+    pub(crate) fn restore_complete(
+        &mut self,
+        manifest: Manifest,
+        bytes: Vec<u8>,
+        present: u64,
+        now: Instant,
+    ) -> Result<()> {
+        self.check_deadlines(now)?;
+        let result = (|| {
+            let index = manifest
+                .sequence
+                .checked_sub(self.next)
+                .ok_or_else(|| anyhow::anyhow!("Stale detached record"))?;
+            let record = self
+                .pending
+                .get_mut(index)
+                .ok_or_else(|| anyhow::anyhow!("Unknown detached record"))?;
+            ensure!(
+                record.detached
+                    && record.manifest == manifest
+                    && bytes.len() == manifest.length
+                    && bytes.capacity() <= MAX_FRAME_BYTES
+                    && present == record.expected,
+                "Invalid detached completion"
+            );
+            record.bytes = bytes;
+            record.present = present;
+            record.detached = false;
+            Ok(())
+        })();
+        self.checked(result)
+    }
+
+    pub(crate) fn commit_next_recycled(
+        &mut self,
+        now: Instant,
+        validate: impl FnOnce(Manifest, &[u8]) -> Result<()>,
+    ) -> Result<Option<(Manifest, Vec<u8>)>> {
         self.check_deadlines(now)?;
         let Some(record) = self.pending.front() else {
             return Ok(None);
@@ -268,7 +328,7 @@ impl Window {
         let record = self.pending.pop_front().expect("validated front record");
         self.reserved_bytes -= record.manifest.length;
         self.next += 1;
-        Ok(Some(record.manifest))
+        Ok(Some((record.manifest, record.bytes)))
     }
 
     /// No silent success on early End, including a fully assembled but
