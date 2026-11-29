@@ -14,3 +14,7 @@ full=7 partial=17 partial_max_pixels=7921 full_max_ms=51.634 partial_max_ms=3.03
 full=7 partial=18 partial_max_pixels=7921 full_max_ms=54.693 partial_max_ms=3.264
 All exact native sequences and ACK assertions passed. Native pixel regression verifies bounded physical region, untouched neighbors, repaint persistence and rejects partial-before-full/outside/malformed.
 Metrics are local debug UI rendering timings, not network latency, real hardware KVM or physical 1080p60. Xvfb only; no personal desktop capture/injection. No production signing or WAN claim. Existing Windows verified candidate 144860b retained; no reason to overwrite it.
+
+Functional revision: f00d4288b89ca9d9fd80fe6b3fd7657554e11be1
+Exact Linux release status: Exact detached f00d428 on ProLiant, PID 469992: final full-feature strict Clippy completed; optimized Release and packaging command still running at observation, no candidate hash or success claimed. Verify the existing process result and exact archive before counting it; output directory $HOME/IntraLink-candidates/x11-spatial-presentation-20261129. Previous artifacts preserved.
+Hosted Rust 46255820504: in_progress; 4/16 success; 0 failure

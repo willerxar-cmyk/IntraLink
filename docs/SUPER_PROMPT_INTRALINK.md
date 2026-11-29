@@ -1,5 +1,21 @@
 # SUPER PROMPT — INTRALINK: CONTINUIDADE, KVM UNIVERSAL E QUALIFICAÇÃO PARA PRODUÇÃO
 
+## 2026-11-29 - X11 physical KVM presentation regression resolved in isolated tests
+
+Functional revision f00d4288b89ca9d9fd80fe6b3fd7657554e11be1. Starting main d3d5252441784a72782ee7c6061c8cb797661eb2. Previous combined candidate 144860b is preserved. Do not restart the project or restore an older source. All prior Rust CI runs 46246854953, 46246434300, 46246356692, 46245271238 and 46244695750 completed successfully.
+
+Root cause reproduced on the Linux ProLiant: the 100ms local motion watchdog closed the fullscreen physical KVM surface after 121.692ms and 104.566ms poll gaps, while owner 1 was active; subsequent xdotool saw BadWindow. This was a presentation cost issue, not proven transport failure. Diagnostic full local paint/presentation ~94-101ms. Typed native pixel-row packing reduced observed full cost to ~46-60ms; exact channel masks and byte order retained, unused alpha zero. Final code uses checked dirty-rectangle uploads for animation-only frames, reusing staging pixels and complete offscreen pixmap. Full state changes still draw the full panel. No unsafe, new dependency, wire change, Windows runtime change, Android runtime change or relaxation of watchdog/ACK/consent. SAFE stop notice appears only after confirmed release/no owner.
+
+All ten changed Rust file blobs matched between Windows permanent tree and tested Linux qualification checkout before commit. Windows full strict Clippy + 168 ordinary app tests (21 ignored) and 33 Python passed (PID 16260). Linux strict adapter/app Clippy, 12 ordinary adapter +11 native Xvfb adapter +148 ordinary app +121 standalone media tests passed (PID 465295). Combined CLIENT 2 and BASE 3 explicit Xvfb tests passed. Three final independent Xvfb physical traversal runs passed with original canonical first-entry/owner release assertions. Full max local panel ms 51.964/51.634/54.693; partial max ms 2.595/3.030/3.264, 17/17/18 dirty updates, max 7921 pixels each. Native rectangle pixels/neighbors/repaint persistence and rejected invalid/partial-before-full validated. These are debug local UI metrics, not real cross-device input/network latency, sustained 1080p60 or physical hardware certification. See benchmarks/x11-spatial-presentation-20261129.txt.
+
+Exact Linux candidate status: Exact detached f00d428 on ProLiant, PID 469992: final full-feature strict Clippy completed; optimized Release and packaging command still running at observation, no candidate hash or success claimed. Verify the existing process result and exact archive before counting it; output directory $HOME/IntraLink-candidates/x11-spatial-presentation-20261129. Previous artifacts preserved.
+Current Rust CI 46255820504: in_progress; 4/16 success; 0 failure
+Preserve previous Windows verified candidate 144860b; no need to replace a candidate just because the Linux-only source changed. Legal notice review/signing remain open.
+
+Android is explicitly unavailable until owner makes it available. No Android contact, install, build or test this cycle. Preserve existing Preview.25.
+
+Next priorities: refine grouped graphical home and actual action/error guidance; grant management and safe revocation; physical two-Windows and Windows/Linux owner-operated GUI pairing/capture/input/transfer including lock/minimize/stop and mixed monitor geometry. Use existing v13/input3 and single-owner ACK engines, no duplicate stacks, no global hooks or bypass. Test 2-8 real or isolated authenticated devices as appropriate, distinguish fixtures from physical acceptance. Native WAN requires an explicit owner-trusted HTTPS Iroh origin; do not invent or use silent relay fallback. Measure sustained real 1080p60 and resource/latency metrics end-to-end. Continue exact CI and candidate inventories, preserve all existing artifacts and signed distribution gates.
+
 ## 2026-11-29 - Combined graphical BASE/CLIENT, explicit spatial KVM
 
 Functional commits 9f0fefc8e9b5ddfe87c3660a20851b6707833249 and 144860b9c2fc9d797eb226a822eec8f33280751e (the latter shares the guided receiver profile on X11; no Windows source change). Check actual HEAD and origin/main; do not restore an earlier checkpoint.
