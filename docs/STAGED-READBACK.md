@@ -28,3 +28,35 @@ Full-pixel visual checks across ordinary, bounded-lock and staged runs compared 
 Artifact dist/intralink-windows-x64-staged-readback-wgc-portable-preview.exe, 15313408 bytes, SHA256 989a1fdb2a8181cc5a7784dcad32ad9e2f2902d01e3c8dd729aafd2cfdb83b8f.
 
 Next: implement optional CUDA-independent Windows high-resolution absolute-deadline waiting with request-specific replies and safe cancellation. Preserve portable Tokio as default; measure both capture grant and staged poll lateness independently (do not infer timer granularity from interpoll wall time alone). Prefer bounded event/readiness notifications when supported by the actual driver; compare same-scene longer ABBA including no-update, true ACK arrival, CPU/RAM and actual publication metrics. No global timer changes or busy spin. Before enabling staged Host, exercise cancel/timeout/closure/geometry change while staging is pending, verify exact generation and authorization, and establish reproducible benefit. Adaptive pipeline barriers, physical sessions and decoder containment remain pending.
+
+## Extended native pacing diagnostic (2026-11-29)
+
+The same generated-window, fixed v8, authenticated QUIC loopback can
+now run 60-1200 records with explicit --pipeline-staged:
+
+    intralink desktop-profile-check --pipeline --pipeline-records 1200 --pipeline-staged --precise-pacing
+
+Omit --pipeline-staged for the synchronous baseline, or omit
+--precise-pacing to compare staged Tokio waits. These flags never change
+production host defaults. The short --staged-readback comparison remains.
+
+One absolute deadline is eligible at a time: a pending staged capture
+owns the existing authenticated demand and its poll deadline; otherwise
+the next eligible capture-start grant supplies the deadline. Precise
+mode reuses the same private cancellation-safe deadline worker for
+both, without an additional timer or busy spin. A pending grant or
+staging reply cancellation is observed before the ordered publication
+branch. Preserve the existing generation and submitted-copy deadlines,
+one staging allocation owner, source/health rechecks and ordered encoder
+base. Staging cancellation drops the owned request and joins cleanup;
+a driver call already in progress cannot be forcibly preempted.
+
+Measure staged_wake_lateness independently of staged_interpoll_wait
+(which includes useful foreground work) and Map CPU-call wall time.
+No isolated GPU execution duration is inferred. For a separate visual
+run use exactly 60 records and --pipeline-verify, with the same staging
+and pacing options. The full-pixel check is not a throughput benchmark.
+Both modes must preserve exact geometry and existing fidelity thresholds.
+Do not enable staging in ordinary sharing or propagate precise pacing
+to combined/adaptive producers until native cancellation, actual
+owner-authorized physical presentation and repeatable performance gates pass.

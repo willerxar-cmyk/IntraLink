@@ -66,6 +66,7 @@ struct Observations {
     late: Vec<Duration>,
     cadence: Vec<Duration>,
     native_times: Vec<Duration>,
+    staged_late: Vec<Duration>,
     capture_breakdown: Vec<CaptureTiming>,
     queue: Vec<Duration>,
     encode_times: Vec<Duration>,
@@ -190,8 +191,22 @@ async fn produce(
             let available = pending.is_none() && lane.can_accept() && (stats.submitted < samples || !busy);
             let due = gate.due();
             let staged_due = pending.as_ref().map(|attempt| attempt.next_poll);
+            // A staged demand already owns its capture-start permit. Only
+            // its poll deadline, or the next grant deadline, can be armed.
+            let wake_due = staged_due.or(if available { due } else { None });
+            let grant_pending = !gate.empty();
+            let staging = pending.is_some();
             tokio::select! {
                 biased;
+                cancelled = gate.wait_cancelled(), if grant_pending => {
+                    cancelled?;
+                    anyhow::bail!("Diagnostic capture grant canceled");
+                }
+                _ = async {
+                    pending.as_mut().expect("Active staging demand").request.reply.closed().await
+                }, if staging => {
+                    anyhow::bail!("Staged diagnostic demand canceled");
+                }
                 done = lane.complete(), if busy => {
                     let done = done?;
                     let source = session.as_mut().context("Missing owned capture session")?;
@@ -228,29 +243,31 @@ async fn produce(
                     stats.publication.push(published_at.duration_since(done.finished_at));
                     lane.advance()?;
                 }
-                request = requests.recv(), if available && gate.empty() => {
+                request = requests.recv(), if available && !grant_pending => {
                     let Some(request) = request else { break; };
                     gate.offer(request)?;
                 }
-                _ = super::host_pipeline::wait_due(staged_due), if staged_due.is_some() => {
-                    let source = session.as_mut().context("Missing staged capture session")?;
-                    let attempt = pending.as_mut().context("Missing staged demand")?;
-                    let polled = source.poll_staged(|| {
-                        check_source(child, target, started, policy.limit)?;
-                        ensure!(!attempt.request.reply.is_closed() && !server.is_finished(), "Staged diagnostic demand canceled");
-                        Ok(())
-                    })?;
-                    match polled {
-                        Poll::Pending => attempt.next_poll = Instant::now() + STAGED_POLL,
-                        Poll::Ready((frame, breakdown)) => {
-                            check_source(child, target, started, policy.limit)?;
-                            source.check_health()?;
-                            stats.submit_capture(pending.take().context("Missing completed staging demand")?, frame, breakdown, &mut lane)?;
-                        }
-                    }
-                }
-                waited = super::precise_pacing::wait_due(timer.as_mut(), due), if available && due.is_some() => {
+                waited = super::precise_pacing::wait_due(timer.as_mut(), wake_due), if wake_due.is_some() => {
                     waited?;
+                    if let Some(attempt) = pending.as_mut() {
+                        let source = session.as_mut().context("Missing staged capture session")?;
+                        stats.staged_late.push(Instant::now().checked_duration_since(attempt.next_poll)
+                            .context("Staged poll woke before its deadline")?);
+                        let polled = source.poll_staged(|| {
+                            check_source(child, target, started, policy.limit)?;
+                            ensure!(!attempt.request.reply.is_closed() && !server.is_finished(), "Staged diagnostic demand canceled");
+                            Ok(())
+                        })?;
+                        match polled {
+                            Poll::Pending => attempt.next_poll = Instant::now() + STAGED_POLL,
+                            Poll::Ready((frame, breakdown)) => {
+                                check_source(child, target, started, policy.limit)?;
+                                source.check_health()?;
+                                stats.submit_capture(pending.take().context("Missing completed staging demand")?, frame, breakdown, &mut lane)?;
+                            }
+                        }
+                        continue;
+                    }
                     let mut request = gate.take()?;
                     ensure!(!request.reply.is_closed() && request.desktop_config == Some(config), "Invalid local diagnostic demand");
                     if stats.submitted == samples {
@@ -579,6 +596,7 @@ async fn run_one(overlap: bool, verify: bool, policy: CapturePolicy) -> Result<(
         ),
         ("planned_wait", &local.planned),
         ("start_lateness", &local.late),
+        ("staged_wake_lateness", &local.staged_late),
         ("actual_capture_cadence", &local.cadence),
         ("native_capture", &local.native_times),
         ("encoder_queue", &local.queue),
@@ -659,10 +677,11 @@ pub(super) async fn run(
     compare_staged: bool,
     extended_records: Option<u16>,
     precise_pacing: bool,
+    extended_staged: bool,
 ) -> Result<()> {
     ensure!(
-        !precise_pacing || extended_records.is_some(),
-        "Precise pacing requires extended diagnostic"
+        !(precise_pacing || extended_staged) || extended_records.is_some(),
+        "Precise pacing and extended staging require extended diagnostic"
     );
     super::require_graphical_environment()?;
     println!(
@@ -679,18 +698,19 @@ pub(super) async fn run(
         let samples = usize::from(records);
         ensure!(
             (SAMPLES..=MAX_EXTENDED_RECORDS).contains(&samples)
-                && !verify
+                && (!verify || samples == SAMPLES)
                 && !compare_lock
                 && !compare_staged,
             "Invalid extended pipeline mode or record count"
         );
         run_one(
             true,
-            false,
+            verify,
             CapturePolicy {
                 samples,
                 limit: EXTENDED_LIMIT,
                 precise_pacing,
+                staged_readback: extended_staged,
                 ..baseline
             },
         )
@@ -751,7 +771,9 @@ pub(super) async fn run(
     }
     println!(
         "{}=passed; generated owned window and authenticated QUIC loopback only.",
-        if extended_records.is_some() {
+        if extended_records.is_some() && verify {
+            "extended_visual_check"
+        } else if extended_records.is_some() {
             "extended_pipeline_check"
         } else if compare_staged {
             "staged_readback_check"

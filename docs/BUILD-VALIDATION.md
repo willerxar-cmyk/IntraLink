@@ -738,3 +738,18 @@ shared-endpoint worker tests; Linux isolated Xvfb combined CLIENT and
 BASE tests, including routed v13/input3 and physical-edge fixtures.
 Run eight_authenticated_input_hosts_share_one_endpoint to check eight
 authenticated loopback endpoints; this is not eight physical devices.
+
+### Extended staged pacing
+
+Run strict Windows WGC/input and portable Clippy plus Linux X11 strict
+Clippy; run full desktop suites and explicit native deadline cancellation.
+Check CLI rejection of staged/verify without extended records, conflicts
+with the short staged diagnostic, exactly 60 records for full-pixel
+verification, and rejection on unsupported platforms before capture.
+Qualify Release desktop-geometry-check, extended staged precise visual
+check, and alternating same-binary synchronous-native/staged-native/
+staged-Tokio generated-window 1200-record runs. Record actual exits,
+changed/repeat/no-update, wake lateness, Map CPU time, interpoll wait,
+capture-to-decode age, publication, resources and minimum per second.
+A lower Map CPU-call duration alone is not proof of lower GPU latency.
+Keep user-authorized physical presentation and WAN qualification separate.

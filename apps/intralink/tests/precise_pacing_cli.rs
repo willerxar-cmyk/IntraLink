@@ -65,3 +65,46 @@ fn precise_share_pacing_rejects_invalid_requests_before_unlock() {
         );
     }
 }
+
+#[test]
+fn staged_pipeline_and_fidelity_are_explicit_bounded_diagnostics() {
+    let run = |args: &[&str]| {
+        Command::new(env!("CARGO_BIN_EXE_intralink"))
+            .arg("desktop-profile-check")
+            .args(args)
+            .output()
+            .expect("Parse diagnostic policy")
+    };
+    let help = run(&["--help"]);
+    assert!(help.status.success());
+    let help = String::from_utf8_lossy(&help.stdout);
+    assert!(help.contains("--pipeline-staged") && help.contains("--pipeline-verify"));
+    for flag in ["--pipeline-staged", "--pipeline-verify"] {
+        let result = run(&[flag]);
+        assert!(!result.status.success());
+        assert!(String::from_utf8_lossy(&result.stderr).contains("required"));
+        let result = run(&["--staged-readback", "--pipeline-records", "60", flag]);
+        assert!(!result.status.success());
+    }
+    let result = run(&[
+        "--pipeline",
+        "--pipeline-records",
+        "1200",
+        "--pipeline-verify",
+    ]);
+    assert!(!result.status.success());
+    assert!(String::from_utf8_lossy(&result.stderr).contains("exactly 60 records"));
+    #[cfg(not(all(target_os = "windows", feature = "wgc-preview")))]
+    {
+        let result = run(&[
+            "--pipeline",
+            "--pipeline-records",
+            "60",
+            "--pipeline-staged",
+            "--precise-pacing",
+            "--pipeline-verify",
+        ]);
+        assert!(!result.status.success());
+        assert!(String::from_utf8_lossy(&result.stderr).contains("requires Windows wgc-preview"));
+    }
+}

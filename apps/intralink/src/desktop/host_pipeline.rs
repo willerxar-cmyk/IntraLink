@@ -73,7 +73,7 @@ impl DemandGate {
 
     /// Observe receiver cancellation independently of the capture deadline.
     /// Dropping this wait leaves the grant and its single reply intact.
-    async fn wait_cancelled(&mut self) -> Result<()> {
+    pub(super) async fn wait_cancelled(&mut self) -> Result<()> {
         self.pending
             .as_mut()
             .context("Missing pending capture demand")?

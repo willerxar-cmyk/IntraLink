@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased - High-resolution staged readback diagnostics
+
+- Extend the explicitly bounded local generated-window pipeline with --pipeline-staged and independent --pipeline-verify (exactly 60 records).
+- Reuse a single cancellation-safe deadline worker for either the next capture grant or the active staging poll; observe canceled replies before publication and retain one staging owner.
+- Report staged poll wake lateness separately from nonblocking Map call time and interpoll wall time. Preserve existing production capture, codec, grants, wire and default pacing.
+
 ## Unreleased - Combined CLIENT terminal failure and screen lease fencing
 
 - Preserve completed input worker errors and panics even when stop races cleanup; only an actually canceled task after a local cancellation request is an ordinary stop.

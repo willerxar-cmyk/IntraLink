@@ -45,6 +45,12 @@ pub struct ProfileCheckArgs {
     /// Use a private native Windows waitable timer for the extended local pipeline.
     #[arg(long, requires = "pipeline_records")]
     precise_pacing: bool,
+    /// Stage one D3D11 readback per authenticated demand in the extended local diagnostic.
+    #[arg(long, requires = "pipeline_records")]
+    pipeline_staged: bool,
+    /// Compare all decoded pixels in a separate 60-record extended diagnostic.
+    #[arg(long, requires = "pipeline_records")]
+    pipeline_verify: bool,
     /// Compare every decoded pixel against an owned local captured reference (not a benchmark).
     #[arg(long, conflicts_with_all = ["host", "encoder", "hardware", "slots", "pipeline"])]
     visual: bool,
@@ -59,14 +65,19 @@ pub struct ProfileCheckArgs {
 impl ProfileCheckArgs {
     pub fn run(self) -> Result<()> {
         if self.pipeline || self.visual || self.capture_lock || self.staged_readback {
+            ensure!(
+                !self.pipeline_verify || self.pipeline_records == Some(60),
+                "Extended visual verification requires exactly 60 records"
+            );
             #[cfg(all(target_os = "windows", feature = "wgc-preview"))]
             return crate::run_async(|| {
                 super::pipeline_check::run(
-                    self.visual,
+                    self.visual || self.pipeline_verify,
                     self.capture_lock,
                     self.staged_readback,
                     self.pipeline_records,
                     self.precise_pacing,
+                    self.pipeline_staged,
                 )
             });
             #[cfg(not(all(target_os = "windows", feature = "wgc-preview")))]
