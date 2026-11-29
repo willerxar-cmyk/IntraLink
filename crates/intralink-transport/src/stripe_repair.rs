@@ -58,6 +58,8 @@ pub(super) struct Lanes<T> {
     pub control_rx: RecvStream,
     pub primary: T,
     pub secondary: Option<T>,
+    #[cfg(test)]
+    pub primary_connection: Connection,
     pub secondary_connection: Connection,
 }
 impl<T> Lanes<T> {
@@ -136,6 +138,13 @@ pub(super) async fn send(
             {
                 lanes.retire();
             }
+            #[cfg(test)]
+            if active
+                && sequence == 1
+                && matches!(fault, Fault::PrimaryDuringRepair | Fault::RepeatedRepair)
+            {
+                lanes.retire();
+            }
             if let Some(secondary) = lanes.secondary.as_mut() {
                 let (primary, secondary) = tokio::join!(
                     write_piece(
@@ -188,6 +197,12 @@ pub(super) async fn send(
             if reply == REPAIR {
                 ensure!(active, "Repair requested after secondary retirement");
                 lanes.retire();
+                #[cfg(test)]
+                if current_fault == Fault::PrimaryDuringRepair {
+                    lanes
+                        .primary_connection
+                        .close(9u32.into(), b"fixture primary lost during repair");
+                }
                 // Only the missing half is retransmitted. The original
                 // primary half and logical credit remain owned by this record.
                 write_piece(
@@ -241,6 +256,7 @@ pub(super) async fn send(
 pub(super) async fn receive(
     mut lanes: Lanes<RecvStream>,
     config: Config,
+    #[cfg(test)] fault: Fault,
     published: &AtomicUsize,
 ) -> Result<Recovery> {
     let mut stats = Recovery::default();
@@ -270,6 +286,15 @@ pub(super) async fn receive(
                         .control_tx
                         .write_all(&response(sequence, REPAIR))
                         .await?;
+                    #[cfg(test)]
+                    if sequence == 1 && fault == Fault::RepeatedRepair {
+                        lanes
+                            .control_tx
+                            .write_all(&response(sequence, REPAIR))
+                            .await?;
+                        lanes.primary_connection.closed().await;
+                        anyhow::bail!("Repeated repair fixture unexpectedly remained active");
+                    }
                     // Overwrite the entire missing range, including any
                     // partially received bytes, from the authenticated primary.
                     read_piece(&mut lanes.primary, sequence, config.bytes, 1, right).await?;
@@ -289,6 +314,12 @@ pub(super) async fn receive(
                 "Reconstructed repair bytes differ"
             );
             published.fetch_add(1, Ordering::Release);
+            #[cfg(test)]
+            if sequence == 1 && fault == Fault::LostAck {
+                lanes
+                    .primary_connection
+                    .close(9u32.into(), b"fixture primary lost before ACK");
+            }
             lanes.control_tx.write_all(&response(sequence, ACK)).await?;
             Ok::<(), anyhow::Error>(())
         })
@@ -368,6 +399,31 @@ mod tests {
             );
             assert_eq!(published.load(Ordering::Acquire), 0);
             assert_eq!(acknowledged.load(Ordering::Acquire), 0);
+        }
+        Ok(())
+    }
+
+    #[tokio::test]
+    async fn striped_fixture_repair_primary_failure_and_repeated_receipt_are_terminal() -> Result<()>
+    {
+        let config = Config::new(Mode::Repair, 4, 8193)?;
+        for fault in [
+            Fault::PrimaryDuringRepair,
+            Fault::RepeatedRepair,
+            Fault::LostAck,
+        ] {
+            let published = AtomicUsize::new(0);
+            let acknowledged = AtomicUsize::new(0);
+            assert!(
+                loopback(config, fault, &published, &acknowledged)
+                    .await
+                    .is_err()
+            );
+            assert_eq!(acknowledged.load(Ordering::Acquire), 0);
+            assert_eq!(
+                published.load(Ordering::Acquire),
+                usize::from(fault == Fault::LostAck)
+            );
         }
         Ok(())
     }

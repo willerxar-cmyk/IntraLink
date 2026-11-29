@@ -173,6 +173,12 @@ enum Fault {
     Corrupt,
     #[cfg(test)]
     Delayed,
+    #[cfg(test)]
+    PrimaryDuringRepair,
+    #[cfg(test)]
+    LostAck,
+    #[cfg(test)]
+    RepeatedRepair,
 }
 impl Fault {
     fn wrong_group(self) -> bool {
@@ -379,6 +385,8 @@ async fn sender(
                 control_rx,
                 primary: lane0,
                 secondary: lane1,
+                #[cfg(test)]
+                primary_connection: first.clone(),
                 secondary_connection: second.context("Repair requires a separate connection")?,
             },
             config,
@@ -509,9 +517,13 @@ async fn receiver(
                 control_rx,
                 primary: lane0,
                 secondary: lane1,
+                #[cfg(test)]
+                primary_connection: first.clone(),
                 secondary_connection: second.context("Repair requires a separate connection")?,
             },
             config,
+            #[cfg(test)]
+            fault,
             published,
         )
         .await?;

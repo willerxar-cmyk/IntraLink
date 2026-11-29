@@ -21,6 +21,8 @@ mod native_peer;
 pub mod native_probe;
 pub mod online;
 #[cfg(feature = "lan-fixture")]
+pub mod stripe_window;
+#[cfg(feature = "lan-fixture")]
 pub mod striped_fixture;
 
 use intralink_core::network::{MAX_CANDIDATES, select_candidates};
