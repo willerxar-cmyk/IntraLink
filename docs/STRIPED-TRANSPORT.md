@@ -136,3 +136,7 @@ and lane readiness; earlier timeout root causes remain unproven.
 No persistent listener, public route, network configuration change or
 automatic user consent. Do not promote before ordered codec/dependency
 tests, controlled loss, physical presentation and security qualification.
+
+## Selective recovery qualification
+
+See benchmarks/striped-repair-20261129.txt. The Windows and Linux Release fixtures passed a real private-LAN cutover of the secondary connection, repairing 98304 bytes and acknowledging all 240 generated records. The first LAN attempt failed at primary accept/connect deadlines; the retry passed. The opt-in laboratory is not the production screen transport. No physical multi-interface aggregation, FEC or remote video performance certification.
