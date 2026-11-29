@@ -21,3 +21,47 @@ client_outcome.rs e01432031682f7b15b3b72cc1a71f4db01b2617b
 mod.rs ffb44ef6788919455c7f4a664c54fcae84f66d57
 No new dependencies, wire, input or capture permission, timer default or codec change. No new physical LAN/WAN session, personal desktop capture/injection or Android access. Existing benchmarks remain unchanged; no new throughput claim.
 Previous continuity prompt was valid UTF-8 but 188 question marks replaced non-ASCII text during PowerShell transport. Reconstructed Portuguese headings and instructions with Unicode escapes; exact historical English checkpoint preserved, 184 non-ASCII characters verified and zero question marks.
+
+## 2026-11-29 - Combined CLIENT terminal outcome and instrumented pipeline
+
+Functional revision 59a95dfb823aaecec1486836045cab9e5da3992d, published from clean abb497d9ee377b7cc4279020928d254382eacaf0. All six changed Rust blobs matched Windows, Linux and the published commit; Linux qualification checkout clean detached at this functional revision. Prior functional CI 46286493337 succeeded; prior documentation CI 46286766514 in progress; new CI 46287759782 in progress with 4/16 success, 0 failures at observation.
+
+Windows and X11 CLIENTs now share terminal outcome handling: a completed input worker error or panic survives a subsequent stop; only actual task cancellation following a local cancellation request is ordinary termination. Preserve failed lane status after reaping, combine independent session/cleanup errors, await both workers and preserve native release ordering. Screen UI pulse expiry or backwards timestamp is permanently latched under the same mutex as renewal, including worker-first observation. Retain previously approved independent lane operation. No new grants, wire, dependency, native timer policy, backend or codec change.
+
+Windows PID3388 exit0 strict full Clippy, 189 regular app tests (155+26+1+6+1,25 default ignored); PID32392 exit0 strict portable Clippy, five explicit native generated Windows tests (legacy/bound stop orders, multi-client owner transfer/lost ACK, owner-first cleanup, missing End ACK, shared workers), eight_authenticated_input_hosts_share_one_endpoint, 33 Python tests. Linux PID575890 exit0 strict fmt/Clippy and 170 regular app tests (142+17+6+1+4,16 default ignored); PID582279 exit0 two CLIENT and four BASE native Xvfb tests plus optimized build. Eight authenticated local QUIC endpoints are not eight physical devices. Windows geometry and exact generated texel tests passed in Release PID24752 exit0. No Android access.
+
+Exact unsigned candidates (unchanged graph; reused verified native notices):
+- Windows dist/desktop-client-outcome-windows-59a95df-20261129/intralink-0.22.0-windows-x64-59a95dfb823a-candidate.zip, 8361397 bytes, SHA256 4540a75de4f225178928c0c91e7cc4605237300e3e93a22187fa85e5a7440187, binary SHA256 f5d1bf868ff707f58ed7ee3a7ab4d8d22870a1a0df15f7d6e80ba2abede94510, 630 verified payloads, 326 dependencies; PID24740 exit0.
+- Linux $HOME/IntraLink-candidates/desktop-client-outcome-59a95df-20261129/package/intralink-0.22.0-linux-x64-x11-input-59a95dfb823a-candidate.tar.gz, 8903297 bytes, SHA256 4edb9975619bb957dd0da6794fc52485f069212dfe8463d22be427d2ab65069d, binary SHA256 8e52848dda4e817e2c8c65aa9b090fc2e9b89af02a4e01d1967b4b87cb5432c1, 717 verified payloads, 382 dependencies; PID583592 exit0; ldd no missing libraries. Preserve previous candidates. Signing and legal enum-assoc/drm-fourcc gates remain.
+
+New instrumented exact Windows Release generated-window authenticated QUIC loopback PID33152 exit0: 1200 records, 1194 changed, 5 repeats, 1 no-update, 57.41 validated changed decodes/s, min49/full second, peak59, 20.797s receiver. Capture-to-decode p50/p95/p99 33.622/40.292/52.330ms, map wait 7.883/9.584ms p50/p95, encode 10.559/12.282ms, decode 5.221/7.124ms, publication 5.202/9.639ms. CPU 24 complete sampled intervals of 26, process family normalized to 20 logical CPUs median14.49%, max18.02%, peak summed working sets 198299648 bytes (~189.1MiB). Single PID-filtered GPU-engine snapshot at elapsed7.359s, 13 engine instances, max VideoProcessing37%, 3D12%, Copy0%, VideoDecode0%; not aggregate device utilization or sustained GPU trace. Media bytes209910172. Sampling uses locally installed psutil and one Windows CIM engine query; no personal process or payload data published. Workload and load not controlled against previous run; no causal performance or presentation claim. Raw diagnostic and sampling script retained locally under dist/desktop-client-outcome-qualification-20261129. Evidence benchmarks/desktop-client-terminal-outcome-20261129.txt. Restored prior Portuguese continuity prompt after detecting 188 literal question marks from transfer encoding; historical checkpoint preserved, UTF-8 accents verified.
+
+Next: controlled sustained same-workload resource profiling with full timed GPU trace and presentation counters, improve WGC map/publish bottlenecks, then owner-operated physical fixed pacing A/B before combined adaptive timer integration. Physical Windows/Linux GUI, authorized Windows/Windows route, real WAN with explicit owner-trusted HTTPS origin, multi-device physical spatial KVM, up to eight devices and signing/legal remain open. Android unavailable and untouched. Read docs/SUPER_PROMPT_CONTINUIDADE_CLIENT_20261129.md.
+
+
+--- Instrumented generated pipeline raw output ---
+Local labeled visual test window only. No real monitor capture. Focus window and press ESC to cancel.
+capture_pacing=private_waitable_timer
+pipeline=true, bounded_lock_wait=false, staged_readback=false, records=1200, changed=1194, repeats=5, no_updates=1, native_samples=1199, overlapping_captures=870, elapsed_s=20.790, records_fps=57.72, changed_fps=57.43, capture_ms=12463.885, encode_ms=11614.438, media_bytes=209910172
+validated_changed_decode_fps=57.41, receiver_elapsed_s=20.797, decoded_per_complete_second=[49, 59, 58, 59, 58, 58, 59, 57, 58, 59, 55, 56, 59, 57, 58, 58, 59, 57, 59, 56], min=Some(49), scope=local_loopback_decode_not_presentation
+stage=capture_to_validated_decode, samples=1194, p50_ms=33.622, p95_ms=40.292, p99_ms=52.330, worst_ms=58.300
+stage=planned_wait, samples=1200, p50_ms=7.330, p95_ms=16.652, p99_ms=16.659, worst_ms=16.663
+stage=start_lateness, samples=1200, p50_ms=0.393, p95_ms=0.700, p99_ms=1.124, worst_ms=71.303
+stage=actual_capture_cadence, samples=1199, p50_ms=17.070, p95_ms=17.509, p99_ms=25.779, worst_ms=50.715
+stage=native_capture, samples=1200, p50_ms=9.357, p95_ms=15.527, p99_ms=24.282, worst_ms=39.584
+stage=encoder_queue, samples=1200, p50_ms=0.076, p95_ms=1.149, p99_ms=2.148, worst_ms=5.092
+stage=encode, samples=1200, p50_ms=10.559, p95_ms=12.282, p99_ms=13.330, worst_ms=15.295
+stage=publication_delay, samples=1200, p50_ms=5.202, p95_ms=9.639, p99_ms=15.591, worst_ms=26.329
+stage=local_delivery, samples=1194, p50_ms=1.457, p95_ms=2.000, p99_ms=2.537, worst_ms=5.398
+stage=viewer_decode, samples=1194, p50_ms=5.221, p95_ms=7.124, p99_ms=7.696, worst_ms=8.918
+capture_contention_polls=13, affected_attempts=12
+staged_map_polls=0, staged_wait_ms=0.000
+stage=staged_interpoll_wait, samples=1200, p50_ms=0.000, p95_ms=0.000, p99_ms=0.000, worst_ms=0.000
+stage=generation_notification_wait, samples=1200, p50_ms=0.000, p95_ms=5.477, p99_ms=7.620, worst_ms=17.991
+stage=callback_contention_wait, samples=1200, p50_ms=0.000, p95_ms=0.000, p99_ms=0.000, worst_ms=19.072
+stage=native_consume, samples=1200, p50_ms=9.128, p95_ms=10.998, p99_ms=11.370, worst_ms=29.072
+stage=scale_submission, samples=1199, p50_ms=0.393, p95_ms=0.716, p99_ms=1.161, worst_ms=9.475
+stage=copy_submission, samples=1199, p50_ms=0.004, p95_ms=0.009, p99_ms=0.018, worst_ms=0.141
+stage=map_wait, samples=1199, p50_ms=7.883, p95_ms=9.584, p99_ms=10.034, worst_ms=15.870
+stage=cpu_row_copy_unmap, samples=1199, p50_ms=0.763, p95_ms=1.130, p99_ms=1.605, worst_ms=2.708
+extended_pipeline_check=passed; generated owned window and authenticated QUIC loopback only.
