@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased - Reusable bounded JPEG encoding workers
+
+- Create persistent JPEG strip workers only when an actual frame needs parallel JPEG encoding. The caller also encodes one strip; reuse the original two RGB allocations through immutable shared ownership, without copying the complete canvas to each worker.
+- Share a bounded nonblocking extra-worker reservation between encoding and restart-row decoding. Keep ordinary serial JPEG when no encoding reservation is available; preserve the approved quality and protocol.
+- Drain submitted work and recover shared buffer ownership before publication or cancellation, join persistent workers before returning their reservations, and compare exact JPEG bytes against the previous scoped-worker encoder in diagnostics.
+
 ## Unreleased - Bounded parallel JPEG restart-row decoder
 
 - Decode compatible 720p/1080p baseline 4:4:4 row-restart JPEGs as independent bounded strips with the existing software decoder; join before publishing the complete validated canvas.

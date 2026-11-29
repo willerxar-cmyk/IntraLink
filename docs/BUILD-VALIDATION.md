@@ -623,3 +623,29 @@ published pixels. Run strict portable and full-feature lint/test;
 then the existing 1200-record WGC loopback and full visual comparison.
 These results are not real multi-device or sustained physical display
 qualification. See benchmarks/desktop-restart-jpeg-decode-20261129.txt.
+
+## Demand-created reusable JPEG encoding workers
+
+With jpeg-parallel, a production Encoder creates one to three additional
+persistent strip workers only when a frame actually needs JPEG. The caller
+encodes the first strip. Each worker has one bounded request slot and one
+completion slot. Both existing RGB allocations use Arc ownership; a worker
+borrows the exact immutable source range and releases its reference before
+reporting completion. Only unique ownership can mutate the next canvas.
+Recycled strip buffers and exact checked headers retain the same 4:4:4,
+quality, restart layout and output limits. All dispatched work is collected
+before assembling a frame; failures discard the output and join a broken pool.
+
+The process-wide additional-worker reservation is shared with restart-row
+decode: at most 12 extra workers and at most available logical CPUs minus one.
+Persistent workers hold their reservation until joined at session shutdown.
+Insufficient local reservation uses the same bounded serial JPEG encoder at
+the approved quality. The portable serial build remains supported.
+The explicit historical scoped-worker diagnostic remains available for A/B
+comparison only; report exact byte equality and alternate timed order in
+desktop-profile-check --encoder at 540/720/1080. Check real worker identities,
+reused allocation capacities, geometry changes, failed batch draining, and
+unique source ownership after completion. Repeat 1200-record WGC loopback
+and native fidelity diagnostics; no actual remote presentation or WAN claim.
+
+Evidence: benchmarks/desktop-persistent-jpeg-workers-20261129.txt.

@@ -4,16 +4,10 @@
 //! full-image decoder. Each strip is decoded by the same bounded Image
 //! decoder, and publication remains atomic.
 use super::decode_jpeg_rgb;
+use super::worker_budget::Permit;
 use anyhow::{Context, Result, ensure};
 use intralink_core::desktop::{MAX_FRAME_BYTES, VideoConfig};
-use std::{
-    ops::Range,
-    sync::{
-        OnceLock,
-        atomic::{AtomicUsize, Ordering},
-    },
-    thread,
-};
+use std::{ops::Range, thread};
 
 const MCU: usize = 8;
 const MAX_STRIPS: usize = 4;
@@ -195,30 +189,6 @@ impl Plan {
             "Reconstructed JPEG strip length mismatch"
         );
         Ok(())
-    }
-}
-
-// Across all simultaneous viewers, extra decoding threads have a single
-// process-wide budget. Admission never waits or starts an unbounded pool.
-// Each caller also does useful work; there are at most 3 extra threads per frame.
-static EXTRA: AtomicUsize = AtomicUsize::new(0);
-static CPUS: OnceLock<usize> = OnceLock::new();
-struct Permit(usize);
-impl Permit {
-    fn acquire(count: usize) -> Option<Self> {
-        let cpus = *CPUS.get_or_init(|| thread::available_parallelism().map_or(1, |n| n.get()));
-        let budget = cpus.saturating_sub(1).min(12);
-        EXTRA
-            .fetch_update(Ordering::AcqRel, Ordering::Acquire, |used| {
-                used.checked_add(count).filter(|&next| next <= budget)
-            })
-            .ok()?;
-        Some(Self(count))
-    }
-}
-impl Drop for Permit {
-    fn drop(&mut self) {
-        EXTRA.fetch_sub(self.0, Ordering::AcqRel);
     }
 }
 

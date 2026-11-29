@@ -1,8 +1,11 @@
 //! Reusable RGB canvases, JPEG or lossless keyframes and ordered Rust tile updates.
-use std::time::{Duration, Instant};
+use std::{
+    sync::Arc,
+    time::{Duration, Instant},
+};
 
 pub(super) use super::decoder::Decoder;
-use anyhow::{Result, ensure};
+use anyhow::{Context, Result, ensure};
 use image::RgbaImage;
 use intralink_core::{
     adaptive::config_at_height,
@@ -36,8 +39,8 @@ pub struct Encoder {
     jpeg_quality: u8,
     resizer: super::resize::CanvasResizer,
     jpeg: super::jpeg_parallel::JpegWorkspace,
-    scratch: Vec<u8>,
-    previous: Vec<u8>,
+    scratch: Arc<Vec<u8>>,
+    previous: Arc<Vec<u8>>,
     has_previous: bool,
     last_keyframe_size: usize,
     deltas_since_keyframe: u16,
@@ -58,8 +61,8 @@ impl Encoder {
             jpeg_quality: config.quality(),
             resizer: super::resize::CanvasResizer::default(),
             jpeg: super::jpeg_parallel::JpegWorkspace::default(),
-            scratch: vec![0; size],
-            previous: vec![0; size],
+            scratch: Arc::new(vec![0; size]),
+            previous: Arc::new(vec![0; size]),
             has_previous: false,
             last_keyframe_size: 0,
             deltas_since_keyframe: 0,
@@ -91,8 +94,12 @@ impl Encoder {
         );
         if self.config != config {
             let size = (config.width() * config.height() * 3) as usize;
-            self.scratch.resize(size, 0);
-            self.previous.resize(size, 0);
+            let scratch =
+                Arc::get_mut(&mut self.scratch).context("Encoder scratch still shared")?;
+            let previous =
+                Arc::get_mut(&mut self.previous).context("Encoder previous canvas still shared")?;
+            scratch.resize(size, 0);
+            previous.resize(size, 0);
             self.config = config;
             self.has_previous = false;
             self.last_keyframe_size = 0;
@@ -129,8 +136,8 @@ impl Encoder {
         let resize_start = stages.as_ref().map(|_| Instant::now());
         validate_source_size(frame.width(), frame.height())?;
         let (width, height) = (self.config.width(), self.config.height());
-        self.resizer
-            .fill_rgb(frame, &mut self.scratch, (width, height))?;
+        let scratch = Arc::get_mut(&mut self.scratch).context("Encoder scratch still shared")?;
+        self.resizer.fill_rgb(frame, scratch, (width, height))?;
         if let (Some(stages), Some(start)) = (stages.as_deref_mut(), resize_start) {
             stages.resize = start.elapsed();
         }
@@ -193,8 +200,12 @@ impl Encoder {
                 }
                 if !exact {
                     let jpeg_start = stages.as_ref().map(|_| Instant::now());
-                    self.jpeg
-                        .encode(self.config, self.jpeg_quality, &self.scratch, &mut jpeg)?;
+                    self.jpeg.encode_shared(
+                        self.config,
+                        self.jpeg_quality,
+                        &self.scratch,
+                        &mut jpeg,
+                    )?;
                     if let (Some(stages), Some(start)) = (stages, jpeg_start) {
                         stages.jpeg = start.elapsed();
                     }

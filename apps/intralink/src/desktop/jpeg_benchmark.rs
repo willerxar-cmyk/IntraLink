@@ -152,12 +152,81 @@ pub(super) fn run() -> Result<()> {
         metrics("parallel_4", height, four_bytes.len(), four_times);
         #[cfg(feature = "jpeg-parallel")]
         {
+            compare_persistent_encode(config, &rgb, &two_bytes, 2)?;
+            compare_persistent_encode(config, &rgb, &four_bytes, 4)?;
             compare_restart_decode(config, &two_bytes, 2)?;
             compare_restart_decode(config, &four_bytes, 4)?;
         }
         profile_stages(config, frame)?;
     }
     println!("encoder_check=passed; local generated pixels only, no capture or network.");
+    Ok(())
+}
+
+#[cfg(feature = "jpeg-parallel")]
+fn compare_persistent_encode(
+    config: VideoConfig,
+    rgb: &[u8],
+    expected: &[u8],
+    workers: usize,
+) -> Result<()> {
+    use std::sync::Arc;
+    // The source copy is only diagnostic setup, outside timed samples.
+    // Production already owns the two shared RGB allocations.
+    let source = Arc::new(rgb.to_vec());
+    let mut scoped = JpegWorkspace::with_workers(workers);
+    let mut persistent = JpegWorkspace::with_workers(workers);
+    let mut a = Vec::new();
+    let mut b = Vec::new();
+    persistent.encode_shared(config, config.quality(), &source, &mut b)?;
+    if persistent.count() != workers {
+        println!(
+            "persistent_encode_comparison=skipped, height={}, workers={workers}, reason=local_worker_budget",
+            config.height()
+        );
+        return Ok(());
+    }
+    scoped.encode(config, config.quality(), &source, &mut a)?;
+    ensure!(
+        a == expected && b == expected,
+        "Persistent encoder output changed"
+    );
+    let mut old = Vec::with_capacity(SAMPLES);
+    let mut new = Vec::with_capacity(SAMPLES);
+    for sample in 0..SAMPLES {
+        for use_pool in if sample.is_multiple_of(2) {
+            [false, true]
+        } else {
+            [true, false]
+        } {
+            let start = Instant::now();
+            if use_pool {
+                persistent.encode_shared(config, config.quality(), &source, &mut b)?;
+                new.push(start.elapsed());
+            } else {
+                scoped.encode(config, config.quality(), &source, &mut a)?;
+                old.push(start.elapsed());
+            }
+        }
+        ensure!(
+            a == expected && b == expected && Arc::strong_count(&source) == 1,
+            "Persistent encoder byte or ownership mismatch"
+        );
+    }
+    for (label, times) in [
+        ("scoped_workers", &mut old),
+        ("persistent_workers", &mut new),
+    ] {
+        times.sort_unstable();
+        let ms = |p: usize| times[(SAMPLES * p).div_ceil(100) - 1].as_secs_f64() * 1000.;
+        println!(
+            "encoder_workers={label}, height={}, workers={workers}, samples={SAMPLES}, bytes={}, p50_ms={:.3}, p95_ms={:.3}, bytes_exact=true",
+            config.height(),
+            expected.len(),
+            ms(50),
+            ms(95)
+        );
+    }
     Ok(())
 }
 

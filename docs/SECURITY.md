@@ -626,3 +626,17 @@ the additional worker budget never expands protocol limits or grants.
 This is a structural optimization using the same library's decoding
 semantics, not independent entropy/security certification or a native
 hardware decoder admission. No unsafe code or new dependency.
+
+## Local JPEG worker ownership and shared budget
+
+Persistent local encoding workers never hold a native capture handle, a
+permission, network connection, or right to publish. They receive only a
+bounded source range of an immutable owned RGB allocation and a recycled
+compressed strip buffer. Completion releases the source before the result
+is returned. Drain all successfully dispatched tasks even when another
+fails; discard incomplete output and join workers before returning their
+reservation. Encode and decode share a conservative process-wide worker
+budget; exhaustion selects the existing serial software JPEG path without
+changing negotiated geometry, quality or capture authorization. The
+session's existing source and consent checks before publication remain
+unchanged. No new dependency, native decoder, or unsafe application code.

@@ -1,0 +1,43 @@
+IntraLink persistent JPEG encoding and shared worker budget - 2026-11-29
+Starting clean main 48bf3c2922c278a7ff77c37c98457d00cdf86fdc. Prior CI 46272961337 / 46272869183 / 46269697556 completed success. Android unavailable; untouched. No actual personal monitor capture, input injection, vault, firewall or network changes.
+
+Baseline Windows PID 33660 exit0, optimized initial restart decoder binary SHA256 80aa8e7f513f686fcd99e05e3df313b5b6fafe7efe8fc0ac6370306de9e8318f (preceded 540p tier refinement; 1080 path unchanged). Preserved exact copy dist/desktop-restart-decoder-baseline-20261129/intralink.exe with checksum manifest. Same 1200-record generated WGC moving chart and authenticated QUIC loopback. Exact output:
+pipeline=true, bounded_lock_wait=false, staged_readback=false, records=1200, changed=1190, repeats=10, no_updates=0, native_samples=1200, overlapping_captures=582, elapsed_s=23.651, records_fps=50.74, changed_fps=50.32, capture_ms=11890.273, encode_ms=14143.203, media_bytes=209173684
+validated_changed_decode_fps=50.30, receiver_elapsed_s=23.660, decoded_per_complete_second=[47, 56, 57, 57, 55, 55, 55, 55, 45, 50, 50, 49, 48, 48, 49, 47, 50, 48, 46, 49, 45, 47, 49], min=Some(45), scope=local_loopback_decode_not_presentation
+stage=capture_to_validated_decode, samples=1190, p50_ms=33.231, p95_ms=43.139, p99_ms=46.850, worst_ms=63.188
+stage=planned_wait, samples=1200, p50_ms=15.014, p95_ms=16.647, p99_ms=16.659, worst_ms=16.663
+stage=start_lateness, samples=1200, p50_ms=2.007, p95_ms=7.905, p99_ms=10.602, worst_ms=85.049
+stage=actual_capture_cadence, samples=1199, p50_ms=18.747, p95_ms=24.756, p99_ms=27.377, worst_ms=50.711
+stage=native_capture, samples=1200, p50_ms=9.502, p95_ms=12.997, p99_ms=16.992, worst_ms=40.251
+stage=encoder_queue, samples=1200, p50_ms=0.095, p95_ms=1.281, p99_ms=2.170, worst_ms=3.973
+stage=encode, samples=1200, p50_ms=12.646, p95_ms=17.069, p99_ms=19.330, worst_ms=23.501
+stage=publication_delay, samples=1200, p50_ms=0.459, p95_ms=8.624, p99_ms=10.770, worst_ms=21.163
+stage=local_delivery, samples=1190, p50_ms=1.155, p95_ms=2.358, p99_ms=4.013, worst_ms=5.319
+stage=viewer_decode, samples=1190, p50_ms=5.336, p95_ms=8.882, p99_ms=11.150, worst_ms=13.510
+capture_contention_polls=3, affected_attempts=3
+staged_map_polls=0, staged_wait_ms=0.000
+stage=staged_interpoll_wait, samples=1200, p50_ms=0.000, p95_ms=0.000, p99_ms=0.000, worst_ms=0.000
+stage=generation_notification_wait, samples=1200, p50_ms=0.000, p95_ms=0.000, p99_ms=6.105, worst_ms=15.376
+stage=callback_contention_wait, samples=1200, p50_ms=0.000, p95_ms=0.000, p99_ms=0.000, worst_ms=12.799
+stage=native_consume, samples=1200, p50_ms=9.415, p95_ms=12.014, p99_ms=13.630, worst_ms=31.713
+stage=scale_submission, samples=1200, p50_ms=0.374, p95_ms=1.662, p99_ms=2.454, worst_ms=3.922
+stage=copy_submission, samples=1200, p50_ms=0.004, p95_ms=0.009, p99_ms=0.082, worst_ms=0.664
+stage=map_wait, samples=1200, p50_ms=7.868, p95_ms=10.083, p99_ms=12.054, worst_ms=13.795
+stage=cpu_row_copy_unmap, samples=1200, p50_ms=0.777, p95_ms=2.240, p99_ms=2.778, worst_ms=6.893
+extended_pipeline_check=passed; generated owned window and authenticated QUIC loopback only.
+
+Implementation: production JPEG encoder retains two reusable Arc<Vec<u8>> RGB allocations; exclusive mutable access is checked, no full canvas copy per strip. Lazy bounded persistent encode pool, 1-3 workers plus caller, per-worker capacity-one request and completion slots; each worker releases shared source before acknowledging completion. Drain all submitted jobs on failure and join pool before releasing its thread reservation; output only assembled after complete validation. Retain old scoped strip encoder for explicit exact-byte A/B diagnostic; serial build/CPU-budget-limited sessions use standard JPEG at approved quality. Shared nonblocking process-wide additional worker budget for persistent encode and transient decode, min(12, available CPUs-1). Reservations count idle persistent workers until session drop; this is deliberate conservative thread resource policy, not CPU utilization. No dependencies, wire format, quality, capture, permissions or input changes. Initial strict lint flagged a now-unused stride; removed. Targeted Windows PID 31436 exit0: 5 tests full/portable strict Clippy; shared source ownership after failure and exact bytes across supported tiers. Improved thread reuse test verifies actual thread IDs.
+
+Final Windows PID 28976 exit0: strict full/portable Clippy, 181 ordinary Rust tests (148+26+1+6;22 ignored), 33 Python; optimized build 2m50s, SHA256 3bd5f515c7649f802c38c855755226b76bdd02d1566f8ffeaeca58f55c34bf63. Exact-byte comparisons, 1200-record pipeline and both visual fidelity paths passed: 57 changed frames each, 118195200 checked pixels per path, max channel MAE 1.1548, block MAE 5.2227, large error fraction 0. Linux PID 535428 exit0: strict full/portable Clippy, 162 ordinary Rust tests (135+17+6+4;16 ignored), optimized build 3m07s, SHA256 2708f3db6fcd5a208b53f518cc94375e9316201ffb235ab41332cc582f43ba72; exact-byte and pixel comparisons passed. Seven Rust source hashes match.
+
+Same-payload four-worker p50/p95 (12 alternating samples, bytes exact), scoped vs persistent:
+Windows 1080p 12.609/14.298 -> 13.277/15.352ms; 720p 5.875/6.634 -> 5.661/6.827ms; 540p 3.458/4.008 -> 3.224/3.650ms.
+Linux 1080p 32.056/46.492 -> 31.909/32.251ms; 720p 17.343/18.894 -> 14.310/14.512ms; 540p 8.396/11.075 -> 8.073/8.443ms.
+First candidate pipeline 46.92 changed decode FPS vs first baseline 50.30; candidate 71 repeats vs baseline 10; encode p50 12.339 vs 12.646ms, age 29.093 vs 33.231ms. No uniform gain.
+
+Windows PID 26736 exit0, 100.59s, verified old/new binaries, 1200 records per run, B/A/A/B ordering, no concurrent benchmark launched by this workflow on Windows; background system load not controlled.
+Run B persistent: changed 1150, repeats 37, no updates 13, 46.83 validated FPS, encode p50/p95 13.652/15.998ms, capture-to-validated-decode p50/p95 38.266/53.741ms, min40.
+Run A scoped: changed 1145, repeats 48, no updates 7, 45.14 validated FPS, encode p50/p95 17.604/21.935ms, age 45.484/57.940ms, min39.
+Run A scoped repeat: changed 1149, repeats 43, no updates 8, 46.13 validated FPS, encode p50/p95 16.758/19.578ms, age 40.683/55.058ms, min35.
+Run B persistent repeat: changed 1155, repeats 37, no updates 8, 46.79 validated FPS, encode p50/p95 13.806/15.960ms, age 35.890/53.382ms, min39.
+Average of run medians encode ~20.1% lower, average FPS ~2.6% higher in repeated ABBA. Retain reusable workers for bounded resource lifecycle and repeated loaded pipeline results, not unconditional per-frame speed claim. No statistical significance claim, actual CPU/GPU utilization not measured, no actual remote presentation, physical 1080p60 or WAN. Next focus on capture scheduling/readback and measured cohort resource policy.

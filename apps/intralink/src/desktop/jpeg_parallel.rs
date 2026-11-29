@@ -1,7 +1,10 @@
 //! Assemble one standard baseline 4:4:4 JPEG from independently encoded
 //! local MCU-row strips. Restart markers reset predictors at every join.
 //! Never parse a remote or externally supplied JPEG on this code path.
-use std::{io::Write, ops::Range, thread};
+use std::{io::Write, ops::Range, sync::Arc, thread};
+#[cfg(feature = "jpeg-parallel")]
+#[path = "jpeg_encode_pool.rs"]
+mod pool;
 
 use anyhow::{Context, Result, ensure};
 use intralink_core::{
@@ -122,6 +125,8 @@ fn workers() -> usize {
 pub(super) struct JpegWorkspace {
     workers: usize,
     strips: [Vec<u8>; MAX_WORKERS],
+    #[cfg(feature = "jpeg-parallel")]
+    pool: Option<pool::Pool>,
 }
 
 impl Default for JpegWorkspace {
@@ -135,11 +140,40 @@ impl JpegWorkspace {
         Self {
             workers: workers.clamp(1, MAX_WORKERS),
             strips: std::array::from_fn(|_| Vec::new()),
+            #[cfg(feature = "jpeg-parallel")]
+            pool: None,
         }
     }
 
     pub(super) fn count(&self) -> usize {
+        #[cfg(feature = "jpeg-parallel")]
+        return self.pool.as_ref().map_or(1, |pool| pool.count() + 1);
+        #[cfg(not(feature = "jpeg-parallel"))]
         self.workers
+    }
+
+    /// Production path: workers reuse an immutable RGB allocation and
+    /// bounded channels, rather than creating threads for every JPEG.
+    pub(super) fn encode_shared(
+        &mut self,
+        config: VideoConfig,
+        quality: u8,
+        rgb: &Arc<Vec<u8>>,
+        output: &mut Vec<u8>,
+    ) -> Result<()> {
+        #[cfg(feature = "jpeg-parallel")]
+        if self.workers > 1 {
+            output.clear();
+            let result = self.encode_strips(config, quality, rgb, output, Some(rgb));
+            if result.is_err() {
+                output.clear();
+                // A broken worker is not reused, and outstanding work is
+                // joined before the shared canvas can be recycled.
+                self.pool.take();
+            }
+            return result;
+        }
+        self.encode(config, quality, rgb, output)
     }
 
     pub(super) fn encode(
@@ -153,7 +187,14 @@ impl JpegWorkspace {
             return encode_rgb(config, quality, rgb, output);
         }
         output.clear();
-        let result = self.encode_strips(config, quality, rgb, output);
+        let result = self.encode_strips(
+            config,
+            quality,
+            rgb,
+            output,
+            #[cfg(feature = "jpeg-parallel")]
+            None,
+        );
         if result.is_err() {
             output.clear();
         }
@@ -166,6 +207,7 @@ impl JpegWorkspace {
         quality: u8,
         rgb: &[u8],
         output: &mut Vec<u8>,
+        #[cfg(feature = "jpeg-parallel")] shared: Option<&Arc<Vec<u8>>>,
     ) -> Result<()> {
         ensure!(
             (35..=config.quality()).contains(&quality),
@@ -180,7 +222,6 @@ impl JpegWorkspace {
         let rows = height.div_ceil(MCU_EDGE);
         let strip_rows = rows.div_ceil(self.workers);
         let strip_height = strip_rows * MCU_EDGE;
-        let stride = width * 3;
         let count = height.div_ceil(strip_height);
         ensure!(
             (2..=MAX_WORKERS).contains(&count),
@@ -189,8 +230,55 @@ impl JpegWorkspace {
         let interval = u16::try_from(width / MCU_EDGE * strip_rows)?;
         ensure!(interval > 0, "Invalid restart interval");
 
-        // At most four independent borrowed source slices and recycled
-        // bounded strip buffers. All workers are joined before publication.
+        // The explicit legacy benchmark still uses scoped workers, so
+        // its A/B compares the identical JPEG strip layout and bytes.
+        #[cfg(feature = "jpeg-parallel")]
+        let persistent = if let Some(shared) = shared {
+            if self
+                .pool
+                .as_ref()
+                .is_some_and(|pool| pool.count() != count - 1)
+            {
+                self.pool.take();
+            }
+            if self.pool.is_none() {
+                self.pool = pool::Pool::create(count - 1)?;
+            }
+            let Some(pool) = &self.pool else {
+                // Local CPU budget is exhausted; retain standard JPEG at
+                // the approved quality. No additional worker may start.
+                return encode_rgb(config, quality, rgb, output);
+            };
+            pool.encode(
+                shared,
+                width,
+                strip_height,
+                quality,
+                &mut self.strips[..count],
+            )?;
+            true
+        } else {
+            false
+        };
+        #[cfg(not(feature = "jpeg-parallel"))]
+        let persistent = false;
+        if !persistent {
+            self.encode_scoped(rgb, width, strip_height, quality, count)?;
+        }
+
+        let strips = &self.strips[..count];
+        self.assemble(config, strips, strip_height, interval, output)
+    }
+
+    fn encode_scoped(
+        &mut self,
+        rgb: &[u8],
+        width: usize,
+        strip_height: usize,
+        quality: u8,
+        count: usize,
+    ) -> Result<()> {
+        let stride = width * 3;
         thread::scope(|scope| -> Result<()> {
             let mut jobs = Vec::with_capacity(count);
             let mut spawn_error = None;
@@ -220,9 +308,20 @@ impl JpegWorkspace {
                 return Err(error).context("Unable to start local JPEG worker");
             }
             Ok(())
-        })?;
+        })
+    }
 
-        let strips = &self.strips[..count];
+    fn assemble(
+        &self,
+        config: VideoConfig,
+        strips: &[Vec<u8>],
+        strip_height: usize,
+        interval: u16,
+        output: &mut Vec<u8>,
+    ) -> Result<()> {
+        let width = config.width() as usize;
+        let height = config.height() as usize;
+        let count = strips.len();
         let headers: Vec<_> = strips
             .iter()
             .enumerate()
@@ -308,6 +407,58 @@ mod tests {
                     assert_eq!(workspace.strips.each_ref().map(Vec::capacity), capacities);
                 }
             }
+        }
+        Ok(())
+    }
+
+    #[cfg(feature = "jpeg-parallel")]
+    #[test]
+    fn shared_canvas_reuses_workers_and_returns_ownership_after_failure() -> Result<()> {
+        let mut work = JpegWorkspace::with_workers(4);
+        let mut reference = JpegWorkspace::with_workers(4);
+        let mut source = Arc::new(Vec::new());
+        assert!(work.pool.is_none());
+        for height in [540, 1080, 720, 540] {
+            let config = VideoConfig::new(height, 60, 90, 30).unwrap();
+            let frame = dense_fixture((config.width(), config.height()))?;
+            let rgb = Arc::get_mut(&mut source).context("Previous shared canvas retained")?;
+            rgb.resize((config.width() * config.height() * 3) as usize, 0);
+            CanvasResizer::default().fill_rgb(&frame, rgb, (config.width(), config.height()))?;
+            let mut output = Vec::new();
+            work.encode_shared(config, 75, &source, &mut output)?;
+            let mut expected = Vec::new();
+            if work.count() == 4 {
+                reference.encode(config, 75, &source, &mut expected)?;
+                assert_eq!(output, expected, "Persistent encoding changed JPEG bytes");
+                let capacities = work.strips.each_ref().map(Vec::capacity);
+                let previous_threads = work
+                    .pool
+                    .as_ref()
+                    .context("Missing admitted workers")?
+                    .thread_ids();
+                assert_eq!(previous_threads.len(), 3);
+                work.encode_shared(config, 75, &source, &mut output)?;
+                assert_eq!(output, expected);
+                assert_eq!(work.strips.each_ref().map(Vec::capacity), capacities);
+                assert_eq!(
+                    work.pool
+                        .as_ref()
+                        .context("Missing reused workers")?
+                        .thread_ids(),
+                    previous_threads
+                );
+            } else {
+                encode_rgb(config, 75, &source, &mut expected)?;
+                assert_eq!(
+                    output, expected,
+                    "Denied worker admission changed serial JPEG"
+                );
+            }
+            assert_eq!(Arc::strong_count(&source), 1);
+            assert!(work.encode_shared(config, 0, &source, &mut output).is_err());
+            assert!(output.is_empty());
+            assert!(work.pool.is_none());
+            assert_eq!(Arc::strong_count(&source), 1);
         }
         Ok(())
     }

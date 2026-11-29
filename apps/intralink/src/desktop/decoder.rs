@@ -11,6 +11,9 @@ use std::io::Cursor;
 #[cfg(feature = "jpeg-parallel")]
 #[path = "decoder_restart.rs"]
 pub(super) mod restart;
+#[cfg(feature = "jpeg-parallel")]
+#[path = "jpeg_worker_budget.rs"]
+pub(crate) mod worker_budget;
 
 // The measured 540p path can be slower with extra workers. Keep the
 // thumbnail/low-resource tier serial; benchmark mode can compare both.
