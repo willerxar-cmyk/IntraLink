@@ -54,3 +54,24 @@ waiting/live/stopped overview, not an assumed connection. Each CLIENT
 still approves sharing separately. Close/Escape ends the guided
 workspace, then choose Return to Home and unlock again. CLIENT sharing
 and KVM startup are not yet integrated into this home.
+
+## Guided desktop CLIENT LAN sharing
+
+After setup/unlock, CLIENT or Hybrid with a saved inbound BASE grant
+also sees Share My Screen / Local Wi-Fi or LAN. Select an approved BASE
+from paged saved entries, then select a local private IPv4 interface,
+using the same CLIENT address/port that BASE saved during pairing.
+The default port is 45100; advanced selection allows another explicit
+port on a currently eligible local address. The same interface chooser
+is used during signed LAN invitation creation. No external probe,
+network discovery or system network setting is changed.
+Select the actual locally enumerated display and a supported concrete
+capture backend. Review the complete BASE identity and the exact
+display/route, then verify and explicitly start the single screen-only
+session. The full Windows build shows waiting/sharing and a local
+click/Escape/close stop indicator, with existing native visibility
+checking. The read-only portable builds retain window-open/stop checks;
+minimized-window and physical lock/suspend behavior still need
+platform-specific qualification. Return to the locked home afterward.
+Native internet CLIENT share and physical input/KVM are not integrated
+into this guided home yet.

@@ -151,7 +151,7 @@ impl Selection {
     }
 }
 
-type Click = super::overview::ReleaseClick<Action>;
+type Click = super::local_click::ReleaseClick<Action>;
 
 #[derive(Clone, Copy)]
 enum Scan {

@@ -110,6 +110,18 @@ impl HostDisplay {
         self.identity.size
     }
 
+    pub(super) fn id(&self) -> u32 {
+        self.identity.id
+    }
+
+    pub(super) fn origin(&self) -> (i32, i32) {
+        self.identity.origin
+    }
+
+    pub(super) fn rotation(&self) -> f32 {
+        self.identity.rotation
+    }
+
     pub(super) fn verify(&self) -> Result<()> {
         let current = Self::select(self.identity.id)?;
         ensure!(

@@ -326,3 +326,13 @@ The existing read-only workspace opens its per-device overview first.
 Close the window or press Escape to stop the guided workspace; return
 to the home and unlock again for another action. Input/KVM and desktop
 CLIENT sharing still use their existing separately authorized flows.
+
+On a paired desktop CLIENT, the same launcher now offers Share My Screen /
+Local Wi-Fi or LAN. Choose the intended BASE, an active local private IPv4
+address (use the address/port saved on BASE), the display and the supported
+capture backend. Review the full peer identity, display geometry and
+scope. The one read-only v12 sharing session has a 300-second ceiling
+and an owner-visible Stop indicator; BASE still chooses and starts its
+own read-only viewing session. No terminal password entry or command is
+required for the guided LAN flow. Internet CLIENT sharing and combined
+input/KVM still use separate existing commands.

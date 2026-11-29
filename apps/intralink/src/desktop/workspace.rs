@@ -550,7 +550,7 @@ async fn run_loaded(
     let mut overview_open = review == ReviewChannel::Graphical;
     let mut last_overview_paint: Option<Instant> = None;
     let mut last_metrics_sample = Instant::now();
-    let mut click = super::overview::ReleaseClick::<Action>::default();
+    let mut click = super::local_click::ReleaseClick::<Action>::default();
     let result = async {
         while window.is_open() {
             let tick = Instant::now();

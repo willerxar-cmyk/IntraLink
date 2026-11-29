@@ -127,13 +127,7 @@ fn create_invite(
     let route = match action {
         Action::NativeInvite => PairingRoute::native_peer(),
         Action::LanInvite => {
-            let field = pairing_form::entry(
-                "LOCAL NETWORK ADDRESS",
-                "ENTER THIS CLIENT PRIVATE IPV4 / PORT OPTIONAL",
-                Kind::PrivateRoute,
-                cb,
-            )?;
-            let local = pairing_form::private_route(&field).context("Invalid private IPv4")?;
+            let local = super::guided_host::choose_local_route(cb)?;
             Route::new(&local.ip().to_string(), local.port())?.into()
         }
         _ => anyhow::bail!("Invalid invitation action"),
@@ -240,6 +234,7 @@ fn receive_code(
 enum HomeAction {
     LocalScreens,
     NativeScreens,
+    ShareLocal,
     Pair,
 }
 
@@ -261,6 +256,14 @@ fn home_actions(profile: &Profile) -> Vec<HomeAction> {
             choices.push(HomeAction::NativeScreens);
         }
     }
+    if profile.role().can_receive()
+        && profile
+            .peers()
+            .iter()
+            .any(|peer| peer.direction() == Direction::Inbound)
+    {
+        choices.push(HomeAction::ShareLocal);
+    }
     choices.push(HomeAction::Pair);
     choices
 }
@@ -270,6 +273,7 @@ impl HomeAction {
         match self {
             Self::LocalScreens => "VIEW SCREENS / LOCAL WI-FI OR LAN",
             Self::NativeScreens => "VIEW SCREENS / INTERNET DIRECT P2P",
+            Self::ShareLocal => "SHARE MY SCREEN / LOCAL WI-FI OR LAN",
             Self::Pair => "PAIR A DEVICE / SECURE QR AND CODES",
         }
     }
@@ -352,9 +356,13 @@ fn run_action(path: &Path, cb: &mut Option<arboard::Clipboard>) -> Result<()> {
         let role = profile.role();
         drop(profile);
         drop(vault);
-        let result = crate::local::run_async(|| {
-            super::workspace::run_graphical(path, pass, identity, role, native)
-        });
+        let result = if selection == HomeAction::ShareLocal {
+            crate::local::run_async(|| super::guided_host::run(path, pass, identity, role, cb))
+        } else {
+            crate::local::run_async(|| {
+                super::workspace::run_graphical(path, pass, identity, role, native)
+            })
+        };
         match result {
             Ok(()) => {}
             Err(error) if error.is::<pairing_form::Canceled>() => {}
@@ -447,9 +455,19 @@ mod tests {
     #[test]
     fn home_route_actions_reflect_saved_grants_without_claiming_connectivity() -> Result<()> {
         let mut base = Profile::new(Role::Controller);
-        let client = Profile::new(Role::Host);
+        let mut client = Profile::new(Role::Host);
         assert_eq!(home_actions(&base), vec![HomeAction::Pair]);
         assert_eq!(home_actions(&client), vec![HomeAction::Pair]);
+        client.add_peer(Peer::new(
+            "base",
+            base.public_id(),
+            Direction::Inbound,
+            None,
+        )?)?;
+        assert_eq!(
+            home_actions(&client),
+            vec![HomeAction::ShareLocal, HomeAction::Pair]
+        );
         base.add_peer(Peer::new_with_route(
             "native",
             client.public_id(),

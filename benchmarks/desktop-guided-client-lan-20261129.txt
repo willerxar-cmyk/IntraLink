@@ -1,0 +1,29 @@
+# Guided CLIENT LAN sharing and strict media CI - 2026-11-29
+
+Starting revision eb2cac71203441fbd9c5f143f2e06a26c59a9191.
+Prior 34b99ad Release PID 22132 exit0, optimized 3m34s.
+Preserved exact prior binary:
+dist/desktop-guided-screen-home-34b99ad-build-20261129/intralink.exe
+SHA256 f1d3a1be3bd124e3eeb71b7ca36e3021116d9ca8909cb0e79bcf561565e3dd62.
+Prior Linux PID 330018 exit0: strict Clippy and focused screen review
+2 passed, guided filter 1 passed, 2 native tests ignored.
+Hosted 46203439759 and 46203543424 failed isolated media-core warnings
+on Windows/Linux/macOS: ReleaseClick unused in media_harness.
+Separated local_click.rs from overview painter; no lint suppression.
+PID 23164 exit0: rustc standalone -D warnings, 121/121 media tests.
+New desktop guided CLIENT read-only LAN: current paired inbound BASE,
+enumerated local private IPv4, exact display and explicit backend,
+bounded v12 Compact 1080p60 ceiling, 300 seconds, fresh scope review.
+Shared previous Host runtime; explicit local visible waiting/sharing
+stop, latched cancellation, route/display revalidation. Full Windows
+visibility check; portable/X11 minimize/lock still unqualified.
+Cargo.lock only adds one direct edge to existing if-addrs 0.15.0.
+Intermediate strict Clippy reported collapsible-if; fixed, not hidden.
+PID 17852 exit0: portable and full Windows strict Clippy passed.
+Full Windows tests: 127 unit (20 ignored) +26 CLI +1 duration +6
+online =160. Two explicit native generated local tests passed:
+GUIDED_HOST_NATIVE_REVIEW_PASS local_interfaces=3 displays=1 submissions=8 capture=false
+GUIDED_HOST_INDICATOR_NATIVE_PASS waiting=8 sharing=8 capture=false.
+PID 3336 exit0: 33 Python and rustfmt check. No physical media capture,
+user vault modification, WAN or OS input. PID 35084 Release in progress.
+No APK change; prior Android Preview.25 remains.

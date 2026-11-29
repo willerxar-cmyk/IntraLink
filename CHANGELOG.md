@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased - Guided desktop CLIENT sharing
+
+- Add role-aware Share My Screen / LAN to the guided desktop home, with paired BASE selection, active private local IPv4 selection, explicit display/backend review and one read-only v12 session.
+- Reuse interface selection in signed LAN enrollment, with optional explicit alternative port and revalidation. No automatic external route discovery.
+- Extract the existing screen Host engine into one shared runtime for terminal and graphical entry; preserve CLI options and consent, add cancellable listener registration and a labelled local stop indicator.
+- Latch observed cancellation and recheck reviewed network/display before capture; full Windows input-enabled build rejects a hidden/minimized sharing indicator.
+- Separate local ReleaseClick policy from the standalone media renderer, restoring dependency-free strict media tests. Reuse if-addrs 0.15.0 already present in the lockfile.
+
 ## Unreleased - Guided desktop screen home
 
 - Connect the graphical setup/pairing launcher to the existing screen-only workspace. Offer private LAN and explicit native P2P choices based on saved outbound grants, with up to eight pinned devices.

@@ -1,5 +1,34 @@
 # SUPER PROMPT — INTRALINK: CONTINUIDADE, KVM UNIVERSAL E QUALIFICAÇÃO PARA PRODUÇÃO
 
+## 2026-11-29 - Guided CLIENT LAN sharing and strict media CI fix
+
+Starting main eb2cac71203441fbd9c5f143f2e06a26c59a9191. Previous
+34b99ad Windows Release completed, binary preserved at
+dist/desktop-guided-screen-home-34b99ad-build-20261129/intralink.exe,
+SHA256 f1d3a1be3bd124e3eeb71b7ca36e3021116d9ca8909cb0e79bcf561565e3dd62.
+Previous Linux focused tests passed (3 tests, 2 explicit native
+ignored). Hosted 46203439759/46203543424 failed media-core on all
+platforms because ReleaseClick was imported but unused by rustc
+standalone media_harness; other jobs succeeded at the first run.
+Moved gesture policy to desktop/local_click.rs, no warning suppression.
+Actual standalone Windows media harness 121/121 passed (PID 23164).
+New guided_host.rs and share_runtime.rs: explicit CLIENT LAN share,
+inbound BASE, actual local private IPv4 chooser reused during LAN
+invite, actual selected display, backend and complete graphical
+review, same existing bounded read-only engine, waiting/sharing
+indicator, latched stop, native visibility guard in full Windows.
+No new wire, input authority or dependency package/version; if-addrs
+0.15.0 existing package now direct desktop edge. Portable/X11
+minimize/lock and actual capture must still be separately qualified.
+Windows strict Clippy portable/full, 160 full app tests (127 unit,
+26 CLI, 1 duration, 6 online; 20 ignored), 2 explicit native review/
+indicator tests (3 interfaces, 1 display; 8 and 8+8 submissions;
+capture=false) and 33 Python tests, fmt passed. Release PID 35084
+compiling at observation. See benchmarks/desktop-guided-client-lan-20261129.txt.
+Next: exact new release, Linux and hosted CI; owner-operated physical
+LAN capture/stop between paired devices; native graphical CLIENT
+share and explicit combined KVM home. Android Preview.25 unchanged.
+
 ## 2026-11-29 - Guided home published and cross-platform check
 
 Functional revision 34b99ad821bc9a1cbe066a2ab864cca669b8e006 pushed

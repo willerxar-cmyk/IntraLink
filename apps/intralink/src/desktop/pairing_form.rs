@@ -235,7 +235,7 @@ enum Hit {
     Choice(usize),
 }
 
-type Click = super::overview::ReleaseClick<Hit>;
+type Click = super::local_click::ReleaseClick<Hit>;
 
 #[derive(Debug)]
 pub(super) struct Canceled(pub(super) &'static str);
@@ -416,6 +416,14 @@ pub(super) fn entry(
 }
 
 pub(super) fn choose(title: &str, detail: &str, actions: &[&str]) -> Result<usize> {
+    choose_until(
+        title,
+        detail,
+        actions,
+        Instant::now() + std::time::Duration::from_secs(300),
+    )
+}
+fn choose_until(title: &str, detail: &str, actions: &[&str], deadline: Instant) -> Result<usize> {
     ensure!(
         (1..=5).contains(&actions.len()),
         "Invalid local action count"
@@ -423,7 +431,6 @@ pub(super) fn choose(title: &str, detail: &str, actions: &[&str]) -> Result<usiz
     let mut window = window("IntraLink | Secure connection")?;
     let mut canvas = vec![BG; WIDTH * HEIGHT];
     let mut click = Click::default();
-    let start = Instant::now();
     let rect = |i| Rect {
         x: 48,
         y: 153 + i * 55,
@@ -431,9 +438,16 @@ pub(super) fn choose(title: &str, detail: &str, actions: &[&str]) -> Result<usiz
         h: 49,
     };
     canvas.fill(BG);
-    label(&mut canvas, 48, 22, "INTRALINK / SECURE PAIRING", 2, ACCENT);
+    label(&mut canvas, 48, 22, "INTRALINK / LOCAL DEVICE", 2, ACCENT);
     label(&mut canvas, 48, 65, title, 3, INK);
-    label(&mut canvas, 48, 116, detail, 2, MUTED);
+    label(
+        &mut canvas,
+        48,
+        116,
+        detail,
+        if detail.len() > 72 { 1 } else { 2 },
+        MUTED,
+    );
     for (i, action) in actions.iter().enumerate() {
         button(
             &mut canvas,
@@ -444,7 +458,7 @@ pub(super) fn choose(title: &str, detail: &str, actions: &[&str]) -> Result<usiz
     }
     button(&mut canvas, BACK, "CLOSE", CARD);
     present(&mut window, &canvas)?;
-    while window.is_open() && !window.is_key_down(Key::Escape) && start.elapsed().as_secs() < 300 {
+    while window.is_open() && !window.is_key_down(Key::Escape) && Instant::now() < deadline {
         window.update();
         if !window.is_open() || window.is_key_down(Key::Escape) {
             break;
@@ -463,12 +477,59 @@ pub(super) fn choose(title: &str, detail: &str, actions: &[&str]) -> Result<usiz
             window.get_mouse_down(MouseButton::Left),
             at,
         ) {
-            Some(Hit::Choice(i)) => return Ok(i),
+            Some(Hit::Choice(i)) if Instant::now() < deadline => return Ok(i),
             Some(Hit::Back) => break,
             _ => {}
         }
     }
     Err(Canceled("Local selection canceled or expired").into())
+}
+
+pub(super) fn choose_list(title: &str, detail: &str, actions: &[String]) -> Result<usize> {
+    ensure!(
+        (1..=128).contains(&actions.len()),
+        "No available choice or choice limit exceeded"
+    );
+    const PAGE: usize = 3;
+    let mut page = 0usize;
+    let deadline = Instant::now() + std::time::Duration::from_secs(300);
+    loop {
+        ensure!(Instant::now() < deadline, "Local list review expired");
+        let start = page * PAGE;
+        let end = (start + PAGE).min(actions.len());
+        let mut visible = actions[start..end]
+            .iter()
+            .map(String::as_str)
+            .collect::<Vec<_>>();
+        let actual = visible.len();
+        if page > 0 {
+            visible.push("PREVIOUS PAGE");
+        }
+        if end < actions.len() {
+            visible.push("NEXT PAGE");
+        }
+        // Each page retains its own neutral/focus gate. The overall bound is
+        // checked after the local choice before any selection is consumed.
+        let selected = choose_until(
+            title,
+            &format!(
+                "{detail} / PAGE {} OF {}",
+                page + 1,
+                actions.len().div_ceil(PAGE)
+            ),
+            &visible,
+            deadline,
+        )?;
+        ensure!(Instant::now() < deadline, "Local list review expired");
+        if selected < actual {
+            return Ok(start + selected);
+        }
+        if page > 0 && selected == actual {
+            page -= 1;
+        } else {
+            page += 1;
+        }
+    }
 }
 
 #[cfg(test)]

@@ -192,9 +192,9 @@ fn render(canvas: &mut [u32], page: &Page, number: usize, total: usize, remainin
 }
 
 /// Share the original review's separate verification and confirmation gate.
-fn approve_screen_page(
+pub(super) fn approve_screen_page(
     deadline: Instant,
-    final_page: bool,
+    action_label: &str,
     mut render_content: impl FnMut(&mut [u32], u64),
 ) -> Result<()> {
     super::require_graphical_environment()?;
@@ -243,11 +243,7 @@ fn approve_screen_page(
             button(
                 &mut canvas,
                 APPROVE,
-                if final_page {
-                    "START VIEWING"
-                } else {
-                    "NEXT REVIEW"
-                },
+                action_label,
                 if input.verified { 0x08685c } else { 0x35404e },
             );
             painted = Some(state);
@@ -282,9 +278,15 @@ pub(super) fn approve(targets: &[Target], native: Option<&RelayRoute>) -> Result
     let pages = pages(targets, native)?;
     let deadline = Instant::now() + Duration::from_secs(300);
     for (index, page) in pages.iter().enumerate() {
-        approve_screen_page(deadline, index + 1 == pages.len(), |canvas, remaining| {
-            render(canvas, page, index, pages.len(), remaining)
-        })?;
+        approve_screen_page(
+            deadline,
+            if index + 1 == pages.len() {
+                "START VIEWING"
+            } else {
+                "NEXT REVIEW"
+            },
+            |canvas, remaining| render(canvas, page, index, pages.len(), remaining),
+        )?;
     }
     Ok(())
 }

@@ -1764,6 +1764,7 @@ dependencies = [
  "directories",
  "fast_image_resize",
  "fs2",
+ "if-addrs",
  "image",
  "intralink-core",
  "intralink-d3d11",

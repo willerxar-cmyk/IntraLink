@@ -450,3 +450,26 @@ WAN or KVM. All fixture content and identities are generated.
 Tests also reject wrong/local public routes, native fallback, stale
 clicks, unreviewable origin/receiver modes and inappropriate role
 actions. Keep exact-source release/package and CI results separate.
+
+## Guided CLIENT sharing and standalone media regression
+
+Run the standalone real media harness exactly as CI does:
+rustc --edition=2024 --test -D warnings crates/intralink-core/src/media_harness.rs -o intralink-media-tests.exe
+Then run the executable. The local complete-click gate belongs in
+desktop/local_click.rs, not in the standalone-imported overview painter.
+Do not suppress warnings or remove actual media tests.
+Require locked portable and full platform strict Clippy and app tests.
+New guided_host and share_runtime tests validate actual interface
+filter rules, inbound role and bounded profile, latched stop and
+both indicator render states. The two explicit native tests:
+
+    cargo test --locked -p intralink --features desktop-preview --bin intralink desktop::guided_host::tests::native_display_and_interface_review_presents_without_capture -- --ignored --exact --nocapture
+    cargo test --locked -p intralink --features desktop-preview --bin intralink desktop::share_runtime::tests::guided_stop_indicator_presents_native_waiting_and_sharing -- --ignored --exact --nocapture
+
+The first reads actual local display/interface metadata and presents a
+generated review; the second presents both stop-indicator states.
+Neither starts capture, a listener, a remote session or input.
+Full Windows input-preview should also use its native visibility check.
+Real two-device consent, capture, independent stop and WAN performance
+remain separate. The direct if-addrs edge reuses exact locked 0.15.0;
+no new package/version. Revalidate candidate inventories.

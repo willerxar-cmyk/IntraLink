@@ -274,3 +274,16 @@ Static forms now redraw only on content changes, and shared local
 complete-click policy prevents stale gestures. CLIENT share/input and
 physical combined KVM still require existing separately approved
 flows; integrating those into the graphical home is the next step.
+
+## Guided screen sharing on both desktop roles
+
+The graphical home now allows BASE to view paired LAN screens and
+CLIENT to explicitly share one selected display over LAN. The
+role-aware path removes manual address entry in ordinary LAN pairing
+and sharing, uses the existing v12 bounded screen engine and keeps
+scope review and stop visible. Saved device labels include pinned
+identity suffixes; the complete BASE identity and actual screen
+geometry appear during review. No new automatic status, route switch
+or input grant. Graphical native CLIENT sharing, combined KVM,
+physical bilateral UX and platform-native visibility/lock tests are
+the next product gates.

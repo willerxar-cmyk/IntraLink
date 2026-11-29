@@ -138,3 +138,36 @@ The software JPEG path uses the pinned Rust encoder with optional runtime AVX2 a
 ## Visual fidelity diagnostics
 
 The pipeline test window is now labeled as generated local content, with stable color references and localized neutral motion. `desktop-profile-check --visual` compares every changed decoded pixel against the actual owned-window capture (exact lossless or scene-specific lossy tolerances). This is distinct from the performance diagnostic. See [VISUAL-FIDELITY.md](VISUAL-FIDELITY.md).
+
+## Guided LAN screen Host (2026-11-29)
+
+The local graphical pairing-wizard home enters the new guided_host
+module for a paired CLIENT/Hybrid. The actual profile is reopened under
+the shared profile and exclusive screen capability lease, reauthenticated
+and fenced to the previous identity/role. Choose exactly one inbound
+BASE, an enumerated active non-point-to-point private IPv4 address,
+nonzero port and unique locally enumerated display. These are local
+metadata observations, not proofs of physical reachability; a virtual
+private interface may appear. No external probe or socket before review.
+The guided path selects a concrete Snapshot/WGC/WGC-GPU backend
+when available, Compact bounded v12 up to 1080p/60 FPS, adaptive quality
+35-75, one 300-second session. No automatic fallback or input lane.
+The full identity, local address, display ID/size/position/rotation,
+backend and limits are shown in a separate focused verify/confirm review,
+including the entire-display privacy warning.
+
+The existing CLI share function and guided CLIENT both call one
+share_runtime implementation. It paints the waiting indicator before
+listener registration, pumps local cancellation during registration,
+and closes a completed endpoint if a simultaneous stop is observed.
+The guided indicator explicitly displays waiting/sharing and
+Click Here or ESC to Stop. An observed stop is latched. The full
+Windows input-enabled build uses its existing read-only native
+visibility guard; portable/X11 minimize visibility is not certified.
+Display identity is rechecked during waiting/active capture; the
+selected local address is checked before bind, after registration,
+before first demand and periodically during use. The existing pinned
+QUIC/negotiated profile checks precede actual capture. Existing
+capture/encode/cancellation/join/close behavior and legacy v8 pipeline
+remain. No native WAN listener, unattended session, keyboard/mouse
+permission or production performance claim.

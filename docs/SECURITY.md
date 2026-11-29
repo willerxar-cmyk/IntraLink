@@ -490,3 +490,30 @@ confirmation gate rejects held/mixed gestures, and each page loses
 verification on observed focus loss. Registration cancellation is
 checked again before workers start. The remote CLIENT still independently
 approves its own screen scope; the UI does not supersede that boundary.
+
+## Guided local CLIENT screen authorization
+
+The guided LAN share action appears only for a receiving role with
+a saved inbound grant. It does not create grants or reuse outbound
+authority. Release the wizard vault, reacquire the screen lease,
+reauthenticate and fence local identity/role. Retain the fresh lease
+through local review and final cleanup. Local metadata selection uses
+the already locked if-addrs dependency, restricted to active private
+IPv4, excluding point-to-point, loopback, link-local, unspecified,
+shared-carrier and public routes. It is not an authenticated network
+classification: private virtual interfaces can still appear. Never
+bind wildcard or auto-switch the address. Recheck the selected exact
+IP and nonzero port, without changing the host network configuration.
+The owner reviews the full peer identity and actual monitor geometry,
+scope, backend, duration and privacy warning before any listener.
+The reviewed display is retained and identity checked at the existing
+capture boundaries; route is rechecked at startup and periodically.
+A visible local stop window precedes registration and authenticated
+capture demand. Cancellation is latched and checked before capture
+and publication; it cannot recall previously delivered media.
+Full Windows with input-preview also checks native window visibility,
+without opening the input lane. Portable Windows/X11 use window-open
+and explicit stop checks; minimized-window, lock/suspend and real
+physical owner cancellation remain qualification gates. No new
+permissions, network authority, wire protocol, automatic listener or
+unattended access. Keep the original CLI consent and input guards.

@@ -26,6 +26,7 @@ pub use calibration::ProfileCheckArgs;
 pub mod decoder_ipc;
 #[cfg(all(target_os = "windows", feature = "nvenc-preview"))]
 mod decoder_process;
+mod guided_host;
 #[cfg(all(target_os = "windows", feature = "nvenc-preview"))]
 pub mod h264_check;
 mod host_capture;
@@ -36,9 +37,11 @@ mod live_h264;
 mod pipeline_check;
 #[cfg(all(target_os = "windows", feature = "nvenc-preview"))]
 mod precise_timer;
+mod share_runtime;
 pub use host_capture::CaptureBackend;
 use host_capture::{HostCapture, HostDisplay};
 pub(crate) mod device_picker;
+mod local_click;
 #[cfg(target_os = "windows")]
 pub mod media_check;
 mod overview;
@@ -260,252 +263,24 @@ pub async fn share(
     approve(
         "Share the entire selected display with this exact controller for ONE read-only session? Close sensitive windows first. The recipient may save what they see. Ctrl+C stops the foreground process.",
     )?;
-    // Open and paint the stop window before the listener. Do not capture if the
-    // indicator cannot be displayed. It remains local throughout the session.
-    let mut indicator = Window::new(
-        "IntraLink: Waiting - ESC to cancel",
-        320,
-        64,
-        WindowOptions {
-            topmost: true,
-            ..WindowOptions::default()
+    share_runtime::run(
+        vault,
+        share_runtime::ApprovedShare {
+            peer,
+            secret,
+            local,
+            display,
+            config,
+            backend,
+            options: StreamOptions {
+                fixed_quality,
+                protocol,
+                pipeline,
+            },
+            guided: false,
         },
     )
-    .map_err(|err| anyhow!("Cannot show local sharing indicator: {err}"))?;
-    // Event polling is independent of media pacing; do not sleep twice per frame.
-    indicator.set_target_fps(0);
-    let waiting = vec![0x00ad7100; 320 * 64];
-    let sharing = vec![0x00c52d3b; 320 * 64];
-    indicator
-        .update_with_buffer(&waiting, 320, 64)
-        .map_err(|err| anyhow!("Sharing indicator failed: {err}"))?;
-    let endpoint = bind_view_with_protocol(secret, local, protocol).await?;
-    let (source, mut requests) = mpsc::channel::<CaptureRequest>(1);
-    let (stop, mut stop_rx) = oneshot::channel();
-    let task = tokio::spawn(async move {
-        let result = tokio::select! {
-            biased;
-            _ = &mut stop_rx => Ok(None),
-            outcome = async {
-                if pipeline { serve_view_pipelined(&endpoint, peer, config, source).await }
-                else { serve_view_with_protocol(&endpoint, peer, config, source, protocol).await }
-            } => outcome.map(Some),
-        };
-        endpoint.close().await;
-        result
-    });
-    println!("Waiting at {local} for the approved peer (up to 120s). No capture has started.");
-    if pipeline {
-        let started = Instant::now();
-        let local = host_pipeline::run(
-            &display,
-            backend,
-            config,
-            &mut indicator,
-            &mut requests,
-            &task,
-            stop,
-        )
-        .await;
-        let result = task.await.context("Desktop network task failed")?;
-        drop(indicator);
-        drop(vault);
-        println!("Sharing stopped; listener closed.");
-        local?;
-        return Ok(report(result?, started));
-    }
-    let mut encoder = None::<codec::Encoder>;
-    let mut quality = None::<AdaptiveQuality>;
-    let mut resolution = None::<AdaptiveResolution>;
-    let mut selected_config = None::<VideoConfig>;
-    let mut current_height = config.height() as u16;
-    let mut active = false;
-    let mut capture = None::<HostCapture>;
-    let mut last_health_check = Instant::now();
-    let mut last_indicator_paint = Instant::now();
-    let mut capture_time = Duration::ZERO;
-    let mut encode_time = Duration::ZERO;
-    let mut sampled = 0u64;
-    let mut keyframes = 0u64;
-    let mut lossless = 0u64;
-    let mut tiles = 0u64;
-    let started = Instant::now();
-    let local_result = async {
-        while !task.is_finished() && indicator.is_open() && !indicator.is_key_down(Key::Escape) {
-            if last_indicator_paint.elapsed() >= Duration::from_millis(100) {
-                let banner = if active { &sharing } else { &waiting };
-                indicator
-                    .update_with_buffer(banner, 320, 64)
-                    .map_err(|err| anyhow!("Sharing indicator failed: {err}"))?;
-                last_indicator_paint = Instant::now();
-            } else {
-                indicator.update();
-            }
-            if !indicator.is_open() || indicator.is_key_down(Key::Escape) {
-                break;
-            }
-            if last_health_check.elapsed() >= Duration::from_millis(250) {
-                if let Some(source) = &capture {
-                    display.verify()?;
-                    source.check_health()?;
-                }
-                last_health_check = Instant::now();
-            }
-            // Wake immediately for capture demand; otherwise pump the native
-            // stop window on a bounded timer instead of polling every 1 ms.
-            let request = match tokio::time::timeout(Duration::from_millis(8), requests.recv()).await {
-                Ok(Some(request)) => request,
-                Ok(None) => break,
-                Err(_) => continue,
-            };
-            indicator.update();
-            if !indicator.is_open() || indicator.is_key_down(Key::Escape) {
-                break;
-            }
-            if request.reply.is_closed() {
-                break;
-            }
-            if !active {
-                indicator.set_title("IntraLink: SCREEN SHARING - ESC to stop");
-                indicator
-                    .update_with_buffer(&sharing, 320, 64)
-                    .map_err(|err| anyhow!("Sharing indicator failed: {err}"))?;
-                active = true;
-                last_indicator_paint = Instant::now();
-                println!(
-                    "SCREEN SHARING ACTIVE. Focus the red window and press ESC, close it, or press Ctrl+C."
-                );
-                if !indicator.is_open() || indicator.is_key_down(Key::Escape) {
-                    break;
-                }
-            }
-            // Capture construction is reachable only after the transport has
-            // authenticated the approved peer and matched the view request.
-            let selected = request.desktop_config.context("Missing authenticated desktop profile")?;
-            ensure!(
-                if protocol == ViewProtocol::Bounded {
-                    intralink_core::profile_limits::ReceiverLimits::within_approval(config, selected)
-                } else {
-                    selected == config.with_mode(selected.mode())
-                },
-                "Negotiation exceeded the approved media profile"
-            );
-            ensure!(
-                if matches!(protocol, ViewProtocol::Negotiated | ViewProtocol::Bounded) {
-                    intralink_core::capabilities::CodecCapabilities::through(config.mode()).contains(selected.mode())
-                } else {
-                    selected.mode() == config.mode()
-                },
-                "Selected codec exceeds local approval"
-            );
-            if let Some(previous) = selected_config {
-                ensure!(previous == selected, "Media profile changed after negotiation");
-            } else {
-                // Allocate and initialize only after the authenticated selection.
-                display.verify()?;
-                encoder = Some(codec::Encoder::new(selected));
-                quality = (!fixed_quality).then(|| AdaptiveQuality::new(selected));
-                resolution = protocol.is_adaptive().then(|| AdaptiveResolution::new(selected));
-                capture = Some(HostCapture::start(&display, backend, selected)?);
-                selected_config = Some(selected);
-                current_height = selected.height() as u16;
-                println!("Selected software codec: {:?}, {}p, max {} FPS", selected.mode(), current_height, selected.fps());
-                indicator.set_title(&format!("IntraLink: SCREEN SHARING - {:?} - {current_height}p - ESC to stop", selected.mode()));
-            }
-            let encoder = encoder.as_mut().context("Encoder missing")?;
-            let source = capture.as_mut().context("Capture source missing")?;
-            let capture_started = Instant::now();
-            let observed = source.capture(&display, || {
-                indicator.update();
-                ensure!(indicator.is_open() && !indicator.is_key_down(Key::Escape)
-                    && !request.reply.is_closed() && !task.is_finished(), "Local sharing stopped");
-                Ok(())
-            });
-            capture_time += capture_started.elapsed();
-            if !indicator.is_open() || indicator.is_key_down(Key::Escape)
-                || request.reply.is_closed() || task.is_finished() {
-                break;
-            }
-            let receipt_pressure = request.receipt_pressure;
-            let mut local_encode_time = Duration::ZERO;
-            let encoded = match observed? {
-                Some(frame) => {
-                    let encode_started = Instant::now();
-                    let encoded = encoder.encode(&frame, request.buffer)?;
-                    local_encode_time = encode_started.elapsed();
-                    encode_time += local_encode_time;
-                    sampled += 1;
-                    source.recycle(frame);
-                    encoded
-                }
-                None => Capture::NoUpdate(request.buffer),
-            };
-            display.verify()?;
-            source.check_health()?;
-            if let Capture::Frame(data) = &encoded {
-                match data.first().copied() {
-                    Some(JPEG_TAG) => keyframes += 1,
-                    Some(LOSSLESS_KEYFRAME_TAG) => lossless += 1,
-                    Some(TILE_TAG) => tiles += 1,
-                    _ => anyhow::bail!("Unknown locally encoded media record"),
-                }
-            }
-            // Recheck local stop after synchronous OS capture/encoding, before
-            // handing pixels to the independent transport task.
-            indicator.update();
-            if !indicator.is_open() || indicator.is_key_down(Key::Escape) {
-                break;
-            }
-            let changed = matches!(&encoded, Capture::Frame(_));
-            let encoded = match encoded {
-                Capture::Frame(data) if protocol.is_adaptive() => Capture::AdaptiveFrame { height: current_height, data },
-                other => other,
-            };
-            if request.reply.send(Ok(encoded)).is_err() {
-                break;
-            }
-            if let Some(policy) = quality.as_mut()
-                && let Some(next) = policy.observe(receipt_pressure, changed)
-            {
-                encoder.set_jpeg_quality(next)?;
-                println!("Adaptive JPEG target: {next} (receipt pressure: {receipt_pressure:?}); next JPEG keyframe");
-                indicator.set_title(&format!("IntraLink: SCREEN SHARING - {current_height}p - JPEG target {next} - ESC to stop"));
-            }
-            if let Some(policy) = resolution.as_mut()
-                && let Some(next) = policy.observe(receipt_pressure, local_encode_time, changed)
-            {
-                source.retarget(next)?;
-                encoder.reconfigure(next)?;
-                current_height = next.height() as u16;
-                println!("Adaptive resolution target: {current_height}p (next complete keyframe)");
-                indicator.set_title(&format!("IntraLink: SCREEN SHARING - {current_height}p - ESC to stop"));
-            }
-        }
-        Ok::<(), anyhow::Error>(())
-    }.await;
-    // Always signal cancellation before joining, including UI error paths.
-    // A native capture call cannot itself be preempted by the window loop.
-    if !task.is_finished() {
-        let _ = stop.send(());
-    }
-    let capture_result = capture.as_mut().map_or(Ok(()), HostCapture::stop);
-    if let Err(error) = &capture_result {
-        eprintln!("Native capture shutdown: {error:#}");
-    }
-    let network_result = task.await.context("Desktop network task failed")?;
-    drop(indicator);
-    drop(vault);
-    println!("Sharing stopped; listener closed.");
-    if sampled > 0 {
-        println!(
-            "Local capture+encode samples: {sampled}; JPEG keyframes: {keyframes}; lossless keyframes: {lossless}; tile updates: {tiles}; total capture {:.3} ms; total resize/compare/encode {:.3} ms",
-            capture_time.as_secs_f64() * 1000.0,
-            encode_time.as_secs_f64() * 1000.0
-        );
-    }
-    local_result?;
-    capture_result?;
-    Ok(report(network_result?, started))
+    .await
 }
 
 pub async fn receive(path: &Path, device: &str, mode: ViewMode) -> Result<Outcome> {
