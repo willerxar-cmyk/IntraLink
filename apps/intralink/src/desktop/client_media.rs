@@ -16,8 +16,8 @@ use intralink_core::{
 #[cfg(target_os = "linux")]
 use intralink_input_x11::{ClientGrant, DisplayObservation as Observed, NativeCapture};
 use intralink_transport::desktop::{
-    Capture, CaptureRequest, Stats, bind_bound_view, bind_view_with_protocol, serve_bound_view,
-    serve_view_with_protocol,
+    Capture, CaptureRequest, Stats, bind_bound_view, bind_parallel_bound_view,
+    bind_view_with_protocol, serve_bound_view, serve_parallel_bound_view, serve_view_with_protocol,
 };
 use iroh::{EndpointId, SecretKey};
 use std::{
@@ -39,6 +39,7 @@ const UI_LEASE: Duration = Duration::from_secs(1);
 pub(super) struct ApprovedMedia {
     pub observed: Observed,
     pub binding: Option<DisplayBinding>,
+    pub parallel_media: bool,
     #[cfg(target_os = "windows")]
     pub identity: Identity,
     pub config: VideoConfig,
@@ -156,7 +157,15 @@ impl ScreenLane {
         permit.check()?;
         // No capture, encoder or native screenshot is constructed here.
         // They are created only upon an authenticated capture demand.
-        let endpoint = if approved.binding.is_some() {
+        let endpoint = if approved.parallel_media {
+            ensure!(
+                approved.binding.is_some()
+                    && approved.protocol == ViewProtocol::Bounded
+                    && approved.config.mode() == intralink_core::desktop::CodecMode::Jpeg,
+                "Parallel media requires bound JPEG approval"
+            );
+            bind_parallel_bound_view(secret, address).await?
+        } else if approved.binding.is_some() {
             ensure!(
                 approved.protocol == ViewProtocol::Bounded,
                 "Bound screen requires bounded profile"
@@ -172,7 +181,7 @@ impl ScreenLane {
             peer,
             config,
             protocol,
-            approved.binding,
+            (approved.binding, approved.parallel_media),
             permit,
             move |requests, permit| capture_loop(&approved, requests, permit),
         ))
@@ -186,7 +195,11 @@ impl ScreenLane {
         grant: ClientGrant,
     ) -> Result<(Self, SocketAddr)> {
         let binding = approved.binding.context("Missing fixture binding")?;
-        let endpoint = bind_bound_view(secret, "127.0.0.1:0".parse()?).await?;
+        let endpoint = if approved.parallel_media {
+            bind_parallel_bound_view(secret, "127.0.0.1:0".parse()?).await?
+        } else {
+            bind_bound_view(secret, "127.0.0.1:0".parse()?).await?
+        };
         let address = endpoint
             .bound_sockets()
             .into_iter()
@@ -199,7 +212,7 @@ impl ScreenLane {
             peer,
             approved.config,
             approved.protocol,
-            Some(binding),
+            (Some(binding), approved.parallel_media),
             permit,
             move |requests, permit| capture_loop(&approved, requests, permit),
         );
@@ -213,7 +226,9 @@ impl ScreenLane {
         indicator: Indicator,
     ) -> Result<Self> {
         ensure!(
-            approved.binding.is_some() && approved.protocol == ViewProtocol::Bounded,
+            approved.binding.is_some()
+                && approved.protocol == ViewProtocol::Bounded
+                && !approved.parallel_media,
             "Online screen requires a current v13 binding"
         );
         let permit = Arc::new(Permit::new(indicator));
@@ -223,7 +238,7 @@ impl ScreenLane {
             peer,
             approved.config,
             approved.protocol,
-            approved.binding,
+            (approved.binding, approved.parallel_media),
             permit,
             move |requests, permit| capture_loop(&approved, requests, permit),
         ))
@@ -234,10 +249,11 @@ impl ScreenLane {
         peer: EndpointId,
         config: VideoConfig,
         protocol: ViewProtocol,
-        binding: Option<DisplayBinding>,
+        screen: (Option<DisplayBinding>, bool),
         permit: Arc<Permit>,
         producer: impl FnOnce(mpsc::Receiver<CaptureRequest>, &Permit) -> Result<()> + Send + 'static,
     ) -> Self {
+        let (binding, parallel) = screen;
         let (source, requests) = mpsc::channel::<CaptureRequest>(1);
         let (stop, mut stopped) = oneshot::channel();
         let network = tokio::spawn(async move {
@@ -247,7 +263,10 @@ impl ScreenLane {
                         biased;
                         _=&mut stopped=>Ok(None),
                         result=async{
-                            if let Some(binding)=binding{serve_bound_view(&endpoint,peer,config,source,binding).await}
+                            if parallel {
+                                let binding=binding.context("Missing parallel display binding")?;
+                                serve_parallel_bound_view(&endpoint,peer,config,source,binding).await
+                            } else if let Some(binding)=binding{serve_bound_view(&endpoint,peer,config,source,binding).await}
                             else{serve_view_with_protocol(&endpoint,peer,config,source,protocol).await}
                         }=>result.map(Some),
                     };
@@ -284,13 +303,20 @@ impl ScreenLane {
         config: VideoConfig,
         indicator: usize,
         binding: Option<DisplayBinding>,
+        parallel: bool,
     ) -> Result<(Self, SocketAddr)> {
         let protocol = if binding.is_some() {
             ViewProtocol::Bounded
         } else {
             ViewProtocol::Fixed
         };
-        let endpoint = if binding.is_some() {
+        let endpoint = if parallel {
+            ensure!(
+                binding.is_some() && config.mode() == intralink_core::desktop::CodecMode::Jpeg,
+                "Fixture parallel profile"
+            );
+            bind_parallel_bound_view(secret, "127.0.0.1:0".parse()?).await?
+        } else if binding.is_some() {
             bind_bound_view(secret, "127.0.0.1:0".parse()?).await?
         } else {
             bind_view_with_protocol(secret, "127.0.0.1:0".parse()?, protocol).await?
@@ -306,7 +332,7 @@ impl ScreenLane {
             peer,
             config,
             protocol,
-            binding,
+            (binding, parallel),
             permit,
             move |mut requests, permit| {
                 let mut sequence = 0u8;

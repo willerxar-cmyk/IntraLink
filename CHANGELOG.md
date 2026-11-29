@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased - Direct bound parallel JPEG product preview
+
+- Add separate v14 opt-in to the existing Windows/X11 combined KVM screen lanes; persistent primary/secondary QUIC streams, one payload buffer, exact binding and extents, unchanged credit and input/3 grants.
+- Require actual workspace decoder/surface acceptance before v14 frame ACK; fail closed on malformed JPEG, lane failure or wrong binding. No default change, public route or fallback.
+- Add real QUIC, codec, workspace, CLI and explicit native-client stop-order tests. See PARALLEL-MEDIA.md.
+
 ## Unreleased - Parallel stripe admission and production receipt feedback
 
 - Overlap authenticated primary/secondary stream binding after the exact v4/v5 manifest echo; preserve credit, wire and selective repair semantics. Add phase-specific admission percentiles.

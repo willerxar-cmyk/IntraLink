@@ -36,3 +36,12 @@ same observation and actual visual format; the native panel grants each lane
 separately and is stop-only after review. Standalone Linux input/3 remains
 input-only; it cannot be combined with unrelated video by matching dimensions.
 See [UNIFIED-CLIENT.md](UNIFIED-CLIENT.md).
+
+## Explicit direct v14 screen variant
+
+The opt-in parallel JPEG screen transport retains the v13 exact display
+binding exchange and input/3 assertion, but advertises a distinct v14
+ALPN and verifies a second persistent stream against the same binding.
+No new grant, relay fallback or change to input matching. Both peers
+must explicitly select the bound JPEG profile on private IPv4 LAN.
+See [PARALLEL-MEDIA.md](PARALLEL-MEDIA.md).

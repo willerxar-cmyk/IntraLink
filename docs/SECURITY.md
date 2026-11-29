@@ -780,3 +780,17 @@ The production desktop sender now treats a disconnected receipt queue
 as terminal before a new capture, and only uses validated ordered
 priority feedback for quality and cadence. No new capture/input grant
 or route is introduced.
+
+## Bound parallel JPEG preview (v14)
+
+Direct private IPv4 only (loopback diagnostics), explicit ALPN and
+locally approved JPEG ceiling. Both peers verify pinned identity and
+bounded profile; exact current display binding is echoed before the
+host opens a persistent secondary stream. The viewer verifies its
+setup, then the exact ordered logical sequence, offset and extent.
+No new credit, path, input grant or automatic fallback. Either lane
+failure or malformed content is terminal. The production workspace
+requires actual successful JPEG decode and bound surface/mapping
+acceptance before ACK. Failed decode invalidates the surface and
+withholds the receipt; no partial publication. Legacy protocols and
+independent input/3 authority unchanged. See PARALLEL-MEDIA.md.

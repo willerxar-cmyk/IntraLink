@@ -6,13 +6,15 @@ use image::{Rgba, RgbaImage};
 use intralink_core::{
     adaptive::{ViewProtocol, config_at_height},
     desktop::{CodecMode, VideoConfig, ViewPriority},
+    display_binding::DisplayBinding,
+    display_geometry::Display,
     media::JPEG_TAG,
 };
 use intralink_transport::{
     bind,
     desktop::{
-        Capture, CaptureRequest, ViewMode, bind_view_with_protocol, serve_view_with_protocol,
-        view_with_observations,
+        Capture, CaptureRequest, ViewMode, bind_parallel_bound_view, bind_view_with_protocol,
+        serve_parallel_bound_view, serve_view_with_protocol, view_with_observations,
     },
 };
 use iroh::SecretKey;
@@ -29,6 +31,26 @@ fn color(tier: usize, phase: usize) -> [u8; 3] {
 
 #[tokio::test]
 async fn authenticated_jpeg_profile_transitions_decode_before_receipt() -> Result<()> {
+    jpeg_transitions(false).await
+}
+
+#[tokio::test]
+async fn parallel_bound_jpeg_profile_transitions_decode_before_receipt() -> Result<()> {
+    jpeg_transitions(true).await
+}
+
+async fn jpeg_transitions(parallel: bool) -> Result<()> {
+    let binding = DisplayBinding::new(
+        [13; 32],
+        1,
+        Display {
+            width: 1920,
+            height: 1080,
+            scale: 100,
+            rotation: 0,
+        },
+    )
+    .context("Test binding")?;
     let ceiling = VideoConfig::new(1080, 60, 75, 60).context("JPEG test profile")?;
     let mut encoder = Encoder::new(ceiling);
     let mut tiers = Vec::new();
@@ -48,8 +70,17 @@ async fn authenticated_jpeg_profile_transitions_decode_before_receipt() -> Resul
         }
         tiers.push(frames);
     }
-    let host =
-        bind_view_with_protocol(SecretKey::generate(), "127.0.0.1:0".parse()?, PROTOCOL).await?;
+    let host = if parallel {
+        bind_parallel_bound_view(SecretKey::generate(), "127.0.0.1:0".parse()?).await?
+    } else {
+        bind_view_with_protocol(SecretKey::generate(), "127.0.0.1:0".parse()?, PROTOCOL).await?
+    };
+    let mode = ViewMode::new(CodecMode::Jpeg, PROTOCOL);
+    let mode = if parallel {
+        mode.with_display_binding().with_parallel_media()
+    } else {
+        mode
+    };
     let viewer = bind(SecretKey::generate(), "127.0.0.1:0".parse()?, false).await?;
     let address = host
         .bound_sockets()
@@ -90,7 +121,7 @@ async fn authenticated_jpeg_profile_transitions_decode_before_receipt() -> Resul
         &viewer,
         host.id(),
         std::slice::from_ref(&address),
-        ViewMode::new(CodecMode::Jpeg, PROTOCOL),
+        mode,
         Vec::new,
         |frame| {
             let result = (|| -> Result<()> {
@@ -100,6 +131,10 @@ async fn authenticated_jpeg_profile_transitions_decode_before_receipt() -> Resul
                 ensure!(
                     frame.sequence == decoded + 1 && frame.config == config,
                     "JPEG sequence/profile mismatch"
+                );
+                ensure!(
+                    frame.binding == parallel.then_some(binding),
+                    "JPEG display binding mismatch"
                 );
                 decoder.decode_into_protocol(config, &frame.payload, &mut pixels, PROTOCOL)?;
                 ensure!(
@@ -130,7 +165,13 @@ async fn authenticated_jpeg_profile_transitions_decode_before_receipt() -> Resul
     );
     let result = timeout(Duration::from_secs(80), async {
         tokio::try_join!(
-            serve_view_with_protocol(&host, viewer.id(), ceiling, source, PROTOCOL),
+            async {
+                if parallel {
+                    serve_parallel_bound_view(&host, viewer.id(), ceiling, source, binding).await
+                } else {
+                    serve_view_with_protocol(&host, viewer.id(), ceiling, source, PROTOCOL).await
+                }
+            },
             receiver,
             producer,
         )

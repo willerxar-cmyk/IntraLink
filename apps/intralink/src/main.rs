@@ -825,39 +825,7 @@ fn main() -> Result<()> {
         ))]
         Command::Desktop(DesktopCommand::ClientDesktop(args)) => run_async(|| args.run(&path)),
         #[cfg(all(target_os = "windows", feature = "input-preview"))]
-        Command::Desktop(DesktopCommand::ControlDesktop {
-            device,
-            choose,
-            input_port,
-            online_relay,
-            native_peer,
-            tailnet,
-            tailnet_edges,
-            native_edges,
-            bound_display,
-            adaptive_resolution,
-            negotiate_codec,
-            limits,
-            codec,
-        }) => {
-            let mode = limits.single_mode(codec.into(), adaptive_resolution, negotiate_codec)?;
-            let mode = if bound_display {
-                mode.with_display_binding()
-            } else {
-                mode
-            };
-            run_async(|| {
-                desktop::control::run(
-                    &path,
-                    device,
-                    choose,
-                    input_port,
-                    mode,
-                    online_relay.map(|r| if native_peer { r.native_peer() } else { r }),
-                    desktop::tailnet::Mode::new(tailnet, tailnet_edges, native_edges),
-                )
-            })
-        }
+        Command::Desktop(DesktopCommand::ControlDesktop(args)) => args.run(&path),
         #[cfg(all(
             target_os = "linux",
             feature = "desktop-preview",

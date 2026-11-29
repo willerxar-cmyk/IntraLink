@@ -8,6 +8,14 @@ use intralink_transport::{
 };
 use tokio::sync::mpsc;
 
+// v14 only: retain the receipt fence until the actual decoder and bound
+// presentation state accept the complete JPEG. Legacy paths retain their
+// existing queue-acceptance receipt semantics.
+struct DecodeJob {
+    frame: VideoFrame,
+    accepted: Option<oneshot::Sender<()>>,
+}
+
 /// Keep the viewer's foreground window cancellable during route
 /// registration. No application stream is opened until this returns.
 pub(super) async fn register_viewer(
@@ -116,6 +124,10 @@ pub(super) fn start(
     let observed = source_status.clone();
     let started = Instant::now();
     let task = tokio::spawn(async move {
+        ensure!(
+            !mode.parallel_media || (relay.is_none() && explicit.is_none()),
+            "Parallel media requires an explicit direct LAN route"
+        );
         let candidates = if relay.is_some() {
             Vec::new()
         } else if let Some(address) = explicit {
@@ -136,7 +148,7 @@ pub(super) fn start(
                 result=routing::resolve(route.as_ref().context("Direct screen route missing")?)=>result?,
             }
         };
-        let (frames, mut pending) = mpsc::channel::<VideoFrame>(1);
+        let (frames, mut pending) = mpsc::channel::<DecodeJob>(1);
         let (recycle, mut recycled) = mpsc::channel::<Vec<u8>>(2);
         let mut decoder_task = tokio::task::spawn_blocking(move || -> Result<()> {
             let mut decoder = Decoder::default();
@@ -145,7 +157,14 @@ pub(super) fn start(
                 all(target_os = "linux", feature = "input-x11-preview")
             ))]
             let (mut previous_dimensions, mut epoch) = (None, 0u64);
-            while let Some(mut frame) = pending.blocking_recv() {
+            while let Some(DecodeJob {
+                mut frame,
+                accepted,
+            }) = pending.blocking_recv()
+            {
+                if accepted.as_ref().is_some_and(oneshot::Sender::is_closed) {
+                    break;
+                }
                 let mut surface = decode_surface
                     .lock()
                     .map_err(|_| anyhow!("Media surface lock poisoned"))?;
@@ -212,6 +231,12 @@ pub(super) fn start(
                 decode_counters.decoded(decoding.elapsed());
                 frame.payload.clear();
                 let _ = recycle.try_send(frame.payload);
+                if let Some(accepted) = accepted
+                    && accepted.send(()).is_err()
+                {
+                    // A canceled transport must not admit another decode job.
+                    break;
+                }
             }
             #[cfg(any(
                 all(target_os = "windows", feature = "input-preview"),
@@ -226,10 +251,20 @@ pub(super) fn start(
                 receive_counters.received(frame.payload.len());
                 let frames = frames.clone();
                 async move {
+                    let (accepted, receipt) = if mode.parallel_media {
+                        let (tx, rx) = oneshot::channel();
+                        (Some(tx), Some(rx))
+                    } else {
+                        (None, None)
+                    };
                     frames
-                        .send(frame)
+                        .send(DecodeJob { frame, accepted })
                         .await
-                        .map_err(|_| anyhow!("Workspace decoder stopped"))
+                        .map_err(|_| anyhow!("Workspace decoder stopped"))?;
+                    if let Some(receipt) = receipt {
+                        receipt.await.context("Parallel JPEG decode not accepted")?;
+                    }
+                    Ok(())
                 }
             };
             let observe = move |record| {
@@ -314,3 +349,7 @@ pub(super) fn start(
         last_presented_sequence: 0,
     }
 }
+
+#[cfg(test)]
+#[path = "workspace_parallel_tests.rs"]
+mod parallel_tests;

@@ -102,14 +102,23 @@ async fn until(
     Ok(())
 }
 
-async fn scenario(dashboard: &mut Dashboard, input_first: bool, bound: bool) -> Result<()> {
+async fn scenario(
+    dashboard: &mut Dashboard,
+    input_first: bool,
+    bound: bool,
+    parallel: bool,
+) -> Result<()> {
     let observed = observe_base()?;
     let physical = physical_primary()?;
     let display = HostDisplay::select(observed.monitor)?;
     let identity = display.identity();
     let config = VideoConfig::new(540, 30, 75, 30)
         .context("Invalid generated profile")?
-        .with_mode(CodecMode::Compact);
+        .with_mode(if parallel {
+            CodecMode::Jpeg
+        } else {
+            CodecMode::Compact
+        });
     let mut base = Profile::new(Role::Controller);
     let mut client = Profile::new(Role::Host);
     let label = base.public_id().to_string();
@@ -151,6 +160,7 @@ async fn scenario(dashboard: &mut Dashboard, input_first: bool, bound: bool) -> 
         config,
         dashboard.handle(),
         binding,
+        parallel,
     )
     .await?;
     let offer = client.create_invite(
@@ -165,6 +175,7 @@ async fn scenario(dashboard: &mut Dashboard, input_first: bool, bound: bool) -> 
     let expected = base.peer("fixture", Direction::Outbound)?.identity()?;
     let approved = Approved {
         media: ApprovedMedia {
+            parallel_media: parallel,
             observed,
             binding,
             identity,
@@ -208,7 +219,11 @@ async fn scenario(dashboard: &mut Dashboard, input_first: bool, bound: bool) -> 
             &endpoint,
             expected,
             &[screen_address],
-            if bound {
+            if parallel {
+                ViewMode::new(CodecMode::Jpeg, ViewProtocol::Bounded)
+                    .with_display_binding()
+                    .with_parallel_media()
+            } else if bound {
                 ViewMode::new(CodecMode::Compact, ViewProtocol::Bounded).with_display_binding()
             } else {
                 ViewMode::new(CodecMode::Compact, ViewProtocol::Fixed)
@@ -341,12 +356,29 @@ async fn native_combined_client_workers_stop_independently() -> Result<()> {
     for (input_first, bound) in [(true, false), (false, false), (true, true), (false, true)] {
         timeout(
             Duration::from_secs(30),
-            scenario(&mut dashboard, input_first, bound),
+            scenario(&mut dashboard, input_first, bound, false),
         )
         .await??;
     }
     println!(
         "NATIVE_CLIENT_WORKERS_PASS legacy and bound both stop orders; pinned loopback, generated media, no native injection"
+    );
+    Ok(())
+}
+
+#[tokio::test]
+#[ignore = "requires local native Windows desktop; generated JPEG and no-payload input control only"]
+async fn native_parallel_client_workers_stop_independently() -> Result<()> {
+    let mut dashboard = Dashboard::open()?;
+    for input_first in [true, false] {
+        timeout(
+            Duration::from_secs(30),
+            scenario(&mut dashboard, input_first, true, true),
+        )
+        .await??;
+    }
+    println!(
+        "NATIVE_PARALLEL_CLIENT_PASS generated JPEG v14, input/3, both stop orders; no native injection"
     );
     Ok(())
 }

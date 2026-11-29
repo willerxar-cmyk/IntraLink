@@ -246,43 +246,7 @@ pub(super) enum DesktopCommand {
     ClientDesktop(desktop::client_host_x11::Args),
     /// Open a unified Windows screen/input workspace for up to eight paired CLIENTs.
     #[cfg(all(target_os = "windows", feature = "input-preview"))]
-    ControlDesktop {
-        /// Repeat for up to eight distinct paired CLIENTs.
-        #[arg(long, required_unless_present = "choose", conflicts_with = "choose")]
-        device: Vec<String>,
-        /// Select up to eight paired CLIENTs in the local selector.
-        #[arg(long)]
-        choose: bool,
-        /// Independently approved private-LAN input listener port.
-        #[arg(long,required_unless_present_any=["online_relay","tailnet"],conflicts_with_all=["online_relay","tailnet"],value_parser=clap::value_parser!(u16).range(1..=65535))]
-        input_port: Option<u16>,
-        /// Explicit HTTPS relay origin for paired bound CLIENTs; no LAN fallback.
-        #[arg(long, requires = "bound_display")]
-        online_relay: Option<intralink_transport::online::RelayRoute>,
-        /// Use local enrolled Tailscale/Headscale networking; saved literal IPv4 routes only.
-        #[arg(long, requires = "bound_display", conflicts_with = "online_relay")]
-        tailnet: bool,
-        /// Native P2P via the explicitly selected Iroh relay bootstrap; require a direct IP path.
-        #[arg(long, requires_all=["online_relay","bound_display"], conflicts_with="tailnet")]
-        native_peer: bool,
-        /// Opt-in Tailnet physical KVM preview; requires local layout review and fresh ARM.
-        #[arg(long, requires_all=["tailnet","bound_display"], conflicts_with_all=["online_relay","input_port"])]
-        tailnet_edges: bool,
-        /// Opt-in physical KVM with native direct peer transport; fresh review and ARM required.
-        #[arg(long, requires_all=["native_peer","bound_display"], conflicts_with_all=["tailnet","tailnet_edges","input_port"])]
-        native_edges: bool,
-        /// Require matching v13 video and input/3 bindings; never downgrade.
-        #[arg(long,conflicts_with_all=["adaptive_resolution","negotiate_codec"])]
-        bound_display: bool,
-        #[arg(long)]
-        adaptive_resolution: bool,
-        #[arg(long, conflicts_with = "adaptive_resolution")]
-        negotiate_codec: bool,
-        #[command(flatten)]
-        limits: desktop::ReceiveProfileArgs,
-        #[arg(long, value_enum, default_value = "compact")]
-        codec: MediaMode,
-    },
+    ControlDesktop(ControlDesktopArgs),
     /// Open one native X11 combined BASE for up to eight paired CLIENTs.
     #[cfg(all(
         target_os = "linux",
@@ -325,4 +289,99 @@ pub(super) enum DesktopCommand {
         #[arg(long)]
         all_live: bool,
     },
+}
+
+// Separate the Windows KVM argument builder from the flattened enum to bound Debug stack use.
+#[cfg(all(target_os = "windows", feature = "input-preview"))]
+#[derive(clap::Args)]
+pub(super) struct ControlDesktopArgs {
+    /// Repeat for up to eight distinct paired CLIENTs.
+    #[arg(long, required_unless_present = "choose", conflicts_with = "choose")]
+    device: Vec<String>,
+    /// Select up to eight paired CLIENTs in the local selector.
+    #[arg(long)]
+    choose: bool,
+    /// Independently approved private-LAN input listener port.
+    #[arg(long,required_unless_present_any=["online_relay","tailnet"],conflicts_with_all=["online_relay","tailnet"],value_parser=clap::value_parser!(u16).range(1..=65535))]
+    input_port: Option<u16>,
+    /// Explicit HTTPS relay origin for paired bound CLIENTs; no LAN fallback.
+    #[arg(long, requires = "bound_display")]
+    online_relay: Option<intralink_transport::online::RelayRoute>,
+    /// Use local enrolled Tailscale/Headscale networking; saved literal IPv4 routes only.
+    #[arg(long, requires = "bound_display", conflicts_with = "online_relay")]
+    tailnet: bool,
+    /// Native P2P via the explicitly selected Iroh relay bootstrap; require a direct IP path.
+    #[arg(long, requires_all=["online_relay","bound_display"], conflicts_with="tailnet")]
+    native_peer: bool,
+    /// Opt-in Tailnet physical KVM preview; requires local layout review and fresh ARM.
+    #[arg(long, requires_all=["tailnet","bound_display"], conflicts_with_all=["online_relay","input_port"])]
+    tailnet_edges: bool,
+    /// Opt-in physical KVM with native direct peer transport; fresh review and ARM required.
+    #[arg(long, requires_all=["native_peer","bound_display"], conflicts_with_all=["tailnet","tailnet_edges","input_port"])]
+    native_edges: bool,
+    /// Require matching v13 video and input/3 bindings; never downgrade.
+    #[arg(long,conflicts_with_all=["adaptive_resolution","negotiate_codec"])]
+    bound_display: bool,
+    /// Opt in to v14 parallel JPEG streams on an explicitly bound direct LAN screen.
+    #[arg(long, requires = "bound_display", conflicts_with_all=["online_relay","tailnet"])]
+    parallel_media: bool,
+    #[arg(long)]
+    adaptive_resolution: bool,
+    #[arg(long, conflicts_with = "adaptive_resolution")]
+    negotiate_codec: bool,
+    #[command(flatten)]
+    limits: desktop::ReceiveProfileArgs,
+    #[arg(long, value_enum, default_value = "compact")]
+    codec: MediaMode,
+}
+
+#[cfg(all(target_os = "windows", feature = "input-preview"))]
+impl ControlDesktopArgs {
+    pub(super) fn run(self, path: &std::path::Path) -> anyhow::Result<()> {
+        let Self {
+            device,
+            choose,
+            input_port,
+            online_relay,
+            native_peer,
+            tailnet,
+            tailnet_edges,
+            native_edges,
+            bound_display,
+            parallel_media,
+            adaptive_resolution,
+            negotiate_codec,
+            limits,
+            codec,
+        } = self;
+        let mode = limits.single_mode(codec.into(), adaptive_resolution, negotiate_codec)?;
+        let mode = if bound_display {
+            mode.with_display_binding()
+        } else {
+            mode
+        };
+        let mode = if parallel_media {
+            anyhow::ensure!(
+                mode.bound_display
+                    && mode.codec == intralink_core::desktop::CodecMode::Jpeg
+                    && online_relay.is_none()
+                    && !tailnet,
+                "Parallel media requires --bound-display --codec jpeg on direct LAN"
+            );
+            mode.with_parallel_media()
+        } else {
+            mode
+        };
+        crate::run_async(|| {
+            desktop::control::run(
+                path,
+                device,
+                choose,
+                input_port,
+                mode,
+                online_relay.map(|r| if native_peer { r.native_peer() } else { r }),
+                desktop::tailnet::Mode::new(tailnet, tailnet_edges, native_edges),
+            )
+        })
+    }
 }

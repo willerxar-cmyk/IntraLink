@@ -55,6 +55,9 @@ pub(crate) struct Args {
     /// Linux combined mode requires v13/input/3; no legacy downgrade.
     #[arg(long)]
     bound_display: bool,
+    /// Opt in to v14 parallel JPEG streams on an explicitly bound direct LAN screen.
+    #[arg(long, requires = "bound_display", conflicts_with_all=["online_relay","tailnet"])]
+    parallel_media: bool,
     /// Snapshot uses the verified native X11 root, not an alternate backend.
     #[arg(long, value_enum, default_value = "snapshot")]
     capture: CaptureBackend,
@@ -394,6 +397,7 @@ impl Args {
             tailnet: false,
             native_peer,
             bound_display: true,
+            parallel_media: false,
             capture: CaptureBackend::Snapshot,
             seconds: 300,
             fps: 60,
@@ -412,6 +416,15 @@ impl Args {
         unlock: Option<super::guided_control::Unlock>,
     ) -> Result<()> {
         let guided = unlock.is_some();
+        ensure!(
+            !self.parallel_media
+                || (self.bound_display
+                    && self.online_relay.is_none()
+                    && !self.tailnet
+                    && intralink_core::desktop::CodecMode::from(self.codec)
+                        == intralink_core::desktop::CodecMode::Jpeg),
+            "Parallel media requires --bound-display --codec jpeg on direct LAN"
+        );
         super::guided_control::require_environment(guided)?;
         ensure!(
             self.bound_display,
@@ -527,11 +540,16 @@ impl Args {
                 screen_route,
                 input_route,
                 profile: format!(
-                    "{}P / {} FPS / {} SEC / {:?} / V13+INPUT3 / CUE {}",
+                    "{}P / {} FPS / {} SEC / {:?} / {}+INPUT3 / CUE {}",
                     config.height(),
                     config.fps(),
                     config.seconds(),
                     config.mode(),
+                    if self.parallel_media {
+                        "V14 PARALLEL"
+                    } else {
+                        "V13"
+                    },
                     portal.label()
                 ),
             },
@@ -564,6 +582,7 @@ impl Args {
         let approved = ApprovedMedia {
             observed,
             binding: Some(binding),
+            parallel_media: self.parallel_media,
             config,
             protocol: ViewProtocol::Bounded,
         };

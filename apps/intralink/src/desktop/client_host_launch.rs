@@ -22,6 +22,7 @@ impl Args {
             tailnet: false,
             native_peer,
             bound_display: true,
+            parallel_media: false,
             capture: CaptureBackend::Wgc,
             seconds: 300,
             fps: 60,
@@ -43,6 +44,15 @@ impl Args {
         unlock: Option<super::super::guided_control::Unlock>,
     ) -> Result<()> {
         let guided = unlock.is_some();
+        ensure!(
+            !self.parallel_media
+                || (self.bound_display
+                    && self.online_relay.is_none()
+                    && !self.tailnet
+                    && intralink_core::desktop::CodecMode::from(self.codec)
+                        == intralink_core::desktop::CodecMode::Jpeg),
+            "Parallel media requires --bound-display --codec jpeg on direct LAN"
+        );
         super::super::guided_control::require_environment(guided)?;
         let tailnet = if self.tailnet {
             Some(
@@ -122,6 +132,7 @@ impl Args {
             media: ApprovedMedia {
                 observed,
                 binding: None,
+                parallel_media: self.parallel_media,
                 identity,
                 config,
                 backend: self.capture,
@@ -172,7 +183,9 @@ impl Args {
             config.mode(),
             protocol,
             self.capture,
-            if self.bound_display {
+            if self.parallel_media {
+                " / PARALLEL V14 JPEG + INPUT3"
+            } else if self.bound_display {
                 " / BOUND V13 + INPUT3"
             } else {
                 ""

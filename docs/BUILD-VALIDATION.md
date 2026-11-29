@@ -858,3 +858,8 @@ sustained 60 FPS proof. All artifacts, raw performance results, negative
 attempts and desktop Release evidence are in
 benchmarks/striped-parallel-admission-20261129.txt.
 No Android, WAN, independent NIC, real display/input or stripe promotion.
+
+
+### Direct bound parallel JPEG (v14)
+
+Run locked transport Clippy/tests with lan-fixture and full desktop app Clippy/tests on Windows and X11, including exact ALPN/route rejection and one bounded ordered ACK per complete record. The real JPEG tests must verify 1080/720/1080 profile transitions and the workspace decoder completion fence; malformed JPEG must invalidate the current surface without ACK and preserve already-held immutable snapshots. Run native_parallel_client_workers_stop_independently on Windows and native_xvfb_parallel_combined_client_bound_lanes on authenticated isolated Xvfb (-noreset; unset Wayland/SSH variables). Both stop orders must pass. The manual X11 candidate workflow now includes the latter. Validate Release --help on both platforms. Compare v13/v14 under equivalent real workloads before performance claims; v14 changes receipt semantics and does not aggregate independent NICs. See PARALLEL-MEDIA.md.

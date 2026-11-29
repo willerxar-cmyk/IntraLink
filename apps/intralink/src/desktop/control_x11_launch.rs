@@ -43,6 +43,7 @@ impl Args {
             tailnet_edges: false,
             native_edges: edges,
             bound_display: true,
+            parallel_media: false,
             max_height: 1080,
             max_fps: 60,
             codec: crate::MediaMode::Compact,
@@ -53,6 +54,15 @@ impl Args {
 
     async fn run_inner(self, path: &Path, unlock: Option<guided_control::Unlock>) -> Result<()> {
         let guided = unlock.is_some();
+        ensure!(
+            !self.parallel_media
+                || (self.bound_display
+                    && self.online_relay.is_none()
+                    && !self.tailnet
+                    && intralink_core::desktop::CodecMode::from(self.codec)
+                        == intralink_core::desktop::CodecMode::Jpeg),
+            "Parallel media requires --bound-display --codec jpeg on direct LAN"
+        );
         ensure!(
             (self.choose && self.device.is_empty())
                 || (!self.choose && (1..=MAX_DEVICES).contains(&self.device.len())),
@@ -108,6 +118,14 @@ impl Args {
             ViewMode::new(self.codec.into(), ViewProtocol::Bounded)
                 .with_limits(limits)
                 .with_display_binding()
+        };
+        let mode = if self.parallel_media {
+            println!(
+                "Explicit direct LAN v14 parallel JPEG screen; input/3 unchanged. No protocol fallback."
+            );
+            mode.with_parallel_media()
+        } else {
+            mode
         };
         // Check the actual local X11 boundary before vault unlock or GUI selection.
         intralink_input_x11::observe_primary()?;

@@ -395,3 +395,11 @@ The viewer interval includes waiting for the host manifest; it is not
 a standalone network RTT. Compare with STRIPE_SLIDING ACK intervals and
 sample process CPU/RSS separately. No change to v5 advisory FIN-inclusive
 service timing or allocation hysteresis, and no new product transport.
+
+## First product media adapter (separate v14)
+
+The direct bound JPEG v14 product preview uses a single pinned QUIC
+connection with two persistent streams and no per-record admission echo.
+It is separate from all 21 laboratory modes and is not an adoption of
+v5 multipath scoring or repair. See PARALLEL-MEDIA.md for wire and
+consent boundaries. The laboratory remains opt-in and unchanged.

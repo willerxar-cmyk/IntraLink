@@ -1,5 +1,63 @@
-//! Explicit v13 endpoint, no downgrade to legacy or H.264.
+//! Explicit v13/v14 bound endpoints, no downgrade to legacy or H.264.
 use super::*;
+
+#[derive(Clone, Copy)]
+pub(super) struct BoundSession {
+    pub binding: DisplayBinding,
+    pub parallel: bool,
+}
+
+impl BoundSession {
+    pub(super) fn alpn(self) -> &'static [u8] {
+        if self.parallel {
+            PARALLEL_VIEW_ALPN
+        } else {
+            display_binding::VIEW_ALPN
+        }
+    }
+}
+
+/// Explicit direct-only endpoint; the old bound ALPN is not advertised.
+pub async fn bind_parallel_bound_view(secret: SecretKey, address: SocketAddr) -> Result<Endpoint> {
+    ensure!(
+        parallel_media::allowed_address(address),
+        "Parallel media requires private IPv4 or loopback"
+    );
+    bind_for_protocol(secret, address, Some(PARALLEL_VIEW_ALPN)).await
+}
+
+/// Only JPEG keyframes, under the existing bounded profile and display
+/// approval. No routed entry point or downgrade is provided.
+pub async fn serve_parallel_bound_view(
+    endpoint: &Endpoint,
+    approved: EndpointId,
+    config: VideoConfig,
+    source: mpsc::Sender<CaptureRequest>,
+    binding: DisplayBinding,
+) -> Result<Stats> {
+    ensure!(
+        config.mode() == CodecMode::Jpeg,
+        "Parallel media requires JPEG"
+    );
+    let sockets = endpoint.bound_sockets();
+    ensure!(
+        !sockets.is_empty() && sockets.into_iter().all(parallel_media::allowed_address),
+        "Parallel media requires private IPv4 or loopback"
+    );
+    Box::pin(serve_media(
+        endpoint,
+        approved,
+        SessionProfile::Desktop(config, ViewProtocol::Bounded),
+        source,
+        &mut TokioWait,
+        false,
+        Some(BoundSession {
+            binding,
+            parallel: true,
+        }),
+    ))
+    .await
+}
 
 pub async fn bind_bound_view(secret: SecretKey, address: SocketAddr) -> Result<Endpoint> {
     bind_for_protocol(secret, address, Some(display_binding::VIEW_ALPN)).await
@@ -19,7 +77,10 @@ pub async fn serve_bound_view(
         source,
         &mut TokioWait,
         false,
-        Some(binding),
+        Some(BoundSession {
+            binding,
+            parallel: false,
+        }),
     ))
     .await
 }
@@ -40,7 +101,10 @@ pub async fn serve_bound_connection(
         source,
         &mut TokioWait,
         false,
-        Some(binding),
+        Some(BoundSession {
+            binding,
+            parallel: false,
+        }),
     ))
     .await
 }
@@ -62,7 +126,7 @@ where
     P: FnMut(Record) -> ViewPriority,
 {
     ensure!(
-        mode.bound_display && mode.protocol == ViewProtocol::Bounded,
+        mode.bound_display && mode.protocol == ViewProtocol::Bounded && !mode.parallel_media,
         "Online video requires v13"
     );
     view_with_target(

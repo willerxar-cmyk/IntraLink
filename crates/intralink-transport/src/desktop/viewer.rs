@@ -39,6 +39,23 @@ where
         } else {
             None
         };
+        let mut parallel = if matches!(mode, RequestedMode::Desktop(v) if v.parallel_media) {
+            ensure!(
+                config
+                    .desktop_config()
+                    .is_some_and(|c| c.mode() == CodecMode::Jpeg),
+                "Parallel media negotiated a non-JPEG profile"
+            );
+            Some(
+                parallel_media::Receiver::accept(
+                    &connection,
+                    binding.context("Missing parallel media binding")?,
+                )
+                .await?,
+            )
+        } else {
+            None
+        };
         let mut media_state = config.media_guard();
         let mut stats = Stats::default();
         timeout(Duration::from_secs(config.seconds() + 10), async {
@@ -51,6 +68,9 @@ where
                 }
                 match observation {
                     Record::End => {
+                        if let Some(lane) = parallel.take() {
+                            lane.finish().await?;
+                        }
                         timeout(IO_LIMIT, rx.read_to_end(0)).await??;
                         tx.finish()?;
                         return Ok::<Stats, anyhow::Error>(stats);
@@ -80,7 +100,15 @@ where
                         };
                         let mut data = take_buffer();
                         prepare_payload(&mut data, length)?;
-                        timeout(IO_LIMIT, rx.read_exact(&mut data)).await??;
+                        timeout(IO_LIMIT, async {
+                            if let Some(lane) = &mut parallel {
+                                lane.read(&mut rx, stats.records() + 1, &mut data).await?;
+                            } else {
+                                rx.read_exact(&mut data).await?;
+                            }
+                            Ok::<(), anyhow::Error>(())
+                        })
+                        .await??;
                         crate::native_peer::check(admission, &connection)?;
                         let frame_profile = media_state.accept(height, &data)?;
                         stats.frames += 1;

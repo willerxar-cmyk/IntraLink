@@ -99,3 +99,13 @@ pressure remains a local application-backlog hint; an observed full
 window preserves foreground congestion evidence across a wait, but
 the newest valid background priority makes pressure neutral. No
 telemetry is uploaded or contains private peer identifiers.
+
+## v14 bound parallel JPEG
+
+Existing RX/DEC/VIEW and logical media payload bytes remain distinct.
+The v14 12-byte secondary header and setup are not included in payload
+statistics. Changed-record ACK follows the workspace decoder and
+surface acceptance, not physical presentation. There is no second
+independent QUIC path metric or v5 service-cost sample; both streams
+use the same authenticated connection. Measure v13/v14 separately
+because ACK semantics differ. No inferred 1080p60 or network RTT.

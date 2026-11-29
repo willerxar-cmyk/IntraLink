@@ -548,3 +548,64 @@ fn native_spatial_preview_requires_native_route_and_multiple_clients() {
         assert_eq!(std::fs::read_dir(dir.path()).unwrap().count(), 0);
     }
 }
+
+#[test]
+fn parallel_media_requires_bound_jpeg_direct_and_local_review() {
+    let dir = tempfile::tempdir().unwrap();
+    let vault = dir.path().join("profile.vault");
+    for role in ["client-desktop", "control-desktop"] {
+        let help = Command::new(env!("CARGO_BIN_EXE_intralink"))
+            .args([role, "--help"])
+            .output()
+            .unwrap();
+        assert!(help.status.success());
+        assert!(String::from_utf8_lossy(&help.stdout).contains("--parallel-media"));
+        for (options, expected) in [
+            (vec!["--codec", "jpeg"], "--bound-display"),
+            (
+                vec!["--bound-display", "--codec", "compact"],
+                "Parallel media requires",
+            ),
+            (
+                vec!["--bound-display", "--codec", "jpeg"],
+                "interactive graphical terminal",
+            ),
+            (
+                vec![
+                    "--bound-display",
+                    "--codec",
+                    "jpeg",
+                    "--online-relay",
+                    "https://relay.example.org",
+                ],
+                "cannot be used with",
+            ),
+            (
+                vec!["--bound-display", "--codec", "jpeg", "--tailnet"],
+                "cannot be used with",
+            ),
+        ] {
+            let mut command = Command::new(env!("CARGO_BIN_EXE_intralink"));
+            command
+                .arg("--vault")
+                .arg(&vault)
+                .args([role, "--parallel-media"]);
+            if role == "client-desktop" {
+                command.args(["--controller", "base"]);
+                if !options.contains(&"--online-relay") {
+                    command.args(["--bind", "192.168.1.20:45100"]);
+                }
+            } else {
+                command.args(["--device", "client"]);
+            }
+            if !options.contains(&"--online-relay") && !options.contains(&"--tailnet") {
+                command.args(["--input-port", "45101"]);
+            }
+            let out = command.args(&options).output().unwrap();
+            let error = String::from_utf8_lossy(&out.stderr);
+            assert!(!out.status.success(), "{role} {options:?}");
+            assert!(error.contains(expected), "{role} {options:?}: {error}");
+            assert_eq!(std::fs::read_dir(dir.path()).unwrap().count(), 0);
+        }
+    }
+}

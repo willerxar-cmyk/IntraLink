@@ -15,6 +15,7 @@ pub struct ViewMode {
     pub protocol: ViewProtocol,
     pub limits: ReceiverLimits,
     pub bound_display: bool,
+    pub parallel_media: bool,
 }
 
 impl ViewMode {
@@ -24,6 +25,7 @@ impl ViewMode {
             protocol,
             limits: ReceiverLimits::MAX,
             bound_display: false,
+            parallel_media: false,
         }
     }
 
@@ -32,6 +34,12 @@ impl ViewMode {
     pub const fn with_display_binding(mut self) -> Self {
         self.protocol = ViewProtocol::Bounded;
         self.bound_display = true;
+        self
+    }
+
+    /// Explicit direct-only v14 JPEG transport on an already bound session.
+    pub const fn with_parallel_media(mut self) -> Self {
+        self.parallel_media = true;
         self
     }
 
@@ -62,6 +70,7 @@ pub(super) enum RequestedMode {
 impl RequestedMode {
     pub(super) fn alpn(self) -> &'static [u8] {
         match self {
+            Self::Desktop(mode) if mode.parallel_media => super::PARALLEL_VIEW_ALPN,
             Self::Desktop(mode) if mode.bound_display => intralink_core::display_binding::VIEW_ALPN,
             Self::Desktop(mode) => mode.protocol.alpn(),
             Self::H264(_) => h264::ALPN,

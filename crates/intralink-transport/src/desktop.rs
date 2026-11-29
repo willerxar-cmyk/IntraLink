@@ -1,4 +1,4 @@
-//! Foreground view-only QUIC v8/v10/v11/v12 and isolated v9 H.264 diagnostic.
+//! Foreground view-only QUIC v8/v10-v14 and isolated v9 H.264 diagnostic.
 use std::{net::SocketAddr, time::Duration};
 
 use anyhow::{Context, Result, bail, ensure};
@@ -104,7 +104,13 @@ pub struct H264Frame {
 }
 
 mod bound;
-pub use bound::{bind_bound_view, serve_bound_connection, serve_bound_view, view_bound_online};
+use bound::BoundSession;
+pub use bound::{
+    bind_bound_view, bind_parallel_bound_view, serve_bound_connection, serve_bound_view,
+    serve_parallel_bound_view, view_bound_online,
+};
+mod parallel_media;
+pub use parallel_media::PARALLEL_VIEW_ALPN;
 mod handshake;
 mod pipeline;
 mod profile;
@@ -264,7 +270,7 @@ async fn serve_media<W: PacerWait>(
     source: mpsc::Sender<CaptureRequest>,
     waiter: &mut W,
     pipelined: bool,
-    binding: Option<DisplayBinding>,
+    binding: Option<BoundSession>,
 ) -> Result<Stats> {
     let incoming = timeout(ACCEPT_LIMIT, endpoint.accept())
         .await
@@ -290,7 +296,7 @@ async fn serve_media_connection<W: PacerWait>(
     source: mpsc::Sender<CaptureRequest>,
     waiter: &mut W,
     pipelined: bool,
-    binding: Option<DisplayBinding>,
+    binding: Option<BoundSession>,
 ) -> Result<Stats> {
     let (connection, admission) = routed;
     let admission = admission.as_ref();
@@ -303,21 +309,29 @@ async fn serve_media_connection<W: PacerWait>(
     let result = async {
         let requested = config.requested();
         ensure!(
-            connection.alpn()
-                == if binding.is_some() {
-                    display_binding::VIEW_ALPN
-                } else {
-                    requested.alpn()
-                },
+            connection.alpn() == binding.map_or_else(|| requested.alpn(), BoundSession::alpn),
             "Unexpected media ALPN"
         );
         crate::native_peer::check(admission, &connection)?;
         let (mut tx, mut rx) = timeout(REQUEST_LIMIT, connection.accept_bi()).await??;
         let config = handshake::host(&mut tx, &mut rx, config).await?;
         crate::native_peer::check(admission, &connection)?;
-        if let Some(binding) = binding {
-            handshake::send_binding(&mut tx, &mut rx, binding).await?;
+        if let Some(bound) = binding {
+            handshake::send_binding(&mut tx, &mut rx, bound.binding).await?;
         }
+        let mut parallel = if let Some(bound) = binding.filter(|b| b.parallel) {
+            ensure!(
+                !pipelined
+                    && admission.is_none()
+                    && config
+                        .desktop_config()
+                        .is_some_and(|c| c.mode() == CodecMode::Jpeg),
+                "Parallel media requires direct bounded JPEG"
+            );
+            Some(parallel_media::Sender::open(&connection, bound.binding).await?)
+        } else {
+            None
+        };
         // Read receipts independently so background priority does not wait for
         // the credit window to fill. The queue and both futures are session-local.
         let (receipt_tx, mut receipt_rx) = mpsc::channel::<[u8; 4]>(MAX_IN_FLIGHT_RECORDS);
@@ -427,7 +441,11 @@ async fn serve_media_connection<W: PacerWait>(
                             if let Some(height) = height {
                                 tx.write_all(&height.to_be_bytes()).await?;
                             }
-                            tx.write_all(&data).await?;
+                            if let Some(lane) = &mut parallel {
+                                lane.write(&mut tx, stats.records() + 1, &data).await?;
+                            } else {
+                                tx.write_all(&data).await?;
+                            }
                         }
                         Ok::<(), anyhow::Error>(())
                     })
@@ -482,6 +500,9 @@ async fn serve_media_connection<W: PacerWait>(
             .await
             .context("Desktop receipt drain timed out")??;
             crate::native_peer::check(admission, &connection)?;
+            if let Some(lane) = parallel.take() {
+                lane.finish()?;
+            }
             timeout(IO_LIMIT, tx.write_all(&[0; 4])).await??;
             tx.finish()?;
             // All expected ACKs were consumed. Do not race the peer's QUIC close
@@ -614,11 +635,19 @@ where
     B: FnMut() -> Vec<u8>,
     P: FnMut(Record) -> ViewPriority,
 {
+    let mode = mode.into();
+    ensure!(
+        !mode.parallel_media
+            || candidates.iter().all(|&address| {
+                address.port() != 0 && parallel_media::allowed_address(address)
+            }),
+        "Parallel media requires private IPv4 or loopback candidates"
+    );
     view_with_target(
         endpoint,
         expected,
         (direct_target(expected, candidates)?, false),
-        mode.into(),
+        mode,
         take_buffer,
         display,
         observe,
@@ -641,6 +670,10 @@ where
     B: FnMut() -> Vec<u8>,
     P: FnMut(Record) -> ViewPriority,
 {
+    ensure!(
+        !mode.parallel_media || (mode.bound_display && mode.codec == CodecMode::Jpeg && !target.1),
+        "Parallel media requires direct bound JPEG"
+    );
     ensure!(
         !mode.bound_display || mode.protocol == ViewProtocol::Bounded,
         "Bound display requires v13 bounded negotiation"

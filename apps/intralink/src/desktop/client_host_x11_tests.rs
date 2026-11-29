@@ -80,7 +80,8 @@ async fn send(
     Ok(())
 }
 
-async fn scenario(input_first: bool, routed: bool) -> Result<()> {
+async fn scenario(input_first: bool, routed: bool, parallel: bool) -> Result<()> {
+    ensure!(!parallel || !routed, "Parallel media is direct only");
     let observed = observe_primary()?;
     let base_secret = SecretKey::generate();
     let host_secret = SecretKey::generate();
@@ -97,7 +98,12 @@ async fn scenario(input_first: bool, routed: bool) -> Result<()> {
             identity: base.id().to_string(),
             screen_route: "LOOPBACK FIXTURE".into(),
             input_route: "LOOPBACK FIXTURE".into(),
-            profile: "540P / 30 FPS / BOUND V13 + INPUT3".into(),
+            profile: if parallel {
+                "540P / 30 FPS / V14 JPEG + INPUT3"
+            } else {
+                "540P / 30 FPS / BOUND V13 + INPUT3"
+            }
+            .into(),
         },
     )?;
     let window = xdo(&[
@@ -127,8 +133,13 @@ async fn scenario(input_first: bool, routed: bool) -> Result<()> {
     .context("Fixture binding")?;
     let config = VideoConfig::new(540, 30, 75, 30)
         .context("Fixture profile")?
-        .with_mode(CodecMode::Compact);
+        .with_mode(if parallel {
+            CodecMode::Jpeg
+        } else {
+            CodecMode::Compact
+        });
     let approved = ApprovedMedia {
+        parallel_media: parallel,
         observed,
         binding: Some(binding),
         config,
@@ -219,7 +230,13 @@ async fn scenario(input_first: bool, routed: bool) -> Result<()> {
             &view_endpoint,
             expected,
             &[screen_address],
-            ViewMode::new(CodecMode::Compact, ViewProtocol::Bounded).with_display_binding(),
+            if parallel {
+                ViewMode::new(CodecMode::Jpeg, ViewProtocol::Bounded)
+                    .with_display_binding()
+                    .with_parallel_media()
+            } else {
+                ViewMode::new(CodecMode::Compact, ViewProtocol::Bounded).with_display_binding()
+            },
             Vec::new,
             |frame| {
                 let result = (|| -> Result<()> {
@@ -312,7 +329,7 @@ async fn native_xvfb_combined_client_native_bound_lanes() -> Result<()> {
         "Dedicated Xvfb display required"
     );
     for order in [false, true] {
-        timeout(Duration::from_secs(30), scenario(order, false)).await??;
+        timeout(Duration::from_secs(30), scenario(order, false, false)).await??;
     }
     println!(
         "NATIVE_X11_COMBINED_CLIENT_PASS actual native root via shared encoder and v13, input/3 same binding; both stop orders in Xvfb"
@@ -329,10 +346,27 @@ async fn native_xvfb_combined_client_routed_bound_lanes() -> Result<()> {
         "Dedicated Xvfb display required"
     );
     for order in [false, true] {
-        timeout(Duration::from_secs(30), scenario(order, true)).await??;
+        timeout(Duration::from_secs(30), scenario(order, true, false)).await??;
     }
     println!(
         "NATIVE_X11_ROUTED_CLIENT_PASS shared endpoint; independent native screen/input stop orders; isolated Xvfb"
+    );
+    Ok(())
+}
+
+#[tokio::test]
+#[ignore = "requires dedicated authenticated Xvfb display and fixture xdotool"]
+async fn native_xvfb_parallel_combined_client_bound_lanes() -> Result<()> {
+    let display = std::env::var("DISPLAY")?;
+    ensure!(
+        std::env::var("INTRALINK_X11_TEST_DISPLAY").as_deref() == Ok(display.as_str()),
+        "Dedicated Xvfb display required"
+    );
+    for order in [false, true] {
+        timeout(Duration::from_secs(30), scenario(order, false, true)).await??;
+    }
+    println!(
+        "NATIVE_X11_PARALLEL_CLIENT_PASS actual isolated Xvfb root JPEG v14 and input/3; both stop orders"
     );
     Ok(())
 }

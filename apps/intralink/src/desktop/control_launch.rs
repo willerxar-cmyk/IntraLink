@@ -69,6 +69,18 @@ async fn run_inner(
     let (device, choose) = selection;
     let tailnet = tailnet_mode.enabled();
     let edges = tailnet_mode.edges();
+    if mode.parallel_media {
+        ensure!(
+            mode.bound_display
+                && mode.codec == intralink_core::desktop::CodecMode::Jpeg
+                && relay.is_none()
+                && !tailnet,
+            "Parallel media requires direct bound JPEG"
+        );
+        println!(
+            "Explicit direct LAN v14 parallel JPEG screen; input/3 unchanged. No protocol fallback."
+        );
+    }
     ensure!(
         !edges || tailnet || relay.as_ref().is_some_and(|r| r.is_native()),
         "Remote KVM needs Tailnet or native direct mode"

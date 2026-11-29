@@ -80,6 +80,9 @@ pub(crate) struct Args {
     /// Require v13/input/3; no fallback or manual source verification.
     #[arg(long)]
     bound_display: bool,
+    /// Opt in to v14 parallel JPEG streams on an explicitly bound direct LAN screen.
+    #[arg(long, requires = "bound_display", conflicts_with_all=["online_relay","tailnet"])]
+    parallel_media: bool,
     #[arg(long, default_value_t = 1080)]
     max_height: u16,
     #[arg(long,default_value_t=60,value_parser=clap::value_parser!(u32).range(1..=60))]

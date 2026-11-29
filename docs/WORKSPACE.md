@@ -128,3 +128,12 @@ releases the shared lease. Legacy terminal commands keep their
 terminal preflight and original authorization. Read-only BASE
 viewing only: no CLIENT listener, physical input or combined
 control launch was added by this home.
+
+## Explicit parallel JPEG for combined KVM (v14)
+
+Both combined CLIENT and BASE can opt into the direct bound v14 JPEG
+mode. The existing workspace worker uses a one-shot decode completion
+fence for v14 before receipt; the queue and recycled payload pool stay
+bounded. Legacy queue-admission ACK behavior remains unchanged. The
+screen lane retains its own connection; input/3 approval and stop are
+independent. See [PARALLEL-MEDIA.md](PARALLEL-MEDIA.md).

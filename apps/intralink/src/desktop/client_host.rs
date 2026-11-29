@@ -82,6 +82,9 @@ pub(crate) struct Args {
     /// Require v13 video and input/3 with one fresh authenticated display binding.
     #[arg(long, conflicts_with_all=["adaptive_resolution","negotiate_codec"])]
     bound_display: bool,
+    /// Opt in to v14 parallel JPEG streams on an explicitly bound direct LAN screen.
+    #[arg(long, requires = "bound_display", conflicts_with_all=["online_relay","tailnet"])]
+    parallel_media: bool,
     /// Optional native click-through arrival effect on the primary desktop.
     #[arg(long, value_enum)]
     entry_portal: Option<EntryPortalMode>,
