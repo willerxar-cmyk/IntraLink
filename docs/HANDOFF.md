@@ -1990,3 +1990,31 @@ Next: real opt-in media adapter, versioned preauthorized admission,
 profile epoch/keyframe barriers, calibrated lane timing, native graphics
 cadence and authorized KVM. Autonomous subagent tool unavailable;
 actual Windows/Linux work and bilateral sessions parallelized.
+
+## Bound local pacing and credit policy (20261129)
+
+Functional revision f8196ca322d2188cb33f56a0fbff5745e5982575.
+Prior CI 46319018663 successful. Local typed cap 1..8 applies to opt-in
+bound v14 only; wire ceiling remains eight. CLIENT --media-window on
+Windows/Linux and explicit --precise-pacing for Windows WGC build.
+No default changes, no new wire fields, no global timer setting.
+Local intentional low cap does not imply congestion; ordered receipts,
+absolute bounds, consent, identity, input/3 separation and stop preserved.
+148 core and 154 transport tests per OS; app Windows 195, Linux 176;
+975 regular executions, plus targeted/native tests. Rust 1.96.0, fmt and
+strict Clippy passed. 14 modified Rust blobs match; lockfile unchanged.
+30 Windows + 12 Linux Release JPEG scenarios (7560 validated records).
+Windows visual v14 Tokio8/precise8 33.180/58.383 median FPS; precise2
+58.336. Dense precise8/precise2 FPS 55.960/57.931, p95 116.606/35.130 ms.
+Linux dense Tokio8/Tokio2 FPS 36.488/36.139, p95 173.525/68.476 ms.
+Separate native timer comparison on second Windows, 720 waits:
+Tokio/native p50 31.048/17.104 ms. No sustained 60 FPS or physical
+presentation claim. Builds Release passed Windows/Linux; candidates
+preserved at dist/bound-local-policy-qualification-20261129 and
+~/IntraLink-candidates/bound-local-policy-qualification-20261129.
+See benchmarks/desktop-bound-local-policy-20261129.txt for raw results,
+test counts, errors, PIDs and SHA256. Next: authorized bilateral LAN,
+dense decode optimization, adaptive credit calibration, native 1200
+record qualification, versioned v15 recovery and physical KVM.
+Read SUPER_PROMPT_CONTINUIDADE_BOUND_LOCAL_POLICY_20261129.md.
+Autonomous subagent tool unavailable; effective work on three devices.
