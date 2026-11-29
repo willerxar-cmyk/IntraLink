@@ -177,3 +177,33 @@ timer; Linux compares v14 window 8 versus 2 with Tokio. It reports
 peak local issued-minus-validated frame count at demand issuance,
 not the QUIC wire credit or a GPU measurement. See qualification
 report. No physical LAN performance or recovery protocol claim.
+
+## Bilateral generated JPEG LAN diagnostic
+
+The ignored Release test bound_jpeg_bilateral_lan_comparison under
+resource-monitor uses independently pinned ephemeral endpoint IDs,
+one explicitly assigned private IPv4 on each machine, two nonprivileged
+host UDP ports (base and base+1) and no relay/discovery. No saved identity,
+vault, permission, capture, input or native presentation is accessed.
+Host generates four visual and four dense 1920x1080 JPEG frames using
+the real Encoder; exact local decoded references are recorded in its
+public fixture card. Viewer verifies the pinned identity, explicit ALPN,
+binding, sequence, profile, payload length and diagnostic fingerprint
+on first use, exact bytes on repeated phases, decoded reference samples,
+generated color markers and retained immutable snapshots before ACK.
+The noncryptographic FNV-1a fingerprint is only a fixture verification
+aid; QUIC pinning/authentication protects the wire.
+
+Both machines explicitly select the same pacing policy; a Windows
+WGC host may use the real private precise timer for both v13 and v14
+diagnostic cases. Linux uses standard pacing. Two alternating repetitions
+per workload of v13 window8 and v14 window8/4/2/1, sixty changed
+records per case, 1080p, quality75, FPS60 ceiling, sixty-second approved
+profile. Host holds separate v13/v14 listeners at the two chosen ports. Both
+roles use distinct ephemeral identities and endpoints for the two ALPNs
+to isolate learned route caches; the public card lists both in protocol
+order (v13, v14). The first same-identity trial failed on protocol switch;
+no silent downgrade is permitted.
+The operator transfers only the public ready.json card to the opposite
+fresh scratch directory as peer.json; no identity key is exported.
+See BUILD-VALIDATION.md for the exact procedure and limitations.

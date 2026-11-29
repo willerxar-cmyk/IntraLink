@@ -59,6 +59,8 @@ impl Snapshot {
 pub struct PresentationSurface {
     metadata: Option<Metadata>,
     pixels: Arc<Vec<u32>>,
+    // At most one retired allocation; never writable while a snapshot owns it.
+    spare: Option<Arc<Vec<u32>>>,
     invalidated: bool,
 }
 
@@ -106,16 +108,27 @@ impl PresentationSurface {
             return Err(SurfaceError::InvalidMetadata.into());
         }
         if keyframe && Arc::strong_count(&self.pixels) != 1 {
-            // Full keyframes replace every pixel, even at the same geometry.
-            // Keep the presenter's immutable snapshot, not a copy of its pixels.
-            self.pixels = Arc::new(Vec::new());
+            // Reclaim at most one previous allocation after its last external
+            // snapshot is released. Do not copy, read or mutate held pixels.
+            let reusable = self.spare.take().filter(|old| {
+                Arc::strong_count(old) == 1 && old.capacity() <= MAX_WIDTH * MAX_HEIGHT
+            });
+            let replacement = reusable.unwrap_or_else(|| Arc::new(Vec::new()));
+            let retired = std::mem::replace(&mut self.pixels, replacement);
+            if retired.capacity() <= MAX_WIDTH * MAX_HEIGHT {
+                self.spare = Some(retired);
+            }
         }
         let pixels = Arc::make_mut(&mut self.pixels);
         self.metadata = None;
         // A partial failed decode is never made available to the presenter.
         self.invalidated = true;
-        decode(pixels)?;
+        if let Err(error) = decode(pixels) {
+            self.spare = None;
+            return Err(error);
+        }
         if pixels.len() != width * height {
+            self.spare = None;
             return Err(SurfaceError::InvalidPixelCount.into());
         }
         self.metadata = Some(Metadata {
@@ -203,6 +216,81 @@ mod tests {
         assert_eq!(failure, Err(SurfaceError::InvalidPixelCount));
         assert!(surface.is_invalidated() && surface.snapshot_after(0).is_none());
         assert_eq!(old.pixels(), &[7; 4]);
+    }
+
+    #[test]
+    fn full_keyframes_recycle_one_released_snapshot_allocation() {
+        let mut surface = PresentationSurface::default();
+        fill(&mut surface, 1, 7).unwrap();
+        let first = surface.snapshot_after(0).unwrap();
+        let original = first.pixels().as_ptr();
+        surface
+            .update_keyframe::<SurfaceError>(2, (2, 2), |pixels| {
+                assert!(pixels.is_empty());
+                pixels.resize(4, 8);
+                Ok(())
+            })
+            .unwrap();
+        let second = surface.snapshot_after(1).unwrap();
+        let second_ptr = second.pixels().as_ptr();
+        assert_eq!(first.pixels(), &[7; 4]);
+        drop(first);
+        surface
+            .update_keyframe::<SurfaceError>(3, (2, 2), |pixels| {
+                assert_eq!(pixels.as_ptr(), original);
+                pixels.resize(4, 0);
+                pixels.fill(9);
+                Ok(())
+            })
+            .unwrap();
+        assert_eq!(second.pixels(), &[8; 4]);
+        let third = surface.snapshot_after(2).unwrap();
+        drop(second);
+        surface
+            .update_keyframe::<SurfaceError>(4, (2, 2), |pixels| {
+                assert_eq!(pixels.as_ptr(), second_ptr);
+                pixels.fill(10);
+                Ok(())
+            })
+            .unwrap();
+        assert_eq!(third.pixels(), &[9; 4]);
+        assert_eq!(surface.snapshot_after(3).unwrap().pixels(), &[10; 4]);
+    }
+
+    #[test]
+    fn multiple_held_snapshots_and_failed_keyframes_never_reuse_live_pixels() {
+        let mut surface = PresentationSurface::default();
+        fill(&mut surface, 1, 1).unwrap();
+        let first = surface.snapshot_after(0).unwrap();
+        surface
+            .update_keyframe::<SurfaceError>(2, (2, 2), |pixels| {
+                pixels.resize(4, 2);
+                Ok(())
+            })
+            .unwrap();
+        let second = surface.snapshot_after(1).unwrap();
+        surface
+            .update_keyframe::<SurfaceError>(3, (3, 2), |pixels| {
+                assert!(pixels.is_empty());
+                pixels.resize(6, 3);
+                Ok(())
+            })
+            .unwrap();
+        let third = surface.snapshot_after(2).unwrap();
+        assert_eq!(first.pixels(), &[1; 4]);
+        assert_eq!(second.pixels(), &[2; 4]);
+        drop(second);
+        let failure = surface.update_keyframe::<SurfaceError>(4, (3, 2), |pixels| {
+            pixels.resize(6, 0);
+            pixels.fill(4);
+            Err(SurfaceError::InvalidPixelCount)
+        });
+        assert_eq!(failure, Err(SurfaceError::InvalidPixelCount));
+        assert!(surface.spare.is_none());
+        assert!(surface.is_invalidated());
+        assert!(surface.snapshot_after(0).is_none());
+        assert_eq!(third.pixels(), &[3; 6]);
+        assert_eq!(first.pixels(), &[1; 4]);
     }
 
     #[test]

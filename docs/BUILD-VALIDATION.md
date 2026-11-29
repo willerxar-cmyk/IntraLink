@@ -920,3 +920,46 @@ cases (three per setting/workload). Inspect actual raw counts,
 latency distributions, fidelity and resource use. The original
 v13/v14 diagnostic remains available. Do not claim physical
 presentation or general transport superiority from these fixtures.
+
+## Retired canvas allocation and bilateral LAN qualification
+
+For the surface-only comparison, copy tools/presentation_retired_canvas_compare.rs
+to a fresh scratch directory as compare.rs. Extract the exact previous
+presentation.rs (baseline 9f787e27123b2d4ba46b1fe512891c1b70b9ff81)
+as before.rs and copy the candidate as after.rs using binary-safe
+extraction. Run rustc --test --edition=2024 -O -D warnings compare.rs,
+ordinary tests and --ignored --nocapture --test-threads=1. Record six
+alternating trials, 240 full 1080p replacements each, old initialized
+canvas reuse counts, and elapsed times. No codec or end-to-end FPS claim.
+
+For bilateral LAN qualification, build the same source on the two
+authorized private machines, with resource-monitor and desktop-preview
+plus native platform features. Use cargo test --locked --release -p
+intralink --features <platform-features> --bin intralink --no-run
+and run the resulting test executable directly with
+bound_jpeg_bilateral_lan_comparison --ignored --nocapture --test-threads=1.
+Before starting, verify the assigned local private addresses and two
+unused approved UDP ports. Do not modify firewall, network or routes.
+Set these environment variables on each device (replace placeholders):
+
+    INTRALINK_LAN_ROLE=host or viewer
+    INTRALINK_LAN_LOCAL=<assigned private IPv4>
+    INTRALINK_LAN_REMOTE=<other assigned private IPv4>
+    INTRALINK_LAN_PORT=<nonprivileged base UDP port, same on both>
+    INTRALINK_LAN_PRECISE=0 or 1 (same; 1 only for Windows WGC host)
+    INTRALINK_LAN_DIR=<new existing absolute scratch directory>
+
+Start both in parallel. Verify BOUND_LAN_READY and transfer exact
+public ready.json to the other scratch directory as peer.json using
+an atomic rename (temporary file then rename, no overwrite). These
+ephemeral cards include two distinct protocol identities, expected
+route, policy and generated
+fixture references only, no private keys. Only use independently
+verified peer cards from the authorized machines. Each process waits
+at most 90 seconds for the peer card. Individual cases have bounded
+deadlines, and explicit failures terminate the sequence. Both peers
+must report BOUND_LAN_PASS, 20 cases and 1200 records, with matching
+case-specific records and payload bytes. Preserve raw logs including
+failed attempts. Use separate fresh directories and never reuse cards
+or identities for reverse-direction trials. Do not interpret this
+as actual native desktop capture, display, WAN or KVM approval.

@@ -821,3 +821,20 @@ early-return check remains mandatory. Stopping the screen cancels
 the local waiter and joins its worker. Input/3 retains independent
 approval, leases and teardown. No hidden fallback to another timer
 if explicitly selected, no changes to old ALPNs.
+
+## Retired presentation ownership and LAN fixture isolation
+
+The surface keeps at most one bounded retired pixel allocation;
+reclamation requires sole ownership, and complete keyframes overwrite
+all pixels before publication. Held snapshots remain immutable;
+failure clears the retired reference and invalidates the active surface.
+No privilege or input change.
+
+The explicitly ignored generated JPEG LAN diagnostic accesses no
+personal pixels, saved grants or input. Only use independently
+verified ephemeral public identities and assigned private routes.
+Distinct pinned ephemeral identities and endpoints are used for v13
+and v14 on both roles; no reuse of a learned route across ALPNs.
+A separate v13 or v14 ALPN listener is selected for each trial.
+Do not open firewall rules, broaden binds, weaken pinned identity
+checks, or use the fixture as a production authorization mechanism.

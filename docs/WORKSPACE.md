@@ -163,3 +163,23 @@ queue cannot increase credits, skip decoded updates or change
 input ownership. Default remains eight, standard pacing. Both peer
 identities, display binding, local stop and capability separation
 stay unchanged. See PARALLEL-MEDIA.md.
+
+## Bounded retired presentation canvas
+
+A complete keyframe must replace all pixels and cannot read the old canvas.
+When the current allocation is shared by a retained immutable snapshot,
+the surface may reuse one retired allocation only after its last external
+owner has released it. The retired slot is bounded to one allocation with
+capacity no greater than 1920x1080 pixels (approximately 7.91 MiB of u32
+pixel storage). It may contain initialized obsolete pixels, but the
+complete keyframe decoder must overwrite every pixel before publication.
+If the retired allocation is still shared, discard only the surface's
+reference and allocate a fresh canvas. The old snapshot stays immutable.
+No change to delta copy-on-write, geometry checks or ordered publication.
+A failed decode invalidates the live surface, drops the retired reference
+and cannot publish partial pixels. A uniquely owned active canvas still
+reuses its allocation. This optimizes CPU allocation/zero-initialization,
+not the JPEG entropy decode or native presentation itself. The extra
+retired allocation is retained only by the session-local surface and
+released on destruction; total memory still includes held snapshots,
+decoder, codec, transport and graphics buffers.

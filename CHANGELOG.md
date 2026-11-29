@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased - Recycle retired presentation surfaces and qualify direct LAN JPEG
+
+- Reclaim one bounded retired canvas only after its final external snapshot is released; avoid repeated full-keyframe allocation and zero-fill while preserving immutable snapshots, delta semantics and fail-closed publication.
+- Add explicit generated JPEG bilateral private-LAN fixture with pinned ephemeral identities, real codecs, equal decode-before-ACK policy and local timing metrics across v13/v14 window limits.
+
 ## Unreleased - Explicit v14 local deadline and credit policies
 
 - Add a stricter local 1-8 record window to direct bound JPEG CLIENTs on Windows/X11. Keep negotiated credits, ordered ACKs, consent, codec fidelity policy and legacy defaults; do not train congestion on intentional small-window backpressure.

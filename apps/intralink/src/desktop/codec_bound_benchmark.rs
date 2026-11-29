@@ -487,3 +487,6 @@ async fn bound_jpeg_local_policy_comparison() -> Result<()> {
     );
     Ok(())
 }
+
+#[path = "codec_bound_lan.rs"]
+mod bilateral_lan;

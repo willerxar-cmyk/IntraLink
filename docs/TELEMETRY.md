@@ -140,3 +140,18 @@ validation. Windows compares v13 and v14 standard/precise at window
 8 and v14 precise at window 2. Linux compares v14 standard at 8/2.
 Three runs per setting, reversed middle order. Same timing arrays
 and process CPU/RSS samples as the prior controlled comparison.
+
+## Physical private LAN generated-media fixture metrics
+
+BOUND_LAN_RESULT separates host and viewer local clocks. Host
+local_timing_us reports demand-issue interval p50/p95/p99/max, not
+network RTT; viewer reports local decode/surface time. FPS and MiB/s
+in this record include the session wall interval, including setup/End.
+BOUND_LAN_ACTIVE_FPS is computed first-to-last validated viewer surface;
+complete_seconds excludes the partial tail. CPU and RSS are process
+samples (not exact peak); both OS may encode different bytes for the
+same generated content. Each direction therefore uses the host's exact
+fixture references and compares equal payloads within that direction.
+No cross-host subtraction, one-way latency, packet loss or GPU claim.
+Transport byte counters and all changed records must reconcile before
+claiming a complete scenario.
