@@ -14,6 +14,8 @@ use std::{
 };
 use tokio::time::timeout;
 
+#[path = "stripe_adaptive.rs"]
+mod adaptive;
 #[path = "stripe_path_metrics.rs"]
 mod path_metrics;
 #[path = "stripe_repair.rs"]
@@ -23,6 +25,7 @@ mod window_wire;
 
 const ALPN: &[u8] = b"intralink/fixture/stripe/1";
 const WINDOW_ALPN: &[u8] = b"intralink/fixture/stripe-window/2";
+const ADAPTIVE_ALPN: &[u8] = b"intralink/fixture/stripe-window/3";
 const HELLO_BYTES: usize = 43;
 const IO: Duration = Duration::from_secs(5);
 const STARTUP: Duration = Duration::from_secs(20);
@@ -30,207 +33,9 @@ const SESSION: Duration = Duration::from_secs(45);
 const MAX_RECORDS: u16 = 1200;
 const MAX_BYTES: usize = 256 * 1024 * 1024;
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Mode {
-    Single,
-    Streams,
-    Connections,
-    Repair,
-    RepairCutover,
-    Window,
-    WindowCutover,
-    WindowCompact,
-    WindowCompactCutover,
-}
-impl Mode {
-    pub fn parse(value: &str) -> Result<Self> {
-        match value {
-            "single" => Ok(Self::Single),
-            "streams" => Ok(Self::Streams),
-            "connections" => Ok(Self::Connections),
-            "repair" => Ok(Self::Repair),
-            "repair-cutover" => Ok(Self::RepairCutover),
-            "window" => Ok(Self::Window),
-            "window-cutover" => Ok(Self::WindowCutover),
-            "window-compact" => Ok(Self::WindowCompact),
-            "window-compact-cutover" => Ok(Self::WindowCompactCutover),
-            _ => anyhow::bail!(
-                "Expected single, streams, connections, repair, repair-cutover, window, window-cutover, window-compact or window-compact-cutover"
-            ),
-        }
-    }
-
-    fn tag(self) -> u8 {
-        match self {
-            Self::Single => 1,
-            Self::Streams => 2,
-            Self::Connections => 3,
-            Self::Repair => 4,
-            Self::RepairCutover => 5,
-            Self::Window => 6,
-            Self::WindowCutover => 7,
-            Self::WindowCompact => 8,
-            Self::WindowCompactCutover => 9,
-        }
-    }
-
-    fn repair(self) -> bool {
-        matches!(self, Self::Repair | Self::RepairCutover)
-    }
-
-    fn window(self) -> bool {
-        matches!(
-            self,
-            Self::Window | Self::WindowCutover | Self::WindowCompact | Self::WindowCompactCutover
-        )
-    }
-
-    fn compact(self) -> bool {
-        matches!(self, Self::WindowCompact | Self::WindowCompactCutover)
-    }
-    fn window_cutover(self) -> bool {
-        matches!(self, Self::WindowCutover | Self::WindowCompactCutover)
-    }
-
-    fn alpn(self) -> &'static [u8] {
-        if self.window() { WINDOW_ALPN } else { ALPN }
-    }
-
-    fn connections(self) -> bool {
-        self == Self::Connections || self.repair() || self.window()
-    }
-
-    fn lanes(self) -> usize {
-        if self == Self::Single { 1 } else { 2 }
-    }
-}
-
-#[derive(Clone, Copy)]
-pub struct Config {
-    mode: Mode,
-    records: u16,
-    bytes: usize,
-}
-impl Config {
-    pub fn new(mode: Mode, records: u16, bytes: usize) -> Result<Self> {
-        ensure!(
-            (1..=MAX_RECORDS).contains(&records)
-                && (mode.lanes()..=MAX_FRAME_BYTES).contains(&bytes)
-                && (!mode.window() || bytes > window_wire::FRAGMENT)
-                && (!mode.compact() || (bytes == window_wire::COMPACT_LIMIT && records <= 120))
-                && bytes
-                    .checked_mul(usize::from(records))
-                    .is_some_and(|n| n <= MAX_BYTES),
-            "Striping fixture outside record, frame or total-byte budget"
-        );
-        Ok(Self {
-            mode,
-            records,
-            bytes,
-        })
-    }
-
-    fn hello(self, group: [u8; 32]) -> [u8; HELLO_BYTES] {
-        let mut out = [0; HELLO_BYTES];
-        out[..4].copy_from_slice(if self.mode.window() { b"ILW2" } else { b"ILS1" });
-        out[4] = self.mode.tag();
-        out[5..7].copy_from_slice(&self.records.to_be_bytes());
-        out[7..11].copy_from_slice(&(self.bytes as u32).to_be_bytes());
-        out[11..].copy_from_slice(&group);
-        out
-    }
-
-    fn split(self) -> usize {
-        if self.mode == Mode::Single {
-            self.bytes
-        } else {
-            self.bytes.div_ceil(2)
-        }
-    }
-}
-
-#[derive(Debug)]
-pub struct Summary {
-    pub records: usize,
-    pub bytes: u64,
-    pub elapsed: Duration,
-    pub connections: usize,
-    pub data_streams: usize,
-    pub repaired_records: usize,
-    pub repaired_bytes: u64,
-    pub primary_only_records: usize,
-    pub window_peak_records: usize,
-    pub window_peak_payload_bytes: usize,
-    pub window_repair_us: u64,
-    pub window_codec_records: usize,
-    window_paths: Option<(path_metrics::Monitor, path_metrics::Monitor)>,
-}
-impl Summary {
-    fn new(config: Config, started: Instant, connections: usize) -> Self {
-        Self {
-            records: usize::from(config.records),
-            bytes: config.bytes as u64 * u64::from(config.records),
-            elapsed: started.elapsed(),
-            connections,
-            data_streams: config.mode.lanes(),
-            repaired_records: 0,
-            repaired_bytes: 0,
-            primary_only_records: 0,
-            window_peak_records: 0,
-            window_peak_payload_bytes: 0,
-            window_repair_us: 0,
-            window_codec_records: 0,
-            window_paths: None,
-        }
-    }
-
-    fn with_recovery(mut self, recovery: repair::Recovery) -> Self {
-        self.repaired_records = recovery.repaired_records;
-        self.repaired_bytes = recovery.repaired_bytes;
-        self.primary_only_records = recovery.primary_only_records;
-        self
-    }
-
-    fn with_window(mut self, metrics: window_wire::Metrics) -> Self {
-        self.window_peak_records = metrics.peak_records;
-        self.window_peak_payload_bytes = metrics.peak_bytes;
-        self.window_repair_us = metrics.repair_us;
-        self.window_codec_records = metrics.codec_records;
-        self.bytes = metrics.logical_bytes;
-        self.window_paths = Some((metrics.primary_paths, metrics.secondary_paths));
-        self.with_recovery(metrics.recovery)
-    }
-
-    pub fn report(&self, role: &str) {
-        println!(
-            "STRIPE_PASS role={role} records={} exact_bytes={} connections={} data_streams={} elapsed_s={:.6} goodput_mib_s={:.3} repaired_records={} repaired_bytes={} primary_only_records={} window_peak_records={} window_peak_payload_bytes={} window_repair_us={} window_codec_records={} scope={}",
-            self.records,
-            self.bytes,
-            self.connections,
-            self.data_streams,
-            self.elapsed.as_secs_f64(),
-            self.bytes as f64 / (1024.0 * 1024.0) / self.elapsed.as_secs_f64(),
-            self.repaired_records,
-            self.repaired_bytes,
-            self.primary_only_records,
-            self.window_peak_records,
-            self.window_peak_payload_bytes,
-            self.window_repair_us,
-            self.window_codec_records,
-            if self.window_codec_records > 0 {
-                "generated_rgb_compact_codec_window_not_video_fps"
-            } else if self.window_peak_records > 0 {
-                "generated_records_window_not_video_fps"
-            } else {
-                "generated_records_one_credit_not_video_fps"
-            }
-        );
-        if let Some((primary, secondary)) = &self.window_paths {
-            primary.report(role, "primary");
-            secondary.report(role, "secondary");
-        }
-    }
-}
+#[path = "stripe_fixture_config.rs"]
+mod configuration;
+pub use configuration::{Config, Mode, Summary};
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum Fault {
@@ -253,6 +58,18 @@ enum Fault {
     LostAck,
     #[cfg(test)]
     RepeatedRepair,
+    #[cfg(test)]
+    SlowSecondary,
+    #[cfg(test)]
+    SlowPrimary,
+    #[cfg(test)]
+    BadShare,
+    #[cfg(test)]
+    BadShareEcho,
+    #[cfg(test)]
+    BadTiming,
+    #[cfg(test)]
+    BadRepairMask,
 }
 impl Fault {
     fn wrong_group(self) -> bool {
@@ -778,7 +595,8 @@ pub async fn run_loopback(config: Config) -> Result<(Summary, Summary)> {
             && sent.primary_only_records == received.primary_only_records
             && sent.window_peak_records == received.window_peak_records
             && sent.window_peak_payload_bytes == received.window_peak_payload_bytes
-            && sent.window_codec_records == received.window_codec_records,
+            && sent.window_codec_records == received.window_codec_records
+            && sent.adaptive_allocation == received.adaptive_allocation,
         "Stripe record/ACK counts differ"
     );
     Ok((sent, received))

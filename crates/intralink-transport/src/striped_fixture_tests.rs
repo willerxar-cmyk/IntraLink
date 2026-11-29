@@ -162,3 +162,149 @@ async fn wrong_group_peer_sequence_truncation_and_corruption_never_commit() -> R
     }
     Ok(())
 }
+
+#[tokio::test]
+async fn striped_fixture_adaptive_real_wire_preserves_exact_counts_and_compact() -> Result<()> {
+    for mode in [
+        Mode::WindowAdaptive,
+        Mode::WindowAdaptiveCutover,
+        Mode::WindowAdaptiveCompact,
+        Mode::WindowAdaptiveCompactCutover,
+    ] {
+        let config = Config::new(
+            mode,
+            12,
+            if mode.compact() {
+                window_wire::COMPACT_LIMIT
+            } else {
+                8 * window_wire::FRAGMENT + 17
+            },
+        )?;
+        let (sent, received) = run_loopback(config).await?;
+        assert_eq!(sent.records, 12);
+        assert_eq!(sent.bytes, received.bytes);
+        assert_eq!(sent.adaptive_allocation, received.adaptive_allocation);
+        for summary in [&sent, &received] {
+            let allocation = summary
+                .adaptive_allocation
+                .as_ref()
+                .context("Missing allocation")?;
+            assert_eq!(
+                allocation.primary_bytes + allocation.secondary_bytes,
+                summary.bytes
+            );
+            assert!(allocation.secondary_bytes > 0);
+            assert_eq!(summary.window_peak_records, 4);
+            assert_eq!(
+                summary.window_codec_records,
+                if mode.compact() { 12 } else { 0 }
+            );
+            if mode.window_cutover() {
+                assert_eq!(summary.repaired_records, 4);
+                assert!(summary.repaired_bytes > 0);
+                assert_eq!(summary.primary_only_records, 4);
+                assert_eq!(allocation.batches.iter().sum::<usize>(), 2);
+            } else {
+                assert_eq!(summary.repaired_records, 0);
+                assert_eq!(summary.primary_only_records, 0);
+                assert_eq!(allocation.batches.iter().sum::<usize>(), 3);
+            }
+        }
+    }
+    Ok(())
+}
+
+#[tokio::test]
+async fn striped_fixture_adaptive_real_wire_shifts_load_toward_faster_lane() -> Result<()> {
+    let config = Config::new(Mode::WindowAdaptive, 40, 4 * window_wire::FRAGMENT)?;
+    for (fault, preferred, disfavored) in [(Fault::SlowSecondary, 0, 2), (Fault::SlowPrimary, 2, 0)]
+    {
+        let published = AtomicUsize::new(0);
+        let acknowledged = AtomicUsize::new(0);
+        let (sent, received) = loopback(config, fault, &published, &acknowledged).await?;
+        assert_eq!(published.load(Ordering::Acquire), 40);
+        assert_eq!(acknowledged.load(Ordering::Acquire), 40);
+        assert_eq!(sent.adaptive_allocation, received.adaptive_allocation);
+        let allocation = sent.adaptive_allocation.context("Missing allocation")?;
+        assert_eq!(allocation.batches.iter().sum::<usize>(), 10);
+        let confidence = sent
+            .adaptive_confidence
+            .context("Missing host confidence")?;
+        assert!(confidence.valid >= 3);
+        assert_eq!(confidence.valid + confidence.uncertain, 10);
+        assert!(confidence.decisions > 0);
+        assert!(received.adaptive_confidence.is_none());
+        assert!(
+            allocation.batches[preferred] > 0,
+            "Allocation did not adapt: {allocation:?}"
+        );
+        assert_eq!(allocation.batches[disfavored], 0);
+        assert!(allocation.changes > 0);
+        assert_eq!(
+            allocation.primary_bytes + allocation.secondary_bytes,
+            sent.bytes
+        );
+        assert_eq!(sent.repaired_records, 0);
+    }
+    Ok(())
+}
+
+#[tokio::test]
+async fn striped_fixture_adaptive_rejects_invalid_assignment_echo_timing_and_repair() -> Result<()>
+{
+    let config = Config::new(Mode::WindowAdaptive, 8, 8 * window_wire::FRAGMENT)?;
+    for fault in [
+        Fault::BadShare,
+        Fault::BadShareEcho,
+        Fault::BadTiming,
+        Fault::BadRepairMask,
+        Fault::WrongGroup,
+        Fault::WrongPeer,
+        Fault::WrongRecord,
+        Fault::Corrupt,
+        Fault::PrimaryDuringRepair,
+        Fault::RepeatedRepair,
+    ] {
+        let published = AtomicUsize::new(0);
+        let acknowledged = AtomicUsize::new(0);
+        assert!(
+            loopback(config, fault, &published, &acknowledged)
+                .await
+                .is_err()
+        );
+        assert_eq!(published.load(Ordering::Acquire), 0);
+        assert_eq!(acknowledged.load(Ordering::Acquire), 0);
+    }
+    Ok(())
+}
+
+#[tokio::test]
+async fn striped_fixture_adaptive_repair_after_share_change_and_lost_ack() -> Result<()> {
+    let config = Config::new(Mode::WindowAdaptiveCutover, 64, 4 * window_wire::FRAGMENT)?;
+    for (fault, expected) in [
+        (Fault::SlowSecondary, 4 * window_wire::FRAGMENT as u64),
+        (Fault::SlowPrimary, 4 * 3 * window_wire::FRAGMENT as u64),
+    ] {
+        let published = AtomicUsize::new(0);
+        let acknowledged = AtomicUsize::new(0);
+        let (sent, received) = loopback(config, fault, &published, &acknowledged).await?;
+        assert_eq!(published.load(Ordering::Acquire), 64);
+        assert_eq!(acknowledged.load(Ordering::Acquire), 64);
+        assert_eq!(sent.adaptive_allocation, received.adaptive_allocation);
+        for summary in [sent, received] {
+            assert_eq!(summary.repaired_records, 4);
+            assert_eq!(summary.repaired_bytes, expected);
+            assert_eq!(summary.primary_only_records, 32);
+        }
+    }
+    let published = AtomicUsize::new(0);
+    let acknowledged = AtomicUsize::new(0);
+    assert!(
+        loopback(config, Fault::LostAck, &published, &acknowledged)
+            .await
+            .is_err()
+    );
+    assert_eq!(published.load(Ordering::Acquire), 1);
+    assert_eq!(acknowledged.load(Ordering::Acquire), 0);
+    Ok(())
+}

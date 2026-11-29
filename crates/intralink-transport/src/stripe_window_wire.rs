@@ -10,7 +10,6 @@ pub(super) const COMPACT_LIMIT: usize = codec::ENCODED_LIMIT;
 const WIDTH: usize = 4;
 pub(super) const FRAGMENT: usize = MAX_FRAME_BYTES.div_ceil(64);
 const SECONDARY_BUDGET: Duration = Duration::from_millis(750);
-const ODD: u64 = 0xaaaa_aaaa_aaaa_aaaa;
 const EPOCH: u32 = 1;
 const MANIFEST_BYTES: usize = 17;
 const HEADER_BYTES: usize = 13;
@@ -25,6 +24,8 @@ pub(super) struct Metrics {
     pub codec_records: usize,
     pub primary_paths: path_metrics::Monitor,
     pub secondary_paths: path_metrics::Monitor,
+    pub allocation: Option<adaptive::Allocation>,
+    pub confidence: Option<adaptive::Confidence>,
 }
 
 fn batch_header(first: u32, count: usize, active: bool) -> [u8; 6] {
@@ -66,6 +67,18 @@ fn manifest_wire(m: Manifest) -> [u8; MANIFEST_BYTES] {
 
 fn mask(length: usize) -> u64 {
     u64::MAX >> (64 - length.div_ceil(FRAGMENT))
+}
+
+fn assignment(manifests: &[Manifest], selection: u64) -> u64 {
+    manifests
+        .iter()
+        .map(|m| {
+            (0..m.length.div_ceil(FRAGMENT))
+                .filter(|&index| selection & (1u64 << index) != 0)
+                .map(|index| extent(m.length, index).len() as u64)
+                .sum::<u64>()
+        })
+        .sum()
 }
 
 fn extent(length: usize, index: usize) -> std::ops::Range<usize> {
@@ -252,10 +265,14 @@ pub(super) async fn send(
     fault: Fault,
     acknowledged: &AtomicUsize,
 ) -> Result<Metrics> {
-    let mut stats = Metrics::default();
+    let mut stats = Metrics {
+        allocation: config.mode.adaptive().then(adaptive::Allocation::default),
+        ..Metrics::default()
+    };
     stats.primary_paths.sample(primary_connection);
     stats.secondary_paths.sample(&lanes.secondary_connection);
     let mut source = codec::Source::new(config.mode.compact());
+    let mut policy = adaptive::Policy::default();
     let mut first = 1u32;
     while first <= u32::from(config.records) {
         let count = WIDTH.min((u32::from(config.records) - first + 1) as usize);
@@ -271,15 +288,49 @@ pub(super) async fn send(
         stats.peak_records = stats.peak_records.max(count);
         stats.peak_bytes = stats.peak_bytes.max(payload_bytes);
         stats.logical_bytes += payload_bytes as u64;
+        let share = policy.share();
+        let selection = if active { share.mask() } else { 0 };
+        let secondary_bytes = assignment(&manifests, selection);
+        if let Some(allocation) = &mut stats.allocation {
+            allocation.record(active, share, payload_bytes as u64, secondary_bytes);
+        }
         timeout(IO, async {
             let header = batch_header(first, count, active);
             lanes.control_tx.write_all(&header).await?;
+            if config.mode.adaptive() {
+                let tag = if active { share.tag() } else { 0 };
+                #[cfg(test)]
+                let tag = if first == 1 && fault == Fault::BadShare {
+                    4
+                } else {
+                    tag
+                };
+                lanes.control_tx.write_all(&[tag]).await?;
+            }
             for &manifest in &manifests {
                 lanes.control_tx.write_all(&manifest_wire(manifest)).await?;
             }
             let mut admitted = [0; 6];
             lanes.control_rx.read_exact(&mut admitted).await?;
             ensure!(admitted == header, "Window admission mismatch");
+            if config.mode.adaptive() {
+                let mut echoed = [0; 1];
+                lanes.control_rx.read_exact(&mut echoed).await?;
+                ensure!(
+                    echoed[0] == if active { share.tag() } else { 0 },
+                    "Adaptive assignment confirmation mismatch"
+                );
+            }
+            let primary_before = config
+                .mode
+                .adaptive()
+                .then(|| adaptive::PathReading::selected(primary_connection))
+                .flatten();
+            let secondary_before = config
+                .mode
+                .adaptive()
+                .then(|| adaptive::PathReading::selected(&lanes.secondary_connection))
+                .flatten();
             if active
                 && config.mode.window_cutover()
                 && first + count as u32 > (u32::from(config.records) / 2).max(1)
@@ -296,13 +347,30 @@ pub(super) async fn send(
             }
             if let Some(secondary) = lanes.secondary.as_mut() {
                 let (primary, second) = tokio::join!(
-                    write_lane(&mut lanes.primary, first, &records, !ODD, current_fault),
+                    async {
+                        #[cfg(test)]
+                        if fault == Fault::SlowPrimary {
+                            tokio::time::sleep(Duration::from_millis(180)).await;
+                        }
+                        write_lane(
+                            &mut lanes.primary,
+                            first,
+                            &records,
+                            !selection,
+                            current_fault,
+                        )
+                        .await
+                    },
                     timeout(SECONDARY_BUDGET, async {
                         #[cfg(test)]
                         if current_fault == Fault::Delayed {
                             tokio::time::sleep(SECONDARY_BUDGET * 2).await;
                         }
-                        write_lane(secondary, first, &records, ODD, Fault::None).await
+                        #[cfg(test)]
+                        if fault == Fault::SlowSecondary {
+                            tokio::time::sleep(Duration::from_millis(180)).await;
+                        }
+                        write_lane(secondary, first, &records, selection, Fault::None).await
                     }),
                 );
                 primary?;
@@ -314,7 +382,7 @@ pub(super) async fn send(
                     &mut lanes.primary,
                     first,
                     &records,
-                    if active { !ODD } else { u64::MAX },
+                    !selection,
                     current_fault,
                 )
                 .await?;
@@ -333,10 +401,31 @@ pub(super) async fn send(
                 ensure!(
                     raw == request(first + offset as u32, *bitmap)
                         && (*bitmap == 0
-                            || (active && *bitmap & !(mask(manifests[offset].length) & ODD) == 0)),
+                            || (active
+                                && *bitmap & !(mask(manifests[offset].length) & selection) == 0)),
                     "Invalid window repair request"
                 );
             }
+            let scores = if config.mode.adaptive() {
+                let mut raw = [0; 16];
+                lanes.control_rx.read_exact(&mut raw).await?;
+                let (primary_us, secondary_us) = adaptive::parse_timing(raw)?;
+                if active && lanes.secondary.is_some() && bitmaps.iter().all(|&bits| bits == 0) {
+                    let primary = primary_before
+                        .zip(adaptive::PathReading::selected(primary_connection))
+                        .and_then(|(start, end)| {
+                            start.score(end, payload_bytes as u64 - secondary_bytes, primary_us)
+                        });
+                    let secondary = secondary_before
+                        .zip(adaptive::PathReading::selected(&lanes.secondary_connection))
+                        .and_then(|(start, end)| start.score(end, secondary_bytes, secondary_us));
+                    primary.zip(secondary)
+                } else {
+                    None
+                }
+            } else {
+                None
+            };
             let repair_started = Instant::now();
             if bitmaps.iter().any(|&bits| bits != 0) {
                 retire(&mut lanes, &mut stats.secondary_paths);
@@ -378,6 +467,9 @@ pub(super) async fn send(
                 acknowledged.fetch_add(1, Ordering::Release);
                 stats.codec_records += usize::from(config.mode.compact());
             }
+            if config.mode.adaptive() && active && lanes.secondary.is_some() {
+                policy.observe(scores);
+            }
             Ok::<(), anyhow::Error>(())
         })
         .await
@@ -410,6 +502,9 @@ pub(super) async fn send(
     .context("Window sender End deadline")??;
     stats.primary_paths.sample(primary_connection);
     stats.secondary_paths.sample(&lanes.secondary_connection);
+    if config.mode.adaptive() {
+        stats.confidence = Some(policy.confidence());
+    }
     Ok(stats)
 }
 
@@ -420,7 +515,10 @@ pub(super) async fn receive(
     #[cfg(test)] fault: Fault,
     published: &AtomicUsize,
 ) -> Result<Metrics> {
-    let mut stats = Metrics::default();
+    let mut stats = Metrics {
+        allocation: config.mode.adaptive().then(adaptive::Allocation::default),
+        ..Metrics::default()
+    };
     stats.primary_paths.sample(primary_connection);
     stats.secondary_paths.sample(&lanes.secondary_connection);
     let mut window = Window::new(WIDTH, WIDTH * config.bytes, FRAGMENT, IO)?;
@@ -444,6 +542,19 @@ pub(super) async fn receive(
                 retire(&mut lanes, &mut stats.secondary_paths);
                 stats.recovery.primary_only_records += count;
             }
+            let share = if config.mode.adaptive() {
+                let mut tag = [0; 1];
+                lanes.control_rx.read_exact(&mut tag).await?;
+                if active {
+                    adaptive::Share::parse(tag[0])?
+                } else {
+                    ensure!(tag[0] == 0, "Retired lane assignment");
+                    adaptive::Share::Equal
+                }
+            } else {
+                adaptive::Share::Equal
+            };
+            let selection = if active { share.mask() } else { 0 };
             let mut manifests = Vec::with_capacity(count);
             for offset in 0..count {
                 let mut raw = [0; MANIFEST_BYTES];
@@ -453,9 +564,27 @@ pub(super) async fn receive(
                 manifests.push(manifest);
             }
             stats.logical_bytes += window.reserved_bytes() as u64;
+            if let Some(allocation) = &mut stats.allocation {
+                allocation.record(
+                    active,
+                    share,
+                    window.reserved_bytes() as u64,
+                    assignment(&manifests, selection),
+                );
+            }
             stats.peak_records = stats.peak_records.max(window.outstanding());
             stats.peak_bytes = stats.peak_bytes.max(window.reserved_bytes());
             lanes.control_tx.write_all(&header).await?;
+            if config.mode.adaptive() {
+                let tag = if active { share.tag() } else { 0 };
+                #[cfg(test)]
+                let tag = if first == 1 && fault == Fault::BadShareEcho {
+                    4
+                } else {
+                    tag
+                };
+                lanes.control_tx.write_all(&[tag]).await?;
+            }
 
             let mut missing = [0; WIDTH];
             for (bits, manifest) in missing.iter_mut().zip(&manifests) {
@@ -464,30 +593,38 @@ pub(super) async fn receive(
             // Two queued fragments plus at most one scratch fragment per
             // reader; no per-lane record buffers or unbounded task spawning.
             let (tx, rx) = mpsc::channel(2);
-            let primary = read_lane(
-                &mut lanes.primary,
-                &manifests,
-                if active { !ODD } else { u64::MAX },
-                false,
-                tx.clone(),
-            );
+            let primary_tx = tx.clone();
+            let primary = async {
+                let started = Instant::now();
+                let result = read_lane(
+                    &mut lanes.primary,
+                    &manifests,
+                    !selection,
+                    false,
+                    primary_tx,
+                )
+                .await?;
+                Ok::<_, anyhow::Error>((result, started.elapsed()))
+            };
             let secondary = async {
-                if let Some(stream) = lanes.secondary.as_mut() {
+                let started = Instant::now();
+                let result = if let Some(stream) = lanes.secondary.as_mut() {
                     match timeout(
                         SECONDARY_BUDGET,
-                        read_lane(stream, &manifests, ODD, true, tx),
+                        read_lane(stream, &manifests, selection, true, tx),
                     )
                     .await
                     {
-                        Ok(result) => result,
-                        Err(_) => Ok(false),
+                        Ok(result) => result?,
+                        Err(_) => false,
                     }
                 } else {
                     drop(tx);
-                    Ok(true)
-                }
+                    true
+                };
+                Ok::<_, anyhow::Error>((result, started.elapsed()))
             };
-            let (primary_ok, secondary_ok, ()) = tokio::try_join!(
+            let ((primary_ok, primary_time), (secondary_ok, secondary_time), ()) = tokio::try_join!(
                 primary,
                 secondary,
                 collect(&mut window, rx, first, &mut missing)
@@ -502,7 +639,7 @@ pub(super) async fn receive(
                 let seq = first + offset as u32;
                 if bits != 0 {
                     ensure!(
-                        active && bits & !ODD == 0 && !secondary_ok,
+                        active && bits & !selection == 0 && !secondary_ok,
                         "Unexpected missing primary or completed secondary"
                     );
                     ensure!(
@@ -510,11 +647,27 @@ pub(super) async fn receive(
                         "Window missing bitmap mismatch"
                     );
                 }
+                #[cfg(test)]
+                let bits = if first == 1 && offset == 0 && fault == Fault::BadRepairMask {
+                    bits | 1
+                } else {
+                    bits
+                };
                 lanes.control_tx.write_all(&request(seq, bits)).await?;
                 #[cfg(test)]
                 if first == 1 && offset == 0 && fault == Fault::RepeatedRepair {
                     lanes.control_tx.write_all(&request(seq, bits)).await?;
                 }
+            }
+            if config.mode.adaptive() {
+                let report = adaptive::timing(primary_time, secondary_time);
+                #[cfg(test)]
+                let report = if first == 1 && fault == Fault::BadTiming {
+                    [0; 16]
+                } else {
+                    report
+                };
+                lanes.control_tx.write_all(&report).await?;
             }
             let mut state = [0; 1];
             lanes.control_rx.read_exact(&mut state).await?;
