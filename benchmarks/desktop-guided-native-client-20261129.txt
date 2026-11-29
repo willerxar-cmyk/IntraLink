@@ -41,3 +41,9 @@ was Dozing on read-only observation, no wake/unlock/permission changes. Remainin
 fixtures not run this attempt. Existing previous passes preserved; do not count
 this as all fixtures passing. No new APK or real MediaProjection.
 No trusted owner HTTPS origin provided; real WAN and physical capture remain gated.
+
+Linux exact functional revision 78d543786d35fd2522bd4ed56ed26aeb0bb67948
+PID 423547 exit0: rustfmt, strict Clippy desktop-preview,input-x11-preview; 115 unit +17 CLI +6 online +4 X11 bound =142 passed, 14 ignored; 121 standalone media passed. No physical capture or injection.
+Current CI 46244695750: in_progress; 9/16 success; 0 failure; conclusion=
+Windows release: PID 35552 exit0 (optimized, 5m54s); PID 5128 exit0 package and independent verifier. dist/desktop-guided-native-client-windows-20261129/intralink-0.22.0-windows-x64-78d543786d35-candidate.zip; archive SHA256 b7a149665a9efd0e429df0493cc7af1676c2b4ae5b3834227ca5e800e444acea, 8258638 bytes; binary SHA256 36e91bac31d3f69f97c10627b05b2ad1b7b4d46208c96d83bb0d70df85477900, 17760256 bytes; 630 verified payloads, 631 entries including manifest. Candidate only, not production signed.
+Inventory 326 dependencies, 599 original notice files; provenance review remains.
