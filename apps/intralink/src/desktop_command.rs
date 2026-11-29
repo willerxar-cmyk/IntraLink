@@ -197,6 +197,9 @@ pub(super) enum DesktopCommand {
         /// Overlap two ordered capture demands (fixed v8 and fixed quality only).
         #[arg(long, requires = "fixed_quality", conflicts_with_all = ["adaptive_resolution", "negotiate_codec", "negotiate_profile"])]
         pipeline: bool,
+        /// Explicit native high-resolution pacing for the guarded Windows WGC fixed pipeline.
+        #[arg(long, requires = "pipeline")]
+        precise_pacing: bool,
         /// Use adaptive-resolution protocol v10; both endpoints must opt in.
         #[arg(long)]
         adaptive_resolution: bool,

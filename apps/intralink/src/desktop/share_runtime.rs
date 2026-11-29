@@ -74,17 +74,15 @@ pub(super) async fn run(vault: SessionVault, approval: ApprovedShare) -> Result<
         fixed_quality,
         protocol,
         pipeline,
+        precise_pacing,
     } = options;
+    options.validate(backend)?;
     display.verify()?;
-    ensure!(
-        !pipeline || (fixed_quality && protocol == ViewProtocol::Fixed),
-        "Pipeline requires fixed quality and fixed geometry"
-    );
     backend.validate()?;
     route.verify(&display, guided)?;
     if guided {
         ensure!(
-            !pipeline && protocol == ViewProtocol::Bounded,
+            !pipeline && !precise_pacing && protocol == ViewProtocol::Bounded,
             "Guided sharing is read-only bounded v12/v13"
         );
     }
@@ -124,7 +122,7 @@ pub(super) async fn run(vault: SessionVault, approval: ApprovedShare) -> Result<
         .map_err(|err| anyhow!("Sharing indicator failed: {err}"))?;
     // No listener exists before the visible indicator. During bind, the
     // owner can cancel. If bind and cancel race, close before serving.
-    if stop_state.stopped_for(&indicator, guided, &route) {
+    if stop_state.stopped_for(&indicator, guided, &route, precise_pacing) {
         return Ok(Outcome::Cancelled);
     }
     let binding = async {
@@ -140,12 +138,12 @@ pub(super) async fn run(vault: SessionVault, approval: ApprovedShare) -> Result<
             result=&mut binding=>break result?,
             _=tokio::time::sleep(Duration::from_millis(33))=>{
                 indicator.update();
-                if stop_state.stopped_for(&indicator,guided,&route) { return Ok(Outcome::Cancelled); }
+                if stop_state.stopped_for(&indicator,guided,&route,precise_pacing) { return Ok(Outcome::Cancelled); }
             }
         }
     };
     indicator.update();
-    if stop_state.stopped_for(&indicator, guided, &route) {
+    if stop_state.stopped_for(&indicator, guided, &route, precise_pacing) {
         endpoint.close().await;
         return Ok(Outcome::Cancelled);
     }
@@ -198,7 +196,11 @@ pub(super) async fn run(vault: SessionVault, approval: ApprovedShare) -> Result<
         let local = host_pipeline::run(
             &display,
             backend,
-            config,
+            host_pipeline::PipelineProfile {
+                config,
+                precise_pacing,
+                stop_state,
+            },
             &mut indicator,
             &mut requests,
             &task,
@@ -230,7 +232,7 @@ pub(super) async fn run(vault: SessionVault, approval: ApprovedShare) -> Result<
     let mut tiles = 0u64;
     let started = Instant::now();
     let local_result = async {
-        while !task.is_finished() && !stop_state.stopped_for(&indicator,guided,&route) {
+        while !task.is_finished() && !stop_state.stopped_for(&indicator,guided,&route,precise_pacing) {
             if last_indicator_paint.elapsed() >= Duration::from_millis(100) {
                 let banner = if active { &sharing } else { &waiting };
                 indicator
@@ -240,7 +242,7 @@ pub(super) async fn run(vault: SessionVault, approval: ApprovedShare) -> Result<
             } else {
                 indicator.update();
             }
-            if stop_state.stopped_for(&indicator,guided,&route) {
+            if stop_state.stopped_for(&indicator,guided,&route,precise_pacing) {
                 break;
             }
             if guided && last_route_check.elapsed() >= Duration::from_secs(1) {
@@ -260,7 +262,7 @@ pub(super) async fn run(vault: SessionVault, approval: ApprovedShare) -> Result<
                 Err(_) => continue,
             };
             indicator.update();
-            if stop_state.stopped_for(&indicator,guided,&route) {
+            if stop_state.stopped_for(&indicator,guided,&route,precise_pacing) {
                 break;
             }
             if request.reply.is_closed() {
@@ -277,7 +279,7 @@ pub(super) async fn run(vault: SessionVault, approval: ApprovedShare) -> Result<
                 println!(
                     "SCREEN SHARING ACTIVE. Focus the red window and press ESC, close it, or press Ctrl+C."
                 );
-                if stop_state.stopped_for(&indicator,guided,&route) {
+                if stop_state.stopped_for(&indicator,guided,&route,precise_pacing) {
                     break;
                 }
             }
@@ -306,7 +308,7 @@ pub(super) async fn run(vault: SessionVault, approval: ApprovedShare) -> Result<
                 // Allocate and initialize only after the authenticated selection.
                 display.verify()?;
                 indicator.update();
-                if stop_state.stopped_for(&indicator,guided,&route) || task.is_finished() || request.reply.is_closed() {break;}
+                if stop_state.stopped_for(&indicator,guided,&route,precise_pacing) || task.is_finished() || request.reply.is_closed() {break;}
                 encoder = Some(codec::Encoder::new(selected));
                 quality = (!fixed_quality).then(|| AdaptiveQuality::new(selected));
                 resolution = protocol.is_adaptive().then(|| AdaptiveResolution::new(selected));
@@ -321,12 +323,12 @@ pub(super) async fn run(vault: SessionVault, approval: ApprovedShare) -> Result<
             let capture_started = Instant::now();
             let observed = source.capture(&display, || {
                 indicator.update();
-                ensure!(!stop_state.stopped_for(&indicator,guided,&route)
+                ensure!(!stop_state.stopped_for(&indicator,guided,&route,precise_pacing)
                     && !request.reply.is_closed() && !task.is_finished(), "Local sharing stopped");
                 Ok(())
             });
             capture_time += capture_started.elapsed();
-            if stop_state.stopped_for(&indicator,guided,&route) || request.reply.is_closed() || task.is_finished() {
+            if stop_state.stopped_for(&indicator,guided,&route,precise_pacing) || request.reply.is_closed() || task.is_finished() {
                 break;
             }
             let receipt_pressure = request.receipt_pressure;
@@ -357,7 +359,7 @@ pub(super) async fn run(vault: SessionVault, approval: ApprovedShare) -> Result<
             // Recheck local stop after synchronous OS capture/encoding, before
             // handing pixels to the independent transport task.
             indicator.update();
-            if stop_state.stopped_for(&indicator,guided,&route) {
+            if stop_state.stopped_for(&indicator,guided,&route,precise_pacing) {
                 break;
             }
             let changed = matches!(&encoded, Capture::Frame(_));
@@ -441,7 +443,7 @@ fn banner(color: u32, title: &str) -> Vec<u32> {
 }
 
 #[derive(Default)]
-struct StopState {
+pub(super) struct StopState {
     click: super::local_click::ReleaseClick<()>,
     latched: bool,
     native_pulse: Option<Instant>,
@@ -472,7 +474,33 @@ impl StopState {
                 .is_none_or(|elapsed| elapsed > Duration::from_secs(1))
         });
     }
-    fn stopped_for(&mut self, indicator: &Window, guided: bool, route: &ShareRoute) -> bool {
+    pub(super) fn stopped_pipeline(&mut self, indicator: &Window, precise: bool) -> bool {
+        if precise {
+            self.pulse_native(Instant::now());
+            #[cfg(all(target_os = "windows", feature = "input-preview"))]
+            {
+                self.latched |= !intralink_input_win::indicator_on_input_desktop(
+                    indicator.get_window_handle() as usize,
+                );
+            }
+            #[cfg(not(all(target_os = "windows", feature = "input-preview")))]
+            {
+                self.latched = true;
+            }
+        }
+        self.stopped(indicator, false)
+    }
+
+    fn stopped_for(
+        &mut self,
+        indicator: &Window,
+        guided: bool,
+        route: &ShareRoute,
+        precise_pacing: bool,
+    ) -> bool {
+        if precise_pacing {
+            return self.stopped_pipeline(indicator, true);
+        }
         if route.is_native() {
             self.pulse_native(Instant::now());
             #[cfg(all(target_os = "windows", feature = "input-preview"))]
@@ -607,13 +635,54 @@ mod tests {
                 .update_with_buffer(&canvas, 320, 64)
                 .map_err(|error| anyhow!("{error}"))?;
             ensure!(
-                !stop.stopped_for(&window, true, &route),
+                !stop.stopped_for(&window, true, &route, false),
                 "Native local desktop unavailable"
             );
         }
         assert!(!intralink_input_win::indicator_on_input_desktop(0));
         println!(
             "GUIDED_NATIVE_GUARD_PASS submissions=8 invalid_handle=true wrong_monitor=true relay_only_rejected=true capture=false network=false"
+        );
+        Ok(())
+    }
+
+    #[cfg(all(
+        target_os = "windows",
+        feature = "input-preview",
+        feature = "wgc-preview"
+    ))]
+    #[test]
+    #[ignore = "requires actual interactive Windows desktop; owned stop indicator only"]
+    fn native_precise_pipeline_guard_latches_expired_ui_lease() -> Result<()> {
+        super::super::require_graphical_environment()?;
+        let mut window = Window::new(
+            "IntraLink | Generated precise pacing indicator",
+            320,
+            64,
+            WindowOptions {
+                topmost: true,
+                ..WindowOptions::default()
+            },
+        )
+        .map_err(|e| anyhow!("{e}"))?;
+        window.set_target_fps(0);
+        let canvas = banner(0x00846100, "WAITING FOR BASE");
+        window
+            .update_with_buffer(&canvas, 320, 64)
+            .map_err(|e| anyhow!("{e}"))?;
+        let mut stop = StopState::default();
+        ensure!(
+            !stop.stopped_pipeline(&window, true),
+            "Interactive input desktop unavailable"
+        );
+        let prior = Instant::now()
+            .checked_sub(Duration::from_secs(2))
+            .context("Monotonic clock unavailable")?;
+        stop.native_pulse = Some(prior);
+        assert!(stop.stopped_pipeline(&window, true));
+        assert!(stop.stopped_pipeline(&window, true));
+        println!(
+            "NATIVE_PRECISE_UI_GUARD_PASS visible_indicator=true expired_lease_latched=true capture=false network=false"
         );
         Ok(())
     }

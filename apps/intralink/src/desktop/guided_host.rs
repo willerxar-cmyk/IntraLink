@@ -481,6 +481,7 @@ pub(super) async fn run(
                 fixed_quality: false,
                 protocol: ViewProtocol::Bounded,
                 pipeline: false,
+                precise_pacing: false,
             },
             guided: true,
         },

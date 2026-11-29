@@ -757,6 +757,7 @@ fn main() -> Result<()> {
             quality,
             fixed_quality,
             pipeline,
+            precise_pacing,
             adaptive_resolution,
             negotiate_codec,
             negotiate_profile,
@@ -782,6 +783,7 @@ fn main() -> Result<()> {
                         desktop::StreamOptions {
                             fixed_quality,
                             pipeline,
+                            precise_pacing,
                             protocol: desktop::view_protocol(
                                 adaptive_resolution,
                                 negotiate_codec,

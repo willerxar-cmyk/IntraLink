@@ -1,4 +1,4 @@
-//! Cancellation-safe absolute deadline waits for the owned-window diagnostic.
+//! Cancellation-safe absolute deadline waits for guarded WGC and diagnostics.
 //! No global timer-resolution change, busy-spin, CUDA or capture permission.
 use anyhow::{Context, Result, ensure};
 use intralink_d3d11::PreciseTimer;

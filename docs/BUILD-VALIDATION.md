@@ -674,3 +674,39 @@ capture cadence/lateness, changed decodes and capture-to-decode age.
 Use the ignored real Windows timer cancellation test explicitly.
 No real monitor, physical input, remote peer, or WAN qualification.
 See benchmarks/desktop-private-pacing-20261129.txt.
+
+## Opt-in guarded fixed WGC production pacing
+
+The full Windows desktop build can select the private native deadline
+worker in the actual fixed v8 read-only host path. Add --precise-pacing
+to an existing explicitly reviewed share-desktop command that already
+selects --capture wgc (or wgc-gpu), --pipeline and --fixed-quality.
+Use the normal locally paired controller, selected monitor, listen
+address and fresh local approval. The default policy remains Tokio.
+Reject snapshot/auto, adaptive/negotiated, guided/combined, Linux and
+unguarded Windows builds before unlocking or binding. This feature
+uses the full build's read-only native indicator guard; it does not
+enable input sharing, require CUDA, or change the peer protocol.
+
+RuntimePacer is initially unarmed; it starts the timer after the first
+matching authenticated capture request and local stop check. Recheck
+the local stop indicator, source geometry/health, request cancellation
+and transport grant before native capture or publication. The same
+StopState is retained from the visible waiting indicator through binding
+and the pipeline. In precise mode a hidden/minimized/wrong-input-desktop
+indicator or an expired 1s local UI pulse irreversibly latches stop.
+No early start or burst catch-up: DemandGate remains the authoritative
+start interval and CapturePermit still validates earliest start and expiry.
+Cancel network and discard pending demand before joining the timer,
+capture and ordered encode lane. Timer failures are explicit.
+
+Validation: portable/full strict Clippy, ordinary app suite, CLI rejection
+tests; explicitly run the native RuntimePacer low-FPS, canceled grant,
+background-deadline and cleanup test, and native owned stop-indicator
+lease latch test. These exercise the real production pacing and guard
+components without actual monitor capture, input or user vault. The
+earlier controlled 1200-record NATIVE/TOKIO/TOKIO/NATIVE diagnostic
+shows benefit, but owner-operated physical sessions, actual lock/suspend,
+multi-device performance and WAN still require qualification. Do not
+enable this policy by default or propagate it into bound/adaptive
+combined producers until those gates pass.

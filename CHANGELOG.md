@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased - Guarded fixed WGC host pacing
+
+- Enable explicit --precise-pacing on the locally reviewed fixed-quality v8 WGC read-only share pipeline in the full guarded Windows build.
+- Lazily arm the private waitable timer after the first authenticated matching demand and retain absolute deadlines across select cancellation. Cancel network and reserved demand before joining timer and codec/capture workers.
+- In this opt-in mode, recheck the visible stop indicator on the current input desktop and latch an expired local UI pulse before capture or publication. The existing adaptive, guided, combined and default pacing policies remain unchanged.
+
 ## Unreleased - Private high-resolution capture pacing diagnostic
 
 - Make the existing Windows private waitable timer available to WGC without enabling NVENC or CUDA.

@@ -185,6 +185,31 @@ pub struct StreamOptions {
     pub fixed_quality: bool,
     pub protocol: ViewProtocol,
     pub pipeline: bool,
+    pub precise_pacing: bool,
+}
+
+impl StreamOptions {
+    pub(super) fn validate(self, backend: CaptureBackend) -> Result<()> {
+        ensure!(
+            !self.pipeline || (self.fixed_quality && self.protocol == ViewProtocol::Fixed),
+            "Pipeline requires fixed quality and fixed v8 geometry"
+        );
+        if self.precise_pacing {
+            ensure!(
+                self.pipeline && matches!(backend, CaptureBackend::Wgc | CaptureBackend::WgcGpu),
+                "Precise pacing requires --pipeline --fixed-quality and explicit --capture wgc or wgc-gpu"
+            );
+            ensure!(
+                cfg!(all(
+                    target_os = "windows",
+                    feature = "wgc-preview",
+                    feature = "input-preview"
+                )),
+                "Precise pacing requires the guarded Windows WGC desktop build"
+            );
+        }
+        Ok(())
+    }
 }
 
 /// Network tasks never own a native GUI or capture handle. Cancellation has
@@ -202,11 +227,9 @@ pub async fn share(
         fixed_quality,
         protocol,
         pipeline,
+        precise_pacing,
     } = options;
-    ensure!(
-        !pipeline || (fixed_quality && protocol == ViewProtocol::Fixed),
-        "Pipeline requires fixed quality and fixed v8 geometry"
-    );
+    options.validate(backend)?;
     require_graphical_terminal()?;
     backend.validate()?;
     ensure!(local.port() != 0, "Specify a nonzero listening port");
@@ -248,6 +271,13 @@ pub async fn share(
     println!("Explicit capture backend: {backend:?}");
     if pipeline {
         println!("Local pipeline: two reserved ordered demands; fixed quality and geometry");
+        if precise_pacing {
+            println!(
+                "Pacing: private high-resolution timer; stop on hidden indicator, inactive input desktop or expired local UI lease."
+            );
+        } else {
+            println!("Pacing: standard asynchronous deadline.");
+        }
     }
     if matches!(protocol, ViewProtocol::Negotiated | ViewProtocol::Bounded) {
         let caps = intralink_core::capabilities::CodecCapabilities::through(config.mode());
@@ -285,6 +315,7 @@ pub async fn share(
                 fixed_quality,
                 protocol,
                 pipeline,
+                precise_pacing,
             },
             guided: false,
         },

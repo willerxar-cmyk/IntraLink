@@ -640,3 +640,21 @@ budget; exhaustion selects the existing serial software JPEG path without
 changing negotiated geometry, quality or capture authorization. The
 session's existing source and consent checks before publication remain
 unchanged. No new dependency, native decoder, or unsafe application code.
+
+## Explicit precise fixed WGC pipeline
+
+Precise pacing is a local opt-in for a full guarded Windows WGC fixed
+read-only session, not a remote capability or consent bypass. Before
+unlocking, require an explicit WGC backend, fixed geometry/quality and
+the existing pipeline mode; unsupported builds fail. The timer is
+armed only on the first matching local authenticated demand, without
+access to the display, input, identity or network. The waiting UI state
+continues into the active pipeline. A sampled native indicator on the
+current input desktop is required, with the existing irreversible 1s
+UI-pulse expiry (including backward time) in this mode. Cancellation,
+source/geometry checks, actual start permits and bounded credit remain
+authoritative. Close network before blocking cleanup, discard pending
+capture, and join timer/encode/native work. Native read-only visibility
+checks use the existing guarded Windows adapter, not input injection.
+This is a sampled guard, not an atomic lock/suspend or OS/transport
+guarantee. Actual owner-operated physical qualification remains open.

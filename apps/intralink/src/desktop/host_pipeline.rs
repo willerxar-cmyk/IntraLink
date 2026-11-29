@@ -4,7 +4,7 @@ use anyhow::{Context, Result, ensure};
 use image::RgbaImage;
 use intralink_core::desktop::VideoConfig;
 use intralink_transport::desktop::{Capture, CaptureRequest, Stats};
-use minifb::{Key, Window};
+use minifb::Window;
 use std::time::{Duration, Instant};
 use tokio::{
     sync::{mpsc, oneshot},
@@ -14,6 +14,7 @@ use tokio::{
 use super::{
     codec::Encoder,
     host_capture::{CaptureBackend, HostCapture, HostDisplay},
+    share_runtime::StopState,
 };
 
 /// Single foreground start gate. Transport grants carry an absolute earliest
@@ -210,15 +211,102 @@ impl EncodeLane {
     }
 }
 
+pub(super) struct PipelineProfile {
+    pub(super) config: VideoConfig,
+    pub(super) precise_pacing: bool,
+    pub(super) stop_state: StopState,
+}
+
+// A timer owns only a local wait, never a capture grant or permission.
+// Create it after the first authenticated, matching demand and stop check.
+struct RuntimePacer {
+    selected: bool,
+    #[cfg(all(target_os = "windows", feature = "wgc-preview"))]
+    timer: Option<super::precise_pacing::DeadlineTimer>,
+}
+
+impl RuntimePacer {
+    fn new(selected: bool) -> Self {
+        Self {
+            selected,
+            #[cfg(all(target_os = "windows", feature = "wgc-preview"))]
+            timer: None,
+        }
+    }
+
+    async fn arm(&mut self) -> Result<()> {
+        if self.selected {
+            #[cfg(all(
+                target_os = "windows",
+                feature = "wgc-preview",
+                feature = "input-preview"
+            ))]
+            {
+                if self.timer.is_none() {
+                    self.timer = Some(super::precise_pacing::DeadlineTimer::start().await?);
+                }
+            }
+            #[cfg(not(all(
+                target_os = "windows",
+                feature = "wgc-preview",
+                feature = "input-preview"
+            )))]
+            anyhow::bail!("Guarded native capture pacing unavailable");
+        }
+        Ok(())
+    }
+
+    async fn wait(&mut self, due: Option<Instant>) -> Result<()> {
+        if self.selected {
+            #[cfg(all(
+                target_os = "windows",
+                feature = "wgc-preview",
+                feature = "input-preview"
+            ))]
+            return super::precise_pacing::wait_due(
+                Some(
+                    self.timer
+                        .as_mut()
+                        .context("Native pacing has not been armed")?,
+                ),
+                due,
+            )
+            .await;
+            #[cfg(not(all(
+                target_os = "windows",
+                feature = "wgc-preview",
+                feature = "input-preview"
+            )))]
+            anyhow::bail!("Guarded native capture pacing unavailable");
+        }
+        wait_due(due).await;
+        Ok(())
+    }
+
+    fn close(&mut self) -> Result<()> {
+        #[cfg(all(target_os = "windows", feature = "wgc-preview"))]
+        if let Some(mut timer) = self.timer.take() {
+            timer.close()?;
+        }
+        Ok(())
+    }
+}
+
 pub(super) async fn run(
     display: &HostDisplay,
     backend: CaptureBackend,
-    config: VideoConfig,
+    profile: PipelineProfile,
     indicator: &mut Window,
     requests: &mut mpsc::Receiver<CaptureRequest>,
     task: &JoinHandle<Result<Option<Stats>>>,
     stop: oneshot::Sender<()>,
 ) -> Result<()> {
+    let PipelineProfile {
+        config,
+        precise_pacing,
+        mut stop_state,
+    } = profile;
+    let mut pacer = RuntimePacer::new(precise_pacing);
     let mut source = None::<HostCapture>;
     let mut lane = None::<EncodeLane>;
     let mut last_paint = Instant::now();
@@ -235,7 +323,7 @@ pub(super) async fn run(
     let local = async {
         loop {
             indicator.update();
-            if task.is_finished() || !indicator.is_open() || indicator.is_key_down(Key::Escape) {
+            if task.is_finished() || stop_state.stopped_pipeline(indicator, precise_pacing) {
                 break;
             }
             if source.is_some() && last_paint.elapsed() >= Duration::from_millis(100) {
@@ -263,7 +351,7 @@ pub(super) async fn run(
                     // A worker never owns a native handle or the right to
                     // publish pixels. Revalidate source and local consent here.
                     indicator.update();
-                    if !indicator.is_open() || indicator.is_key_down(Key::Escape)
+                    if stop_state.stopped_pipeline(indicator, precise_pacing)
                         || task.is_finished() || result.reply.is_closed() {
                         break;
                     }
@@ -271,7 +359,7 @@ pub(super) async fn run(
                     active.check_health()?;
                     let record = result.record?;
                     indicator.update();
-                    if !indicator.is_open() || indicator.is_key_down(Key::Escape)
+                    if stop_state.stopped_pipeline(indicator, precise_pacing)
                         || task.is_finished() || result.reply.is_closed() {
                         break;
                     }
@@ -284,12 +372,18 @@ pub(super) async fn run(
                 }
                 request = requests.recv(), if available && gate.empty() => {
                     let Some(request) = request else { break; };
+                    indicator.update();
+                    if task.is_finished() || stop_state.stopped_pipeline(indicator, precise_pacing)
+                        || request.reply.is_closed() { break; }
+                    ensure!(request.desktop_config == Some(config), "Pipelined media profile changed after approval");
                     gate.offer(request)?;
+                    pacer.arm().await?;
                 }
-                _ = wait_due(due), if available && due.is_some() => {
+                waited = pacer.wait(due), if available && due.is_some() => {
+                    waited?;
                     let mut request = gate.take()?;
                     indicator.update();
-                    if !indicator.is_open() || indicator.is_key_down(Key::Escape)
+                    if stop_state.stopped_pipeline(indicator, precise_pacing)
                         || task.is_finished() || request.reply.is_closed() {
                         break;
                     }
@@ -298,12 +392,16 @@ pub(super) async fn run(
                         indicator.set_title("IntraLink: SCREEN SHARING - fixed pipeline - ESC to stop");
                         indicator.update_with_buffer(&sharing, 320, 64)
                             .map_err(|error| anyhow::anyhow!("Sharing indicator: {error}"))?;
-                        if !indicator.is_open() || indicator.is_key_down(Key::Escape) { break; }
+                        if stop_state.stopped_pipeline(indicator, precise_pacing) || task.is_finished()
+                            || request.reply.is_closed() { break; }
                         source = Some(HostCapture::start(display, backend, config)?);
                         lane = Some(EncodeLane::new(config));
                         last_paint = Instant::now();
                         println!("SCREEN SHARING ACTIVE: ordered two-demand pipeline. ESC to stop.");
                     }
+                    indicator.update();
+                    if stop_state.stopped_pipeline(indicator, precise_pacing) || task.is_finished()
+                        || request.reply.is_closed() { break; }
                     let active = source.as_mut().context("Missing capture source")?;
                     let overlapping = lane.as_ref().is_some_and(EncodeLane::encoding);
                     let began = gate.begin(&mut request)?;
@@ -311,12 +409,12 @@ pub(super) async fn run(
                     // demand, and never more rapidly than the approved FPS.
                     let frame = active.capture(display, || {
                         indicator.update();
-                        ensure!(indicator.is_open() && !indicator.is_key_down(Key::Escape)
+                        ensure!(!stop_state.stopped_pipeline(indicator, precise_pacing)
                             && !request.reply.is_closed() && !task.is_finished(), "Local sharing stopped");
                         Ok(())
                     });
                     capture_time += began.elapsed();
-                    if !indicator.is_open() || indicator.is_key_down(Key::Escape)
+                    if stop_state.stopped_pipeline(indicator, precise_pacing)
                         || request.reply.is_closed() || task.is_finished() { break; }
                     let frame = frame?;
                     captures += u64::from(frame.is_some());
@@ -333,6 +431,7 @@ pub(super) async fn run(
         let _ = stop.send(());
     }
     gate.cancel();
+    let pacing = pacer.close();
     let native = source.as_mut().map_or(Ok(()), HostCapture::stop);
     let joined = match &mut lane {
         Some(lane) => lane.stop().await,
@@ -346,6 +445,7 @@ pub(super) async fn run(
         publish_delay.as_secs_f64() * 1000.0
     );
     local?;
+    pacing?;
     native?;
     joined
 }
@@ -371,6 +471,118 @@ mod tests {
             },
             response,
         )
+    }
+
+    #[test]
+    fn precise_runtime_admission_requires_guarded_fixed_wgc() {
+        use super::super::StreamOptions;
+        use intralink_core::adaptive::ViewProtocol;
+        let precise = StreamOptions {
+            fixed_quality: true,
+            protocol: ViewProtocol::Fixed,
+            pipeline: true,
+            precise_pacing: true,
+        };
+        for backend in [CaptureBackend::Snapshot, CaptureBackend::Auto] {
+            assert!(precise.validate(backend).is_err());
+        }
+        for invalid in [
+            StreamOptions {
+                pipeline: false,
+                ..precise
+            },
+            StreamOptions {
+                fixed_quality: false,
+                ..precise
+            },
+            StreamOptions {
+                protocol: ViewProtocol::Bounded,
+                ..precise
+            },
+        ] {
+            assert!(invalid.validate(CaptureBackend::Wgc).is_err());
+        }
+        for backend in [CaptureBackend::Wgc, CaptureBackend::WgcGpu] {
+            assert_eq!(
+                precise.validate(backend).is_ok(),
+                cfg!(all(
+                    target_os = "windows",
+                    feature = "wgc-preview",
+                    feature = "input-preview"
+                ))
+            );
+        }
+        assert!(
+            StreamOptions {
+                precise_pacing: false,
+                ..precise
+            }
+            .validate(CaptureBackend::Snapshot)
+            .is_ok()
+        );
+    }
+
+    #[tokio::test]
+    async fn standard_runtime_pacer_arms_without_native_worker() -> Result<()> {
+        let mut pacer = RuntimePacer::new(false);
+        pacer.arm().await?;
+        let due = Instant::now() + Duration::from_millis(2);
+        pacer.wait(Some(due)).await?;
+        assert!(Instant::now() >= due);
+        #[cfg(all(target_os = "windows", feature = "wgc-preview"))]
+        assert!(pacer.timer.is_none());
+        pacer.close()
+    }
+
+    #[cfg(all(
+        target_os = "windows",
+        feature = "wgc-preview",
+        feature = "input-preview"
+    ))]
+    #[tokio::test]
+    #[ignore = "requires the real Windows timer; generated local demand only, no capture or network"]
+    async fn native_runtime_pacer_preserves_gate_on_idle_cancel_and_low_fps() -> Result<()> {
+        let config = VideoConfig::new(540, 1, 75, 30).unwrap();
+        let mut gate = DemandGate::new(config);
+        let mut pacer = RuntimePacer::new(true);
+        assert!(pacer.timer.is_none());
+        assert!(pacer.wait(None).await.is_err());
+        let (first, a) = request(config);
+        gate.offer(first)?;
+        pacer.arm().await?;
+        pacer.wait(gate.due()).await?;
+        let mut first = gate.take()?;
+        let start = gate.begin(&mut first)?;
+        drop(first);
+        assert!(a.await.is_err());
+        let (second, b) = request(config);
+        gate.offer(second)?;
+        let due = gate.due().context("Missing next demand")?;
+        assert_eq!(due, start + Duration::from_secs(1));
+        tokio::select! {
+            biased;
+            result = pacer.wait(Some(due)) => anyhow::bail!("Unexpected early low-FPS completion: {result:?}"),
+            _ = std::future::ready(()) => {}
+        }
+        gate.cancel();
+        assert!(b.await.is_err() && gate.empty());
+        let (third, c) = request(config);
+        gate.offer(third)?;
+        pacer.wait(gate.due()).await?;
+        let mut third = gate.take()?;
+        let actual = gate.begin(&mut third)?;
+        assert!(actual >= due);
+        drop(third);
+        assert!(c.await.is_err());
+        let background = Instant::now() + Duration::from_millis(200);
+        pacer.wait(Some(background)).await?;
+        assert!(Instant::now() >= background);
+        pacer.close()?;
+        assert!(pacer.timer.is_none());
+        println!(
+            "NATIVE_RUNTIME_PACING_PASS lazy=true canceled_grant=true low_fps=true background_deadline=true joined=true"
+        );
+        Ok(())
     }
 
     #[test]
