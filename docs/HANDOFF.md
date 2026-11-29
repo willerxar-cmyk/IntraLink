@@ -1940,3 +1940,35 @@ Next: admission overlap, service-cost calibration/robustness,
 explicit profile epochs and JPEG/keyframe resync, native pipeline
 and authorized KVM. Android unavailable. No subagent tool was
 available in this cycle; Windows/Linux validation ran in parallel.
+
+## 2026-11-29 — Parallel admission and real JPEG product checkpoint
+
+Functional revision 29f5fc222e09f0386f728ec5ae493db8dce8261f.
+Parallel v4/v5 lane binding strictly after manifest/echo; unchanged
+ALPNs, credits, deadlines, retirement, immutable masks and selective
+repair. Admission phase percentiles added; no claim of removed echo RTT.
+Production desktop drains ordered receipts before admission, after full
+credit wait and before pacing; latest background priority suppresses
+false quality pressure; invalid/closed receipt stream terminal.
+Fixed pipeline shares drain. Real Encoder/Decoder 33-record authenticated
+bounded v12 JPEG regression crosses 1080p/720p/1080p with correct order,
+geometry and sampled color validation before ACK. All eight Rust blobs
+identical across Windows/Linux, below 800 lines; no dependencies changed.
+143 transport tests pass per OS, one ignored; 35 cases per OS pass.
+Windows/Linux product 191/172 pass, 25/16 ignored, strict Clippy.
+Mixed-binary physical LAN tests (new host/old viewer generated 240,
+old host/new viewer Compact 24) pass with exact repair and no share
+changes. Prior candidates unchanged. Windows native generated-window
+1080p diagnostic with staged readback and precise pacing completed
+1200 records, 1187 changed, 56.81 validated changed decode FPS,
+worst complete second 44; capture-to-validated-decode p50/p95/p99/max
+30.779/37.974/44.011/141.557 ms. Not physical presentation or 60 FPS.
+See benchmarks/striped-parallel-admission-20261129.txt for exact
+measurements, artifact hashes, desktop builds, failed initial Compact
+command and Linux system dependency retry. No Android, independent NIC,
+WAN, physical KVM or stripe promotion qualification.
+Read SUPER_PROMPT_CONTINUIDADE_PARALLEL_ADMISSION_20261129.md.
+Next: real opt-in media adapter, versioned preauthorized admission,
+profile epoch/keyframe barriers, calibrated lane timing, native graphics
+cadence and authorized KVM. Autonomous subagent tool unavailable;
+actual Windows/Linux work and bilateral sessions parallelized.

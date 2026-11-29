@@ -837,3 +837,24 @@ Release fixtures pass all 21 modes, alternating v3/v4/v5 comparison,
 Compact cutover 24 records also passed both endpoints. Cause of
 initial failure unconfirmed. See benchmarks/striped-continuous-adaptive-20261129.txt.
 No production desktop build, Android, WAN or independent NIC proof.
+
+## 2026-11-29 — Parallel admission and desktop receipt feedback
+
+Functional revision 29f5fc222e09f0386f728ec5ae493db8dce8261f.
+Windows/Linux Rust 1.96.0, identical eight changed Rust blobs,
+fmt and strict transport Clippy; 143 tests pass and one ignored
+per platform; Release fixtures (21 modes + 12 alternating comparisons
++ two stress cases) all pass. Mixed old/new LAN (both binary directions,
+generated and Compact cutover) pass, with one selective repair per run.
+No new wire version or extra credit. Windows product strict Clippy,
+191 tests pass, 25 ignored; Linux 172 pass, 16 ignored; use existing
+local sysroot env.sh on Linux before setting pinned CARGO_TARGET_DIR.
+Windows feature set wgc-preview,jpeg-parallel,resource-monitor,input-preview;
+Linux desktop-preview,jpeg-parallel,resource-monitor,input-x11-preview.
+Real JPEG profile transition test passes on both. Windows optimized
+desktop diagnostic build and owned-window staged precise 1200-record
+run pass, 56.81 validated changed decode FPS (not presentation), no
+sustained 60 FPS proof. All artifacts, raw performance results, negative
+attempts and desktop Release evidence are in
+benchmarks/striped-parallel-admission-20261129.txt.
+No Android, WAN, independent NIC, real display/input or stripe promotion.

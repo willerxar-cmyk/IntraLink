@@ -1,0 +1,191 @@
+# Parallel admission and production receipt checkpoint — 2026-11-29
+
+Starting revision 9fabffd9addc0b6928e1e685d4bf52bcd6c55a48.
+Prior functional revision c318c8693e21e335d9d7421bc0131c49d669f62b.
+Rust 1.96.0, Cargo.lock unchanged. Both endpoints were authorized private LAN
+devices; fresh public identity pins; no firewall, route, or capture changes.
+All eight changed Rust blobs match between the two qualification trees.
+Transport strict Clippy, fmt, 143 tests passed and one ignored per OS,
+Release build: Windows PID27252 exit0 110.64s, Linux PID648969 exit0 120.69s.
+Previous main CI 46311259144 completed successfully.
+
+Artifacts, original binaries retained:
+Windows D:/IntraLink/dist/striped-parallel-admission-qualification-20261129-retry/
+  new sha256 867c6f946eb2276fb33101d1b62505e2065de5ab5fa42f485b51fd7fc5b43f72
+  old sha256 25201fb586afe43c71f4d6e9e66b4c5c21ada0bd043039c037e548b33c542a15
+Linux ~/IntraLink-candidates/striped-parallel-admission-qualification-20261129-retry/
+  new sha256 8cd67cb6075df14de595a15952ed303e07a38060c26634bf985d8b86735083f0
+  old sha256 921ad6c667e40df2749b587b466ad65270e1401e3bc85737d4f98529c4dd7a92
+Old binaries in striped-continuous-adaptive-qualification-20261129/.
+Initial matrix invocation failed on the eighth mode on both platforms
+(Windows PID14848, Linux PID651228, exit1): Compact extent mistakenly
+2 MiB instead of required 512 KiB. Initial logs preserved; corrected
+invocation succeeded on all 35 cases per platform. Retry Windows PID31064
+completed matrix and desktop Clippy/tests exit0 (82.73s); Linux PID651523
+completed matrix then failed desktop dependency probe (libpipewire-0.3.pc
+missing, exit101). This was a tooling/environment error, not a transport failure.
+Reused existing user-local qualification sysroot without installing system
+packages. Subsequent desktop validation is recorded below.
+
+Each case required exit0 and two STRIPE_PASS lines. 21 mode matrix plus
+alternating old/new/new/old/old/new comparisons for 600 generated records
+of 192 KiB and 24 Compact records (512 KiB configured limit), plus stress
+1200 x 192 KiB and 128 x 2 MiB cutover. Raw logs and summary.json retained.
+CPU is combined local process cumulative user+system sampled every 10 ms;
+RSS is sampled maximum, not exact OS peak. Neither measurement is GPU,
+presentation, WAN or independent NIC qualification.
+Columns: case | records | exact bytes | viewer goodput MiB/s |
+repair records/bytes | peak logical record credits | sampled RSS bytes |
+sampled CPU seconds | host admission p50/p95/p99 us |
+host admission-to-ACK p50/p95/p99 us. Dash = unavailable in older binary.
+Admission measures manifest/echo/lane binding, not network RTT.
+
+## Windows
+matrix-single | 12 | 2359296 | 173.847 | 0/0 | 0 | 19193856 | 0.0469 | -/-/- | -/-/-
+matrix-streams | 12 | 2359296 | 167.795 | 0/0 | 0 | 18620416 | 0.0625 | -/-/- | -/-/-
+matrix-connections | 12 | 2359296 | 246.702 | 0/0 | 0 | 17969152 | 0.0469 | -/-/- | -/-/-
+matrix-repair | 12 | 2359296 | 209.542 | 0/0 | 0 | 18755584 | 0.0781 | -/-/- | -/-/-
+matrix-repair-cutover | 12 | 2359296 | 181.412 | 1/98304 | 0 | 19087360 | 0.0312 | -/-/- | -/-/-
+matrix-window | 600 | 117964800 | 161.334 | 0/0 | 4 | 21221376 | 1.4219 | -/-/- | -/-/-
+matrix-window-cutover | 600 | 117964800 | 124.029 | 4/393216 | 4 | 21196800 | 1.7344 | -/-/- | -/-/-
+matrix-window-compact | 12 | 1216356 | 27.116 | 0/0 | 4 | 26529792 | 0.0625 | -/-/- | -/-/-
+matrix-window-compact-cutover | 12 | 1216356 | 26.332 | 4/131072 | 4 | 26435584 | 0.125 | -/-/- | -/-/-
+matrix-window-adaptive | 600 | 117964800 | 165.032 | 0/0 | 4 | 21172224 | 1.7656 | -/-/- | -/-/-
+matrix-window-adaptive-cutover | 600 | 117964800 | 154.516 | 4/393216 | 4 | 21164032 | 1.5 | -/-/- | -/-/-
+matrix-window-adaptive-compact | 12 | 1216356 | 26.282 | 0/0 | 4 | 26664960 | 0.0625 | -/-/- | -/-/-
+matrix-window-adaptive-compact-cutover | 12 | 1216356 | 25.162 | 4/131072 | 4 | 26578944 | 0.0938 | -/-/- | -/-/-
+matrix-window-sliding | 600 | 117964800 | 163.111 | 0/0 | 4 | 20680704 | 1.9375 | 135/431/661 | 4244/6731/8477
+matrix-window-sliding-cutover | 600 | 117964800 | 134.069 | 1/98304 | 4 | 20946944 | 2.1094 | 181/563/1053 | 5467/7019/7637
+matrix-window-sliding-compact | 12 | 1216356 | 19.242 | 0/0 | 4 | 27107328 | 0.125 | 317/728/728 | 20143/26324/26324
+matrix-window-sliding-compact-cutover | 12 | 1216356 | 21.979 | 1/32768 | 4 | 27193344 | 0.1875 | 237/650/650 | 16694/22234/22234
+matrix-window-continuous-adaptive | 600 | 117964800 | 168.074 | 0/0 | 4 | 20623360 | 2.1094 | 124/364/662 | 4254/5947/6518
+matrix-window-continuous-adaptive-cutover | 600 | 117964800 | 150.608 | 1/65536 | 4 | 20922368 | 1.9219 | 155/586/955 | 4729/6695/7880
+matrix-window-continuous-adaptive-compact | 12 | 1216356 | 17.929 | 0/0 | 4 | 27258880 | 0.1875 | 304/746/746 | 21609/26878/26878
+matrix-window-continuous-adaptive-compact-cutover | 12 | 1216356 | 21.606 | 1/32768 | 4 | 27303936 | 0.1094 | 235/473/473 | 17742/21879/21879
+comparison-window-continuous-adaptive-1-old | 600 | 117964800 | 143.194 | 0/0 | 4 | 20676608 | 2.3906 | -/-/- | 5199/6467/7069
+comparison-window-continuous-adaptive-2-new | 600 | 117964800 | 197.516 | 0/0 | 4 | 20791296 | 1.6094 | 110/263/474 | 3708/4665/5559
+comparison-window-continuous-adaptive-3-new | 600 | 117964800 | 185.189 | 0/0 | 4 | 20717568 | 1.6875 | 119/314/648 | 3979/4982/5448
+comparison-window-continuous-adaptive-4-old | 600 | 117964800 | 183.516 | 0/0 | 4 | 20619264 | 1.7812 | -/-/- | 4001/4979/5481
+comparison-window-continuous-adaptive-5-old | 600 | 117964800 | 207.201 | 0/0 | 4 | 20733952 | 1.4688 | -/-/- | 3575/4232/4566
+comparison-window-continuous-adaptive-6-new | 600 | 117964800 | 209.169 | 0/0 | 4 | 20606976 | 1.4375 | 99/176/461 | 3548/4201/4453
+comparison-window-continuous-adaptive-compact-1-old | 24 | 2231592 | 21.563 | 0/0 | 4 | 27131904 | 0.1094 | -/-/- | 16273/19699/21916
+comparison-window-continuous-adaptive-compact-2-new | 24 | 2231592 | 22.784 | 0/0 | 4 | 27176960 | 0.1562 | 243/393/414 | 15529/18916/19172
+comparison-window-continuous-adaptive-compact-3-new | 24 | 2231592 | 20.202 | 0/0 | 4 | 27230208 | 0.1562 | 298/517/577 | 16432/20894/25646
+comparison-window-continuous-adaptive-compact-4-old | 24 | 2231592 | 22.009 | 0/0 | 4 | 27246592 | 0.1406 | -/-/- | 16315/17127/20794
+comparison-window-continuous-adaptive-compact-5-old | 24 | 2231592 | 22.104 | 0/0 | 4 | 27131904 | 0.1562 | -/-/- | 16045/18667/20061
+comparison-window-continuous-adaptive-compact-6-new | 24 | 2231592 | 23.128 | 0/0 | 4 | 27025408 | 0.1875 | 216/367/387 | 15241/16629/20468
+stress-1200 | 1200 | 235929600 | 203.827 | 0/0 | 4 | 20619264 | 3.0312 | 103/205/301 | 3665/4171/4582
+stress-128-cutover | 128 | 268435456 | 227.232 | 1/1048576 | 4 | 38334464 | 2.8125 | 2662/7949/10323 | 33846/42504/46575
+
+## Linux
+matrix-single | 12 | 2359296 | 84.962 | 0/0 | 0 | 15798272 | 0.1 | -/-/- | -/-/-
+matrix-streams | 12 | 2359296 | 82.227 | 0/0 | 0 | 15708160 | 0.09 | -/-/- | -/-/-
+matrix-connections | 12 | 2359296 | 76.715 | 0/0 | 0 | 16039936 | 0.1 | -/-/- | -/-/-
+matrix-repair | 12 | 2359296 | 83.035 | 0/0 | 0 | 15998976 | 0.1 | -/-/- | -/-/-
+matrix-repair-cutover | 12 | 2359296 | 69.114 | 1/98304 | 0 | 15958016 | 0.1 | -/-/- | -/-/-
+matrix-window | 600 | 117964800 | 59.471 | 0/0 | 4 | 19939328 | 5.1 | -/-/- | -/-/-
+matrix-window-cutover | 600 | 117964800 | 53.676 | 4/393216 | 4 | 19828736 | 5.15 | -/-/- | -/-/-
+matrix-window-compact | 12 | 1216356 | 6.935 | 0/0 | 4 | 24244224 | 0.27 | -/-/- | -/-/-
+matrix-window-compact-cutover | 12 | 1216356 | 6.932 | 4/131072 | 4 | 24317952 | 0.28 | -/-/- | -/-/-
+matrix-window-adaptive | 600 | 117964800 | 58.255 | 0/0 | 4 | 20267008 | 5.26 | -/-/- | -/-/-
+matrix-window-adaptive-cutover | 600 | 117964800 | 54.306 | 4/393216 | 4 | 20287488 | 5.2 | -/-/- | -/-/-
+matrix-window-adaptive-compact | 12 | 1216356 | 6.623 | 0/0 | 4 | 23826432 | 0.32 | -/-/- | -/-/-
+matrix-window-adaptive-compact-cutover | 12 | 1216356 | 6.880 | 4/131072 | 4 | 24014848 | 0.3 | -/-/- | -/-/-
+matrix-window-sliding | 600 | 117964800 | 60.468 | 0/0 | 4 | 17694720 | 5.9 | 457/607/818 | 12262/14165/14930
+matrix-window-sliding-cutover | 600 | 117964800 | 56.923 | 1/98304 | 4 | 18567168 | 5.8 | 466/644/1232 | 13189/15208/15877
+matrix-window-sliding-compact | 12 | 1216356 | 5.970 | 0/0 | 4 | 23822336 | 0.3 | 727/970/970 | 63752/83429/83429
+matrix-window-sliding-compact-cutover | 12 | 1216356 | 5.788 | 1/32768 | 4 | 23564288 | 0.3 | 839/972/972 | 65418/83330/83330
+matrix-window-continuous-adaptive | 600 | 117964800 | 61.035 | 0/0 | 4 | 18046976 | 5.9 | 446/633/870 | 12217/13850/14612
+matrix-window-continuous-adaptive-cutover | 600 | 117964800 | 57.745 | 1/65536 | 4 | 19005440 | 5.81 | 456/629/1175 | 12993/14739/15599
+matrix-window-continuous-adaptive-compact | 12 | 1216356 | 5.835 | 0/0 | 4 | 23814144 | 0.31 | 874/1129/1129 | 65146/82283/82283
+matrix-window-continuous-adaptive-compact-cutover | 12 | 1216356 | 5.748 | 1/32768 | 4 | 23818240 | 0.31 | 809/1020/1020 | 65273/84427/84427
+comparison-window-continuous-adaptive-1-old | 600 | 117964800 | 59.957 | 0/0 | 4 | 18305024 | 5.91 | -/-/- | 12460/14183/14810
+comparison-window-continuous-adaptive-2-new | 600 | 117964800 | 61.675 | 0/0 | 4 | 18518016 | 5.77 | 449/592/763 | 12086/13811/14612
+comparison-window-continuous-adaptive-3-new | 600 | 117964800 | 62.205 | 0/0 | 4 | 18505728 | 5.75 | 440/607/837 | 12112/13924/14476
+comparison-window-continuous-adaptive-4-old | 600 | 117964800 | 58.600 | 0/0 | 4 | 18542592 | 6.01 | -/-/- | 12765/14452/15044
+comparison-window-continuous-adaptive-5-old | 600 | 117964800 | 60.343 | 0/0 | 4 | 19017728 | 5.82 | -/-/- | 12376/14101/15080
+comparison-window-continuous-adaptive-6-new | 600 | 117964800 | 59.933 | 0/0 | 4 | 18427904 | 6.09 | 438/596/707 | 12482/14043/14710
+comparison-window-continuous-adaptive-compact-1-old | 24 | 2231592 | 5.523 | 0/0 | 4 | 24043520 | 0.55 | -/-/- | 63933/73500/83525
+comparison-window-continuous-adaptive-compact-2-new | 24 | 2231592 | 5.517 | 0/0 | 4 | 24018944 | 0.56 | 842/1191/1219 | 63805/71813/83382
+comparison-window-continuous-adaptive-compact-3-new | 24 | 2231592 | 5.552 | 0/0 | 4 | 23646208 | 0.54 | 825/1005/1013 | 63265/73809/83656
+comparison-window-continuous-adaptive-compact-4-old | 24 | 2231592 | 5.532 | 0/0 | 4 | 23990272 | 0.55 | -/-/- | 64081/72450/81629
+comparison-window-continuous-adaptive-compact-5-old | 24 | 2231592 | 5.500 | 0/0 | 4 | 23683072 | 0.53 | -/-/- | 63381/79935/79944
+comparison-window-continuous-adaptive-compact-6-new | 24 | 2231592 | 5.354 | 0/0 | 4 | 24092672 | 0.55 | 711/796/845 | 62179/85363/89024
+stress-1200 | 1200 | 235929600 | 59.583 | 0/0 | 4 | 18878464 | 12.06 | 454/611/787 | 12517/14296/15059
+stress-128-cutover | 128 | 268435456 | 80.261 | 1/1048576 | 4 | 51564544 | 10.24 | 2662/10950/16326 | 101239/117333/120646
+
+## Summary (median of three repetitions per variant)
+Generated v5 Windows 183.516 -> 197.516 MiB/s; CPU 1.7812 -> 1.6094 s;
+RSS 19.72 -> 19.76 MiB. Linux 59.957 -> 61.675 MiB/s; CPU 5.91 -> 5.77 s;
+RSS 17.68 -> 17.65 MiB. Compact Windows 22.009 -> 22.784 MiB/s,
+CPU 0.1406 -> 0.1562 s, RSS 25.88 -> 25.92 MiB; Linux 5.523 -> 5.517
+MiB/s, CPU 0.55 -> 0.55 s, RSS 22.88 -> 22.91 MiB.
+Small sample, uncontrolled host load: not proof of generalized gain.
+No baseline phase-specific admission metrics; mandatory echo unchanged.
+
+## Physical mixed-binary LAN compatibility
+New Windows host / prior Linux viewer: 240 generated records, 47185920
+bytes; one repair 98304 bytes, 120 primary-only records, max four credits.
+Host PID10032 exit0 (31.48s) 9.598 MiB/s; viewer PID656716 exit0 (26.89s)
+9.603 MiB/s; host admission 15476/19634/26713 us p50/p95/p99.
+Prior Windows host / new Linux viewer: 24 Compact decoded records,
+2231592 bytes; one repair 32768 bytes, 12 primary-only, max four credits.
+Host PID22472 exit0 (12.43s) 4.200 MiB/s; viewer PID658514 exit0 (7.68s)
+4.209 MiB/s; viewer admission 7455/20833/23227 us p50/p95/p99.
+Both connections direct over existing Windows Wi-Fi/Linux Ethernet pair.
+Both directions preserved exact wire behavior; zero share changes in either
+run. These are compatibility/repair tests, not isolated throughput comparisons.
+No independent NICs, no real desktop capture, no WAN, no Android, no sustained
+physical 1080p60 proof, and no promotion of experimental stripe ALPNs.
+
+## Product validation — functional revision 29f5fc222e09f0386f728ec5ae493db8dce8261f
+
+Windows desktop wgc-preview,jpeg-parallel,resource-monitor,input-preview:
+strict Clippy, 191 tests passed, 25 ignored, zero failed (PID31064,
+exit0 82.73s including retry matrix). Release PID36680 exit0 184.88s.
+Preserved candidate desktop-product/intralink.exe, 18013696 bytes,
+SHA256 8e7831b878b438888a1a94b75839f40d06058f12986ffc2f5b7489299d55aa49,
+version 0.22.0. This is a build candidate, not a packaged release.
+Linux desktop-preview,jpeg-parallel,resource-monitor,input-x11-preview:
+used existing ~/IntraLink-qualification-sysroot-20261128/env.sh;
+strict Clippy passed (39.68s); app test compile 65s, 172 passed,
+16 ignored, zero failed, test binary suite 72.02s. Both desktop suites
+passed authenticated_jpeg_profile_transitions_decode_before_receipt.
+Actual 33 JPEG records and 1080p/720p/1080p verified via pinned
+bounded v12 QUIC using generated images. Not stripe or native capture.
+
+## Native Windows generated-window pipeline diagnostic
+Same verified Windows Release binary (not a packaged release).
+Command: desktop-profile-check --pipeline --pipeline-records 1200
+         --pipeline-staged --precise-pacing
+PID31064 (PID reused after earlier matrix process), exit0, runtime21.27s.
+Private waitable timer, owned generated visual window only, WGC/D3D11,
+authenticated QUIC loopback. Full stdout preserved as
+desktop-product/pipeline-staged-1200.txt. No real monitor capture.
+records=1200 changed=1187 repeats=11 no_updates=2 native_samples=1198
+overlapping_captures=1098 elapsed_s=20.884 records_fps=57.46
+changed_fps=56.84 media_bytes=208659820 validated_changed_decode_fps=56.81
+receiver_elapsed_s=20.893 complete-second decoded counts:
+44,58,59,57,57,53,58,59,57,57,56,57,59,54,59,58,59,58,59,58
+minimum complete second=44; scope=local_loopback_decode_not_presentation.
+capture-to-validated-decode p50/p95/p99/max ms:
+30.779/37.974/44.011/141.557.
+native capture 10.032/15.655/19.917/122.841 ms;
+encode 12.006/15.212/16.696/20.095 ms;
+local delivery 1.668/2.277/3.196/4.567 ms;
+decode 5.943/8.161/9.280/11.545 ms.
+actual capture cadence 17.042/17.396/24.999/133.158 ms;
+start lateness 0.363/0.664/3.176/110.676 ms;
+map wait 0.165/1.756/3.963/6.397 ms; 5884 map polls.
+extended_pipeline_check=passed. Single diagnostic, no baseline control,
+no claim of causally improved FPS or actual display presentation.
+60 sustained changed FPS not achieved; physical KVM/independent NIC/WAN
+and GPU utilization not qualified. Android remains unavailable.
+
+Linux product final Release passed with the local sysroot (PID652727,
+exit0 465.55s total, release compilation 4m46s). Preserved candidate
+Path: ~/IntraLink-candidates/striped-parallel-admission-qualification-20261129-retry/desktop-product/intralink
+21019088 bytes, SHA256 5129f3e4e6f226be1947997e34025fb9b510ecadc4bb808e3429fb8add2bf564,
+version 0.22.0; copied candidate ldd no missing libraries (PID662492
+exit0), dependency listing preserved in desktop-product/ldd.txt.
+Neither desktop binary is a new packaged release.
