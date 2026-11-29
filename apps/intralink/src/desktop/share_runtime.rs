@@ -1,11 +1,57 @@
 //! Shared read-only Host engine, reachable only after local screen review.
 //! The CLI and the guided CLIENT both use the same capture and QUIC loop.
 use super::*;
+use intralink_core::display_binding::DisplayBinding;
+use intralink_transport::online::{RelayRoute, Scopes, dispatch_with_policy};
+
+#[derive(Clone)]
+pub(super) enum ShareRoute {
+    Lan(SocketAddr),
+    Native {
+        origin: RelayRoute,
+        binding: DisplayBinding,
+    },
+}
+
+impl ShareRoute {
+    fn is_native(&self) -> bool {
+        matches!(self, Self::Native { .. })
+    }
+    fn verify(&self, display: &HostDisplay, guided: bool) -> Result<()> {
+        match self {
+            Self::Lan(local) => {
+                ensure!(local.port() != 0, "LAN requires a nonzero listening port");
+                if guided {
+                    super::guided_host::verify_local_route(*local)?;
+                }
+            }
+            Self::Native { origin, binding } => {
+                ensure!(
+                    guided && origin.is_native() && super::guided_host::native_available(),
+                    "Native sharing requires a locally approved direct-only route and guarded build"
+                );
+                ensure!(
+                    display.id() == binding.monitor()
+                        && super::guided_host::native_geometry(display)? == binding.display(),
+                    "Approved native display geometry changed"
+                );
+            }
+        }
+        Ok(())
+    }
+}
+
+fn screen_scopes() -> Scopes {
+    Scopes {
+        screen: true,
+        input: false,
+    }
+}
 
 pub(super) struct ApprovedShare {
     pub(super) peer: iroh::EndpointId,
     pub(super) secret: iroh::SecretKey,
-    pub(super) local: SocketAddr,
+    pub(super) route: ShareRoute,
     pub(super) display: HostDisplay,
     pub(super) config: VideoConfig,
     pub(super) backend: CaptureBackend,
@@ -17,7 +63,7 @@ pub(super) async fn run(vault: SessionVault, approval: ApprovedShare) -> Result<
     let ApprovedShare {
         peer,
         secret,
-        local,
+        route,
         display,
         config,
         backend,
@@ -35,13 +81,18 @@ pub(super) async fn run(vault: SessionVault, approval: ApprovedShare) -> Result<
         "Pipeline requires fixed quality and fixed geometry"
     );
     backend.validate()?;
-    ensure!(local.port() != 0, "Specify a nonzero listening port");
+    route.verify(&display, guided)?;
     if guided {
         ensure!(
             !pipeline && protocol == ViewProtocol::Bounded,
-            "Guided sharing is read-only bounded v12"
+            "Guided sharing is read-only bounded v12/v13"
         );
-        super::guided_host::verify_local_route(local)?;
+    }
+    if route.is_native() {
+        ensure!(
+            backend == CaptureBackend::Wgc && !pipeline,
+            "Native guided sharing requires explicit Windows Graphics Capture"
+        );
     }
     // Open and paint the stop window before the listener. Do not capture if the
     // indicator cannot be displayed. It remains local throughout the session.
@@ -73,7 +124,15 @@ pub(super) async fn run(vault: SessionVault, approval: ApprovedShare) -> Result<
         .map_err(|err| anyhow!("Sharing indicator failed: {err}"))?;
     // No listener exists before the visible indicator. During bind, the
     // owner can cancel. If bind and cancel race, close before serving.
-    let binding = bind_view_with_protocol(secret, local, protocol);
+    if stop_state.stopped_for(&indicator, guided, &route) {
+        return Ok(Outcome::Cancelled);
+    }
+    let binding = async {
+        match &route {
+            ShareRoute::Lan(local) => bind_view_with_protocol(secret, *local, protocol).await,
+            ShareRoute::Native { origin, .. } => origin.bind(secret, screen_scopes()).await,
+        }
+    };
     tokio::pin!(binding);
     let endpoint = loop {
         tokio::select! {
@@ -81,37 +140,59 @@ pub(super) async fn run(vault: SessionVault, approval: ApprovedShare) -> Result<
             result=&mut binding=>break result?,
             _=tokio::time::sleep(Duration::from_millis(33))=>{
                 indicator.update();
-                if stop_state.stopped(&indicator,guided) { return Ok(Outcome::Cancelled); }
+                if stop_state.stopped_for(&indicator,guided,&route) { return Ok(Outcome::Cancelled); }
             }
         }
     };
     indicator.update();
-    if stop_state.stopped(&indicator, guided) {
+    if stop_state.stopped_for(&indicator, guided, &route) {
         endpoint.close().await;
         return Ok(Outcome::Cancelled);
     }
-    if guided
-        && let Err(error) =
-            super::guided_host::verify_local_route(local).and_then(|()| display.verify())
+    if let Err(error) = route
+        .verify(&display, guided)
+        .and_then(|()| display.verify())
     {
         endpoint.close().await;
         return Err(error);
     }
     let (source, mut requests) = mpsc::channel::<CaptureRequest>(1);
     let (stop, mut stop_rx) = oneshot::channel();
+    let network_route = route.clone();
     let task = tokio::spawn(async move {
         let result = tokio::select! {
             biased;
             _ = &mut stop_rx => Ok(None),
             outcome = async {
-                if pipeline { serve_view_pipelined(&endpoint, peer, config, source).await }
-                else { serve_view_with_protocol(&endpoint, peer, config, source, protocol).await }
+                match network_route {
+                    ShareRoute::Lan(_) if pipeline => serve_view_pipelined(&endpoint, peer, config, source).await,
+                    ShareRoute::Lan(_) => serve_view_with_protocol(&endpoint, peer, config, source, protocol).await,
+                    ShareRoute::Native { binding, .. } => {
+                        let (mut incoming, router) = dispatch_with_policy(endpoint.clone(), peer, screen_scopes(), true);
+                        let serve = async {
+                            let connection = incoming.screen.take().context("Missing read-only lane")?
+                                .await.context("Native screen admission ended")?;
+                            intralink_transport::desktop::serve_bound_connection(connection, peer, config, source, binding).await
+                        };
+                        // No detached router: any local stop, admission failure
+                        // or media failure cancels both futures before close.
+                        let (_, stats) = tokio::try_join!(router, serve)?;
+                        Ok(stats)
+                    }
+                }
             } => outcome.map(Some),
         };
         endpoint.close().await;
         result
     });
-    println!("Waiting at {local} for the approved peer (up to 120s). No capture has started.");
+    match &route {
+        ShareRoute::Lan(local) => println!(
+            "Waiting at {local} for the approved peer (up to 120s). No capture has started."
+        ),
+        ShareRoute::Native { .. } => println!(
+            "Waiting for the approved direct P2P peer (up to 120s). No capture has started."
+        ),
+    }
     if pipeline {
         let started = Instant::now();
         let local = host_pipeline::run(
@@ -149,7 +230,7 @@ pub(super) async fn run(vault: SessionVault, approval: ApprovedShare) -> Result<
     let mut tiles = 0u64;
     let started = Instant::now();
     let local_result = async {
-        while !task.is_finished() && !stop_state.stopped(&indicator,guided) {
+        while !task.is_finished() && !stop_state.stopped_for(&indicator,guided,&route) {
             if last_indicator_paint.elapsed() >= Duration::from_millis(100) {
                 let banner = if active { &sharing } else { &waiting };
                 indicator
@@ -159,11 +240,11 @@ pub(super) async fn run(vault: SessionVault, approval: ApprovedShare) -> Result<
             } else {
                 indicator.update();
             }
-            if stop_state.stopped(&indicator,guided) {
+            if stop_state.stopped_for(&indicator,guided,&route) {
                 break;
             }
             if guided && last_route_check.elapsed() >= Duration::from_secs(1) {
-                super::guided_host::verify_local_route(local)?;
+                route.verify(&display, guided)?;
                 last_route_check=Instant::now();
             }
             if last_health_check.elapsed() >= Duration::from_millis(250) {
@@ -179,14 +260,14 @@ pub(super) async fn run(vault: SessionVault, approval: ApprovedShare) -> Result<
                 Err(_) => continue,
             };
             indicator.update();
-            if stop_state.stopped(&indicator,guided) {
+            if stop_state.stopped_for(&indicator,guided,&route) {
                 break;
             }
             if request.reply.is_closed() {
                 break;
             }
             if !active {
-                if guided { super::guided_host::verify_local_route(local)?; }
+                if guided { route.verify(&display, guided)?; }
                 indicator.set_title("IntraLink: SCREEN SHARING - ESC to stop");
                 indicator
                     .update_with_buffer(&sharing, 320, 64)
@@ -196,7 +277,7 @@ pub(super) async fn run(vault: SessionVault, approval: ApprovedShare) -> Result<
                 println!(
                     "SCREEN SHARING ACTIVE. Focus the red window and press ESC, close it, or press Ctrl+C."
                 );
-                if stop_state.stopped(&indicator,guided) {
+                if stop_state.stopped_for(&indicator,guided,&route) {
                     break;
                 }
             }
@@ -225,7 +306,7 @@ pub(super) async fn run(vault: SessionVault, approval: ApprovedShare) -> Result<
                 // Allocate and initialize only after the authenticated selection.
                 display.verify()?;
                 indicator.update();
-                if stop_state.stopped(&indicator,guided) || task.is_finished() || request.reply.is_closed() {break;}
+                if stop_state.stopped_for(&indicator,guided,&route) || task.is_finished() || request.reply.is_closed() {break;}
                 encoder = Some(codec::Encoder::new(selected));
                 quality = (!fixed_quality).then(|| AdaptiveQuality::new(selected));
                 resolution = protocol.is_adaptive().then(|| AdaptiveResolution::new(selected));
@@ -240,12 +321,12 @@ pub(super) async fn run(vault: SessionVault, approval: ApprovedShare) -> Result<
             let capture_started = Instant::now();
             let observed = source.capture(&display, || {
                 indicator.update();
-                ensure!(!stop_state.stopped(&indicator,guided)
+                ensure!(!stop_state.stopped_for(&indicator,guided,&route)
                     && !request.reply.is_closed() && !task.is_finished(), "Local sharing stopped");
                 Ok(())
             });
             capture_time += capture_started.elapsed();
-            if stop_state.stopped(&indicator,guided) || request.reply.is_closed() || task.is_finished() {
+            if stop_state.stopped_for(&indicator,guided,&route) || request.reply.is_closed() || task.is_finished() {
                 break;
             }
             let receipt_pressure = request.receipt_pressure;
@@ -262,7 +343,8 @@ pub(super) async fn run(vault: SessionVault, approval: ApprovedShare) -> Result<
                 }
                 None => Capture::NoUpdate(request.buffer),
             };
-            display.verify()?;
+            if route.is_native() { route.verify(&display, guided)?; }
+            else { display.verify()?; }
             source.check_health()?;
             if let Capture::Frame(data) = &encoded {
                 match data.first().copied() {
@@ -275,7 +357,7 @@ pub(super) async fn run(vault: SessionVault, approval: ApprovedShare) -> Result<
             // Recheck local stop after synchronous OS capture/encoding, before
             // handing pixels to the independent transport task.
             indicator.update();
-            if stop_state.stopped(&indicator,guided) {
+            if stop_state.stopped_for(&indicator,guided,&route) {
                 break;
             }
             let changed = matches!(&encoded, Capture::Frame(_));
@@ -362,6 +444,7 @@ fn banner(color: u32, title: &str) -> Vec<u32> {
 struct StopState {
     click: super::local_click::ReleaseClick<()>,
     latched: bool,
+    native_pulse: Option<Instant>,
 }
 impl StopState {
     fn observe(
@@ -381,6 +464,29 @@ impl StopState {
                 .is_some();
         }
         self.latched
+    }
+    fn pulse_native(&mut self, now: Instant) {
+        // A stalled local UI lease cannot resume a native session.
+        self.latched |= self.native_pulse.replace(now).is_some_and(|previous| {
+            now.checked_duration_since(previous)
+                .is_none_or(|elapsed| elapsed > Duration::from_secs(1))
+        });
+    }
+    fn stopped_for(&mut self, indicator: &Window, guided: bool, route: &ShareRoute) -> bool {
+        if route.is_native() {
+            self.pulse_native(Instant::now());
+            #[cfg(all(target_os = "windows", feature = "input-preview"))]
+            {
+                self.latched |= !intralink_input_win::indicator_on_input_desktop(
+                    indicator.get_window_handle() as usize,
+                );
+            }
+            #[cfg(not(all(target_os = "windows", feature = "input-preview")))]
+            {
+                self.latched = true;
+            }
+        }
+        self.stopped(indicator, guided)
     }
     fn stopped(&mut self, indicator: &Window, guided: bool) -> bool {
         let visible = indicator.is_open();
@@ -426,6 +532,97 @@ mod tests {
         let mut hidden = StopState::default();
         assert!(hidden.observe(false, false, false, false, false, true));
         assert!(hidden.observe(true, false, true, false, false, true));
+    }
+    #[test]
+    fn native_ui_lease_cannot_resume_after_expiry() {
+        let start = Instant::now();
+        let mut stop = StopState::default();
+        stop.pulse_native(start);
+        stop.pulse_native(start + Duration::from_millis(900));
+        assert!(!stop.latched);
+        stop.pulse_native(start + Duration::from_millis(1901));
+        assert!(stop.latched);
+        stop.pulse_native(start + Duration::from_millis(1902));
+        assert!(stop.latched);
+        let mut backwards = StopState::default();
+        backwards.pulse_native(start + Duration::from_secs(1));
+        backwards.pulse_native(start);
+        assert!(backwards.latched);
+    }
+
+    #[cfg(all(
+        target_os = "windows",
+        feature = "input-preview",
+        feature = "wgc-preview"
+    ))]
+    #[test]
+    #[ignore = "requires actual interactive Windows desktop; no capture, vault or network"]
+    fn native_share_guard_checks_actual_indicator_and_bound_primary() -> Result<()> {
+        super::super::require_graphical_environment()?;
+        let observed = crate::input_ui::topology_store::observe_base()?;
+        let display = HostDisplay::select(observed.monitor)?;
+        let binding = DisplayBinding::new([1; 32], display.id(), observed.display)
+            .context("Invalid fixture geometry")?;
+        let origin = super::super::pairing_form::rendezvous("https://relay.example.org:8443")?;
+        let route = ShareRoute::Native {
+            origin: origin.clone(),
+            binding,
+        };
+        route.verify(&display, true)?;
+        assert!(route.verify(&display, false).is_err());
+        let wrong = DisplayBinding::new([2; 32], display.id() ^ 1, observed.display)
+            .context("Invalid negative fixture geometry")?;
+        assert!(
+            ShareRoute::Native {
+                origin: origin.clone(),
+                binding: wrong
+            }
+            .verify(&display, true)
+            .is_err()
+        );
+        let relay_only: RelayRoute = origin.to_string().parse()?;
+        assert!(
+            ShareRoute::Native {
+                origin: relay_only,
+                binding
+            }
+            .verify(&display, true)
+            .is_err()
+        );
+        let mut window = Window::new(
+            "IntraLink | Generated native authorization guard",
+            320,
+            64,
+            WindowOptions {
+                topmost: true,
+                ..WindowOptions::default()
+            },
+        )
+        .map_err(|error| anyhow!("{error}"))?;
+        window.set_target_fps(30);
+        let mut stop = StopState::default();
+        let canvas = banner(0x00846100, "WAITING FOR BASE");
+        for _ in 0..8 {
+            window
+                .update_with_buffer(&canvas, 320, 64)
+                .map_err(|error| anyhow!("{error}"))?;
+            ensure!(
+                !stop.stopped_for(&window, true, &route),
+                "Native local desktop unavailable"
+            );
+        }
+        assert!(!intralink_input_win::indicator_on_input_desktop(0));
+        println!(
+            "GUIDED_NATIVE_GUARD_PASS submissions=8 invalid_handle=true wrong_monitor=true relay_only_rejected=true capture=false network=false"
+        );
+        Ok(())
+    }
+
+    #[test]
+    fn native_registration_is_screen_only() {
+        let scopes = screen_scopes();
+        assert!(scopes.screen);
+        assert!(!scopes.input);
     }
     #[test]
     fn guided_indicator_has_visible_text_in_both_states() {

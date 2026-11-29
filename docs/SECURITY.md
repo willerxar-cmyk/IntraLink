@@ -517,3 +517,25 @@ and explicit stop checks; minimized-window, lock/suspend and real
 physical owner cancellation remain qualification gates. No new
 permissions, network authority, wire protocol, automatic listener or
 unattended access. Keep the original CLI consent and input guards.
+
+## Guided native CLIENT read-only authorization (2026-11-29)
+
+Reuse the authenticated inbound screen lease; never acquire an input
+lease or offer input ALPN. The owner supplies and reviews a complete
+canonical HTTPS origin and the full pinned BASE identity. Display
+binding is minted after local confirmation, with a fresh random
+session nonce and current primary monitor dimensions, scale and
+rotation. No socket before the visible waiting indicator. Reuse
+the Iroh native path admission/observer and existing bounded
+capture loop. Keep router and media futures together; cancellation
+drops both and closes the endpoint. No alternate transport, profile
+or capture backend on failure. Before registration, during waiting,
+at capture boundaries and before publication, the full Windows
+build checks the caller-owned indicator's visibility and the OS
+input desktop flag (UOI_IO); observed loss or a local UI pulse gap
+over one second latches stop. Recheck bound display metadata, including
+scale, before publication. The Windows API is a sampled read-only
+guard; not an atomic OS lock or guarantee about already queued bytes.
+Physical lock, suspend, display changes and WAN tests are still
+required. Do not expose this guided native host in portable/X11
+builds until equivalent safeguards are implemented and qualified.

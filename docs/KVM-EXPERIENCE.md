@@ -287,3 +287,17 @@ geometry appear during review. No new automatic status, route switch
 or input grant. Graphical native CLIENT sharing, combined KVM,
 physical bilateral UX and platform-native visibility/lock tests are
 the next product gates.
+
+## Guided internet screen sharing on Windows CLIENT
+
+Your Devices now offers a separate Internet Direct P2P sharing
+action in the full Windows candidate. The user selects an already
+approved BASE and explicitly reviews the trusted HTTPS origin and
+actual primary display. A waiting/sharing indicator supports Stop
+through click, Escape or close; observed desktop loss/stall latches
+stop. It is read-only; the BASE cannot arm a keyboard/mouse through
+the v13 screen binding alone. The existing combined CLI/dashboard,
+topology and input workers remain intact. Next integrate combined
+screen/input and independent scope/stop controls into the graphical
+home, then extend native host to X11 with its real visibility and
+session guards. Do not show online status from a saved grant.

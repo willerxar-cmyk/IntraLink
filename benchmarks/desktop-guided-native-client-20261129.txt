@@ -1,0 +1,43 @@
+IntraLink guided native CLIENT checkpoint - 2026-11-29
+Start main and origin/main a0cefaafca7123005bc3b9f717a9c1e136e4c258 clean.
+Prior functional 4430e9513f2077bd561c3c745869d123eb73acc5.
+Hosted Rust 46241782203 and 46242387700 both completed success; 16 jobs in latter.
+All three authorized desktop agents online. Linux detached baseline exact 4430e95,
+Rust 1.96.0, X11, existing pinned target/sysroot present. No global OS/network changes.
+
+Windows current source:
+Full strict Clippy PID 536 exit0; workspace and portable strict Clippy PID 33696
+exit0. Full app test PID 33696 exit0, 130 unit +26 CLI +1 duration +6 online
+=163 ordinary tests; 21 ignored in default run. One explicit native guard
+test passed (8 actual local indicator submissions, wrong monitor,
+non-guided/relay-only route rejected, invalid handle rejected; capture=false,
+network=false). Filter guided_native selected zero; not counted.
+PID 29884 exit0: three further explicit native tests passed: LAN review
+3 actual interfaces/1 actual display/8 submissions; indicator waiting=8
+sharing=8; viewer 2 pinned loopback sources, exact 2 generated frames,
+cleanup=true. No actual private desktop capture or OS input.
+PID 31460 exit0: 33 Python tests, cargo fmt check, 121 standalone media tests.
+No Cargo.lock changes, only added Windows API feature to existing package.
+
+Separate actual physical Windows(BASE) to Linux(CLIENT) private LAN test using
+pre-existing optimized paired_network_acceptance fixture executables (not
+a new exact-source build; generated media and memory input, not capture or
+injection). Ephemeral public IDs exchanged; no user vault. Scenario screen-first.
+Windows fixture SHA256 eb037acc8d7d2dcbb6625c6e6eb05681fc0c87397328090e6ebd782e5ed70717.
+Linux fixture SHA256 254cda2742eddb1b8f9ef5c41babb6931dbb8ff1a7fad3afd37f52b3687b9f6f.
+Windows PID 34612 exit0: BASE_SCREEN_FIRST_PASS input_ack_after_video_end=true;
+INPUT_ACK_MS samples=12 p50=4.172 p95=36.284 p99=36.284;
+BASE_PASS changed_frames=60 bytes=45276 checked_pixels=124416000 elapsed_s=2.118
+memory_input_only=true. Linux PID 423447 exit0: CLIENT_PASS changed_frames=60
+bytes=45276 ordered_input_records=17 memory_sink_only=true.
+Not sustained 1080p60, physical input, WAN or new GUI end-to-end.
+
+Android existing Preview.25 exact ordinary candidate 09e6ab31672527d98e944c0d375a5b1730e6ca13.
+Authorized physical TB373FU API36 arm64 connected; installed candidate verification
+completed before local fixtures. PID 32940: SHARED_CONSENT_PASSED
+default_unchecked=true secure_review=true independent_stops=true exclusive_reservation=true.
+Then canvasLifecycle failed closed (visible local window required); device power
+was Dozing on read-only observation, no wake/unlock/permission changes. Remaining
+fixtures not run this attempt. Existing previous passes preserved; do not count
+this as all fixtures passing. No new APK or real MediaProjection.
+No trusted owner HTTPS origin provided; real WAN and physical capture remain gated.

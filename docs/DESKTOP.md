@@ -171,3 +171,15 @@ QUIC/negotiated profile checks precede actual capture. Existing
 capture/encode/cancellation/join/close behavior and legacy v8 pipeline
 remain. No native WAN listener, unattended session, keyboard/mouse
 permission or production performance claim.
+
+## Guided internet CLIENT (full Windows)
+
+Use Start-IntraLink.cmd, unlock, choose Share My Screen / Internet
+Direct P2P, enter the explicitly trusted Iroh HTTPS origin, choose
+the saved BASE and review the origin and screen. This initial path
+requires WGC and the primary display. Maximum 1080p60, 300s, v13
+bounded Compact; no input capability. Stop in the visible local
+indicator. Pairing is not session consent. The Windows input-desktop
+and UI lease checks are fail-closed on observed loss; real owner
+physical lock/suspend/capture/WAN acceptance remains required.
+Portable and X11 retain LAN sharing and prior explicit CLI features.

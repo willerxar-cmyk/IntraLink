@@ -284,3 +284,23 @@ keeps its connection. No physical input/3 or relay-only fallback.
 Existing standalone Android screen and canvas use the common router;
 Android's combined runtime/UI remains unimplemented. Test evidence is
 in benchmarks/native-app-preview20-20261128.txt.
+
+## Guided Windows read-only CLIENT (2026-11-29)
+
+Full Windows WGC + input-preview builds now provide **Share My Screen /
+Internet Direct P2P** in Your Devices for CLIENT/HYBRID with an inbound
+pin. Open the graphical launcher, unlock, choose that action, supply
+the same operator-trusted HTTPS Iroh origin used by the BASE, choose
+the paired BASE, review the full origin, review the actual primary
+display and WGC capture profile, and explicitly start sharing. The
+BASE uses its existing View Screens / Internet Direct P2P action.
+No terminal or local IP entry is needed in this flow. The review
+allows one read-only bounded v13 Compact session, 300s, up to 1080p60.
+Only the screen ALPN is registered. The direct-only router admits the
+pinned peer before capture; it is joined with the media future and
+canceled with the listener. No physical input or automatic fallback.
+The native route initially requires WGC, the verified primary monitor
+and the Windows input-desktop guard; it is not offered in portable or
+X11 builds. Existing CLI native/combined options are unchanged.
+Real cross-network TLS rendezvous, lock/suspend, WGC physical pixels
+and sustained throughput remain separately qualified gates.

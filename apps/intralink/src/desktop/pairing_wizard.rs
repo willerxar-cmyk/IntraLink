@@ -235,6 +235,7 @@ enum HomeAction {
     LocalScreens,
     NativeScreens,
     ShareLocal,
+    ShareNative,
     Pair,
 }
 
@@ -263,6 +264,9 @@ fn home_actions(profile: &Profile) -> Vec<HomeAction> {
             .any(|peer| peer.direction() == Direction::Inbound)
     {
         choices.push(HomeAction::ShareLocal);
+        if super::guided_host::native_available() {
+            choices.push(HomeAction::ShareNative);
+        }
     }
     choices.push(HomeAction::Pair);
     choices
@@ -274,6 +278,7 @@ impl HomeAction {
             Self::LocalScreens => "VIEW SCREENS / LOCAL WI-FI OR LAN",
             Self::NativeScreens => "VIEW SCREENS / INTERNET DIRECT P2P",
             Self::ShareLocal => "SHARE MY SCREEN / LOCAL WI-FI OR LAN",
+            Self::ShareNative => "SHARE MY SCREEN / INTERNET DIRECT P2P",
             Self::Pair => "PAIR A DEVICE / SECURE QR AND CODES",
         }
     }
@@ -341,7 +346,10 @@ fn run_action(path: &Path, cb: &mut Option<arboard::Clipboard>) -> Result<()> {
     let detail = format!("{role} / {clients} SAVED CLIENTS / {bases} SAVED BASES / NOT CONNECTED");
     let selection = home[pairing_form::choose("YOUR DEVICES", &detail, &labels)?];
     if selection != HomeAction::Pair {
-        let native = if selection == HomeAction::NativeScreens {
+        let native = if matches!(
+            selection,
+            HomeAction::NativeScreens | HomeAction::ShareNative
+        ) {
             let origin = pairing_form::entry(
                 "TRUSTED HTTPS RENDEZVOUS",
                 "USE THE SAME OWNER-TRUSTED HTTPS ORIGIN AS YOUR CLIENTS",
@@ -356,8 +364,10 @@ fn run_action(path: &Path, cb: &mut Option<arboard::Clipboard>) -> Result<()> {
         let role = profile.role();
         drop(profile);
         drop(vault);
-        let result = if selection == HomeAction::ShareLocal {
-            crate::local::run_async(|| super::guided_host::run(path, pass, identity, role, cb))
+        let result = if matches!(selection, HomeAction::ShareLocal | HomeAction::ShareNative) {
+            crate::local::run_async(|| {
+                super::guided_host::run(path, pass, identity, role, native, cb)
+            })
         } else {
             crate::local::run_async(|| {
                 super::workspace::run_graphical(path, pass, identity, role, native)
@@ -464,10 +474,12 @@ mod tests {
             Direction::Inbound,
             None,
         )?)?;
-        assert_eq!(
-            home_actions(&client),
-            vec![HomeAction::ShareLocal, HomeAction::Pair]
-        );
+        let mut expected = vec![HomeAction::ShareLocal];
+        if super::super::guided_host::native_available() {
+            expected.push(HomeAction::ShareNative);
+        }
+        expected.push(HomeAction::Pair);
+        assert_eq!(home_actions(&client), expected);
         base.add_peer(Peer::new_with_route(
             "native",
             client.public_id(),

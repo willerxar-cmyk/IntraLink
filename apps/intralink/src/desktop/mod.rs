@@ -268,7 +268,7 @@ pub async fn share(
         share_runtime::ApprovedShare {
             peer,
             secret,
-            local,
+            route: share_runtime::ShareRoute::Lan(local),
             display,
             config,
             backend,

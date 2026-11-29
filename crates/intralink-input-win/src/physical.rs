@@ -109,6 +109,43 @@ pub fn indicator_visible(handle: usize) -> bool {
     }
 }
 
+/// Fail closed if the caller-owned window is not on the desktop currently
+/// receiving local input (for example the secure desktop while locked).
+/// This is a sampled local guard, not an atomic OS/transport guarantee.
+pub fn indicator_on_input_desktop(handle: usize) -> bool {
+    use windows::Win32::{
+        Foundation::{HANDLE, HWND},
+        System::StationsAndDesktops::{GetThreadDesktop, GetUserObjectInformationW, UOI_IO},
+        UI::WindowsAndMessaging::GetWindowThreadProcessId,
+    };
+    if !indicator_visible(handle) {
+        return false;
+    }
+    let hwnd = HWND(handle as *mut std::ffi::c_void);
+    // SAFETY: the read-only queries use the caller-owned window. The thread
+    // desktop is borrowed; Windows forbids closing it. The BOOL output is
+    // initialized and its exact writable size is provided to the OS.
+    unsafe {
+        let thread = GetWindowThreadProcessId(hwnd, None);
+        if thread == 0 {
+            return false;
+        }
+        let Ok(desktop) = GetThreadDesktop(thread) else {
+            return false;
+        };
+        let mut receiving = windows::core::BOOL(0);
+        GetUserObjectInformationW(
+            HANDLE(desktop.0),
+            UOI_IO,
+            Some((&mut receiving as *mut windows::core::BOOL).cast()),
+            std::mem::size_of::<windows::core::BOOL>() as u32,
+            None,
+        )
+        .is_ok()
+            && receiving.as_bool()
+    }
+}
+
 pub fn physical_cursor() -> Result<(i32, i32)> {
     let mut point = POINT::default();
     // SAFETY: a writable initialized POINT, valid for the synchronous call.

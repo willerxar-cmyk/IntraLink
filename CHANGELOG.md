@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased - Guided Windows CLIENT internet direct screen
+
+- Offer Share My Screen / Internet Direct P2P from the full Windows guided home only for a receiving role with an inbound pin. Review the complete explicit TLS rendezvous origin, BASE identity, primary display and WGC-only read-only profile.
+- Reuse the existing screen runtime, pinned direct Iroh admission and bounded v13 display binding. Register only screen ALPN; no input permission, silent relay or LAN fallback, or new dependency package/version.
+- Add a sampled Windows input-desktop/visible-window guard and latched one-second local UI lease; cancel before registration and capture/publication on observed loss. Revalidate display identity and scale.
+- Validate exact route policy, generated native indicator, LAN compatibility and existing screen worker. Portable/X11 guided native hosting and physical WAN remain gated.
+
 ## Unreleased - Guided desktop CLIENT sharing
 
 - Add role-aware Share My Screen / LAN to the guided desktop home, with paired BASE selection, active private local IPv4 selection, explicit display/backend review and one read-only v12 session.

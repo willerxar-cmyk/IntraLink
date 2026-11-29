@@ -1,4 +1,4 @@
-//! Guided, owner-operated LAN screen sharing for a paired CLIENT.
+//! Guided, owner-operated LAN or native direct screen sharing for a paired CLIENT.
 //! Enumerate local interfaces and display metadata only before approval.
 //! Never bind a socket, start capture or expose an input capability until
 //! the corresponding, explicitly reviewed screen session is authorized.
@@ -7,15 +7,18 @@ use super::{
     pairing::{ACCENT, INK, MUTED, label},
     pairing_form::{self, Kind},
     screen_review::approve_screen_page,
-    share_runtime::{self, ApprovedShare},
+    share_runtime::{self, ApprovedShare, ShareRoute},
 };
 use anyhow::{Context, Result, ensure};
 use intralink_core::{
     Role,
     adaptive::ViewProtocol,
     desktop::{CodecMode, VideoConfig},
+    display_binding::DisplayBinding,
+    display_geometry::Display,
     pair_card::DEFAULT_PORT,
 };
+use intralink_transport::online::RelayRoute;
 use intralink_vault::{Direction, Peer, Profile, SessionKind, SessionVault};
 use iroh::EndpointId;
 use std::{
@@ -152,6 +155,117 @@ fn select_display() -> Result<HostDisplay> {
     Ok(display)
 }
 
+/// Native guided sharing is initially exposed only with the Windows
+/// interactive-desktop guard. Portable/X11 must qualify a corresponding
+/// guard before the home offers native hosting.
+pub(super) fn native_available() -> bool {
+    cfg!(all(
+        target_os = "windows",
+        feature = "input-preview",
+        feature = "wgc-preview"
+    ))
+}
+
+pub(super) fn native_geometry(display: &HostDisplay) -> Result<Display> {
+    #[cfg(all(
+        target_os = "windows",
+        feature = "input-preview",
+        feature = "wgc-preview"
+    ))]
+    {
+        let observed = crate::input_ui::topology_store::observe_base()?;
+        ensure!(
+            observed.monitor == display.id()
+                && display.size()
+                    == (
+                        u32::from(observed.display.width),
+                        u32::from(observed.display.height)
+                    ),
+            "Native sharing requires the reviewed primary display"
+        );
+        display.verify()?;
+        Ok(observed.display)
+    }
+    #[cfg(not(all(
+        target_os = "windows",
+        feature = "input-preview",
+        feature = "wgc-preview"
+    )))]
+    {
+        let _ = display;
+        anyhow::bail!("Native guided sharing is unavailable in this build")
+    }
+}
+
+fn select_native_display() -> Result<HostDisplay> {
+    ensure!(
+        native_available(),
+        "Native guided sharing is unavailable in this build"
+    );
+    let mut primary = None;
+    for monitor in monitors()? {
+        if monitor.is_primary().map_err(|e| anyhow::anyhow!("{e}"))? {
+            ensure!(primary.is_none(), "Ambiguous primary display");
+            primary = Some(monitor.id().map_err(|e| anyhow::anyhow!("{e}"))?);
+        }
+    }
+    let display = HostDisplay::select(primary.context("No primary display")?)?;
+    native_geometry(&display)?;
+    Ok(display)
+}
+
+fn reviewed_origin(origin: &RelayRoute) -> Result<String> {
+    let canonical = origin.to_string();
+    ensure!(
+        origin.is_native() && pairing_form::rendezvous(&canonical)? == *origin,
+        "Unreviewable native origin"
+    );
+    Ok(canonical)
+}
+
+fn review_origin(origin: &RelayRoute, deadline: Instant) -> Result<()> {
+    let canonical = reviewed_origin(origin)?;
+    approve_screen_page(deadline, "NEXT REVIEW", |canvas, remaining| {
+        label(canvas, 48, 20, "INTRALINK / SHARE MY SCREEN", 2, ACCENT);
+        label(canvas, 48, 49, "REVIEW INTERNET DIRECT P2P", 3, INK);
+        label(canvas, 48, 99, "TRUSTED HTTPS RENDEZVOUS", 2, INK);
+        for (index, row) in canonical.as_bytes().chunks(72).enumerate() {
+            label(
+                canvas,
+                48,
+                140 + index * 18,
+                std::str::from_utf8(row).expect("validated ASCII origin"),
+                2,
+                INK,
+            );
+        }
+        label(
+            canvas,
+            48,
+            306,
+            "SERVICE SEES PUBLIC IDS AND ENCRYPTED BOOTSTRAP METADATA",
+            1,
+            MUTED,
+        );
+        label(
+            canvas,
+            48,
+            332,
+            "DIRECT IP REQUIRED / NO RELAY FALLBACK",
+            2,
+            ACCENT,
+        );
+        label(
+            canvas,
+            48,
+            382,
+            &format!("REVIEW EXPIRES IN {remaining} S"),
+            1,
+            MUTED,
+        );
+    })
+}
+
 fn select_backend() -> Result<CaptureBackend> {
     #[cfg(all(target_os = "windows", feature = "wgc-preview"))]
     {
@@ -185,7 +299,7 @@ fn profile_config() -> Result<VideoConfig> {
 struct ShareReview<'a> {
     name: &'a str,
     peer: EndpointId,
-    local: SocketAddrV4,
+    route_label: String,
     display: &'a HostDisplay,
     backend: CaptureBackend,
     config: VideoConfig,
@@ -206,14 +320,7 @@ fn render_review(canvas: &mut [u32], review: &ShareReview<'_>, remaining: u64) {
     );
     label(canvas, 48, 126, &format!("BASE / {}", review.name), 2, INK);
     label(canvas, 48, 150, &review.peer.to_string(), 2, INK);
-    label(
-        canvas,
-        48,
-        184,
-        &format!("LOCAL ADDRESS / {}", review.local),
-        2,
-        INK,
-    );
+    label(canvas, 48, 184, &review.route_label, 2, INK);
     label(
         canvas,
         48,
@@ -277,6 +384,7 @@ pub(super) async fn run(
     password: Zeroizing<String>,
     expected_identity: EndpointId,
     expected_role: Role,
+    native: Option<RelayRoute>,
     cb: &mut Option<arboard::Clipboard>,
 ) -> Result<()> {
     super::require_graphical_environment()?;
@@ -290,28 +398,71 @@ pub(super) async fn run(
         "Local identity or role changed; unlock again"
     );
     let (name, peer) = select_base(&profile)?;
-    let local = choose_local_route(cb)?;
-    let display = select_display()?;
+    let (local, display, geometry) = if let Some(origin) = &native {
+        let display = select_native_display()?;
+        let geometry = native_geometry(&display)?;
+        ensure!(origin.is_native(), "Direct native route required");
+        (None, display, Some(geometry))
+    } else {
+        (Some(choose_local_route(cb)?), select_display()?, None)
+    };
     let config = profile_config()?;
-    let backend = select_backend()?;
+    let backend = if native.is_some() {
+        // The guarded initial native path is explicitly WGC, never snapshot
+        // or automatic fallback when Windows capture cannot start.
+        CaptureBackend::Wgc
+    } else {
+        select_backend()?
+    };
     backend.validate()?;
     display.verify()?;
-    verify_local_route(local.into())?;
+    if let Some(local) = local {
+        verify_local_route(local.into())?;
+    }
+    let route_label = if let Some(geometry) = geometry {
+        format!(
+            "DIRECT P2P / V13 / PRIMARY DISPLAY / {}% SCALE",
+            geometry.scale
+        )
+    } else {
+        format!(
+            "LOCAL ADDRESS / {}",
+            local.context("Missing reviewed LAN address")?
+        )
+    };
+    let deadline = Instant::now() + Duration::from_secs(300);
+    if let Some(origin) = &native {
+        review_origin(origin, deadline)?;
+    }
     let review = ShareReview {
         name: &name,
         peer,
-        local,
+        route_label,
         display: &display,
         backend,
         config,
     };
-    approve_screen_page(
-        Instant::now() + Duration::from_secs(300),
-        "START SHARING",
-        |canvas, remaining| render_review(canvas, &review, remaining),
-    )?;
+    approve_screen_page(deadline, "START SHARING", |canvas, remaining| {
+        render_review(canvas, &review, remaining)
+    })?;
     display.verify()?;
-    verify_local_route(local.into())?;
+    let route = match (local, native, geometry) {
+        (Some(local), None, None) => {
+            verify_local_route(local.into())?;
+            ShareRoute::Lan(local.into())
+        }
+        (None, Some(origin), Some(geometry)) => {
+            ensure!(
+                native_geometry(&display)? == geometry,
+                "Reviewed display geometry changed"
+            );
+            let nonce = *iroh::SecretKey::generate().public().as_bytes();
+            let binding = DisplayBinding::new(nonce, display.id(), geometry)
+                .context("Invalid reviewed display binding")?;
+            ShareRoute::Native { origin, binding }
+        }
+        _ => anyhow::bail!("Invalid reviewed route"),
+    };
     let secret = profile.secret_key();
     drop(profile);
     // The actual existing screen engine rechecks the local display/address,
@@ -322,7 +473,7 @@ pub(super) async fn run(
         ApprovedShare {
             peer,
             secret,
-            local: local.into(),
+            route,
             display,
             config,
             backend,
@@ -389,7 +540,7 @@ mod tests {
         let review = ShareReview {
             name: "generated-base",
             peer: base.public_id(),
-            local,
+            route_label: format!("LOCAL ADDRESS / {local}"),
             display: &display,
             backend: CaptureBackend::Snapshot,
             config: profile_config()?,
@@ -415,6 +566,28 @@ mod tests {
             addresses.len(),
             displays.len()
         );
+        Ok(())
+    }
+
+    #[test]
+    fn native_review_requires_canonical_direct_origin() -> Result<()> {
+        let raw = "https://relay.example.org:8443";
+        let relay: RelayRoute = raw.parse()?;
+        assert!(reviewed_origin(&relay).is_err());
+        let native = pairing_form::rendezvous(raw)?;
+        let canonical = reviewed_origin(&native)?;
+        assert_eq!(canonical, native.to_string());
+        assert_eq!(
+            canonical
+                .as_bytes()
+                .chunks(72)
+                .flatten()
+                .copied()
+                .collect::<Vec<_>>(),
+            canonical.as_bytes()
+        );
+        assert!(pairing_form::rendezvous("http://relay.example.org").is_err());
+        assert!(pairing_form::rendezvous("https://relay.example.org/private").is_err());
         Ok(())
     }
 

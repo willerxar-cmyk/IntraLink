@@ -473,3 +473,22 @@ Full Windows input-preview should also use its native visibility check.
 Real two-device consent, capture, independent stop and WAN performance
 remain separate. The direct if-addrs edge reuses exact locked 0.15.0;
 no new package/version. Revalidate candidate inventories.
+
+## Guided Windows native CLIENT screen (2026-11-29)
+
+Run locked strict Clippy for workspace, portable desktop-preview and
+full Windows WGC/input/resource build, plus app tests and standalone
+media harness. New ordinary tests enforce screen-only scopes,
+canonical native origin and irreversible UI lease expiry. Explicit
+generated native test:
+
+    cargo test --locked -p intralink --features wgc-preview,jpeg-parallel,resource-monitor,input-preview native_share_guard_checks_actual_indicator_and_bound_primary -- --ignored --nocapture
+
+It reads actual primary display geometry, rejects mismatched monitor,
+non-guided and relay-only routes and invalid window handle, then
+presents eight buffers to a caller-owned local indicator while
+checking its actual input desktop. No screen capture, input, vault
+or network. Run existing LAN review, indicator and two-source
+generated viewer tests again. Actual generated Windows/Linux LAN
+fixture remains separate from owner-operated WAN/physical input.
+See benchmarks/desktop-guided-native-client-20261129.txt.
