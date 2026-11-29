@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased - Private high-resolution capture pacing diagnostic
+
+- Make the existing Windows private waitable timer available to WGC without enabling NVENC or CUDA.
+- Add opt-in --precise-pacing for the bounded extended generated-window QUIC diagnostic. Reuse a single worker and preserve absolute-deadline response ownership across canceled select branches.
+- Keep the prior Tokio pacing as the default, all production capture/permission paths unchanged, and verify the actual native timer's cancellation and shutdown. No global timer resolution changes or spinning.
+
 ## Unreleased - Reusable bounded JPEG encoding workers
 
 - Create persistent JPEG strip workers only when an actual frame needs parallel JPEG encoding. The caller also encodes one strip; reuse the original two RGB allocations through immutable shared ownership, without copying the complete canvas to each worker.

@@ -58,9 +58,9 @@ mod headless_fixture;
 #[cfg(all(target_os = "windows", feature = "nvenc-preview"))]
 pub use headless_fixture::verify_restricted_headless_fixture;
 
-#[cfg(all(target_os = "windows", feature = "nvenc-preview"))]
+#[cfg(all(target_os = "windows", feature = "readback"))]
 mod precise_timer;
-#[cfg(all(target_os = "windows", feature = "nvenc-preview"))]
+#[cfg(all(target_os = "windows", feature = "readback"))]
 pub use precise_timer::PreciseTimer;
 
 #[cfg(all(target_os = "windows", feature = "nvenc-preview"))]

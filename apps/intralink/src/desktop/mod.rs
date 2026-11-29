@@ -41,6 +41,8 @@ mod host_pipeline;
 mod live_h264;
 #[cfg(all(target_os = "windows", feature = "wgc-preview"))]
 mod pipeline_check;
+#[cfg(all(target_os = "windows", feature = "wgc-preview"))]
+mod precise_pacing;
 #[cfg(all(target_os = "windows", feature = "nvenc-preview"))]
 mod precise_timer;
 mod share_runtime;

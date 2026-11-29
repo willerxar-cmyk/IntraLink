@@ -41,6 +41,7 @@ struct CapturePolicy {
     staged_readback: bool,
     samples: usize,
     limit: Duration,
+    precise_pacing: bool,
 }
 
 struct CaptureAttempt {
@@ -176,6 +177,11 @@ async fn produce(
     let mut gate = DemandGate::new(config);
     let mut last_capture = None::<Instant>;
     let mut pending = None::<CaptureAttempt>;
+    let mut timer = if policy.precise_pacing {
+        Some(super::precise_pacing::DeadlineTimer::start().await?)
+    } else {
+        None
+    };
     let result = async {
         loop {
             check_source(child, target, started, policy.limit)?;
@@ -243,7 +249,8 @@ async fn produce(
                         }
                     }
                 }
-                _ = super::host_pipeline::wait_due(due), if available && due.is_some() => {
+                waited = super::precise_pacing::wait_due(timer.as_mut(), due), if available && due.is_some() => {
+                    waited?;
                     let mut request = gate.take()?;
                     ensure!(!request.reply.is_closed() && request.desktop_config == Some(config), "Invalid local diagnostic demand");
                     if stats.submitted == samples {
@@ -293,9 +300,11 @@ async fn produce(
     pending.take();
     let native = session.as_mut().map_or(Ok(()), CaptureSession::stop);
     let joined = lane.stop().await;
+    let timer_closed = timer.as_mut().map_or(Ok(()), |timer| timer.close());
     result?;
     native?;
     joined?;
+    timer_closed?;
     Ok(stats)
 }
 
@@ -325,7 +334,16 @@ async fn run_one(overlap: bool, verify: bool, policy: CapturePolicy) -> Result<(
         staged_readback,
         samples,
         limit: _,
+        precise_pacing,
     } = policy;
+    println!(
+        "capture_pacing={}",
+        if precise_pacing {
+            "private_waitable_timer"
+        } else {
+            "tokio_deadline"
+        }
+    );
     let config = diagnostic_config(policy)?;
     let mut child = Fixture(
         Command::new(std::env::current_exe()?)
@@ -640,7 +658,12 @@ pub(super) async fn run(
     compare_lock: bool,
     compare_staged: bool,
     extended_records: Option<u16>,
+    precise_pacing: bool,
 ) -> Result<()> {
+    ensure!(
+        !precise_pacing || extended_records.is_some(),
+        "Precise pacing requires extended diagnostic"
+    );
     super::require_graphical_environment()?;
     println!(
         "Local labeled visual test window only. No real monitor capture. Focus window and press ESC to cancel."
@@ -650,6 +673,7 @@ pub(super) async fn run(
         staged_readback: false,
         samples: SAMPLES,
         limit: LIMIT,
+        precise_pacing: false,
     };
     if let Some(records) = extended_records {
         let samples = usize::from(records);
@@ -666,6 +690,7 @@ pub(super) async fn run(
             CapturePolicy {
                 samples,
                 limit: EXTENDED_LIMIT,
+                precise_pacing,
                 ..baseline
             },
         )
@@ -742,35 +767,5 @@ pub(super) async fn run(
 }
 
 #[cfg(test)]
-mod extended_tests {
-    use super::*;
-
-    #[test]
-    fn diagnostic_wire_deadline_covers_extended_records_and_preserves_short_run() -> Result<()> {
-        let short = CapturePolicy {
-            bounded_lock_wait: false,
-            staged_readback: false,
-            samples: SAMPLES,
-            limit: LIMIT,
-        };
-        assert_eq!(diagnostic_config(short)?.seconds(), 12);
-        assert!(
-            diagnostic_config(CapturePolicy {
-                samples: MAX_EXTENDED_RECORDS,
-                ..short
-            })
-            .is_err()
-        );
-        let extended = CapturePolicy {
-            samples: MAX_EXTENDED_RECORDS,
-            limit: EXTENDED_LIMIT,
-            ..short
-        };
-        let config = diagnostic_config(extended)?;
-        assert_eq!(config.seconds(), 42);
-        assert!(config.max_frames() > extended.samples);
-        assert!(Duration::from_secs(config.seconds()) > extended.limit);
-        assert!(config.seconds() < 45);
-        Ok(())
-    }
-}
+#[path = "pipeline_check_tests.rs"]
+mod extended_tests;

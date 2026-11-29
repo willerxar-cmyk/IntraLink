@@ -1,0 +1,111 @@
+IntraLink private high-resolution capture deadline comparison - 2026-11-29
+Starting clean main e1bdc4a4b4f07c335b2057d92b1fe8e16ff0bf9b. Prior CI 46276833225 / 46276417279 / 46272961337 / 46272869183 completed success. Existing abfd1ab Windows/Linux candidate archives preserved. Android unavailable and untouched.
+
+Implementation: expose the existing native PreciseTimer from the Windows readback feature without NVENC/CUDA (enable existing Windows API features Security/Threading; Cargo.lock unchanged). New explicit --precise-pacing requires --pipeline --pipeline-records 60..1200. The diagnostic owner thread uses a private unnamed high-resolution waitable timer, at most 20ms per native request, bounded channel and retained per-request oneshot response. Interrupted select futures retain pending completion; a later call rechecks its own absolute monotonic deadline. Worker joined on cleanup, no global resolution change, spinning, early capture, change to actual production capture permission, pacing/ACK budget, quality or protocol. Timer error is explicit, not a hidden fallback. Default diagnostic and actual production remain Tokio/existing behavior. Move prior pipeline test module out to keep main file 771 lines.
+
+Windows PID 28824: strict full/portable app and readback adapter Clippy passed. 182 ordinary Rust app tests passed (149+26+1+6; 23 ignored). Explicit real timer test passed NATIVE_DEADLINE_CANCEL_PASS no_early_start=true pending_joined=true, 0.11s. Optimized build 2m38s, executable SHA256 bd07a826f3080a1036032183b2f5f0fbaaa38294e51ca1c54315a9215dd37c68. Cargo tree checked no mini-cuda/mini-nvcodec in full WGC feature set. Linux PID 553796 exit0 strict full Clippy, 163 regular app tests (136+17+6+4;16 ignored), new CLI guard test passed. Seven technical file hashes matched Windows and Linux. No native Android contact/build/test, no real personal desktop capture, input injection, vault/firewall/network change or remote display claim.
+
+Controlled variable: same optimized binary, generated owned 1080p moving chart window, same Compact profile, real authenticated QUIC loopback, 1200 records per run; order native/Tokio/Tokio/native. No simultaneous benchmark launched on Windows by this workflow. OS/background load, capture updates and fixture generation are not controlled. Compare actual start lateness, cadence, capture-to-validated-decode age and changed decode FPS. No physical presentation/remote/WAN FPS certification.
+
+All four alternating runs passed, PID 28824 exit0 runtime337.63s including build and tests. Native 55.53/55.86 changed FPS vs Tokio 47.62/49.39 (means 55.695 vs 48.505, +14.8%). Native start lateness p50 0.430/0.432ms, p95 0.639/0.660ms vs Tokio 2.693/2.298ms, p95 7.081/6.913ms. Native actual cadence p50 17.109/17.112ms, p95 17.396/17.422ms vs Tokio p50 19.614/19.045ms p95 23.807/23.684ms. Native age p50 33.779/34.038ms and p95 37.428/40.686ms vs Tokio p50 33.682/34.237ms p95 39.598/39.771ms: no uniform end-to-end age reduction. Native min43 changed frames/full second in both runs, peaks59; not sustained 60, physical display or remote network qualification. Keep opt-in diagnostic, integrate with production capture only after native consent/stop/watchdog and runtime A/B validation. Exact output:
+PACING_AB_RUN NATIVE
+capture_pacing=private_waitable_timer
+pipeline=true, bounded_lock_wait=false, staged_readback=false, records=1200, changed=1162, repeats=38, no_updates=0, native_samples=1200, overlapping_captures=1084, elapsed_s=20.915, records_fps=57.37, changed_fps=55.56, capture_ms=10229.261, encode_ms=16259.075, media_bytes=204124787
+validated_changed_decode_fps=55.53, receiver_elapsed_s=20.927, decoded_per_complete_second=[43, 51, 52, 54, 52, 54, 55, 57, 59, 56, 58, 59, 58, 58, 57, 54, 59, 55, 59, 59], min=Some(43), scope=local_loopback_decode_not_presentation
+stage=capture_to_validated_decode, samples=1162, p50_ms=33.779, p95_ms=37.428, p99_ms=40.547, worst_ms=86.335
+stage=planned_wait, samples=1200, p50_ms=7.899, p95_ms=16.615, p99_ms=16.648, worst_ms=16.658
+stage=start_lateness, samples=1200, p50_ms=0.430, p95_ms=0.639, p99_ms=0.756, worst_ms=175.178
+stage=actual_capture_cadence, samples=1199, p50_ms=17.109, p95_ms=17.396, p99_ms=22.922, worst_ms=75.971
+stage=native_capture, samples=1200, p50_ms=8.570, p95_ms=11.408, p99_ms=14.443, worst_ms=61.380
+stage=encoder_queue, samples=1200, p50_ms=0.072, p95_ms=0.174, p99_ms=1.258, worst_ms=7.919
+stage=encode, samples=1200, p50_ms=14.278, p95_ms=16.071, p99_ms=16.855, worst_ms=18.079
+stage=publication_delay, samples=1200, p50_ms=2.422, p95_ms=6.571, p99_ms=8.641, worst_ms=14.054
+stage=local_delivery, samples=1162, p50_ms=2.052, p95_ms=2.518, p99_ms=2.800, worst_ms=3.223
+stage=viewer_decode, samples=1162, p50_ms=6.396, p95_ms=7.648, p99_ms=8.215, worst_ms=10.193
+capture_contention_polls=2, affected_attempts=2
+staged_map_polls=0, staged_wait_ms=0.000
+stage=staged_interpoll_wait, samples=1200, p50_ms=0.000, p95_ms=0.000, p99_ms=0.000, worst_ms=0.000
+stage=generation_notification_wait, samples=1200, p50_ms=0.000, p95_ms=0.796, p99_ms=4.931, worst_ms=15.794
+stage=callback_contention_wait, samples=1200, p50_ms=0.000, p95_ms=0.000, p99_ms=0.000, worst_ms=10.764
+stage=native_consume, samples=1200, p50_ms=8.410, p95_ms=10.900, p99_ms=11.753, worst_ms=45.032
+stage=scale_submission, samples=1200, p50_ms=0.461, p95_ms=0.869, p99_ms=1.065, worst_ms=4.615
+stage=copy_submission, samples=1200, p50_ms=0.005, p95_ms=0.012, p99_ms=0.015, worst_ms=0.178
+stage=map_wait, samples=1200, p50_ms=6.397, p95_ms=8.772, p99_ms=9.814, worst_ms=14.051
+stage=cpu_row_copy_unmap, samples=1200, p50_ms=1.277, p95_ms=2.919, p99_ms=3.884, worst_ms=6.233
+extended_pipeline_check=passed; generated owned window and authenticated QUIC loopback only.
+PACING_AB_RUN TOKIO
+capture_pacing=tokio_deadline
+pipeline=true, bounded_lock_wait=false, staged_readback=false, records=1200, changed=1156, repeats=44, no_updates=0, native_samples=1200, overlapping_captures=659, elapsed_s=24.264, records_fps=49.46, changed_fps=47.64, capture_ms=10057.688, encode_ms=16279.869, media_bytes=203108103
+validated_changed_decode_fps=47.62, receiver_elapsed_s=24.274, decoded_per_complete_second=[37, 46, 46, 46, 45, 49, 46, 47, 50, 49, 48, 48, 52, 51, 47, 49, 53, 50, 47, 47, 45, 47, 49, 49], min=Some(37), scope=local_loopback_decode_not_presentation
+stage=capture_to_validated_decode, samples=1156, p50_ms=33.682, p95_ms=39.598, p99_ms=42.846, worst_ms=76.325
+stage=planned_wait, samples=1200, p50_ms=8.938, p95_ms=16.619, p99_ms=16.642, worst_ms=16.662
+stage=start_lateness, samples=1200, p50_ms=2.693, p95_ms=7.081, p99_ms=11.120, worst_ms=147.132
+stage=actual_capture_cadence, samples=1199, p50_ms=19.614, p95_ms=23.807, p99_ms=29.337, worst_ms=65.170
+stage=native_capture, samples=1200, p50_ms=8.391, p95_ms=10.917, p99_ms=13.608, worst_ms=49.447
+stage=encoder_queue, samples=1200, p50_ms=0.054, p95_ms=0.149, p99_ms=0.201, worst_ms=1.831
+stage=encode, samples=1200, p50_ms=14.155, p95_ms=15.988, p99_ms=16.701, worst_ms=17.657
+stage=publication_delay, samples=1200, p50_ms=1.604, p95_ms=8.320, p99_ms=10.451, worst_ms=12.293
+stage=local_delivery, samples=1156, p50_ms=2.029, p95_ms=2.464, p99_ms=2.640, worst_ms=2.976
+stage=viewer_decode, samples=1156, p50_ms=6.413, p95_ms=7.812, p99_ms=8.788, worst_ms=9.229
+capture_contention_polls=6, affected_attempts=4
+staged_map_polls=0, staged_wait_ms=0.000
+stage=staged_interpoll_wait, samples=1200, p50_ms=0.000, p95_ms=0.000, p99_ms=0.000, worst_ms=0.000
+stage=generation_notification_wait, samples=1200, p50_ms=0.000, p95_ms=0.000, p99_ms=3.910, worst_ms=11.893
+stage=callback_contention_wait, samples=1200, p50_ms=0.000, p95_ms=0.000, p99_ms=0.000, worst_ms=0.846
+stage=native_consume, samples=1200, p50_ms=8.355, p95_ms=10.737, p99_ms=11.664, worst_ms=38.396
+stage=scale_submission, samples=1200, p50_ms=0.467, p95_ms=0.809, p99_ms=0.930, worst_ms=2.542
+stage=copy_submission, samples=1200, p50_ms=0.005, p95_ms=0.012, p99_ms=0.101, worst_ms=0.176
+stage=map_wait, samples=1200, p50_ms=6.333, p95_ms=7.829, p99_ms=8.955, worst_ms=9.642
+stage=cpu_row_copy_unmap, samples=1200, p50_ms=1.393, p95_ms=3.841, p99_ms=4.526, worst_ms=5.494
+extended_pipeline_check=passed; generated owned window and authenticated QUIC loopback only.
+PACING_AB_RUN TOKIO
+capture_pacing=tokio_deadline
+pipeline=true, bounded_lock_wait=false, staged_readback=false, records=1200, changed=1167, repeats=33, no_updates=0, native_samples=1200, overlapping_captures=668, elapsed_s=23.618, records_fps=50.81, changed_fps=49.41, capture_ms=9893.264, encode_ms=15735.492, media_bytes=205012939
+validated_changed_decode_fps=49.39, receiver_elapsed_s=23.627, decoded_per_complete_second=[39, 50, 52, 49, 54, 46, 49, 50, 49, 49, 52, 50, 51, 51, 47, 50, 49, 44, 51, 52, 51, 52, 48], min=Some(39), scope=local_loopback_decode_not_presentation
+stage=capture_to_validated_decode, samples=1167, p50_ms=34.237, p95_ms=39.771, p99_ms=43.506, worst_ms=64.010
+stage=planned_wait, samples=1200, p50_ms=9.103, p95_ms=16.645, p99_ms=16.658, worst_ms=16.661
+stage=start_lateness, samples=1200, p50_ms=2.298, p95_ms=6.913, p99_ms=9.247, worst_ms=149.950
+stage=actual_capture_cadence, samples=1199, p50_ms=19.045, p95_ms=23.684, p99_ms=27.244, worst_ms=54.995
+stage=native_capture, samples=1200, p50_ms=8.329, p95_ms=10.898, p99_ms=13.721, worst_ms=44.451
+stage=encoder_queue, samples=1200, p50_ms=0.052, p95_ms=0.133, p99_ms=0.262, worst_ms=1.682
+stage=encode, samples=1200, p50_ms=14.229, p95_ms=16.112, p99_ms=17.203, worst_ms=19.032
+stage=publication_delay, samples=1200, p50_ms=1.718, p95_ms=6.933, p99_ms=10.063, worst_ms=13.366
+stage=local_delivery, samples=1167, p50_ms=2.014, p95_ms=2.469, p99_ms=2.741, worst_ms=3.247
+stage=viewer_decode, samples=1167, p50_ms=6.543, p95_ms=8.214, p99_ms=9.034, worst_ms=10.368
+capture_contention_polls=2, affected_attempts=1
+staged_map_polls=0, staged_wait_ms=0.000
+stage=staged_interpoll_wait, samples=1200, p50_ms=0.000, p95_ms=0.000, p99_ms=0.000, worst_ms=0.000
+stage=generation_notification_wait, samples=1200, p50_ms=0.000, p95_ms=0.000, p99_ms=3.709, worst_ms=14.601
+stage=callback_contention_wait, samples=1200, p50_ms=0.000, p95_ms=0.000, p99_ms=0.000, worst_ms=0.044
+stage=native_consume, samples=1200, p50_ms=8.268, p95_ms=10.690, p99_ms=11.670, worst_ms=29.761
+stage=scale_submission, samples=1200, p50_ms=0.450, p95_ms=0.790, p99_ms=0.987, worst_ms=3.392
+stage=copy_submission, samples=1200, p50_ms=0.005, p95_ms=0.011, p99_ms=0.017, worst_ms=0.177
+stage=map_wait, samples=1200, p50_ms=6.464, p95_ms=8.292, p99_ms=9.307, worst_ms=10.086
+stage=cpu_row_copy_unmap, samples=1200, p50_ms=1.293, p95_ms=3.169, p99_ms=4.270, worst_ms=6.099
+extended_pipeline_check=passed; generated owned window and authenticated QUIC loopback only.
+PACING_AB_RUN NATIVE
+capture_pacing=private_waitable_timer
+pipeline=true, bounded_lock_wait=false, staged_readback=false, records=1200, changed=1169, repeats=31, no_updates=0, native_samples=1200, overlapping_captures=1126, elapsed_s=20.918, records_fps=57.37, changed_fps=55.88, capture_ms=10666.780, encode_ms=16612.629, media_bytes=205348035
+validated_changed_decode_fps=55.86, receiver_elapsed_s=20.927, decoded_per_complete_second=[43, 56, 53, 55, 56, 55, 54, 55, 59, 59, 58, 55, 59, 55, 57, 58, 57, 58, 57, 57], min=Some(43), scope=local_loopback_decode_not_presentation
+stage=capture_to_validated_decode, samples=1169, p50_ms=34.038, p95_ms=40.686, p99_ms=45.701, worst_ms=75.069
+stage=planned_wait, samples=1200, p50_ms=8.058, p95_ms=11.326, p99_ms=16.638, worst_ms=16.654
+stage=start_lateness, samples=1200, p50_ms=0.432, p95_ms=0.660, p99_ms=0.827, worst_ms=145.252
+stage=actual_capture_cadence, samples=1199, p50_ms=17.112, p95_ms=17.422, p99_ms=25.247, worst_ms=64.267
+stage=native_capture, samples=1200, p50_ms=8.491, p95_ms=14.248, p99_ms=16.921, worst_ms=47.219
+stage=encoder_queue, samples=1200, p50_ms=0.069, p95_ms=0.209, p99_ms=3.482, worst_ms=7.394
+stage=encode, samples=1200, p50_ms=14.401, p95_ms=16.401, p99_ms=17.335, worst_ms=18.947
+stage=publication_delay, samples=1200, p50_ms=2.365, p95_ms=7.033, p99_ms=10.932, worst_ms=18.603
+stage=local_delivery, samples=1169, p50_ms=1.993, p95_ms=2.428, p99_ms=2.759, worst_ms=3.176
+stage=viewer_decode, samples=1169, p50_ms=6.721, p95_ms=8.521, p99_ms=9.366, worst_ms=11.247
+capture_contention_polls=4, affected_attempts=3
+staged_map_polls=0, staged_wait_ms=0.000
+stage=staged_interpoll_wait, samples=1200, p50_ms=0.000, p95_ms=0.000, p99_ms=0.000, worst_ms=0.000
+stage=generation_notification_wait, samples=1200, p50_ms=0.000, p95_ms=4.821, p99_ms=7.780, worst_ms=11.622
+stage=callback_contention_wait, samples=1200, p50_ms=0.000, p95_ms=0.000, p99_ms=0.000, worst_ms=16.962
+stage=native_consume, samples=1200, p50_ms=8.268, p95_ms=10.630, p99_ms=11.532, worst_ms=37.304
+stage=scale_submission, samples=1200, p50_ms=0.477, p95_ms=0.914, p99_ms=1.112, worst_ms=2.623
+stage=copy_submission, samples=1200, p50_ms=0.005, p95_ms=0.011, p99_ms=0.015, worst_ms=0.092
+stage=map_wait, samples=1200, p50_ms=6.357, p95_ms=8.308, p99_ms=9.450, worst_ms=9.909
+stage=cpu_row_copy_unmap, samples=1200, p50_ms=1.257, p95_ms=2.774, p99_ms=3.526, worst_ms=4.511
+extended_pipeline_check=passed; generated owned window and authenticated QUIC loopback only.
+PRECISE_PACING_ABBA_PASS

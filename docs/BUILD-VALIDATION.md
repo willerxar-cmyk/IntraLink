@@ -649,3 +649,28 @@ unique source ownership after completion. Repeat 1200-record WGC loopback
 and native fidelity diagnostics; no actual remote presentation or WAN claim.
 
 Evidence: benchmarks/desktop-persistent-jpeg-workers-20261129.txt.
+
+## Explicit Windows private high-resolution capture pacing diagnostic
+
+In a full Windows WGC build (no NVENC/CUDA requirement), compare the same
+extended generated-window pipeline with and without --precise-pacing:
+
+    intralink desktop-profile-check --pipeline --pipeline-records 1200
+    intralink desktop-profile-check --pipeline --pipeline-records 1200 --precise-pacing
+
+The second command requires explicit extended mode; keep ordinary short
+and fidelity/lock/staged comparisons unchanged. The diagnostic reuses one
+private unnamed high-resolution Windows timer on its owner thread, with
+one bounded request and a per-request completion. Absolute deadlines are
+checked with the monotonic clock; an interrupted select retains the exact
+in-flight response rather than treating an old wake as a new deadline.
+Native waits are issued in slices of at most 20 ms (the adapter retains
+its existing bounded OS wait and early-signal checks). Join the worker
+on cancellation/error. No global timer resolution change, spin loop,
+permission change, capture-start guard change or production runtime policy.
+Failure to create/use the explicitly selected native timer is reported,
+not silently downgraded. Alternate runs of both modes; report actual
+capture cadence/lateness, changed decodes and capture-to-decode age.
+Use the ignored real Windows timer cancellation test explicitly.
+No real monitor, physical input, remote peer, or WAN qualification.
+See benchmarks/desktop-private-pacing-20261129.txt.

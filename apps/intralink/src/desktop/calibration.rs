@@ -42,6 +42,9 @@ pub struct ProfileCheckArgs {
     /// Without this option, retain the short serial/overlap comparison.
     #[arg(long, requires = "pipeline", value_parser = clap::value_parser!(u16).range(60..=1200))]
     pipeline_records: Option<u16>,
+    /// Use a private native Windows waitable timer for the extended local pipeline.
+    #[arg(long, requires = "pipeline_records")]
+    precise_pacing: bool,
     /// Compare every decoded pixel against an owned local captured reference (not a benchmark).
     #[arg(long, conflicts_with_all = ["host", "encoder", "hardware", "slots", "pipeline"])]
     visual: bool,
@@ -63,6 +66,7 @@ impl ProfileCheckArgs {
                     self.capture_lock,
                     self.staged_readback,
                     self.pipeline_records,
+                    self.precise_pacing,
                 )
             });
             #[cfg(not(all(target_os = "windows", feature = "wgc-preview")))]
@@ -433,6 +437,38 @@ mod tests {
             ])
             .is_err()
         );
+    }
+
+    #[test]
+    fn native_pacing_requires_explicit_extended_pipeline() {
+        let default =
+            DiagnosticCli::try_parse_from(["test", "--pipeline", "--pipeline-records", "1200"])
+                .unwrap();
+        assert!(!default.args.precise_pacing);
+        let selected = DiagnosticCli::try_parse_from([
+            "test",
+            "--pipeline",
+            "--pipeline-records",
+            "1200",
+            "--precise-pacing",
+        ])
+        .unwrap();
+        assert!(selected.args.precise_pacing);
+        for args in [
+            vec!["test", "--precise-pacing"],
+            vec!["test", "--pipeline", "--precise-pacing"],
+            vec!["test", "--pipeline-records", "1200", "--precise-pacing"],
+            vec![
+                "test",
+                "--pipeline",
+                "--pipeline-records",
+                "1200",
+                "--precise-pacing",
+                "--visual",
+            ],
+        ] {
+            assert!(DiagnosticCli::try_parse_from(args).is_err());
+        }
     }
 
     #[test]
