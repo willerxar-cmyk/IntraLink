@@ -30,6 +30,11 @@ PHASE_DIGESTS = (
     "2e90074a20603e36", "fb9b8d7d76d33d36",
 )
 QPS = (18, 12, 0)
+QUALIFIED_QPS = (0, 12, 18, 24, 30, 36, 42)
+QUALIFIED_PRESETS = ("ultrafast", "veryfast", "fast")
+HISTORIC_JPEG_Q75 = {"rgb_psnr_db": 29.422, "payload_bytes": 31034970}
+HISTORIC_JPEG_Q75_TOLERANCE = {"rgb_psnr_db": 0.0005, "payload_bytes": 0}
+QUALITY_MATCH_TOLERANCE_DB = 0.5
 PROCESS_TIMEOUT = 120
 OUTPUT_LIMIT = 16 * 1024
 
@@ -162,6 +167,33 @@ def complete_metrics(state):
     }
 
 
+def historic_jpeg_q75_comparison(rgb_psnr_db, payload_bytes):
+    """Compare measured totals with the historic JPEG Q75 reference, not a qualification."""
+    quality_delta = (rgb_psnr_db - HISTORIC_JPEG_Q75["rgb_psnr_db"]
+                     if isinstance(rgb_psnr_db, (int, float)) else rgb_psnr_db)
+    quality_matches = (isinstance(quality_delta, (int, float))
+                       and abs(quality_delta) <= HISTORIC_JPEG_Q75_TOLERANCE["rgb_psnr_db"])
+    bytes_delta = payload_bytes - HISTORIC_JPEG_Q75["payload_bytes"]
+    bytes_match = abs(bytes_delta) <= HISTORIC_JPEG_Q75_TOLERANCE["payload_bytes"]
+    equal_within_tolerance = quality_matches and bytes_match
+    near_quality = (isinstance(quality_delta, (int, float))
+                    and abs(quality_delta) <= QUALITY_MATCH_TOLERANCE_DB)
+    return {
+        "reference": HISTORIC_JPEG_Q75,
+        "tolerance": HISTORIC_JPEG_Q75_TOLERANCE,
+        "actual": {"rgb_psnr_db": rgb_psnr_db, "payload_bytes": payload_bytes},
+        "delta": {"rgb_psnr_db": quality_delta, "payload_bytes": bytes_delta},
+        "equal_within_tolerance": equal_within_tolerance,
+        "quality_match_tolerance_db": QUALITY_MATCH_TOLERANCE_DB,
+        "quality_match_within_db": near_quality,
+        "payload_ratio_to_jpeg": payload_bytes / HISTORIC_JPEG_Q75["payload_bytes"],
+        "quality_at_least_jpeg": rgb_psnr_db == "inf" or (
+            isinstance(quality_delta, (int, float)) and quality_delta >= 0
+        ),
+        "status": "equal_within_tolerance" if equal_within_tolerance else "not_equal",
+    }
+
+
 def ffprobe_json(ffprobe, arguments):
     output, _ = run([ffprobe, "-v", "error", *arguments, "-of", "json"])
     return json.loads(output)
@@ -247,15 +279,15 @@ def unavailable(error):
     ))
 
 
-def compare_qp(ffmpeg, ffprobe, source, directory, qp):
+def compare_qp(ffmpeg, ffprobe, source, directory, qp, preset, compare_historic_jpeg_q75):
     encoded = directory / f"libx264rgb-qp{qp}.h264"
     options = [
-        "-c:v", "libx264rgb", "-preset", "ultrafast", "-tune", "zerolatency",
+        "-c:v", "libx264rgb", "-preset", preset, "-tune", "zerolatency",
         "-qp", str(qp), "-g", str(FPS), "-keyint_min", str(FPS), "-bf", "0",
         "-profile:v", "high444", "-x264-params", "scenecut=0:open-gop=0",
     ]
     row = {
-        "encoder": "libx264rgb", "qp": qp, "input_pixel_format": "rgb24",
+        "encoder": "libx264rgb", "qp": qp, "preset": preset, "input_pixel_format": "rgb24",
         "expected_coded_pixel_format": "gbrp",
         "expected_profile": "High 4:4:4 Predictive", "options": options,
     }
@@ -273,7 +305,7 @@ def compare_qp(ffmpeg, ffprobe, source, directory, qp):
         if qp == 0 and metrics["rgb_mae"] != 0:
             raise ValueError("QP 0 did not preserve exact RGB")
         payload_bytes = encoded.stat().st_size
-        return {
+        result = {
             **row, "status": "ok", "stream": stream, **metrics,
             "payload_bytes": payload_bytes,
             "actual_payload_bps": payload_bytes * 8 * FPS / FRAMES,
@@ -282,6 +314,11 @@ def compare_qp(ffmpeg, ffprobe, source, directory, qp):
             "encode_wall_ms": round(encode_seconds * 1000, 3),
             "decode_wall_ms": round(decode_seconds * 1000, 3),
         }
+        if compare_historic_jpeg_q75:
+            result["historic_jpeg_q75_comparison"] = historic_jpeg_q75_comparison(
+                result["rgb_psnr_db"], payload_bytes,
+            )
+        return result
     except UnsupportedProfile as error:
         return {**row, "status": "unsupported", "error": str(error)[:OUTPUT_LIMIT]}
     except (CommandError, KeyError, OSError, ValueError, json.JSONDecodeError) as error:
@@ -289,10 +326,28 @@ def compare_qp(ffmpeg, ffprobe, source, directory, qp):
         return {**row, "status": status, "error": str(error)[:OUTPUT_LIMIT]}
 
 
-def main():
+def build_parser():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output", type=Path, required=True, help="New JSON report path")
+    parser.add_argument(
+        "--qp", dest="qps", type=int, choices=QUALIFIED_QPS, action="append",
+        help="QP to run; repeat to select from 0, 12, 18, 24, 30, 36, or 42 (default: 18, 12, 0)",
+    )
+    parser.add_argument(
+        "--preset", choices=QUALIFIED_PRESETS, default="ultrafast",
+        help="libx264rgb preset (default: ultrafast)",
+    )
+    parser.add_argument(
+        "--compare-historic-jpeg-q75", action="store_true",
+        help="Compare actual RGB PSNR and payload bytes with historic JPEG Q75 (29.422 dB, 31034970 bytes)",
+    )
+    return parser
+
+
+def main():
+    parser = build_parser()
     args = parser.parse_args()
+    qps = tuple(dict.fromkeys(args.qps or QPS))
     if args.output.exists():
         parser.error("Refusing to overwrite report")
     if not args.output.parent.is_dir():
@@ -326,12 +381,23 @@ def main():
                 "ffmpeg": version.splitlines()[0], "width": WIDTH, "height": HEIGHT,
                 "fps": FPS, "frames": FRAMES, "source_phase_digests": list(PHASE_DIGESTS),
                 "quality_modes": "libx264rgb constant QP; lower is higher quality; QP 0 is lossless when the verified profile is available",
-                "results": [compare_qp(ffmpeg, ffprobe, source, directory, qp) for qp in QPS],
+                "selected_qps": list(qps), "selected_preset": args.preset,
+                "results": [
+                    compare_qp(ffmpeg, ffprobe, source, directory, qp, args.preset,
+                               args.compare_historic_jpeg_q75)
+                    for qp in qps
+                ],
                 "nvenc_444": {
                     "status": "not_tested",
                     "reason": "This tool makes no NVENC 4:4:4 support or quality claim without a separate explicit capability qualification.",
                 },
             }
+            if args.compare_historic_jpeg_q75:
+                report["historic_jpeg_q75"] = {
+                    "reference": HISTORIC_JPEG_Q75,
+                    "tolerance": HISTORIC_JPEG_Q75_TOLERANCE,
+                    "note": "Historical PSNR-only quality match within 0.5 dB; not perceptual equivalence. Payload ratio is independent. Exact equality uses the stricter tolerances.",
+                }
     rendered = json.dumps(report, indent=2, allow_nan=False) + "\n"
     with args.output.open("x", encoding="utf-8", newline="\n") as output:
         output.write(rendered)
