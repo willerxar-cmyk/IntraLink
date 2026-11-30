@@ -1,0 +1,154 @@
+# Raw RDC output: generated pinned direct WAN v15, fb46b46d0fb54782a33fc11f8d4f4c17b11dddc6
+Public ephemeral endpoint IDs and command lines omitted. All timestamps local per role; no synchronized clocks.
+
+## Linux->Windows FIN 101
+Role SEND PID=1085623
+V15_WAN_READY role=SEND registration_ms=535
+NATIVE_PEER_DIRECT_READY lane=peer
+V15_WAN_EVIDENCE send=true plan=FinAt(101) connected_ms=3105 direct_ms=3202 session_ms=10923 proof=Proof { credit: Evidence { receipts: 1200, peak: 4, peak_bytes: 131140, refills_while_outstanding: 1195, complete: true }, jobs: 102, reordered: 0, queue_peak: 2, joined: true, injected: true, authority_released: true, copy_peak: 32785, copies_released: true, retired_at: Some(100), retired_before: 104, repair_bytes: 65570, repaired: 4, primary_refills_after_retirement: 1097 }
+V15_WAN_PASS send=true plan=FinAt(101) records=1200 payload_bytes=39342000 repair_bytes=65570 copy_peak=32785 joined=true
+	User time (seconds): 1.21
+	System time (seconds): 0.80
+	Percent of CPU this job got: 8%
+	Elapsed (wall clock) time (h:mm:ss or m:ss): 0:23.91
+	Maximum resident set size (kbytes): 14208
+	Swaps: 0
+	Exit status: 0
+✅ Process completed with exit code 0 (runtime: 23.97s)
+Role RECEIVE PID=13844
+V15_WAN_READY role=RECEIVE registration_ms=656
+NATIVE_PEER_DIRECT_READY lane=peer
+V15_WAN_EVIDENCE send=false plan=FinAt(101) connected_ms=1394 direct_ms=1454 session_ms=10920 proof=Proof { credit: Evidence { receipts: 1200, peak: 4, peak_bytes: 131140, refills_while_outstanding: 1195, complete: true }, jobs: 102, reordered: 49, queue_peak: 2, joined: true, injected: false, authority_released: true, copy_peak: 65570, copies_released: true, retired_at: Some(100), retired_before: 104, repair_bytes: 65570, repaired: 4, primary_refills_after_retirement: 1097 }
+V15_WAN_PASS send=false plan=FinAt(101) records=1200 payload_bytes=39342000 repair_bytes=65570 copy_peak=65570 joined=true
+✅ Process completed with exit code 0 (runtime: 19.49s)
+
+## Windows->Linux reset 601
+Role SEND PID=26724
+V15_WAN_READY role=SEND registration_ms=595
+NATIVE_PEER_DIRECT_READY lane=peer
+V15_WAN_EVIDENCE send=true plan=ResetAt(601) connected_ms=78 direct_ms=190 session_ms=8289 proof=Proof { credit: Evidence { receipts: 1200, peak: 4, peak_bytes: 131140, refills_while_outstanding: 1195, complete: true }, jobs: 602, reordered: 0, queue_peak: 4, joined: true, injected: true, authority_released: true, copy_peak: 65570, copies_released: true, retired_at: Some(600), retired_before: 604, repair_bytes: 65570, repaired: 4, primary_refills_after_retirement: 597 }
+V15_WAN_PASS send=true plan=ResetAt(601) records=1200 payload_bytes=39342000 repair_bytes=65570 copy_peak=65570 joined=true
+✅ Process completed with exit code 0 (runtime: 14.82s)
+Role RECEIVE PID=1085847
+V15_WAN_READY role=RECEIVE registration_ms=552
+NATIVE_PEER_DIRECT_READY lane=peer
+V15_WAN_EVIDENCE send=false plan=ResetAt(601) connected_ms=1480 direct_ms=1538 session_ms=8247 proof=Proof { credit: Evidence { receipts: 1200, peak: 4, peak_bytes: 131140, refills_while_outstanding: 1195, complete: true }, jobs: 602, reordered: 299, queue_peak: 2, joined: true, injected: false, authority_released: true, copy_peak: 65553, copies_released: true, retired_at: Some(600), retired_before: 604, repair_bytes: 65570, repaired: 4, primary_refills_after_retirement: 597 }
+V15_WAN_PASS send=false plan=ResetAt(601) records=1200 payload_bytes=39342000 repair_bytes=65570 copy_peak=65553 joined=true
+	User time (seconds): 3.19
+	System time (seconds): 1.77
+	Percent of CPU this job got: 25%
+	Elapsed (wall clock) time (h:mm:ss or m:ss): 0:19.63
+	Maximum resident set size (kbytes): 14784
+	Swaps: 0
+	Exit status: 0
+✅ Process completed with exit code 0 (runtime: 19.68s)
+
+## Linux->Windows clean
+Role SEND PID=1085904
+V15_WAN_READY role=SEND registration_ms=550
+NATIVE_PEER_DIRECT_READY lane=peer
+V15_WAN_EVIDENCE send=true plan=Clean connected_ms=3106 direct_ms=3200 session_ms=7349 proof=Proof { credit: Evidence { receipts: 1200, peak: 4, peak_bytes: 131140, refills_while_outstanding: 1195, complete: true }, jobs: 1199, reordered: 0, queue_peak: 2, joined: true, injected: false, authority_released: true, copy_peak: 32785, copies_released: true, retired_at: None, retired_before: 0, repair_bytes: 0, repaired: 0, primary_refills_after_retirement: 0 }
+V15_WAN_PASS send=true plan=Clean records=1200 payload_bytes=39342000 repair_bytes=0 copy_peak=32785 joined=true
+	User time (seconds): 1.35
+	System time (seconds): 0.89
+	Percent of CPU this job got: 10%
+	Elapsed (wall clock) time (h:mm:ss or m:ss): 0:20.56
+	Maximum resident set size (kbytes): 14784
+	Swaps: 0
+	Exit status: 0
+✅ Process completed with exit code 0 (runtime: 20.61s)
+Role RECEIVE PID=27420
+V15_WAN_READY role=RECEIVE registration_ms=589
+NATIVE_PEER_DIRECT_READY lane=peer
+V15_WAN_EVIDENCE send=false plan=Clean connected_ms=1325 direct_ms=1384 session_ms=7344 proof=Proof { credit: Evidence { receipts: 1200, peak: 4, peak_bytes: 131140, refills_while_outstanding: 1195, complete: true }, jobs: 1199, reordered: 599, queue_peak: 2, joined: true, injected: false, authority_released: true, copy_peak: 65570, copies_released: true, retired_at: None, retired_before: 0, repair_bytes: 0, repaired: 0, primary_refills_after_retirement: 0 }
+V15_WAN_PASS send=false plan=Clean records=1200 payload_bytes=39342000 repair_bytes=0 copy_peak=65570 joined=true
+✅ Process completed with exit code 0 (runtime: 15.95s)
+
+## Windows->Linux FIN 1195
+Role SEND PID=28804
+V15_WAN_READY role=SEND registration_ms=576
+NATIVE_PEER_DIRECT_READY lane=peer
+V15_WAN_EVIDENCE send=true plan=FinAt(1195) connected_ms=77 direct_ms=171 session_ms=7001 proof=Proof { credit: Evidence { receipts: 1200, peak: 4, peak_bytes: 131140, refills_while_outstanding: 1195, complete: true }, jobs: 1196, reordered: 0, queue_peak: 4, joined: true, injected: true, authority_released: true, copy_peak: 65570, copies_released: true, retired_at: Some(1194), retired_before: 1198, repair_bytes: 65570, repaired: 4, primary_refills_after_retirement: 3 }
+V15_WAN_PASS send=true plan=FinAt(1195) records=1200 payload_bytes=39342000 repair_bytes=65570 copy_peak=65570 joined=true
+✅ Process completed with exit code 0 (runtime: 13.77s)
+Role RECEIVE PID=1085992
+V15_WAN_READY role=RECEIVE registration_ms=551
+NATIVE_PEER_DIRECT_READY lane=peer
+V15_WAN_EVIDENCE send=false plan=FinAt(1195) connected_ms=1560 direct_ms=1618 session_ms=7037 proof=Proof { credit: Evidence { receipts: 1200, peak: 4, peak_bytes: 131140, refills_while_outstanding: 1195, complete: true }, jobs: 1196, reordered: 596, queue_peak: 2, joined: true, injected: false, authority_released: true, copy_peak: 65570, copies_released: true, retired_at: Some(1194), retired_before: 1198, repair_bytes: 65570, repaired: 4, primary_refills_after_retirement: 3 }
+V15_WAN_PASS send=false plan=FinAt(1195) records=1200 payload_bytes=39342000 repair_bytes=65570 copy_peak=65570 joined=true
+	User time (seconds): 3.09
+	System time (seconds): 1.69
+	Percent of CPU this job got: 26%
+	Elapsed (wall clock) time (h:mm:ss or m:ss): 0:18.16
+	Maximum resident set size (kbytes): 14784
+	Swaps: 0
+	Exit status: 0
+✅ Process completed with exit code 0 (runtime: 18.21s)
+
+## Linux pre-Peer relocation full v15 PID=1079793
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 22.84s
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 48.14s
+test recovery_v15::async_striped::tests::async_striped_1200_records_bound_live_copies_and_keep_credit ... ASYNC_STRIPED_LONG records=1200 refills=1195 reordered=599 sender_copy_peak=65570 receiver_copy_peak=32785 copy_limit=196608 receiver_scratch=32768 logical_credit=131140 copies_released=true elapsed_ms=9331
+test recovery_v15::async_striped::tests::async_striped_boundary_fin_and_reset_repair_without_draining ... ASYNC_RECOVERY fault=FinAt(9) retired_at=8 repaired=4 repair_bytes=65570 post_retire_refills=13 receipts=24 joined=true
+ASYNC_RECOVERY fault=ResetAt(15) retired_at=14 repaired=4 repair_bytes=65570 post_retire_refills=7 receipts=24 joined=true
+test recovery_v15::async_striped::tests::async_striped_long_boundary_recovery_preserves_full_credit_and_exact_receipts ... ASYNC_LONG_RECOVERY fault=FinAt(101) records=1200 retired_at=100 repair_bytes=65570 post_retire_refills=1097 sender_copy_peak=65570 receiver_copy_peak=32785 elapsed_ms=9205
+ASYNC_LONG_RECOVERY fault=ResetAt(601) records=1200 retired_at=600 repair_bytes=65570 post_retire_refills=597 sender_copy_peak=65570 receiver_copy_peak=32785 elapsed_ms=8604
+ASYNC_LONG_RECOVERY fault=FinAt(1195) records=1200 retired_at=1194 repair_bytes=65570 post_retire_refills=3 sender_copy_peak=65570 receiver_copy_peak=32785 elapsed_ms=8572
+test recovery_v15::async_striped::tests::async_striped_long_partial_header_and_payload_remain_terminal ... ASYNC_LONG_TERMINAL fault=PartialHeaderAt(101) receipts=99 joined=true released=true
+ASYNC_LONG_TERMINAL fault=PartialPayloadAt(101) receipts=99 joined=true released=true
+test recovery_v15::async_striped::tests::async_striped_worker_failure_and_silence_join_without_success ... ASYNC_STRIPED_TERMINAL fault=WrongSequence sent_receipts=6 received_receipts=6 joined=true injected=true authority_released=true
+ASYNC_STRIPED_TERMINAL fault=Stall sent_receipts=7 received_receipts=7 joined=true injected=true authority_released=true
+test recovery_v15::async_striped::tests::async_striped_workers_reorder_across_records_and_join ... ASYNC_STRIPED_PASS records=24 refills=19 reordered=11 jobs=23 sender_queue_peak=4 receiver_queue_peak=2 joined=true
+test result: ok. 50 passed; 0 failed; 0 ignored; 0 measured; 165 filtered out; finished in 104.16s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 7 filtered out; finished in 0.00s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 2 filtered out; finished in 0.00s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 3 filtered out; finished in 0.00s
+    Finished `release` profile [optimized] target(s) in 1m 13s
+3c9bede8f2d43a439fc71fe1ed6bcc5b465dcfbac2ca0551542aa0685319105f  /home/willer/IntraLink-qualification-pinned-target/release/examples/wan_v15_acceptance
+✅ Process completed with exit code 0 (runtime: 252.76s)
+
+## Windows exact final full v15 PID=28880
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 11.49s
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 31.43s
+test recovery_v15::async_striped::tests::async_striped_1200_records_bound_live_copies_and_keep_credit ... ASYNC_STRIPED_LONG records=1200 refills=1195 reordered=599 sender_copy_peak=65570 receiver_copy_peak=32785 copy_limit=196608 receiver_scratch=32768 logical_credit=131140 copies_released=true elapsed_ms=3564
+test recovery_v15::async_striped::tests::async_striped_boundary_fin_and_reset_repair_without_draining ... ASYNC_RECOVERY fault=FinAt(9) retired_at=8 repaired=4 repair_bytes=65570 post_retire_refills=13 receipts=24 joined=true
+ASYNC_RECOVERY fault=ResetAt(15) retired_at=14 repaired=4 repair_bytes=65570 post_retire_refills=7 receipts=24 joined=true
+test recovery_v15::async_striped::tests::async_striped_long_boundary_recovery_preserves_full_credit_and_exact_receipts ... ASYNC_LONG_RECOVERY fault=FinAt(101) records=1200 retired_at=100 repair_bytes=65570 post_retire_refills=1097 sender_copy_peak=65570 receiver_copy_peak=32785 elapsed_ms=3521
+ASYNC_LONG_RECOVERY fault=ResetAt(601) records=1200 retired_at=600 repair_bytes=65570 post_retire_refills=597 sender_copy_peak=65570 receiver_copy_peak=32785 elapsed_ms=3213
+ASYNC_LONG_RECOVERY fault=FinAt(1195) records=1200 retired_at=1194 repair_bytes=65570 post_retire_refills=3 sender_copy_peak=65570 receiver_copy_peak=32785 elapsed_ms=3255
+test recovery_v15::async_striped::tests::async_striped_long_partial_header_and_payload_remain_terminal ... ASYNC_LONG_TERMINAL fault=PartialHeaderAt(101) receipts=99 joined=true released=true
+ASYNC_LONG_TERMINAL fault=PartialPayloadAt(101) receipts=99 joined=true released=true
+test recovery_v15::async_striped::tests::async_striped_worker_failure_and_silence_join_without_success ... ASYNC_STRIPED_TERMINAL fault=WrongSequence sent_receipts=6 received_receipts=6 joined=true injected=true authority_released=true
+ASYNC_STRIPED_TERMINAL fault=Stall sent_receipts=7 received_receipts=7 joined=true injected=true authority_released=true
+test recovery_v15::async_striped::tests::async_striped_workers_reorder_across_records_and_join ... ASYNC_STRIPED_PASS records=24 refills=19 reordered=11 jobs=23 sender_queue_peak=4 receiver_queue_peak=2 joined=true
+test result: ok. 50 passed; 0 failed; 0 ignored; 0 measured; 165 filtered out; finished in 78.72s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 7 filtered out; finished in 0.00s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 2 filtered out; finished in 0.00s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 3 filtered out; finished in 0.00s
+    Finished `release` profile [optimized] target(s) in 40.28s
+SHA256          270AE4F79BB4AA8B5297D821B1732BB624F24911D667EC89D58EAE36A5426F90       D:\IntraLink-validation-v020\...
+✅ Process completed with exit code 0 (runtime: 164.24s)
+
+## Linux exact final strict checks PID=1085189
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 19.62s
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 30.73s
+✅ Process completed with exit code 0 (runtime: 53.69s)
+
+## Linux exact final targeted async rerun PID=1086073
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 46.87s
+test recovery_v15::async_striped::tests::async_striped_1200_records_bound_live_copies_and_keep_credit ... ASYNC_STRIPED_LONG records=1200 refills=1195 reordered=599 sender_copy_peak=65570 receiver_copy_peak=32785 copy_limit=196608 receiver_scratch=32768 logical_credit=131140 copies_released=true elapsed_ms=10173
+test recovery_v15::async_striped::tests::async_striped_boundary_fin_and_reset_repair_without_draining ... ASYNC_RECOVERY fault=FinAt(9) retired_at=8 repaired=4 repair_bytes=65570 post_retire_refills=13 receipts=24 joined=true
+ASYNC_RECOVERY fault=ResetAt(15) retired_at=14 repaired=4 repair_bytes=65570 post_retire_refills=7 receipts=24 joined=true
+test recovery_v15::async_striped::tests::async_striped_long_boundary_recovery_preserves_full_credit_and_exact_receipts ... ASYNC_LONG_RECOVERY fault=FinAt(101) records=1200 retired_at=100 repair_bytes=65570 post_retire_refills=1097 sender_copy_peak=65570 receiver_copy_peak=32785 elapsed_ms=10083
+ASYNC_LONG_RECOVERY fault=ResetAt(601) records=1200 retired_at=600 repair_bytes=65570 post_retire_refills=597 sender_copy_peak=65570 receiver_copy_peak=32785 elapsed_ms=9650
+ASYNC_LONG_RECOVERY fault=FinAt(1195) records=1200 retired_at=1194 repair_bytes=65570 post_retire_refills=3 sender_copy_peak=65570 receiver_copy_peak=32785 elapsed_ms=10179
+test recovery_v15::async_striped::tests::async_striped_long_partial_header_and_payload_remain_terminal ... ASYNC_LONG_TERMINAL fault=PartialHeaderAt(101) receipts=99 joined=true released=true
+ASYNC_LONG_TERMINAL fault=PartialPayloadAt(101) receipts=99 joined=true released=true
+test recovery_v15::async_striped::tests::async_striped_worker_failure_and_silence_join_without_success ... ASYNC_STRIPED_TERMINAL fault=WrongSequence sent_receipts=6 received_receipts=6 joined=true injected=true authority_released=true
+ASYNC_STRIPED_TERMINAL fault=Stall sent_receipts=7 received_receipts=7 joined=true injected=true authority_released=true
+test recovery_v15::async_striped::tests::async_striped_workers_reorder_across_records_and_join ... ASYNC_STRIPED_PASS records=24 refills=19 reordered=11 jobs=23 sender_queue_peak=4 receiver_queue_peak=2 joined=true
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 206 filtered out; finished in 45.19s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 7 filtered out; finished in 0.00s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 2 filtered out; finished in 0.00s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 3 filtered out; finished in 0.00s
+✅ Process completed with exit code 0 (runtime: 92.24s)
