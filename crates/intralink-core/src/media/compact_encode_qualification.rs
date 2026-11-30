@@ -336,3 +336,157 @@ fn compact_decode_phase_release_comparison() {
         );
     }
 }
+
+// Frozen pre-optimization palette decoder for a same-process A/B comparison.
+fn reference_unpack<const WIDTH: usize>(
+    packed: &[u8],
+    colors: &[u32; MAX_COLORS],
+    pixels: &mut [u32],
+) {
+    for (&byte, group) in packed.iter().zip(pixels.chunks_mut(8 / WIDTH)) {
+        for (index, target) in group.iter_mut().enumerate() {
+            let shift = 8 - WIDTH * (index + 1);
+            *target = colors[usize::from((byte >> shift) & ((1 << WIDTH) - 1))];
+        }
+    }
+}
+
+fn reference_palette_decode(mode: u8, data: &[u8], pixels: &mut [u32]) {
+    assert_eq!(mode, PALETTE);
+    let count = usize::from(data[0]);
+    let offset = 1 + count * 3;
+    let packed = &data[offset..];
+    let mut colors = [0; MAX_COLORS];
+    for (target, rgb) in colors[..count]
+        .iter_mut()
+        .zip(data[1..offset].chunks_exact(3))
+    {
+        *target = rgb32(rgb);
+    }
+    match bits(count) {
+        1 => reference_unpack::<1>(packed, &colors, pixels),
+        2 => reference_unpack::<2>(packed, &colors, pixels),
+        4 => reference_unpack::<4>(packed, &colors, pixels),
+        _ => unreachable!(),
+    }
+}
+
+#[test]
+fn palette_full_groups_and_tails_match_independent_pixels() {
+    for count in 2usize..=16 {
+        let width = match count {
+            2 => 1,
+            3 | 4 => 2,
+            _ => 4,
+        };
+        let group = 8 / width;
+        let colors: Vec<[u8; 3]> = (0..count)
+            .map(|i| [i as u8, (i * 13 + 1) as u8, (i * 7 + 3) as u8])
+            .collect();
+        let base_len = count.div_ceil(group) * group;
+        for tail in 0..group {
+            for byte in 0u8..=255 {
+                let indices: Vec<usize> = (0..group)
+                    .map(|i| usize::from((byte >> (8 - width * (i + 1))) & ((1 << width) - 1)))
+                    .collect();
+                if indices.iter().any(|&i| i >= count) {
+                    continue;
+                }
+                let mut data = vec![count as u8];
+                for color in &colors {
+                    data.extend_from_slice(color);
+                }
+                // A zero-filled prefix followed by every valid full byte and
+                // a canonical partial byte exercises both expansion paths.
+                data.resize(data.len() + base_len / group, 0);
+                data.push(byte);
+                if tail != 0 {
+                    data.push(byte & (0xff << (8 - tail * width)));
+                }
+                let n = base_len + group + tail;
+                assert_eq!(validate(PALETTE, &data, n), Some(data.len()));
+                let expected: Vec<u32> = std::iter::repeat_n(0, base_len)
+                    .chain(indices.iter().copied())
+                    .chain(indices[..tail].iter().copied())
+                    .map(|i| u32::from_be_bytes([0, colors[i][0], colors[i][1], colors[i][2]]))
+                    .collect();
+                let mut actual = vec![u32::MAX; n];
+                decode(PALETTE, &data, &mut actual);
+                assert_eq!(actual, expected, "count={count} byte={byte} tail={tail}");
+            }
+        }
+    }
+}
+
+fn measure_palette_decoder(
+    corpus: &mut [DecodeTile],
+    count: usize,
+    decoder: fn(u8, &[u8], &mut [u32]),
+) -> f64 {
+    use std::{
+        hint::black_box,
+        time::{Duration, Instant},
+    };
+    let mut elapsed = Duration::ZERO;
+    let batch_size = corpus.len();
+    let mut checked = 0;
+    for start in (0..count).step_by(batch_size) {
+        let batch = &mut corpus[..(count - start).min(batch_size)];
+        for tile in batch.iter_mut() {
+            tile.output.fill(u32::MAX);
+        }
+        let clock = Instant::now();
+        for tile in batch.iter_mut() {
+            decoder(
+                black_box(tile.mode),
+                black_box(&tile.encoded),
+                black_box(&mut tile.output),
+            );
+        }
+        elapsed += clock.elapsed();
+        for tile in batch.iter() {
+            assert_eq!(black_box(tile.output.as_slice()), tile.expected.as_slice());
+            checked += tile.output.len();
+        }
+    }
+    assert!(checked >= count);
+    println!("COMPACT_PALETTE_PIXELS count={checked}");
+    elapsed.as_secs_f64() * 1000.0
+}
+
+#[test]
+#[ignore = "explicit optimized same-process palette decoder comparison"]
+fn compact_palette_decode_ab() {
+    const TILES: usize = 122_400;
+    for count in [2, 3, 4, 8, 16] {
+        let mut corpus = decode_phase_corpus(Some(count));
+        for tile in &corpus {
+            assert_eq!(
+                validate(tile.mode, &tile.encoded, tile.expected.len()),
+                Some(tile.encoded.len())
+            );
+        }
+        let mut timings = [Vec::new(), Vec::new()];
+        for trial in 0..3 {
+            for optimized in [trial % 2 == 1, trial % 2 != 1] {
+                let decoder = if optimized {
+                    decode
+                } else {
+                    reference_palette_decode
+                };
+                let ms = measure_palette_decoder(&mut corpus, TILES, decoder);
+                timings[usize::from(optimized)].push(ms);
+                println!(
+                    "COMPACT_PALETTE_TRIAL colors={count} optimized={optimized} trial={trial} tiles={TILES} ms={ms:.3}"
+                );
+            }
+        }
+        for values in &mut timings {
+            values.sort_by(f64::total_cmp);
+        }
+        println!(
+            "COMPACT_PALETTE_AB colors={count} tiles={TILES} reference_ms={:.3} optimized_ms={:.3} exact_pixels=true",
+            timings[0][1], timings[1][1]
+        );
+    }
+}

@@ -1,0 +1,141 @@
+IntraLink Compact palette decoder fixed-group optimization — 2026-11-30
+Base 1f67d8686f6020484a858c416da51894f8088e21.
+Production change limited to safe fixed-size expansion of already validated packed palette bytes; separate partial tail. No validator, encoder, wire, dependency, ALPN or feature changes.
+Frozen reference decoder versus actual decoder on identical local generated tile corpus, same process, alternating order across 3 trials per implementation. 122400 tiles and 123365813 exact pixel comparisons per trial, five palette sizes. Sentinel clear and exact independently packed RGB comparisons outside measured decoder interval. 3,672,000 tiles and 3,700,974,390 pixel comparisons per OS (7,344,000 tiles and 7,401,948,780 comparisons total), zero mismatches. Repeated synthetic data, not unique pixels, real capture, WAN, or end-to-end frame rate.
+New regular test covers valid full packed bytes and all partial tail lengths across palette counts 2..16; it passed baseline before the optimization (Windows PID26468); this is performance-only refactoring, not a bug fix or RED-GREEN claim.
+Patch SHA256 6244b81e1ea37faefac2745c1dc4398f01c8829000fa176ef93bc7dedf9dec58 verified across devices. Git blobs compact.rs 431dfff6458164fa83a60b2f2767c1ac0911c1c3 and compact_encode_qualification.rs 5e89ce067037fa4558cb7b007a59c649df26c864.
+Windows PID26220: fmt, strict Core Clippy, Core suite 175 passed/4 ignored (3.28s), explicit Release A/B 1 passed (2.56s), exit0. Linux PID1204701: fmt check, strict Core Clippy, Core suite 175 passed/4 ignored (10.99s), explicit Release A/B 1 passed (9.02s), exit0. Linux package-cache lock wait occurred; no exclusive host isolation claim. No independent reviewer or full workspace/product Release/WAN qualification in this cycle. Prior Rust CI 46492148662 completed failure (14 successful jobs; macOS media-core and resource-monitor cancelled). Cause not established.
+
+LINUX raw benchmark lines
+COMPACT_PALETTE_PIXELS count=123365813
+COMPACT_PALETTE_TRIAL colors=2 optimized=false trial=0 tiles=122400 ms=284.554
+COMPACT_PALETTE_PIXELS count=123365813
+COMPACT_PALETTE_TRIAL colors=2 optimized=true trial=0 tiles=122400 ms=104.438
+COMPACT_PALETTE_PIXELS count=123365813
+COMPACT_PALETTE_TRIAL colors=2 optimized=true trial=1 tiles=122400 ms=105.003
+COMPACT_PALETTE_PIXELS count=123365813
+COMPACT_PALETTE_TRIAL colors=2 optimized=false trial=1 tiles=122400 ms=287.815
+COMPACT_PALETTE_PIXELS count=123365813
+COMPACT_PALETTE_TRIAL colors=2 optimized=false trial=2 tiles=122400 ms=284.324
+COMPACT_PALETTE_PIXELS count=123365813
+COMPACT_PALETTE_TRIAL colors=2 optimized=true trial=2 tiles=122400 ms=104.270
+COMPACT_PALETTE_AB colors=2 tiles=122400 reference_ms=284.554 optimized_ms=104.438 exact_pixels=true
+COMPACT_PALETTE_PIXELS count=123365813
+COMPACT_PALETTE_TRIAL colors=3 optimized=false trial=0 tiles=122400 ms=384.574
+COMPACT_PALETTE_PIXELS count=123365813
+COMPACT_PALETTE_TRIAL colors=3 optimized=true trial=0 tiles=122400 ms=101.414
+COMPACT_PALETTE_PIXELS count=123365813
+COMPACT_PALETTE_TRIAL colors=3 optimized=true trial=1 tiles=122400 ms=101.370
+COMPACT_PALETTE_PIXELS count=123365813
+COMPACT_PALETTE_TRIAL colors=3 optimized=false trial=1 tiles=122400 ms=384.556
+COMPACT_PALETTE_PIXELS count=123365813
+COMPACT_PALETTE_TRIAL colors=3 optimized=false trial=2 tiles=122400 ms=383.255
+COMPACT_PALETTE_PIXELS count=123365813
+COMPACT_PALETTE_TRIAL colors=3 optimized=true trial=2 tiles=122400 ms=101.463
+COMPACT_PALETTE_AB colors=3 tiles=122400 reference_ms=384.556 optimized_ms=101.414 exact_pixels=true
+COMPACT_PALETTE_PIXELS count=123365813
+COMPACT_PALETTE_TRIAL colors=4 optimized=false trial=0 tiles=122400 ms=386.966
+COMPACT_PALETTE_PIXELS count=123365813
+COMPACT_PALETTE_TRIAL colors=4 optimized=true trial=0 tiles=122400 ms=101.479
+COMPACT_PALETTE_PIXELS count=123365813
+COMPACT_PALETTE_TRIAL colors=4 optimized=true trial=1 tiles=122400 ms=101.976
+COMPACT_PALETTE_PIXELS count=123365813
+COMPACT_PALETTE_TRIAL colors=4 optimized=false trial=1 tiles=122400 ms=385.292
+COMPACT_PALETTE_PIXELS count=123365813
+COMPACT_PALETTE_TRIAL colors=4 optimized=false trial=2 tiles=122400 ms=390.105
+COMPACT_PALETTE_PIXELS count=123365813
+COMPACT_PALETTE_TRIAL colors=4 optimized=true trial=2 tiles=122400 ms=95.115
+COMPACT_PALETTE_AB colors=4 tiles=122400 reference_ms=386.966 optimized_ms=101.479 exact_pixels=true
+COMPACT_PALETTE_PIXELS count=123365813
+COMPACT_PALETTE_TRIAL colors=8 optimized=false trial=0 tiles=122400 ms=307.094
+COMPACT_PALETTE_PIXELS count=123365813
+COMPACT_PALETTE_TRIAL colors=8 optimized=true trial=0 tiles=122400 ms=84.208
+COMPACT_PALETTE_PIXELS count=123365813
+COMPACT_PALETTE_TRIAL colors=8 optimized=true trial=1 tiles=122400 ms=84.352
+COMPACT_PALETTE_PIXELS count=123365813
+COMPACT_PALETTE_TRIAL colors=8 optimized=false trial=1 tiles=122400 ms=306.315
+COMPACT_PALETTE_PIXELS count=123365813
+COMPACT_PALETTE_TRIAL colors=8 optimized=false trial=2 tiles=122400 ms=305.738
+COMPACT_PALETTE_PIXELS count=123365813
+COMPACT_PALETTE_TRIAL colors=8 optimized=true trial=2 tiles=122400 ms=85.222
+COMPACT_PALETTE_AB colors=8 tiles=122400 reference_ms=306.315 optimized_ms=84.352 exact_pixels=true
+COMPACT_PALETTE_PIXELS count=123365813
+COMPACT_PALETTE_TRIAL colors=16 optimized=false trial=0 tiles=122400 ms=306.693
+COMPACT_PALETTE_PIXELS count=123365813
+COMPACT_PALETTE_TRIAL colors=16 optimized=true trial=0 tiles=122400 ms=85.294
+COMPACT_PALETTE_PIXELS count=123365813
+COMPACT_PALETTE_TRIAL colors=16 optimized=true trial=1 tiles=122400 ms=85.414
+COMPACT_PALETTE_PIXELS count=123365813
+COMPACT_PALETTE_TRIAL colors=16 optimized=false trial=1 tiles=122400 ms=305.151
+COMPACT_PALETTE_PIXELS count=123365813
+COMPACT_PALETTE_TRIAL colors=16 optimized=false trial=2 tiles=122400 ms=304.914
+COMPACT_PALETTE_PIXELS count=123365813
+COMPACT_PALETTE_TRIAL colors=16 optimized=true trial=2 tiles=122400 ms=84.899
+COMPACT_PALETTE_AB colors=16 tiles=122400 reference_ms=305.151 optimized_ms=85.294 exact_pixels=true
+
+WINDOWS raw benchmark lines
+COMPACT_PALETTE_PIXELS count=123365813
+COMPACT_PALETTE_TRIAL colors=2 optimized=false trial=0 tiles=122400 ms=72.001
+COMPACT_PALETTE_PIXELS count=123365813
+COMPACT_PALETTE_TRIAL colors=2 optimized=true trial=0 tiles=122400 ms=26.922
+COMPACT_PALETTE_PIXELS count=123365813
+COMPACT_PALETTE_TRIAL colors=2 optimized=true trial=1 tiles=122400 ms=26.466
+COMPACT_PALETTE_PIXELS count=123365813
+COMPACT_PALETTE_TRIAL colors=2 optimized=false trial=1 tiles=122400 ms=73.384
+COMPACT_PALETTE_PIXELS count=123365813
+COMPACT_PALETTE_TRIAL colors=2 optimized=false trial=2 tiles=122400 ms=71.027
+COMPACT_PALETTE_PIXELS count=123365813
+COMPACT_PALETTE_TRIAL colors=2 optimized=true trial=2 tiles=122400 ms=27.252
+COMPACT_PALETTE_AB colors=2 tiles=122400 reference_ms=72.001 optimized_ms=26.922 exact_pixels=true
+COMPACT_PALETTE_PIXELS count=123365813
+COMPACT_PALETTE_TRIAL colors=3 optimized=false trial=0 tiles=122400 ms=94.906
+COMPACT_PALETTE_PIXELS count=123365813
+COMPACT_PALETTE_TRIAL colors=3 optimized=true trial=0 tiles=122400 ms=29.145
+COMPACT_PALETTE_PIXELS count=123365813
+COMPACT_PALETTE_TRIAL colors=3 optimized=true trial=1 tiles=122400 ms=28.474
+COMPACT_PALETTE_PIXELS count=123365813
+COMPACT_PALETTE_TRIAL colors=3 optimized=false trial=1 tiles=122400 ms=99.493
+COMPACT_PALETTE_PIXELS count=123365813
+COMPACT_PALETTE_TRIAL colors=3 optimized=false trial=2 tiles=122400 ms=98.154
+COMPACT_PALETTE_PIXELS count=123365813
+COMPACT_PALETTE_TRIAL colors=3 optimized=true trial=2 tiles=122400 ms=27.961
+COMPACT_PALETTE_AB colors=3 tiles=122400 reference_ms=98.154 optimized_ms=28.474 exact_pixels=true
+COMPACT_PALETTE_PIXELS count=123365813
+COMPACT_PALETTE_TRIAL colors=4 optimized=false trial=0 tiles=122400 ms=98.584
+COMPACT_PALETTE_PIXELS count=123365813
+COMPACT_PALETTE_TRIAL colors=4 optimized=true trial=0 tiles=122400 ms=29.708
+COMPACT_PALETTE_PIXELS count=123365813
+COMPACT_PALETTE_TRIAL colors=4 optimized=true trial=1 tiles=122400 ms=28.164
+COMPACT_PALETTE_PIXELS count=123365813
+COMPACT_PALETTE_TRIAL colors=4 optimized=false trial=1 tiles=122400 ms=97.773
+COMPACT_PALETTE_PIXELS count=123365813
+COMPACT_PALETTE_TRIAL colors=4 optimized=false trial=2 tiles=122400 ms=96.975
+COMPACT_PALETTE_PIXELS count=123365813
+COMPACT_PALETTE_TRIAL colors=4 optimized=true trial=2 tiles=122400 ms=26.769
+COMPACT_PALETTE_AB colors=4 tiles=122400 reference_ms=97.773 optimized_ms=28.164 exact_pixels=true
+COMPACT_PALETTE_PIXELS count=123365813
+COMPACT_PALETTE_TRIAL colors=8 optimized=false trial=0 tiles=122400 ms=97.054
+COMPACT_PALETTE_PIXELS count=123365813
+COMPACT_PALETTE_TRIAL colors=8 optimized=true trial=0 tiles=122400 ms=27.206
+COMPACT_PALETTE_PIXELS count=123365813
+COMPACT_PALETTE_TRIAL colors=8 optimized=true trial=1 tiles=122400 ms=28.334
+COMPACT_PALETTE_PIXELS count=123365813
+COMPACT_PALETTE_TRIAL colors=8 optimized=false trial=1 tiles=122400 ms=97.213
+COMPACT_PALETTE_PIXELS count=123365813
+COMPACT_PALETTE_TRIAL colors=8 optimized=false trial=2 tiles=122400 ms=91.335
+COMPACT_PALETTE_PIXELS count=123365813
+COMPACT_PALETTE_TRIAL colors=8 optimized=true trial=2 tiles=122400 ms=26.124
+COMPACT_PALETTE_AB colors=8 tiles=122400 reference_ms=97.054 optimized_ms=27.206 exact_pixels=true
+COMPACT_PALETTE_PIXELS count=123365813
+COMPACT_PALETTE_TRIAL colors=16 optimized=false trial=0 tiles=122400 ms=92.619
+COMPACT_PALETTE_PIXELS count=123365813
+COMPACT_PALETTE_TRIAL colors=16 optimized=true trial=0 tiles=122400 ms=26.560
+COMPACT_PALETTE_PIXELS count=123365813
+COMPACT_PALETTE_TRIAL colors=16 optimized=true trial=1 tiles=122400 ms=26.716
+COMPACT_PALETTE_PIXELS count=123365813
+COMPACT_PALETTE_TRIAL colors=16 optimized=false trial=1 tiles=122400 ms=98.576
+COMPACT_PALETTE_PIXELS count=123365813
+COMPACT_PALETTE_TRIAL colors=16 optimized=false trial=2 tiles=122400 ms=95.699
+COMPACT_PALETTE_PIXELS count=123365813
+COMPACT_PALETTE_TRIAL colors=16 optimized=true trial=2 tiles=122400 ms=26.574
+COMPACT_PALETTE_AB colors=16 tiles=122400 reference_ms=95.699 optimized_ms=26.574 exact_pixels=true

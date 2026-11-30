@@ -2147,3 +2147,6 @@ Code d1878b3ad34eef20872956ebfb3e13b8f6dd9b59. 14 sender-side malformed reply/bi
 
 ### 2026-11-30 — Compact local phase qualification
 Added test-only generated RGB benchmark and regular exact-output check. Linux 18 trials across six workloads, 30,600 tiles each, 555,143,850 exact pixel comparisons; separate validation/clear/decode/compare timings. Prior banded encode repeat median 1104.811/287.535 ms, palette 1523.822/1518.783 ms. Core 174 passed, 3 ignored on each OS, fmt and strict Core Clippy passed. Windows timing not compared under other builds. No runtime, transport, dependency or product change. See benchmarks/compact-decode-phases-20261130.txt.
+
+### 2026-11-30 — Compact fixed-group palette decode
+Safe fixed-array unpack with separate tail; no change to palette validation, encoder, wire or dependencies. Same-process Release A/B: Windows 2.67–3.60x and Linux 2.72–3.81x on 2/3/4/8/16-color synthetic tiles. Both Core suites 175 passed/4 ignored, strict Core Clippy and fmt pass; explicit benchmark pass, 7,401,948,780 repeated exact pixel comparisons across both OS, no mismatches. See benchmarks/compact-palette-decode-ab-20261130.txt. This is local codec performance, not sustained FPS or full product qualification.

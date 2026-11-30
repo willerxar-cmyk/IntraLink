@@ -192,13 +192,28 @@ fn valid_indices(packed: &[u8], count: usize) -> bool {
     }
 }
 
-fn unpack<const WIDTH: usize>(packed: &[u8], colors: &[u32; MAX_COLORS], pixels: &mut [u32]) {
-    // Fixed widths let the compiler avoid variable division/modulo per pixel.
-    // chunks_mut also covers the validated partial last byte.
-    for (&byte, group) in packed.iter().zip(pixels.chunks_mut(8 / WIDTH)) {
-        for (index, target) in group.iter_mut().enumerate() {
+fn unpack<const WIDTH: usize, const GROUP: usize>(
+    packed: &[u8],
+    colors: &[u32; MAX_COLORS],
+    pixels: &mut [u32],
+) {
+    debug_assert_eq!(WIDTH * GROUP, 8);
+    // Expand complete bytes into fixed-size pixel arrays. The compiler can
+    // unroll the constant shifts; only the final partial byte needs a loop.
+    let (groups, tail) = pixels.as_chunks_mut::<GROUP>();
+    let full_bytes = groups.len();
+    let mask = (1 << WIDTH) - 1;
+    for (&byte, group) in packed.iter().zip(groups) {
+        *group = std::array::from_fn(|index| {
             let shift = 8 - WIDTH * (index + 1);
-            *target = colors[usize::from((byte >> shift) & ((1 << WIDTH) - 1))];
+            colors[usize::from((byte >> shift) & mask)]
+        });
+    }
+    if !tail.is_empty() {
+        let byte = packed[full_bytes];
+        for (index, target) in tail.iter_mut().enumerate() {
+            let shift = 8 - WIDTH * (index + 1);
+            *target = colors[usize::from((byte >> shift) & mask)];
         }
     }
 }
@@ -265,9 +280,9 @@ pub(super) fn decode(mode: u8, data: &[u8], pixels: &mut [u32]) {
                 *target = rgb32(rgb);
             }
             match width {
-                1 => unpack::<1>(packed, &colors, pixels),
-                2 => unpack::<2>(packed, &colors, pixels),
-                4 => unpack::<4>(packed, &colors, pixels),
+                1 => unpack::<1, 8>(packed, &colors, pixels),
+                2 => unpack::<2, 4>(packed, &colors, pixels),
+                4 => unpack::<4, 2>(packed, &colors, pixels),
                 _ => unreachable!("validated palette width"),
             }
         }
