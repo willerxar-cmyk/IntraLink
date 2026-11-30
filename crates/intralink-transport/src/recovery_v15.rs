@@ -16,6 +16,9 @@ mod alpn_tests;
 mod quic;
 #[path = "recovery_v15_receive.rs"]
 pub mod receive;
+#[cfg(test)]
+#[path = "recovery_v15_sliding_lab.rs"]
+mod sliding_lab;
 #[path = "recovery_v15_wire.rs"]
 pub mod wire;
 
