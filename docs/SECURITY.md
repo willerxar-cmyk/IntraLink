@@ -966,3 +966,8 @@ Test-only profile 0x1529 observes an actual secondary boundary FIN/reset, joins 
 ### 2026-11-30 — observed STOP hostile-peer gate (experimental)
 
 Profile 0x152c requires both independently observed exact secondary QUIC STOP and an exact context-bound retirement at an admitted full-window pair boundary. Independent raw peers verify terminal rejection of early retirement, wrong receipt/context/oldest/lane/mask/epoch, duplicate repair, repeated retirement, partial data, primary reset, wrong retirement echo and corrupt repair. Valid first repair is not replayed; corrupt bytes never receive a validated receipt. These are bounded generated fixture scenarios, not comprehensive hostile product qualification or proof of arbitrary physical failure recovery. See benchmarks/desktop-wan-v15-adversarial-20261130.txt. No production ALPN or grant change.
+
+
+### 2026-11-30 — live cross-session replay and malformed admission (experimental)
+
+The 0x152c raw-peer suite now rejects eight independent malformed opening/binding vectors before credit, a premature repair, actual observed STOP without retirement, silent repair and primary reset with a full outstanding window. A live authenticated QUIC session supplies its real secondary binding to a second connection using identical endpoint pins; the second has a distinct independently derived exporter context, rejects the stale binding without admission, and does not poison the first session. Both controllers release authority and copies and join workers. This establishes bounded connection isolation for the tested generated profile, not a physical-path or hostile production proof. Exact End/EndReceipt/FIN in this prolonged profile and variable extents remain open. No runtime grant, ALPN or dependency change.
