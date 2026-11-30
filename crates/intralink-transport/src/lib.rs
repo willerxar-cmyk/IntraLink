@@ -28,6 +28,8 @@ pub mod recovery_v15;
 pub mod stripe_window;
 #[cfg(feature = "lan-fixture")]
 pub mod striped_fixture;
+#[cfg(feature = "lan-fixture")]
+pub mod wan_media_fixture;
 
 use intralink_core::network::{MAX_CANDIDATES, select_candidates};
 

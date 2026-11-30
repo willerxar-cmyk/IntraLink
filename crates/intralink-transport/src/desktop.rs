@@ -105,6 +105,8 @@ pub struct H264Frame {
 
 mod bound;
 use bound::BoundSession;
+#[cfg(feature = "lan-fixture")]
+pub(crate) use bound::serve_bound_connection_observed;
 pub use bound::{
     BoundHostPolicy, bind_bound_view, bind_parallel_bound_view, serve_bound_connection,
     serve_bound_view, serve_bound_view_observed, serve_bound_view_observed_with_waiter,

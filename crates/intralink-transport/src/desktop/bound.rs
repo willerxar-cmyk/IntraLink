@@ -256,6 +256,40 @@ pub async fn serve_bound_connection(
     .await
 }
 
+/// Generated-only WAN qualification hook. Identical bound v13 policy and
+/// native direct admission, with local host telemetry retained after End.
+#[cfg(feature = "lan-fixture")]
+pub(crate) async fn serve_bound_connection_observed(
+    connection: crate::online::RoutedConnection,
+    approved: EndpointId,
+    config: VideoConfig,
+    source: mpsc::Sender<CaptureRequest>,
+    binding: DisplayBinding,
+) -> Result<(Stats, HostMediaTelemetry)> {
+    let observation = std::sync::Mutex::new(None);
+    let stats = Box::pin(serve_media_connection(
+        connection.into_parts(),
+        approved,
+        SessionProfile::Desktop(config, ViewProtocol::Bounded),
+        source,
+        &mut TokioWait,
+        false,
+        Some(BoundSession {
+            binding,
+            parallel: false,
+            limit: LocalCreditLimit::MAX,
+            adaptive: false,
+            observation: Some(&observation),
+        }),
+    ))
+    .await?;
+    let telemetry = observation
+        .into_inner()
+        .map_err(|_| anyhow::anyhow!("WAN fixture host observation poisoned"))?
+        .context("Missing completed WAN fixture observation")?;
+    Ok((stats, telemetry))
+}
+
 /// The explicit relay target never resolves a saved route or downgrades.
 pub async fn view_bound_online<F, Fut, B, P>(
     endpoint: &Endpoint,

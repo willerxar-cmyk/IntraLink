@@ -28,3 +28,7 @@ required-features = ["lan-fixture"]
 [[example]]
 name = "striped_media_acceptance"
 required-features = ["lan-fixture"]
+
+[[example]]
+name = "wan_media_acceptance"
+required-features = ["lan-fixture"]
