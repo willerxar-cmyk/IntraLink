@@ -1,0 +1,432 @@
+IntraLink V15 independent terminal qualification, 2026-11-30
+Tested source cc976700bc7f3a4d2afb4041c8938f7e9e032675; tree 1d957972c2a538325c850827bab306959d2d8666.
+Raw cargo output; PowerShell may wrap native stderr progress in NativeCommandError records; explicit chain exit status is authoritative.
+
+===== Linux targeted PID1139392 exit0 =====
+   Compiling intralink-transport v0.22.0 (/home/willer/IntraLink-tile-recycle-qualification-20261130/crates/intralink-transport)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 28.84s
+     Running unittests src/lib.rs (/home/willer/IntraLink-qualification-pinned-target/debug/deps/intralink_transport-513630fb89c9b798)
+
+running 2 tests
+test recovery_v15::async_striped::adversary::terminal::async_striped_independent_terminal_data_rejected ... ASYNC_RAW_TERMINAL_REJECT Data(WrongLast) receipts=1200 repairs=0 reason=Wrong async End
+ASYNC_RAW_TERMINAL_REJECT Data(PartialControl) receipts=1200 repairs=0 reason=stream finished early (17 bytes read)
+ASYNC_RAW_TERMINAL_REJECT Data(TrailingByte) receipts=1200 repairs=0 reason=Trailing byte before FIN
+ASYNC_RAW_TERMINAL_REJECT Data(MissingFin) receipts=1200 repairs=0 reason=Async receiver session deadline: deadline has elapsed
+ok
+test recovery_v15::async_striped::adversary::terminal::async_striped_independent_terminal_feedback_rejected ... ASYNC_RAW_TERMINAL_REJECT Feedback(WrongLast) receipts=1200 repairs=0 reason=Wrong async terminal receipt
+ASYNC_RAW_TERMINAL_REJECT Feedback(PartialControl) receipts=1200 repairs=0 reason=stream finished early (17 bytes read)
+ASYNC_RAW_TERMINAL_REJECT Feedback(TrailingByte) receipts=1200 repairs=0 reason=Trailing byte before FIN
+ASYNC_RAW_TERMINAL_REJECT Feedback(MissingFin) receipts=1200 repairs=0 reason=Async sender session deadline: deadline has elapsed
+ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 222 filtered out; finished in 76.85s
+
+     Running tests/display_binding.rs (/home/willer/IntraLink-qualification-pinned-target/debug/deps/display_binding-1f49d72f7bd48e24)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 7 filtered out; finished in 0.00s
+
+     Running tests/dual_capability.rs (/home/willer/IntraLink-qualification-pinned-target/debug/deps/dual_capability-300a9d2a9647fd19)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 2 filtered out; finished in 0.00s
+
+     Running tests/multi_host.rs (/home/willer/IntraLink-qualification-pinned-target/debug/deps/multi_host-16f09c83024d0462)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 3 filtered out; finished in 0.00s
+
+===== Windows targeted PID28612 exit0 =====
+cargo :    Compiling intralink-transport v0.22.0
+(D:\IntraLink-tile-recycle-qualification-20261130\crates\intralink-transport)
+No linha:1 caractere:280
++ ... TEXITCODE}; cargo +1.96.0 test --locked -p intralink-transport --feat ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (   Compiling in...link-transport):String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 23.24s
+     Running unittests src\lib.rs
+(D:\IntraLink-validation-v020\target\debug\deps\intralink_transport-19ead297e6ac88e3.exe)
+
+running 2 tests
+test recovery_v15::async_striped::adversary::terminal::async_striped_independent_terminal_data_rejected ... ASYNC_RAW_TERMINAL_REJECT Data(WrongLast) receipts=1200 repairs=0 reason=Wrong async End
+ASYNC_RAW_TERMINAL_REJECT Data(PartialControl) receipts=1200 repairs=0 reason=stream finished early (17 bytes read)
+ASYNC_RAW_TERMINAL_REJECT Data(TrailingByte) receipts=1200 repairs=0 reason=Trailing byte before FIN
+ASYNC_RAW_TERMINAL_REJECT Data(MissingFin) receipts=1200 repairs=0 reason=Async receiver session deadline: deadline has elapsed
+ok
+test recovery_v15::async_striped::adversary::terminal::async_striped_independent_terminal_feedback_rejected ... ASYNC_RAW_TERMINAL_REJECT Feedback(WrongLast) receipts=1200 repairs=0 reason=Wrong async terminal receipt
+ASYNC_RAW_TERMINAL_REJECT Feedback(PartialControl) receipts=1200 repairs=0 reason=stream finished early (17 bytes read)
+ASYNC_RAW_TERMINAL_REJECT Feedback(TrailingByte) receipts=1200 repairs=0 reason=Trailing byte before FIN
+ASYNC_RAW_TERMINAL_REJECT Feedback(MissingFin) receipts=1200 repairs=0 reason=Async sender session deadline: deadline has elapsed
+ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 222 filtered out; finished in 45.52s
+
+     Running tests\display_binding.rs
+(D:\IntraLink-validation-v020\target\debug\deps\display_binding-fbea259986915a53.exe)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 7 filtered out; finished in 0.00s
+
+     Running tests\dual_capability.rs
+(D:\IntraLink-validation-v020\target\debug\deps\dual_capability-f3ef36c995b208e1.exe)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 2 filtered out; finished in 0.00s
+
+     Running tests\multi_host.rs (D:\IntraLink-validation-v020\target\debug\deps\multi_host-11410739f2e429e0.exe)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 3 filtered out; finished in 0.00s
+
+===== Linux final PID1139766 exit0 =====
+FMT
+CLIPPY
+    Checking intralink-transport v0.22.0 (/home/willer/IntraLink-tile-recycle-qualification-20261130/crates/intralink-transport)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 20.88s
+NO_DEFAULT
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.57s
+V15_FULL
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.49s
+     Running unittests src/lib.rs (/home/willer/IntraLink-qualification-pinned-target/debug/deps/intralink_transport-513630fb89c9b798)
+
+running 59 tests
+test recovery_v15::alpn_tests::mixed_v14_v15_alpn_never_opens_a_session ... ok
+test recovery_v15::async_striped::adversary::admission::async_striped_independent_rejects_live_cross_session_binding ... ASYNC_RAW_LIVE_REPLAY_REJECT same_pins=true distinct_contexts=true rejected_receipts=0 surviving_receipts=2 released=true
+ok
+test recovery_v15::async_striped::adversary::admission::async_striped_independent_rejects_malformed_admission ... ASYNC_RAW_ADMISSION_REJECT WrongIdentity receipts=0 credits=0 copies=0 reason=Exact SessionOpen offer
+ASYNC_RAW_ADMISSION_REJECT WrongProfile receipts=0 credits=0 copies=0 reason=Exact SessionOpen offer
+ASYNC_RAW_ADMISSION_REJECT ZeroNonce receipts=0 credits=0 copies=0 reason=Exact SessionOpen offer
+ASYNC_RAW_ADMISSION_REJECT PartialOffer receipts=0 credits=0 copies=0 reason=stream finished early (80 bytes read)
+ASYNC_RAW_ADMISSION_REJECT WrongEcho receipts=0 credits=0 copies=0 reason=Exact SessionOpen echo
+ASYNC_RAW_ADMISSION_REJECT WrongPrimaryBinding receipts=0 credits=0 copies=0 reason=Exact primary binding echo
+ASYNC_RAW_ADMISSION_REJECT WrongSecondaryLane receipts=0 credits=0 copies=0 reason=Wrong async secondary binding
+ASYNC_RAW_ADMISSION_REJECT PartialSecondaryBinding receipts=0 credits=0 copies=0 reason=stream finished early (17 bytes read)
+ok
+test recovery_v15::async_striped::adversary::async_striped_independent_receiver_rejects_hostile_feedback ... ASYNC_RAW_FEEDBACK_REJECT EarlyStop receipts=0 repairs=0 reason=Observed retirement outside admitted pair boundary
+ASYNC_RAW_FEEDBACK_REJECT WrongReceipt receipts=0 repairs=0 reason=Wrong async ordered receipt
+ASYNC_RAW_FEEDBACK_REJECT PartialReceipt receipts=0 repairs=0 reason=stream finished early (17 bytes read)
+ASYNC_RAW_FEEDBACK_REJECT SilentReceipt receipts=0 repairs=0 reason=Async receipt or repair deadline: deadline has elapsed
+ASYNC_RAW_FEEDBACK_REJECT WrongContext receipts=7 repairs=0 reason=Invalid v15 wire envelope or session
+ASYNC_RAW_FEEDBACK_REJECT WrongOldest receipts=7 repairs=0 reason=Invalid v15 wire envelope or session
+ASYNC_RAW_FEEDBACK_REJECT WrongLane receipts=7 repairs=0 reason=Invalid v15 wire envelope or session
+ASYNC_RAW_FEEDBACK_REJECT WrongMask receipts=7 repairs=0 reason=Wrong asynchronous selective repair request
+ASYNC_RAW_FEEDBACK_REJECT WrongEpoch receipts=7 repairs=0 reason=Wrong asynchronous selective repair request
+ASYNC_RAW_FEEDBACK_REJECT DuplicateRepair receipts=7 repairs=1 reason=Invalid or repeated v15 repair request
+ASYNC_RAW_FEEDBACK_REJECT RepeatedRetirement receipts=7 repairs=0 reason=Unexpected or repeated asynchronous retirement
+ASYNC_RAW_FEEDBACK_REJECT RepairBeforeRetirement receipts=0 repairs=0 reason=Wrong asynchronous selective repair request
+ASYNC_RAW_FEEDBACK_REJECT StopWithoutRetirement receipts=7 repairs=0 reason=Async receipt or repair deadline: deadline has elapsed
+ok
+test recovery_v15::async_striped::adversary::async_striped_independent_sender_rejects_hostile_data ... ASYNC_RAW_DATA_REJECT WrongPrimaryContext receipts=0 repairs=0 reason=Invalid v15 wire envelope or session
+ASYNC_RAW_DATA_REJECT PrimaryReset receipts=0 repairs=0 reason=stream reset by peer: error 19
+ASYNC_RAW_DATA_REJECT WrongSecondaryIndex receipts=1 repairs=0 reason=connection lost: closed
+ASYNC_RAW_DATA_REJECT PartialSecondaryHeader receipts=1 repairs=0 reason=connection lost: closed
+ASYNC_RAW_DATA_REJECT PartialSecondaryPayload receipts=1 repairs=0 reason=connection lost: closed
+ASYNC_RAW_DATA_REJECT WrongRetirementEcho receipts=7 repairs=0 reason=Wrong asynchronous retirement echo
+ASYNC_RAW_DATA_REJECT WrongRepairPayload receipts=7 repairs=1 reason=Exact ordered codec fixture validation
+ASYNC_RAW_DATA_REJECT SilentRepair receipts=7 repairs=0 reason=deadline has elapsed
+ASYNC_RAW_DATA_REJECT PrimaryResetOutstanding receipts=2 repairs=0 reason=stream reset by peer: error 19
+ok
+test recovery_v15::async_striped::adversary::terminal::async_striped_independent_terminal_data_rejected ... ASYNC_RAW_TERMINAL_REJECT Data(WrongLast) receipts=1200 repairs=0 reason=Wrong async End
+ASYNC_RAW_TERMINAL_REJECT Data(PartialControl) receipts=1200 repairs=0 reason=stream finished early (17 bytes read)
+ASYNC_RAW_TERMINAL_REJECT Data(TrailingByte) receipts=1200 repairs=0 reason=Trailing byte before FIN
+ASYNC_RAW_TERMINAL_REJECT Data(MissingFin) receipts=1200 repairs=0 reason=Async receiver session deadline: deadline has elapsed
+ok
+test recovery_v15::async_striped::adversary::terminal::async_striped_independent_terminal_feedback_rejected ... ASYNC_RAW_TERMINAL_REJECT Feedback(WrongLast) receipts=1200 repairs=0 reason=Wrong async terminal receipt
+ASYNC_RAW_TERMINAL_REJECT Feedback(PartialControl) receipts=1200 repairs=0 reason=stream finished early (17 bytes read)
+ASYNC_RAW_TERMINAL_REJECT Feedback(TrailingByte) receipts=1200 repairs=0 reason=Trailing byte before FIN
+ASYNC_RAW_TERMINAL_REJECT Feedback(MissingFin) receipts=1200 repairs=0 reason=Async sender session deadline: deadline has elapsed
+ok
+test recovery_v15::async_striped::tests::async_striped_1200_records_bound_live_copies_and_keep_credit ... ASYNC_STRIPED_LONG records=1200 refills=1195 reordered=599 sender_copy_peak=65570 receiver_copy_peak=32785 copy_limit=196608 receiver_scratch=32768 logical_credit=131140 copies_released=true elapsed_ms=8199
+ok
+test recovery_v15::async_striped::tests::async_striped_boundary_fin_and_reset_repair_without_draining ... ASYNC_RECOVERY fault=FinAt(9) retired_at=8 repaired=4 repair_bytes=65570 post_retire_refills=13 receipts=24 joined=true
+ASYNC_RECOVERY fault=ResetAt(15) retired_at=14 repaired=4 repair_bytes=65570 post_retire_refills=7 receipts=24 joined=true
+ok
+test recovery_v15::async_striped::tests::async_striped_long_boundary_recovery_preserves_full_credit_and_exact_receipts ... ASYNC_LONG_RECOVERY fault=FinAt(101) records=1200 retired_at=100 repair_bytes=65570 post_retire_refills=1097 sender_copy_peak=65570 receiver_copy_peak=32785 elapsed_ms=8276
+ASYNC_LONG_RECOVERY fault=ResetAt(601) records=1200 retired_at=600 repair_bytes=65570 post_retire_refills=597 sender_copy_peak=65570 receiver_copy_peak=32785 elapsed_ms=8225
+ASYNC_LONG_RECOVERY fault=FinAt(1195) records=1200 retired_at=1194 repair_bytes=65570 post_retire_refills=3 sender_copy_peak=65570 receiver_copy_peak=32785 elapsed_ms=7901
+ok
+test recovery_v15::async_striped::tests::async_striped_long_partial_header_and_payload_remain_terminal ... ASYNC_LONG_TERMINAL fault=PartialHeaderAt(101) receipts=99 joined=true released=true
+ASYNC_LONG_TERMINAL fault=PartialPayloadAt(101) receipts=99 joined=true released=true
+ok
+test recovery_v15::async_striped::tests::async_striped_observed_profile_clean_does_not_invent_retirement ... ok
+test recovery_v15::async_striped::tests::async_striped_partial_payload_stays_terminal ... ok
+test recovery_v15::async_striped::tests::async_striped_receiver_false_retirement_and_wrong_stop_are_terminal ... ASYNC_OBSERVED_REJECT action=FalseRetirementAt(101) sent_receipts=99 received_receipts=99 joined=true
+ASYNC_OBSERVED_REJECT action=WrongStopAt(101) sent_receipts=98 received_receipts=98 joined=true
+ok
+test recovery_v15::async_striped::tests::async_striped_receiver_stop_is_independently_observed_over_quic ... ASYNC_OBSERVED_STOP at=101 receipts=1200 repair_bytes=65570 post_retire_refills=1097 elapsed_ms=8398
+ASYNC_OBSERVED_STOP at=601 receipts=1200 repair_bytes=65570 post_retire_refills=597 elapsed_ms=8377
+ASYNC_OBSERVED_STOP at=1195 receipts=1200 repair_bytes=65570 post_retire_refills=3 elapsed_ms=8167
+ok
+test recovery_v15::async_striped::tests::async_striped_worker_failure_and_silence_join_without_success ... ASYNC_STRIPED_TERMINAL fault=WrongSequence sent_receipts=6 received_receipts=6 joined=true injected=true authority_released=true
+ASYNC_STRIPED_TERMINAL fault=Stall sent_receipts=7 received_receipts=7 joined=true injected=true authority_released=true
+ok
+test recovery_v15::async_striped::tests::async_striped_workers_reorder_across_records_and_join ... ASYNC_STRIPED_PASS records=24 refills=19 reordered=11 jobs=23 sender_queue_peak=4 receiver_queue_peak=2 joined=true
+ok
+test recovery_v15::async_striped::tests::copied_payload_budget_is_checked_before_allocation_and_released_by_drop ... ok
+test recovery_v15::async_striped::wan::tests::wan_v15_plan_rejects_bad_fault_positions_and_unrecognized_modes ... ok
+test recovery_v15::continuous_lab::continuous_refills_four_record_credit_across_twenty_four_records ... ok
+test recovery_v15::continuous_lab::continuous_reordered_receipt_and_silent_peer_fail_closed ... ok
+test recovery_v15::continuous_lab::striped::steady::tests::steady_dual_lane_refills_and_late_retirement_at_two_positions ... STEADY_STRIPED_PASS plan=Plan { at: 0, loss: None } receipts=24 dual_records=23 dual_refills=19 primary_refills=0 repaired_bytes=0 peak_payload=131140
+STEADY_STRIPED_PASS plan=Plan { at: 8, loss: Fin } receipts=24 dual_records=6 dual_refills=2 primary_refills=16 repaired_bytes=32768 peak_payload=131140
+STEADY_STRIPED_PASS plan=Plan { at: 15, loss: Reset } receipts=24 dual_records=13 dual_refills=9 primary_refills=9 repaired_bytes=17 peak_payload=131140
+ok
+test recovery_v15::continuous_lab::striped::steady::tests::steady_late_partial_payload_bad_retirement_and_silent_repair_are_terminal ... ok
+test recovery_v15::continuous_lab::striped::tests::continuous_striped_fin_and_reset_repair_then_refill_without_draining ... CONTINUOUS_STRIPED_PASS scenario=Fin receipts=24 peak_records=4 payload_credit=131140 refills=19 repaired_bytes=34 out_of_order=true
+CONTINUOUS_STRIPED_PASS scenario=Reset receipts=24 peak_records=4 payload_credit=131140 refills=19 repaired_bytes=68 out_of_order=false
+ok
+test recovery_v15::continuous_lab::striped::tests::continuous_striped_malformed_secondary_retirement_and_receipt_fail_closed ... ok
+test recovery_v15::quic::session::independently_written_session_open_and_retirement_bytes ... ok
+test recovery_v15::quic::tests::actual_secondary_fin_repairs_only_missing_tail ... ok
+test recovery_v15::quic::tests::actual_secondary_reset_repairs_assigned_fragments ... ok
+test recovery_v15::quic::tests::authenticated_generated_completion ... ok
+test recovery_v15::quic::tests::exact_context_echo_and_codec_fail_closed ... ok
+test recovery_v15::quic::tests::exact_end_and_real_fin_are_required ... ok
+test recovery_v15::quic::tests::fixed_profile_and_ordered_codec_self_check ... ok
+test recovery_v15::quic::tests::primary_reset_never_repairs_or_publishes ... ok
+test recovery_v15::quic::tests::retirement_is_a_separate_exact_exchange_before_repair ... ok
+test recovery_v15::quic::tests::simultaneous_sessions_with_same_pins_reject_cross_session_lanes ... ok
+test recovery_v15::receive::tests::expired_repair_failed_codec_wrong_end_and_stop_release_all ... ok
+test recovery_v15::receive::tests::first_keyframe_must_be_validated_and_barriers_are_drained ... ok
+test recovery_v15::receive::tests::real_sender_receiver_model_orders_partial_repair_and_epoch ... ok
+test recovery_v15::receive::tests::repair_requires_retirement_complete_primary_and_one_request ... ok
+test recovery_v15::receive::tests::stale_replays_and_wrong_epoch_boundary_fail_closed ... ok
+test recovery_v15::receive::tests::wrong_lane_unsolicited_repair_and_conflicting_duplicate_are_terminal ... ok
+test recovery_v15::sliding_lab::session::independently_written_session_open_and_retirement_bytes ... ok
+test recovery_v15::sliding_lab::tests::absolute_deadline_cancels_actual_quic_write_backpressure ... ok
+test recovery_v15::sliding_lab::tests::exact_end_and_actual_fin_remain_required_after_sliding_repair ... ok
+test recovery_v15::sliding_lab::tests::invalid_ordered_receipt_fails_sender_closed ... ok
+test recovery_v15::sliding_lab::tests::malformed_negotiation_cannot_admit_any_record ... ok
+test recovery_v15::sliding_lab::tests::partial_secondary_header_or_payload_never_authorizes_repair ... ok
+test recovery_v15::sliding_lab::tests::primary_failure_is_terminal_without_secondary_repair ... ok
+test recovery_v15::sliding_lab::tests::retirement_must_be_exact_separate_and_echoed_with_four_outstanding ... ok
+test recovery_v15::sliding_lab::tests::simultaneous_sessions_with_same_pins_reject_cross_session_lanes ... ok
+test recovery_v15::sliding_lab::tests::sliding_fin_repairs_exact_gaps_and_continues_primary_only ... ok
+test recovery_v15::sliding_lab::tests::sliding_reset_repairs_every_missing_secondary_fragment ... ok
+test recovery_v15::tests::exact_repair_with_existing_receiver_and_epoch_barrier ... ok
+test recovery_v15::tests::global_record_and_byte_credits_and_immutable_assignments ... ok
+test recovery_v15::tests::invalid_remote_control_expiry_and_stop_are_terminal ... ok
+test recovery_v15::wire::tests::all_canonical_controls_and_maximum_mask_round_trip ... ok
+test recovery_v15::wire::tests::fragment_bounds_are_checked_without_payload_allocation ... ok
+test recovery_v15::wire::tests::rejects_cross_session_profile_version_and_reserved_fields ... ok
+test recovery_v15::wire::tests::rejects_noncanonical_manifest_and_control_combinations ... ok
+
+test result: ok. 59 passed; 0 failed; 0 ignored; 0 measured; 165 filtered out; finished in 226.43s
+
+     Running tests/display_binding.rs (/home/willer/IntraLink-qualification-pinned-target/debug/deps/display_binding-1f49d72f7bd48e24)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 7 filtered out; finished in 0.00s
+
+     Running tests/dual_capability.rs (/home/willer/IntraLink-qualification-pinned-target/debug/deps/dual_capability-300a9d2a9647fd19)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 2 filtered out; finished in 0.00s
+
+     Running tests/multi_host.rs (/home/willer/IntraLink-qualification-pinned-target/debug/deps/multi_host-16f09c83024d0462)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 3 filtered out; finished in 0.00s
+
+RELEASE_FIXTURE
+    Finished `release` profile [optimized] target(s) in 0.54s
+224c59c3df835b4491d0ad54e8ec17e17ef2ddf00bd15c650ade54e60470c59b  /home/willer/IntraLink-qualification-pinned-target/release/examples/wan_v15_acceptance
+FINAL_CHAIN_EXIT_0
+
+===== Windows final PID18056 exit0 =====
+FMT
+CLIPPY
+cargo :     Checking intralink-transport v0.22.0
+(D:\IntraLink-tile-recycle-qualification-20261130\crates\intralink-transport)
+No linha:1 caractere:315
++ ... t 'CLIPPY'; cargo +1.96.0 clippy --locked -p intralink-transport --fe ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (    Checking in...link-transport):String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 8.00s
+NO_DEFAULT
+cargo :     Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.30s
+No linha:1 caractere:497
++ ... O_DEFAULT'; cargo +1.96.0 check --locked -p intralink-transport --no- ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (    Finished `d...get(s) in 0.30s:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+
+V15_FULL
+cargo :     Finished `test` profile [unoptimized + debuginfo] target(s) in 0.26s
+No linha:1 caractere:642
++ ... 'V15_FULL'; cargo +1.96.0 test --locked -p intralink-transport --feat ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (    Finished `t...get(s) in 0.26s:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+
+     Running unittests src\lib.rs
+(D:\IntraLink-validation-v020\target\debug\deps\intralink_transport-19ead297e6ac88e3.exe)
+
+running 59 tests
+test recovery_v15::alpn_tests::mixed_v14_v15_alpn_never_opens_a_session ... ok
+test recovery_v15::async_striped::adversary::admission::async_striped_independent_rejects_live_cross_session_binding ... ASYNC_RAW_LIVE_REPLAY_REJECT same_pins=true distinct_contexts=true rejected_receipts=0 surviving_receipts=2 released=true
+ok
+test recovery_v15::async_striped::adversary::admission::async_striped_independent_rejects_malformed_admission ... ASYNC_RAW_ADMISSION_REJECT WrongIdentity receipts=0 credits=0 copies=0 reason=Exact SessionOpen offer
+ASYNC_RAW_ADMISSION_REJECT WrongProfile receipts=0 credits=0 copies=0 reason=Exact SessionOpen offer
+ASYNC_RAW_ADMISSION_REJECT ZeroNonce receipts=0 credits=0 copies=0 reason=Exact SessionOpen offer
+ASYNC_RAW_ADMISSION_REJECT PartialOffer receipts=0 credits=0 copies=0 reason=stream finished early (80 bytes read)
+ASYNC_RAW_ADMISSION_REJECT WrongEcho receipts=0 credits=0 copies=0 reason=Exact SessionOpen echo
+ASYNC_RAW_ADMISSION_REJECT WrongPrimaryBinding receipts=0 credits=0 copies=0 reason=Exact primary binding echo
+ASYNC_RAW_ADMISSION_REJECT WrongSecondaryLane receipts=0 credits=0 copies=0 reason=Wrong async secondary binding
+ASYNC_RAW_ADMISSION_REJECT PartialSecondaryBinding receipts=0 credits=0 copies=0 reason=stream finished early (17 bytes read)
+ok
+test recovery_v15::async_striped::adversary::async_striped_independent_receiver_rejects_hostile_feedback ... ASYNC_RAW_FEEDBACK_REJECT EarlyStop receipts=0 repairs=0 reason=Observed retirement outside admitted pair boundary
+ASYNC_RAW_FEEDBACK_REJECT WrongReceipt receipts=0 repairs=0 reason=Wrong async ordered receipt
+ASYNC_RAW_FEEDBACK_REJECT PartialReceipt receipts=0 repairs=0 reason=stream finished early (17 bytes read)
+ASYNC_RAW_FEEDBACK_REJECT SilentReceipt receipts=0 repairs=0 reason=Async receipt or repair deadline: deadline has elapsed
+ASYNC_RAW_FEEDBACK_REJECT WrongContext receipts=7 repairs=0 reason=Invalid v15 wire envelope or session
+ASYNC_RAW_FEEDBACK_REJECT WrongOldest receipts=7 repairs=0 reason=Invalid v15 wire envelope or session
+ASYNC_RAW_FEEDBACK_REJECT WrongLane receipts=7 repairs=0 reason=Invalid v15 wire envelope or session
+ASYNC_RAW_FEEDBACK_REJECT WrongMask receipts=7 repairs=0 reason=Wrong asynchronous selective repair request
+ASYNC_RAW_FEEDBACK_REJECT WrongEpoch receipts=7 repairs=0 reason=Wrong asynchronous selective repair request
+ASYNC_RAW_FEEDBACK_REJECT DuplicateRepair receipts=7 repairs=1 reason=Invalid or repeated v15 repair request
+ASYNC_RAW_FEEDBACK_REJECT RepeatedRetirement receipts=7 repairs=0 reason=Unexpected or repeated asynchronous retirement
+ASYNC_RAW_FEEDBACK_REJECT RepairBeforeRetirement receipts=0 repairs=0 reason=Wrong asynchronous selective repair request
+ASYNC_RAW_FEEDBACK_REJECT StopWithoutRetirement receipts=7 repairs=0 reason=Async receipt or repair deadline: deadline has elapsed
+ok
+test recovery_v15::async_striped::adversary::async_striped_independent_sender_rejects_hostile_data ... ASYNC_RAW_DATA_REJECT WrongPrimaryContext receipts=0 repairs=0 reason=Invalid v15 wire envelope or session
+ASYNC_RAW_DATA_REJECT PrimaryReset receipts=0 repairs=0 reason=stream reset by peer: error 19
+ASYNC_RAW_DATA_REJECT WrongSecondaryIndex receipts=1 repairs=0 reason=Secondary worker ended early
+ASYNC_RAW_DATA_REJECT PartialSecondaryHeader receipts=1 repairs=0 reason=Secondary worker ended early
+ASYNC_RAW_DATA_REJECT PartialSecondaryPayload receipts=1 repairs=0 reason=Secondary worker ended early
+ASYNC_RAW_DATA_REJECT WrongRetirementEcho receipts=7 repairs=0 reason=Wrong asynchronous retirement echo
+ASYNC_RAW_DATA_REJECT WrongRepairPayload receipts=7 repairs=1 reason=Exact ordered codec fixture validation
+ASYNC_RAW_DATA_REJECT SilentRepair receipts=7 repairs=0 reason=deadline has elapsed
+ASYNC_RAW_DATA_REJECT PrimaryResetOutstanding receipts=2 repairs=0 reason=stream reset by peer: error 19
+ok
+test recovery_v15::async_striped::adversary::terminal::async_striped_independent_terminal_data_rejected ... ASYNC_RAW_TERMINAL_REJECT Data(WrongLast) receipts=1200 repairs=0 reason=Wrong async End
+ASYNC_RAW_TERMINAL_REJECT Data(PartialControl) receipts=1200 repairs=0 reason=stream finished early (17 bytes read)
+ASYNC_RAW_TERMINAL_REJECT Data(TrailingByte) receipts=1200 repairs=0 reason=Trailing byte before FIN
+ASYNC_RAW_TERMINAL_REJECT Data(MissingFin) receipts=1200 repairs=0 reason=Async receiver session deadline: deadline has elapsed
+ok
+test recovery_v15::async_striped::adversary::terminal::async_striped_independent_terminal_feedback_rejected ... ASYNC_RAW_TERMINAL_REJECT Feedback(WrongLast) receipts=1200 repairs=0 reason=Wrong async terminal receipt
+ASYNC_RAW_TERMINAL_REJECT Feedback(PartialControl) receipts=1200 repairs=0 reason=stream finished early (17 bytes read)
+ASYNC_RAW_TERMINAL_REJECT Feedback(TrailingByte) receipts=1200 repairs=0 reason=Trailing byte before FIN
+ASYNC_RAW_TERMINAL_REJECT Feedback(MissingFin) receipts=1200 repairs=0 reason=Async sender session deadline: deadline has elapsed
+ok
+test recovery_v15::async_striped::tests::async_striped_1200_records_bound_live_copies_and_keep_credit ... ASYNC_STRIPED_LONG records=1200 refills=1195 reordered=599 sender_copy_peak=65570 receiver_copy_peak=32785 copy_limit=196608 receiver_scratch=32768 logical_credit=131140 copies_released=true elapsed_ms=2541
+ok
+test recovery_v15::async_striped::tests::async_striped_boundary_fin_and_reset_repair_without_draining ... ASYNC_RECOVERY fault=FinAt(9) retired_at=8 repaired=4 repair_bytes=65570 post_retire_refills=13 receipts=24 joined=true
+ASYNC_RECOVERY fault=ResetAt(15) retired_at=14 repaired=4 repair_bytes=65570 post_retire_refills=7 receipts=24 joined=true
+ok
+test recovery_v15::async_striped::tests::async_striped_long_boundary_recovery_preserves_full_credit_and_exact_receipts ... ASYNC_LONG_RECOVERY fault=FinAt(101) records=1200 retired_at=100 repair_bytes=65570 post_retire_refills=1097 sender_copy_peak=65570 receiver_copy_peak=32785 elapsed_ms=2664
+ASYNC_LONG_RECOVERY fault=ResetAt(601) records=1200 retired_at=600 repair_bytes=65570 post_retire_refills=597 sender_copy_peak=65570 receiver_copy_peak=32785 elapsed_ms=2607
+ASYNC_LONG_RECOVERY fault=FinAt(1195) records=1200 retired_at=1194 repair_bytes=65570 post_retire_refills=3 sender_copy_peak=65570 receiver_copy_peak=32785 elapsed_ms=2473
+ok
+test recovery_v15::async_striped::tests::async_striped_long_partial_header_and_payload_remain_terminal ... ASYNC_LONG_TERMINAL fault=PartialHeaderAt(101) receipts=99 joined=true released=true
+ASYNC_LONG_TERMINAL fault=PartialPayloadAt(101) receipts=99 joined=true released=true
+ok
+test recovery_v15::async_striped::tests::async_striped_observed_profile_clean_does_not_invent_retirement ... ok
+test recovery_v15::async_striped::tests::async_striped_partial_payload_stays_terminal ... ok
+test recovery_v15::async_striped::tests::async_striped_receiver_false_retirement_and_wrong_stop_are_terminal ... ASYNC_OBSERVED_REJECT action=FalseRetirementAt(101) sent_receipts=99 received_receipts=99 joined=true
+ASYNC_OBSERVED_REJECT action=WrongStopAt(101) sent_receipts=98 received_receipts=98 joined=true
+ok
+test recovery_v15::async_striped::tests::async_striped_receiver_stop_is_independently_observed_over_quic ... ASYNC_OBSERVED_STOP at=101 receipts=1200 repair_bytes=65570 post_retire_refills=1097 elapsed_ms=2528
+ASYNC_OBSERVED_STOP at=601 receipts=1200 repair_bytes=65570 post_retire_refills=597 elapsed_ms=2552
+ASYNC_OBSERVED_STOP at=1195 receipts=1200 repair_bytes=65570 post_retire_refills=3 elapsed_ms=2668
+ok
+test recovery_v15::async_striped::tests::async_striped_worker_failure_and_silence_join_without_success ... ASYNC_STRIPED_TERMINAL fault=WrongSequence sent_receipts=6 received_receipts=6 joined=true injected=true authority_released=true
+ASYNC_STRIPED_TERMINAL fault=Stall sent_receipts=7 received_receipts=7 joined=true injected=true authority_released=true
+ok
+test recovery_v15::async_striped::tests::async_striped_workers_reorder_across_records_and_join ... ASYNC_STRIPED_PASS records=24 refills=19 reordered=11 jobs=23 sender_queue_peak=4 receiver_queue_peak=2 joined=true
+ok
+test recovery_v15::async_striped::tests::copied_payload_budget_is_checked_before_allocation_and_released_by_drop ... ok
+test recovery_v15::async_striped::wan::tests::wan_v15_plan_rejects_bad_fault_positions_and_unrecognized_modes ... ok
+test recovery_v15::continuous_lab::continuous_refills_four_record_credit_across_twenty_four_records ... ok
+test recovery_v15::continuous_lab::continuous_reordered_receipt_and_silent_peer_fail_closed ... ok
+test recovery_v15::continuous_lab::striped::steady::tests::steady_dual_lane_refills_and_late_retirement_at_two_positions ... STEADY_STRIPED_PASS plan=Plan { at: 0, loss: None } receipts=24 dual_records=23 dual_refills=19 primary_refills=0 repaired_bytes=0 peak_payload=131140
+STEADY_STRIPED_PASS plan=Plan { at: 8, loss: Fin } receipts=24 dual_records=6 dual_refills=2 primary_refills=16 repaired_bytes=32768 peak_payload=131140
+STEADY_STRIPED_PASS plan=Plan { at: 15, loss: Reset } receipts=24 dual_records=13 dual_refills=9 primary_refills=9 repaired_bytes=17 peak_payload=131140
+ok
+test recovery_v15::continuous_lab::striped::steady::tests::steady_late_partial_payload_bad_retirement_and_silent_repair_are_terminal ... ok
+test recovery_v15::continuous_lab::striped::tests::continuous_striped_fin_and_reset_repair_then_refill_without_draining ... CONTINUOUS_STRIPED_PASS scenario=Fin receipts=24 peak_records=4 payload_credit=131140 refills=19 repaired_bytes=34 out_of_order=true
+CONTINUOUS_STRIPED_PASS scenario=Reset receipts=24 peak_records=4 payload_credit=131140 refills=19 repaired_bytes=68 out_of_order=false
+ok
+test recovery_v15::continuous_lab::striped::tests::continuous_striped_malformed_secondary_retirement_and_receipt_fail_closed ... ok
+test recovery_v15::quic::session::independently_written_session_open_and_retirement_bytes ... ok
+test recovery_v15::quic::tests::actual_secondary_fin_repairs_only_missing_tail ... ok
+test recovery_v15::quic::tests::actual_secondary_reset_repairs_assigned_fragments ... ok
+test recovery_v15::quic::tests::authenticated_generated_completion ... ok
+test recovery_v15::quic::tests::exact_context_echo_and_codec_fail_closed ... ok
+test recovery_v15::quic::tests::exact_end_and_real_fin_are_required ... ok
+test recovery_v15::quic::tests::fixed_profile_and_ordered_codec_self_check ... ok
+test recovery_v15::quic::tests::primary_reset_never_repairs_or_publishes ... ok
+test recovery_v15::quic::tests::retirement_is_a_separate_exact_exchange_before_repair ... ok
+test recovery_v15::quic::tests::simultaneous_sessions_with_same_pins_reject_cross_session_lanes ... ok
+test recovery_v15::receive::tests::expired_repair_failed_codec_wrong_end_and_stop_release_all ... ok
+test recovery_v15::receive::tests::first_keyframe_must_be_validated_and_barriers_are_drained ... ok
+test recovery_v15::receive::tests::real_sender_receiver_model_orders_partial_repair_and_epoch ... ok
+test recovery_v15::receive::tests::repair_requires_retirement_complete_primary_and_one_request ... ok
+test recovery_v15::receive::tests::stale_replays_and_wrong_epoch_boundary_fail_closed ... ok
+test recovery_v15::receive::tests::wrong_lane_unsolicited_repair_and_conflicting_duplicate_are_terminal ... ok
+test recovery_v15::sliding_lab::session::independently_written_session_open_and_retirement_bytes ... ok
+test recovery_v15::sliding_lab::tests::absolute_deadline_cancels_actual_quic_write_backpressure ... ok
+test recovery_v15::sliding_lab::tests::exact_end_and_actual_fin_remain_required_after_sliding_repair ... ok
+test recovery_v15::sliding_lab::tests::invalid_ordered_receipt_fails_sender_closed ... ok
+test recovery_v15::sliding_lab::tests::malformed_negotiation_cannot_admit_any_record ... ok
+test recovery_v15::sliding_lab::tests::partial_secondary_header_or_payload_never_authorizes_repair ... ok
+test recovery_v15::sliding_lab::tests::primary_failure_is_terminal_without_secondary_repair ... ok
+test recovery_v15::sliding_lab::tests::retirement_must_be_exact_separate_and_echoed_with_four_outstanding ... ok
+test recovery_v15::sliding_lab::tests::simultaneous_sessions_with_same_pins_reject_cross_session_lanes ... ok
+test recovery_v15::sliding_lab::tests::sliding_fin_repairs_exact_gaps_and_continues_primary_only ... ok
+test recovery_v15::sliding_lab::tests::sliding_reset_repairs_every_missing_secondary_fragment ... ok
+test recovery_v15::tests::exact_repair_with_existing_receiver_and_epoch_barrier ... ok
+test recovery_v15::tests::global_record_and_byte_credits_and_immutable_assignments ... ok
+test recovery_v15::tests::invalid_remote_control_expiry_and_stop_are_terminal ... ok
+test recovery_v15::wire::tests::all_canonical_controls_and_maximum_mask_round_trip ... ok
+test recovery_v15::wire::tests::fragment_bounds_are_checked_without_payload_allocation ... ok
+test recovery_v15::wire::tests::rejects_cross_session_profile_version_and_reserved_fields ... ok
+test recovery_v15::wire::tests::rejects_noncanonical_manifest_and_control_combinations ... ok
+
+test result: ok. 59 passed; 0 failed; 0 ignored; 0 measured; 165 filtered out; finished in 137.56s
+
+     Running tests\display_binding.rs
+(D:\IntraLink-validation-v020\target\debug\deps\display_binding-fbea259986915a53.exe)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 7 filtered out; finished in 0.00s
+
+     Running tests\dual_capability.rs
+(D:\IntraLink-validation-v020\target\debug\deps\dual_capability-f3ef36c995b208e1.exe)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 2 filtered out; finished in 0.00s
+
+     Running tests\multi_host.rs (D:\IntraLink-validation-v020\target\debug\deps\multi_host-11410739f2e429e0.exe)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 3 filtered out; finished in 0.00s
+
+RELEASE_FIXTURE
+cargo :     Finished `release` profile [optimized] target(s) in 0.43s
+No linha:1 caractere:843
++ ... E_FIXTURE'; cargo +1.96.0 build --locked --release -p intralink-trans ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (    Finished `r...get(s) in 0.43s:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+
+
+Algorithm       Hash                                                                   Path
+---------       ----                                                                   ----
+SHA256          D1E89CEC7E42F21BC0CC2FFFB7832AF489A0F631E97F71D01ABF15535A66FB53       D:\IntraLink-validation-v020\...
+FINAL_CHAIN_EXIT_0

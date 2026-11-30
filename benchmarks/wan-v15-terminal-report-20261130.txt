@@ -1,0 +1,45 @@
+IntraLink V15 observed STOP — independent terminal qualification, 2026-11-30
+Base: 7f4e0f55db992fa73fe27a1958363c4c60b1bf07
+Tested commit: cc976700bc7f3a4d2afb4041c8938f7e9e032675
+Tree: 1d957972c2a538325c850827bab306959d2d8666
+Scope: test-only; no runtime, ALPN, dependencies, Cargo.lock, or default feature changes.
+
+New independent terminal adversary: 188 lines; integration: 18 lines, parent now 757.
+Eight cases: wrong End/EndReceipt sequence, partial terminal envelope (17/52 bytes),
+trailing bytes before FIN, and missing FIN while peer remains alive, in both directions.
+Each scenario completes 1200 valid record receipts before the fault; peak credit 4,
+no repairs, no retirement, no successful terminal completion, resource authority and
+copies released, workers joined. Invalid End cannot emit even one EndReceipt byte.
+Raw peer serialization and literal schedule are independent from production codec.
+This qualifies existing correct behavior; no runtime defect fix or red-green claim.
+
+Targeted Windows PID28612: 2 passed, 0 failed, 45.52s test phase, exit0.
+Targeted Linux PID1139392: 2 passed, 0 failed, 76.85s test phase, exit0.
+Full V15 Windows PID18056: 59 passed, 0 failed, 137.56s test phase, exit0.
+Full V15 Linux PID1139766: 59 passed, 0 failed, 226.43s test phase, exit0.
+39 adversarial scenarios in six Rust tests per platform (not additional test counts).
+Both platforms: rustfmt check, strict transport clippy all-targets with wan-v15-fixture,
+no-default-features check, filtered V15 suite, and release fixture build all exit0.
+Release SHA256 unchanged: Windows d1e89cec7e42f21bc0cc2fffb7832af489a0f631e97f71d01abf15535a66fb53
+Linux 224c59c3df835b4491d0ad54e8ec17e17ef2ddf00bd15c650ade54e60470c59b.
+Git blobs: terminal cdc399c8cb0a3906405204e09cb0ea64d9331dfc;
+observed 5e17f00a1a8a75b937534f139fc9368ece5965d8.
+Identical staged patch SHA256 on both systems: 0e52c6a5d41eede915d71f094460b688038a0d94fd9c00dffad82b2fabf6ac4e.
+Source written identically on both worktrees; verified staged diff and tree before commit/fast-forward.
+Full regression STOP 101/601/1195, loopback only, Windows 2528/2552/2668ms;
+Linux 8398/8377/8167ms; each 1200 exact records, 65570 repair bytes;
+credit refills 1097/597/3 respectively. These are elapsed fixture times, not WAN latency.
+Raw logs: benchmarks/wan-v15-terminal-raw-20261130.txt.
+
+CI: previous runs 46476259712 and 46479962857, each 15 successful jobs and one
+cancelled media-core (macos-latest), overall failure; reason not established, latest log absent.
+New run 46485452300 queued at last inspection. Ordinary workspace test sessions started:
+Windows PID21908, Linux PID1140833, results not yet fully observed at time of this report.
+Three devices online; only one active physical uplink per device: i9 Wi-Fi (408 Mbps link rate),
+ProLiant eno3, Xeon Ethernet (100 Mbps link rate). No second verified physical path, no new WAN
+measurements, no physical multipath, no media/capture/input, no three-device cohort.
+Xeon has unrelated builds in progress; no interference. No independent reviewer completed:
+Codex CLI configured gpt-6.2-astra unavailable on account. Coordinator self-reviewed.
+Next: terminal after observed STOP and repair; silent whole terminal; sender-side malformed
+opening; cross-session admitted control/data/retirement replay; bounded parser/property matrix;
+physical route admission independently of identity; actual multi-uplink cohort only when available.
