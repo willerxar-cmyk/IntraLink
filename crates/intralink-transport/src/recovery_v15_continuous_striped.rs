@@ -11,10 +11,6 @@ const STRIPED: SessionProfile = SessionProfile {
     lanes: 2,
     records: LAST,
 };
-const SECONDARY_ID: u32 = 4;
-const TAIL: usize = LENGTH - F;
-const INITIAL_LAST: usize = WINDOW + 1;
-
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 enum Scenario {
     Fin,
@@ -85,14 +81,6 @@ fn retirement(session: [u8; 16]) -> [u8; 52] {
     raw
 }
 
-fn oldest(deadlines: &VecDeque<Instant>, session_end: Instant) -> Instant {
-    deadlines
-        .front()
-        .copied()
-        .unwrap_or(session_end)
-        .min(session_end)
-}
-
 fn admit(
     window: &mut SendWindow,
     deadlines: &mut VecDeque<Instant>,
@@ -112,24 +100,6 @@ fn admit(
         window.outstanding(),
         window.retained_bytes(),
     )
-}
-
-async fn fragment(
-    tx: &mut SendStream,
-    wire: WireContext,
-    sequence: usize,
-    index: usize,
-    bytes: &[u8],
-) -> Result<()> {
-    tx.write_all(&wire.encode_fragment(FragmentHeader {
-        sequence,
-        epoch: 1,
-        index,
-        length: bytes.len(),
-    })?)
-    .await?;
-    tx.write_all(bytes).await?;
-    Ok(())
 }
 
 async fn read_fragment(
@@ -159,15 +129,6 @@ async fn read_fragment(
         window.insert(lane, sequence, 1, index, &scratch[..length], Instant::now())?
             == Insertion::Accepted,
         "Fragment replay"
-    );
-    Ok(())
-}
-
-async fn expect_fin(rx: &mut RecvStream) -> Result<()> {
-    let mut raw = [0; 1];
-    ensure!(
-        rx.read(&mut raw).await?.is_none(),
-        "Trailing byte before FIN"
     );
     Ok(())
 }
@@ -396,25 +357,6 @@ async fn receiver_repair(
         stats.repairs.push((sequence, mask));
         stats.repair_bytes += TAIL;
     }
-    Ok(())
-}
-
-fn publish(window: &mut ReceiveWindow, sequence: usize) -> Result<()> {
-    ensure!(
-        window.commit_next(Instant::now(), |m, data| {
-            ensure!(
-                m == manifest(sequence)
-                    && data.len() == LENGTH
-                    && data
-                        .iter()
-                        .enumerate()
-                        .all(|(i, &b)| b == byte(sequence, i)),
-                "Exact ordered codec fixture validation"
-            );
-            Ok(())
-        })? == Some(manifest(sequence)),
-        "Missing ordered publication"
-    );
     Ok(())
 }
 

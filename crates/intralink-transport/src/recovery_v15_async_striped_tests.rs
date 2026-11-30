@@ -1,4 +1,5 @@
 use super::*;
+use iroh::{EndpointAddr, SecretKey};
 
 async fn exercise(
     fault: Fault,
@@ -51,21 +52,27 @@ async fn exercise(
             let mut received = Proof::default();
             let (a, b) = tokio::join!(
                 sender(
-                    &out,
-                    client.id(),
-                    host.id(),
-                    deadline,
+                    Peer {
+                        conn: &out,
+                        local: client.id(),
+                        remote: host.id(),
+                        deadline,
+                        profile,
+                        admission: None,
+                    },
                     fault,
-                    &mut sent,
-                    profile
+                    &mut sent
                 ),
                 receiver(
-                    &inc,
-                    host.id(),
-                    client.id(),
-                    deadline,
-                    &mut received,
-                    profile
+                    Peer {
+                        conn: &inc,
+                        local: host.id(),
+                        remote: client.id(),
+                        deadline,
+                        profile,
+                        admission: None,
+                    },
+                    &mut received
                 )
             );
             out.close(0u32.into(), b"async done");
@@ -192,11 +199,11 @@ async fn async_striped_1200_records_bound_live_copies_and_keep_credit() -> Resul
 
 #[tokio::test]
 async fn async_striped_boundary_fin_and_reset_repair_without_draining() -> Result<()> {
-    for fault in [Fault::Fin, Fault::Reset] {
+    for fault in [Fault::FinAt(9), Fault::ResetAt(15)] {
         let (a, b, sent, received) = exercise(fault, RECOVER).await?;
         a?;
         b?;
-        let expected = if fault == Fault::Fin { 8 } else { 14 };
+        let expected = if fault == Fault::FinAt(9) { 8 } else { 14 };
         assert!(sent.injected);
         for p in [&sent, &received] {
             assert_eq!(p.retired_at, Some(expected));
@@ -234,7 +241,7 @@ async fn async_striped_boundary_fin_and_reset_repair_without_draining() -> Resul
 
 #[tokio::test]
 async fn async_striped_partial_payload_stays_terminal() -> Result<()> {
-    let (a, b, sent, received) = exercise(Fault::PartialPayload, RECOVER).await?;
+    let (a, b, sent, received) = exercise(Fault::PartialPayloadAt(9), RECOVER).await?;
     assert!(a.is_err() && b.is_err());
     assert!(sent.injected);
     for p in [&sent, &received] {
@@ -243,6 +250,77 @@ async fn async_striped_partial_payload_stays_terminal() -> Result<()> {
         assert_eq!(p.repaired, 0);
         assert!(!p.credit.complete);
         assert_eq!(p.credit.receipts, 7);
+    }
+    Ok(())
+}
+
+#[tokio::test]
+async fn async_striped_long_boundary_recovery_preserves_full_credit_and_exact_receipts()
+-> Result<()> {
+    for (fault, at) in [
+        (Fault::FinAt(101), 101),
+        (Fault::ResetAt(601), 601),
+        (Fault::FinAt(1195), 1195),
+    ] {
+        let start = Instant::now();
+        let (a, b, sent, received) = exercise(fault, LONG_RECOVER).await?;
+        a?;
+        b?;
+        let retired = at - 1;
+        for proof in [&sent, &received] {
+            assert_eq!(proof.retired_at, Some(retired));
+            assert_eq!(proof.retired_before, retired + WINDOW);
+            assert_eq!(proof.repaired, WINDOW);
+            assert_eq!(proof.repair_bytes, 2 * LENGTH);
+            assert_eq!(proof.credit.receipts, LONG_RECOVER.records);
+            assert_eq!(
+                proof.credit.refills_while_outstanding,
+                LONG_RECOVER.records - INITIAL_LAST
+            );
+            assert_eq!(
+                proof.primary_refills_after_retirement,
+                LONG_RECOVER.records - (retired + WINDOW) + 1
+            );
+            assert_eq!(
+                (proof.credit.peak, proof.credit.peak_bytes),
+                (WINDOW, WINDOW * LENGTH)
+            );
+            assert!(
+                proof.joined
+                    && proof.credit.complete
+                    && proof.authority_released
+                    && proof.copies_released
+            );
+            assert!((F..=COPY_LIMIT).contains(&proof.copy_peak));
+        }
+        assert!(sent.injected && received.reordered > 0);
+        assert_eq!(sent.jobs, received.jobs);
+        println!(
+            "ASYNC_LONG_RECOVERY fault={fault:?} records={} retired_at={retired} repair_bytes={} post_retire_refills={} sender_copy_peak={} receiver_copy_peak={} elapsed_ms={}",
+            sent.credit.receipts,
+            sent.repair_bytes,
+            sent.primary_refills_after_retirement,
+            sent.copy_peak,
+            received.copy_peak,
+            start.elapsed().as_millis()
+        );
+    }
+    Ok(())
+}
+
+#[tokio::test]
+async fn async_striped_long_partial_header_and_payload_remain_terminal() -> Result<()> {
+    for fault in [Fault::PartialHeaderAt(101), Fault::PartialPayloadAt(101)] {
+        let (a, b, sent, received) = exercise(fault, LONG_RECOVER).await?;
+        assert!(a.is_err() && b.is_err(), "{fault:?}");
+        assert!(sent.injected);
+        for p in [&sent, &received] {
+            assert!(p.joined && p.authority_released && p.copies_released);
+            assert!(!p.credit.complete && p.retired_at.is_none());
+            assert_eq!(p.repaired, 0);
+            assert_eq!(p.credit.receipts, 99);
+        }
+        println!("ASYNC_LONG_TERMINAL fault={fault:?} receipts=99 joined=true released=true");
     }
     Ok(())
 }

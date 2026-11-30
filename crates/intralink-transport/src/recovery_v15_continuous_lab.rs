@@ -1,40 +1,24 @@
 //! Generated-only authenticated continuous credit/refill laboratory.
 //! A distinct test ALPN and profile; no product routing or codec support.
+use super::fixture_common::*;
 use super::{
     SendWindow,
     receive::{Lane, ReceiveWindow},
-    wire::{CONTROL_BYTES, Control, FRAGMENT_HEADER_BYTES, FragmentHeader, WireContext},
+    wire::{Control, FRAGMENT_HEADER_BYTES, FragmentHeader, WireContext},
 };
-use crate::stripe_window::{FrameKind, Insertion, Manifest};
+use crate::stripe_window::Insertion;
 use anyhow::{Context, Result, ensure};
-use intralink_core::desktop::MAX_FRAME_BYTES;
 use iroh::{
-    Endpoint, EndpointAddr, SecretKey,
-    endpoint::{Connection, RecvStream, SendStream, Side},
+    EndpointAddr, SecretKey,
+    endpoint::{Connection, RecvStream, SendStream},
 };
-use std::{collections::VecDeque, time::Duration};
+use std::collections::VecDeque;
 use tokio::time::{Instant, timeout_at};
 
 const ALPN: &[u8] = b"intralink/test/recovery-v15-continuous/1";
-const F: usize = MAX_FRAME_BYTES.div_ceil(64);
-const LENGTH: usize = F + 17;
-const WINDOW: usize = 4;
-const LAST: usize = 24;
 const PROFILE: u32 = 0x1524;
-const LIFE: Duration = Duration::from_secs(2);
-const SESSION: Duration = Duration::from_secs(15);
-const OPEN: usize = 176;
-
 #[path = "recovery_v15_continuous_striped.rs"]
 mod striped;
-
-#[derive(Clone, Copy)]
-struct SessionProfile {
-    alpn: &'static [u8],
-    id: u32,
-    lanes: u32,
-    records: usize,
-}
 
 const PRIMARY_PROFILE: SessionProfile = SessionProfile {
     alpn: ALPN,
@@ -50,74 +34,6 @@ enum Fault {
     SilentReceipt,
 }
 
-#[derive(Default, Debug)]
-struct Evidence {
-    receipts: usize,
-    peak: usize,
-    peak_bytes: usize,
-    refills_while_outstanding: usize,
-    complete: bool,
-}
-
-struct Guard<'a> {
-    conn: &'a Connection,
-    armed: bool,
-}
-impl Drop for Guard<'_> {
-    fn drop(&mut self) {
-        if self.armed {
-            self.conn.close(1u32.into(), b"continuous lab failed");
-        }
-    }
-}
-
-fn manifest(sequence: usize) -> Manifest {
-    Manifest {
-        sequence,
-        epoch: 1,
-        length: LENGTH,
-        kind: if sequence == 1 {
-            FrameKind::Keyframe
-        } else {
-            FrameKind::Delta { base: sequence - 1 }
-        },
-    }
-}
-fn byte(sequence: usize, index: usize) -> u8 {
-    ((sequence.wrapping_mul(73) ^ index.wrapping_mul(31) ^ (index >> 8)) & 255) as u8
-}
-fn payload(sequence: usize) -> Vec<u8> {
-    (0..LENGTH).map(|i| byte(sequence, i)).collect()
-}
-
-fn opening(
-    profile: SessionProfile,
-    ids: [iroh::EndpointId; 2],
-    first: [u8; 32],
-    second: [u8; 32],
-) -> [u8; OPEN] {
-    let mut raw = [0; OPEN];
-    raw[..8].copy_from_slice(b"IL15CON1");
-    raw[8] = if second == [0; 32] { 1 } else { 2 };
-    raw[9] = 1; // client -> server data
-    raw[16..48].copy_from_slice(ids[0].as_bytes());
-    raw[48..80].copy_from_slice(ids[1].as_bytes());
-    raw[80..112].copy_from_slice(&first);
-    raw[112..144].copy_from_slice(&second);
-    for (slot, value) in raw[144..].chunks_exact_mut(4).zip([
-        profile.id,
-        F as u32,
-        LENGTH as u32,
-        WINDOW as u32,
-        (WINDOW * LENGTH) as u32,
-        profile.records as u32,
-        LIFE.as_millis() as u32,
-        profile.lanes,
-    ]) {
-        slot.copy_from_slice(&value.to_be_bytes());
-    }
-    raw
-}
 async fn negotiate(
     conn: &Connection,
     local: iroh::EndpointId,
@@ -129,101 +45,6 @@ async fn negotiate(
     Ok((wire, tx, rx))
 }
 
-async fn negotiate_profile(
-    conn: &Connection,
-    local: iroh::EndpointId,
-    remote: iroh::EndpointId,
-    initiator: bool,
-    profile: SessionProfile,
-) -> Result<(WireContext, [u8; 16], SendStream, RecvStream)> {
-    ensure!(
-        conn.remote_id() == remote
-            && local != remote
-            && conn.alpn() == profile.alpn
-            && conn.side()
-                == if initiator {
-                    Side::Client
-                } else {
-                    Side::Server
-                },
-        "Continuous pins, ALPN and role"
-    );
-    let ids = if initiator {
-        [local, remote]
-    } else {
-        [remote, local]
-    };
-    let (mut tx, mut rx) = if initiator {
-        conn.open_bi().await?
-    } else {
-        conn.accept_bi().await?
-    };
-    let mut guard = Guard { conn, armed: true };
-    ensure!(
-        tx.id() == rx.id() && u64::from(tx.id()) == 0,
-        "Primary stream identity"
-    );
-    let nonce = *SecretKey::generate().public().as_bytes();
-    ensure!(nonce != [0; 32], "Zero nonce");
-    let mut raw = [0; OPEN];
-    let transcript = if initiator {
-        tx.write_all(&opening(profile, ids, nonce, [0; 32])).await?;
-        rx.read_exact(&mut raw).await?;
-        let second: [u8; 32] = raw[112..144].try_into()?;
-        ensure!(
-            second != [0; 32] && second != nonce && raw == opening(profile, ids, nonce, second),
-            "Exact SessionOpen reply"
-        );
-        tx.write_all(&raw).await?;
-        raw
-    } else {
-        rx.read_exact(&mut raw).await?;
-        let first: [u8; 32] = raw[80..112].try_into()?;
-        ensure!(
-            first != [0; 32] && first != nonce && raw == opening(profile, ids, first, [0; 32]),
-            "Exact SessionOpen offer"
-        );
-        let answer = opening(profile, ids, first, nonce);
-        tx.write_all(&answer).await?;
-        rx.read_exact(&mut raw).await?;
-        ensure!(raw == answer, "Exact SessionOpen echo");
-        answer
-    };
-    let mut session = [0; 16];
-    conn.export_keying_material(
-        &mut session,
-        b"intralink-test-v15-continuous-session",
-        &transcript,
-    )
-    .map_err(|error| anyhow::anyhow!("TLS exporter: {error:?}"))?;
-    let wire = WireContext::new(session, profile.id, F)?;
-    let mut bind = [0; 32];
-    bind[..8].copy_from_slice(b"IL15CBN1");
-    bind[8..24].copy_from_slice(&session);
-    bind[24..28].copy_from_slice(&profile.id.to_be_bytes());
-    let mut echo = [0; 32];
-    if initiator {
-        rx.read_exact(&mut echo).await?;
-        ensure!(echo == bind, "Exact primary binding");
-        tx.write_all(&bind).await?;
-    } else {
-        tx.write_all(&bind).await?;
-        rx.read_exact(&mut echo).await?;
-        ensure!(echo == bind, "Exact primary binding echo");
-    }
-    guard.armed = false;
-    Ok((wire, session, tx, rx))
-}
-
-async fn send_control(tx: &mut SendStream, wire: WireContext, control: Control) -> Result<()> {
-    tx.write_all(&wire.encode_control(control)?).await?;
-    Ok(())
-}
-async fn read_control(rx: &mut RecvStream, wire: WireContext) -> Result<Control> {
-    let mut raw = [0; CONTROL_BYTES];
-    rx.read_exact(&mut raw).await?;
-    wire.decode_control(&raw)
-}
 async fn send_record(
     tx: &mut SendStream,
     wire: WireContext,
@@ -321,15 +142,6 @@ async fn receive_record(
     Ok(())
 }
 
-fn peak(ev: &mut Evidence, records: usize, bytes: usize) -> Result<()> {
-    ensure!(
-        records <= WINDOW && bytes <= WINDOW * LENGTH,
-        "Global credit bound"
-    );
-    ev.peak = ev.peak.max(records);
-    ev.peak_bytes = ev.peak_bytes.max(bytes);
-    Ok(())
-}
 async fn sender(
     conn: &Connection,
     local: iroh::EndpointId,
@@ -523,17 +335,6 @@ async fn receiver(
         "Receiver leaked credit"
     );
     result
-}
-fn address(endpoint: &Endpoint) -> Result<std::net::SocketAddr> {
-    let sockets = endpoint.bound_sockets();
-    ensure!(
-        sockets.iter().all(|x| x.ip().is_loopback()),
-        "Loopback only"
-    );
-    sockets
-        .into_iter()
-        .find(|x| x.is_ipv4())
-        .context("Missing IPv4")
 }
 async fn run(fault: Fault) -> Result<(Result<()>, Result<()>, Evidence, Evidence)> {
     let deadline = Instant::now() + SESSION;

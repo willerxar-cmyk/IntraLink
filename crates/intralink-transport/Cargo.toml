@@ -7,6 +7,7 @@ publish.workspace = true
 
 [features]
 lan-fixture = []
+wan-v15-fixture = ["lan-fixture"]
 
 [dependencies]
 anyhow.workspace = true
@@ -32,3 +33,7 @@ required-features = ["lan-fixture"]
 [[example]]
 name = "wan_media_acceptance"
 required-features = ["lan-fixture"]
+
+[[example]]
+name = "wan_v15_acceptance"
+required-features = ["wan-v15-fixture"]

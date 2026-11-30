@@ -29,20 +29,20 @@ pub(super) async fn send_worker(
                 work.data.len() == extent(j.index()),
                 "Wrong local secondary extent"
             );
-            let boundary_fault = matches!(
-                (fault, j.sequence),
-                (Fault::Fin | Fault::PartialPayload, 9) | (Fault::Reset, 15)
-            );
+            let boundary_fault = match fault {
+                Fault::FinAt(at) | Fault::ResetAt(at) => j.sequence == at,
+                #[cfg(test)]
+                Fault::PartialPayloadAt(at) | Fault::PartialHeaderAt(at) => j.sequence == at,
+                _ => false,
+            };
             if boundary_fault {
-                // All earlier scheduled pairs must be acknowledged before a
-                // real reset; otherwise QUIC may discard an earlier fragment
-                // and turn an intended boundary fault into partial framing.
                 state.wait_previous_pair(j.sequence).await;
                 state.injected.store(true, Ordering::Release);
                 match fault {
-                    Fault::Fin => stream.finish()?,
-                    Fault::Reset => stream.reset(19u32.into())?,
-                    Fault::PartialPayload => {
+                    Fault::FinAt(_) => stream.finish()?,
+                    Fault::ResetAt(_) => stream.reset(19u32.into())?,
+                    #[cfg(test)]
+                    Fault::PartialPayloadAt(_) => {
                         let header = wire.encode_fragment(FragmentHeader {
                             sequence: j.sequence,
                             epoch: 1,
@@ -53,26 +53,42 @@ pub(super) async fn send_worker(
                         stream.write_all(&work.data[..1]).await?;
                         stream.finish()?;
                     }
+                    #[cfg(test)]
+                    Fault::PartialHeaderAt(_) => {
+                        let header = wire.encode_fragment(FragmentHeader {
+                            sequence: j.sequence,
+                            epoch: 1,
+                            index: j.index(),
+                            length: work.data.len(),
+                        })?;
+                        stream.write_all(&header[..1]).await?;
+                        stream.finish()?;
+                    }
                     _ => unreachable!(),
                 }
                 state.boundary_loss.store(
-                    matches!(fault, Fault::Fin | Fault::Reset),
+                    matches!(fault, Fault::FinAt(_) | Fault::ResetAt(_)),
                     Ordering::Release,
                 );
                 state.retired.store(true, Ordering::Release);
                 return Ok(());
             }
+            #[cfg(test)]
             if j.sequence == 9 && matches!(fault, Fault::WrongSequence | Fault::Stall) {
                 state.injected.store(true, Ordering::Release);
             }
+            #[cfg(test)]
             if j.sequence == 9 && fault == Fault::Stall {
                 std::future::pending::<()>().await;
             }
+            #[cfg(test)]
             let sequence = if j.sequence == 9 && fault == Fault::WrongSequence {
                 j.sequence - 1
             } else {
                 j.sequence
             };
+            #[cfg(not(test))]
+            let sequence = j.sequence;
             fragment(&mut stream, wire, sequence, j.index(), &work.data).await
         })
         .await
@@ -82,7 +98,7 @@ pub(super) async fn send_worker(
         if !state.retired.load(Ordering::Acquire) {
             stream.finish()?;
         }
-        if fault != Fault::Reset || !state.retired.load(Ordering::Acquire) {
+        if !matches!(fault, Fault::ResetAt(_)) || !state.retired.load(Ordering::Acquire) {
             ensure!(
                 stream.stopped().await?.is_none(),
                 "Secondary FIN acknowledgement"

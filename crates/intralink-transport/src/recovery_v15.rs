@@ -8,6 +8,15 @@ use intralink_core::desktop::{MAX_FRAME_BYTES, MAX_FRAMES, MAX_IN_FLIGHT_RECORDS
 use std::{collections::VecDeque, time::Duration};
 use tokio::time::Instant;
 
+#[cfg(any(test, feature = "wan-v15-fixture"))]
+#[path = "recovery_v15_async_striped.rs"]
+mod async_striped;
+#[cfg(any(test, feature = "wan-v15-fixture"))]
+#[path = "recovery_v15_fixture_common.rs"]
+mod fixture_common;
+#[cfg(feature = "wan-v15-fixture")]
+pub use async_striped::wan;
+
 #[cfg(test)]
 #[path = "recovery_v15_alpn_tests.rs"]
 mod alpn_tests;

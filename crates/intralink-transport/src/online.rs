@@ -149,6 +149,23 @@ impl RelayRoute {
         self.bind_alpns(secret, scopes.alpns(), ca).await
     }
 
+    #[cfg(feature = "wan-v15-fixture")]
+    pub(crate) async fn bind_native_v15_fixture(
+        &self,
+        secret: SecretKey,
+        receive: bool,
+    ) -> Result<Endpoint> {
+        ensure!(
+            self.is_native(),
+            "Generated WAN v15 requires direct admission"
+        );
+        let alpns = receive
+            .then(|| crate::recovery_v15::wan::ALPN.to_vec())
+            .into_iter()
+            .collect();
+        self.bind_alpns(secret, alpns, None).await
+    }
+
     async fn bind_alpns(
         &self,
         secret: SecretKey,

@@ -2,9 +2,6 @@
 //! Generated-only, independent test ALPN; not independent NICs or product media.
 use super::*;
 
-#[path = "recovery_v15_async_striped.rs"]
-mod async_striped;
-
 const STEADY: SessionProfile = SessionProfile {
     alpn: b"intralink/test/recovery-v15-steady-striped/1",
     id: 0x1526,
@@ -94,23 +91,6 @@ fn retire_bytes(session: [u8; 16], sequence: usize) -> Result<[u8; 52]> {
     Ok(raw)
 }
 
-fn assignment(sequence: usize, retired: bool) -> u64 {
-    if sequence == 1 || retired {
-        0
-    } else if sequence.is_multiple_of(2) {
-        1
-    } else {
-        2
-    }
-}
-
-fn piece(data: &[u8], index: usize) -> &[u8] {
-    if index == 0 { &data[..F] } else { &data[F..] }
-}
-fn extent(index: usize) -> usize {
-    if index == 0 { F } else { TAIL }
-}
-
 fn count_dual(metrics: &mut Metrics, mask: u64, sequence: usize) {
     metrics.dual_records += 1;
     if sequence > INITIAL_LAST {
@@ -121,43 +101,6 @@ fn count_dual(metrics: &mut Metrics, mask: u64, sequence: usize) {
     } else {
         metrics.small_secondary += 1;
     }
-}
-
-// The first-byte read distinguishes a boundary FIN/reset from a partial
-// header/payload. Only an authenticated secondary boundary failure repairs.
-async fn read_piece(
-    rx: &mut RecvStream,
-    wire: WireContext,
-    sequence: usize,
-    index: usize,
-    scratch: &mut [u8],
-    allow_loss: bool,
-) -> Result<bool> {
-    let mut raw = [0; FRAGMENT_HEADER_BYTES];
-    match rx.read_exact(&mut raw[..1]).await {
-        Ok(()) => {}
-        Err(ReadExactError::FinishedEarly(0))
-        | Err(ReadExactError::ReadError(ReadError::Reset(_)))
-            if allow_loss =>
-        {
-            return Ok(false);
-        }
-        Err(error) => return Err(error.into()),
-    }
-    rx.read_exact(&mut raw[1..]).await?;
-    let length = extent(index);
-    ensure!(
-        wire.decode_fragment(&raw)?
-            == FragmentHeader {
-                sequence,
-                epoch: 1,
-                index,
-                length
-            },
-        "Wrong steady fragment header"
-    );
-    rx.read_exact(&mut scratch[..length]).await?;
-    Ok(true)
 }
 
 struct SenderIo<'a> {

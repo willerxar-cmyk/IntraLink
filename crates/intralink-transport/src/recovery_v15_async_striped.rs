@@ -1,10 +1,22 @@
 //! Independent secondary worker and cross-record reorder proof.
 //! Test-only generated QUIC; separate opt-in retirement profile.
-use super::*;
+#[cfg(test)]
+use super::wire::FragmentHeader;
+use super::{
+    SendWindow,
+    fixture_common::*,
+    receive::{Lane, ReceiveWindow},
+    wire::{CONTROL_BYTES, Control, WireContext},
+};
+use crate::stripe_window::Insertion;
+use anyhow::{Context, Result, ensure};
+use iroh::endpoint::{Connection, RecvStream, SendStream};
+use std::collections::VecDeque;
 use std::sync::{
     Arc,
     atomic::{AtomicBool, AtomicUsize, Ordering},
 };
+use tokio::time::{Instant, timeout_at};
 use tokio::{
     sync::{Notify, mpsc},
     task::JoinSet,
@@ -18,6 +30,7 @@ use budget::{ByteBudget, ByteLease};
 // logical authority payloads, headers, allocator overhead and QUIC/OS memory.
 const COPY_LIMIT: usize = (WINDOW + 2) * F;
 
+#[cfg(test)]
 const ASYNC: SessionProfile = SessionProfile {
     alpn: b"intralink/test/recovery-v15-async-striped/1",
     id: 0x1527,
@@ -25,6 +38,7 @@ const ASYNC: SessionProfile = SessionProfile {
     records: LAST,
 };
 
+#[cfg(test)]
 const RECOVER: SessionProfile = SessionProfile {
     alpn: b"intralink/test/recovery-v15-async-repair/1",
     id: 0x1529,
@@ -32,6 +46,7 @@ const RECOVER: SessionProfile = SessionProfile {
     records: LAST,
 };
 
+#[cfg(test)]
 const LONG: SessionProfile = SessionProfile {
     alpn: b"intralink/test/recovery-v15-async-striped-long/1",
     id: 0x1528,
@@ -39,14 +54,38 @@ const LONG: SessionProfile = SessionProfile {
     records: 1200,
 };
 
+#[cfg(test)]
+const LONG_RECOVER: SessionProfile = SessionProfile {
+    alpn: b"intralink/test/recovery-v15-async-repair-long/1",
+    id: 0x152a,
+    lanes: 2,
+    records: 1200,
+};
+#[cfg(feature = "wan-v15-fixture")]
+const WAN_RECOVER: SessionProfile = SessionProfile {
+    alpn: b"intralink/test/recovery-v15-async-wan/1",
+    id: 0x152b,
+    lanes: 2,
+    records: 1200,
+};
+
+fn recoverable(profile: SessionProfile) -> bool {
+    matches!(profile.id, 0x1529..=0x152b)
+}
+
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 enum Fault {
     None,
+    #[cfg(test)]
     WrongSequence,
+    #[cfg(test)]
     Stall,
-    Fin,
-    Reset,
-    PartialPayload,
+    FinAt(usize),
+    ResetAt(usize),
+    #[cfg(test)]
+    PartialPayloadAt(usize),
+    #[cfg(test)]
+    PartialHeaderAt(usize),
 }
 
 #[derive(Default)]
@@ -216,21 +255,22 @@ fn retirement_bytes(
     Ok(raw)
 }
 
-async fn sender(
-    conn: &Connection,
-    local: iroh::EndpointId,
-    remote: iroh::EndpointId,
-    deadline: Instant,
-    fault: Fault,
-    proof: &mut Proof,
-    profile: SessionProfile,
-) -> Result<()> {
+async fn sender(peer: Peer<'_>, fault: Fault, proof: &mut Proof) -> Result<()> {
+    let Peer {
+        conn,
+        local,
+        remote,
+        deadline,
+        profile,
+        ..
+    } = peer;
     let mut window = SendWindow::new(WINDOW, WINDOW * LENGTH, F, LIFE)?;
     let state = Arc::new(FaultState::default());
     let mut workers = JoinSet::new();
     let budget = ByteBudget::new(COPY_LIMIT);
     let last = profile.records;
     let result = timeout_at(deadline, async {
+        peer.check()?;
         let (wire, session, mut tx, mut rx) =
             negotiate_profile(conn, local, remote, true, profile).await?;
         let mut handshake = Guard { conn, armed: true };
@@ -253,6 +293,7 @@ async fn sender(
         let mut pending = None;
         let mut next = 1;
         for receipt in 1..=last {
+            peer.check()?;
             let limit = if receipt == 1 { 1 } else { WINDOW };
             while next <= last && window.outstanding() < limit {
                 let mask = assignment(next, window.secondary_retired());
@@ -326,7 +367,7 @@ async fn sender(
                     rx.read_exact(&mut raw).await?;
                     if raw == retirement_bytes(session, profile, receipt)? {
                         ensure!(
-                            profile.id == RECOVER.id && !window.secondary_retired(),
+                            recoverable(profile) && !window.secondary_retired(),
                             "Unexpected or repeated asynchronous retirement"
                         );
                         drop(jobs.take().context("Missing secondary job owner")?);
@@ -383,6 +424,7 @@ async fn sender(
             })
             .await
             .context("Async receipt or repair deadline")??;
+            peer.check()?;
             window.acknowledge(receipt, 1, Instant::now())?;
             state.acknowledged(receipt);
             deadlines.pop_front();
@@ -399,6 +441,7 @@ async fn sender(
             drop(jobs);
             join_worker(&mut workers, proof, deadline).await?;
         }
+        peer.check()?;
         send_control(&mut tx, wire, Control::End { last, epoch: 1 }).await?;
         tx.finish()?;
         ensure!(
@@ -432,19 +475,21 @@ async fn sender(
     result
 }
 
-async fn receiver(
-    conn: &Connection,
-    local: iroh::EndpointId,
-    remote: iroh::EndpointId,
-    deadline: Instant,
-    proof: &mut Proof,
-    profile: SessionProfile,
-) -> Result<()> {
+async fn receiver(peer: Peer<'_>, proof: &mut Proof) -> Result<()> {
+    let Peer {
+        conn,
+        local,
+        remote,
+        deadline,
+        profile,
+        ..
+    } = peer;
     let mut window = ReceiveWindow::new(WINDOW, WINDOW * LENGTH, F, LIFE)?;
     let mut workers = JoinSet::new();
     let budget = ByteBudget::new(COPY_LIMIT);
     let last = profile.records;
     let result = timeout_at(deadline, async {
+        peer.check()?;
         let (wire, session, mut tx, mut rx) =
             negotiate_profile(conn, local, remote, false, profile).await?;
         let mut handshake = Guard { conn, armed: true };
@@ -464,7 +509,7 @@ async fn receiver(
             ReceiveConfig {
                 deadline,
                 budget: budget.clone(),
-                recover: profile.id == RECOVER.id,
+                recover: recoverable(profile),
             },
         ));
         let mut deadlines = VecDeque::with_capacity(WINDOW);
@@ -473,6 +518,7 @@ async fn receiver(
         let mut scratch = vec![0; F];
         let mut next = 1;
         for receipt in 1..=last {
+            peer.check()?;
             let limit = if receipt == 1 { 1 } else { WINDOW };
             while next <= last && window.outstanding() < limit {
                 let mask = assignment(next, window.secondary_retired());
@@ -562,7 +608,7 @@ async fn receiver(
                         Event::Fragment(work) => work,
                         Event::BoundaryLoss(j) => {
                             ensure!(
-                                profile.id == RECOVER.id
+                                recoverable(profile)
                                     && j.sequence >= receipt
                                     && j.sequence < next
                                     && !complete.contains(&j.sequence),
@@ -671,6 +717,7 @@ async fn receiver(
                     }
                 }
             }
+            peer.check()?;
             publish(&mut window, receipt)?;
             let expiry = deadlines.pop_front().context("Missing receiver deadline")?;
             timeout_at(
@@ -709,6 +756,7 @@ async fn receiver(
         );
         expect_fin(&mut rx).await?;
         window.finish(last, 1, Instant::now())?;
+        peer.check()?;
         send_control(&mut tx, wire, Control::EndReceipt { last, epoch: 1 }).await?;
         tx.finish()?;
         ensure!(
@@ -738,5 +786,9 @@ async fn receiver(
     result
 }
 
+#[cfg(test)]
 #[path = "recovery_v15_async_striped_tests.rs"]
 mod tests;
+#[cfg(feature = "wan-v15-fixture")]
+#[path = "recovery_v15_async_wan.rs"]
+pub mod wan;
