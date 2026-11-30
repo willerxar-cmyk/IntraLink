@@ -154,55 +154,103 @@ fn long_mixed_snapshot_schedule_matches_scalar_delta_state() {
     }
 }
 
-#[test]
-#[ignore = "explicit optimized generated 1080p immutable surface comparison"]
-fn tile_surface_recycling_comparison() {
+const RECYCLING_DENSITIES: [usize; 7] = [1, 16, 128, 512, 1020, 1021, 2040];
+
+fn recycling_records(tiles: usize, count: usize) -> Vec<Vec<u8>> {
+    (0..count)
+        .map(|n| {
+            // 59 is coprime to 2040: unique tiles, including the partial last row.
+            let mut indices: Vec<_> = (0..tiles)
+                .map(|i| (2039 + n * 31 + i * 59) % 2040)
+                .collect();
+            indices.sort_unstable();
+            solid_delta(&indices, (n as u32 + 1) * 0x010203)
+        })
+        .collect()
+}
+
+fn recycling_trial(
+    records: &[Vec<u8>],
+    optimized: bool,
+    hold_snapshot: bool,
+) -> std::time::Duration {
     use std::{hint::black_box, time::Instant};
     let cfg = config(1080);
     let dimensions = (cfg.width() as usize, cfg.height() as usize);
-    const N: usize = 120;
-    for tiles in [1, 16] {
-        let records: Vec<_> = (0..N)
-            .map(|n| {
-                let mut indices: Vec<_> = (0..tiles).map(|i| (n * 31 + i * 59) % 2040).collect();
-                indices.sort_unstable();
-                solid_delta(&indices, (n as u32 + 1) * 0x010203)
+    assert_eq!(dimensions, (1920, 1080));
+    let mut expected = vec![0; dimensions.0 * dimensions.1];
+    let mut s = PresentationSurface::default();
+    base(&mut s, cfg, 1, 0);
+    let original = s.pixels.as_ptr();
+    let mut held = hold_snapshot.then(|| s.snapshot_after(0).unwrap());
+    let mut elapsed = std::time::Duration::ZERO;
+    for (i, data) in records.iter().enumerate() {
+        let spare = s.spare.as_ref().map(|pixels| pixels.as_ptr());
+        // Time only the update, including validation and any first-use allocation.
+        let start = Instant::now();
+        let result = if optimized {
+            s.update_tiles(i + 2, cfg, black_box(data))
+        } else {
+            s.update::<SurfaceError>(i + 2, dimensions, |p| {
+                media::apply_delta(cfg, black_box(data), p).map_err(SurfaceError::InvalidDelta)
             })
-            .collect();
-        let mut expected = vec![0; dimensions.0 * dimensions.1];
-        for record in &records {
-            media::apply_delta(cfg, record, &mut expected).unwrap();
+        };
+        elapsed += start.elapsed();
+        result.unwrap();
+        // Compare the entire old canvas before advancing the reference; no history cache.
+        if let Some(old) = &held {
+            assert_eq!(old.pixels(), expected.as_slice());
+            assert_eq!(old.sequence(), i + 1);
+            assert_eq!(old.dimensions(), dimensions);
         }
-        for (trial, optimized) in [false, true, true, false, false, true]
-            .into_iter()
-            .enumerate()
-        {
-            let mut s = PresentationSurface::default();
-            base(&mut s, cfg, 1, 0);
-            let mut held = s.snapshot_after(0).unwrap();
-            let start = Instant::now();
-            for (i, data) in records.iter().enumerate() {
-                let old_pixel = held.pixels()[0];
-                if optimized {
-                    s.update_tiles(i + 2, cfg, black_box(data)).unwrap();
-                } else {
-                    s.update::<SurfaceError>(i + 2, dimensions, |p| {
-                        media::apply_delta(cfg, black_box(data), p)
-                            .map_err(SurfaceError::InvalidDelta)
-                    })
-                    .unwrap();
-                }
-                assert_eq!(held.pixels()[0], old_pixel);
-                held = s.snapshot_after(i + 1).unwrap();
-                black_box(held.pixels());
+        media::apply_delta(cfg, data, &mut expected).unwrap();
+        let current = s.snapshot_after(i + 1).unwrap();
+        assert_eq!(current.pixels(), expected.as_slice());
+        assert_eq!(current.sequence(), i + 2);
+        assert_eq!(current.dimensions(), dimensions);
+        if !hold_snapshot {
+            assert_eq!(current.pixels().as_ptr(), original);
+        } else if optimized && i > 0 {
+            assert_eq!(Some(current.pixels().as_ptr()), spare);
+        }
+        held = hold_snapshot.then_some(current);
+    }
+    elapsed
+}
+
+#[test]
+fn tile_surface_recycling_density_regression() {
+    for tiles in RECYCLING_DENSITIES {
+        // Four updates exercise initial copy and repeated spare synchronization.
+        let records = recycling_records(tiles, 4);
+        for hold_snapshot in [false, true] {
+            for optimized in [false, true] {
+                recycling_trial(&records, optimized, hold_snapshot);
             }
-            let elapsed = start.elapsed();
-            assert_eq!(held.pixels(), expected);
-            println!(
-                "TILE_SURFACE_COMPARE tiles_per_record={tiles} optimized={optimized} trial={} records={N} elapsed_ms={:.3} pixels_exact=true scope=surface_only",
-                trial + 1,
-                elapsed.as_secs_f64() * 1000.
-            );
+        }
+    }
+}
+
+#[test]
+#[ignore = "opt-in generated 1080p density comparison; run with --release --ignored --nocapture"]
+fn tile_surface_recycling_comparison() {
+    const N: usize = 120;
+    // At most 120 encoded records, two surface canvases and one reference canvas.
+    // Snapshot rotation, generation, reference decode and exact checks are untimed.
+    // Per-update clocks and intervening full checks affect cache state; this is not FPS.
+    for tiles in RECYCLING_DENSITIES {
+        let records = recycling_records(tiles, N);
+        for hold_snapshot in [false, true] {
+            for trial in 0..6 {
+                let optimized = trial % 2 == 1;
+                let elapsed = recycling_trial(&records, optimized, hold_snapshot);
+                println!(
+                    "TILE_SURFACE_COMPARE source=generated width=1920 height=1080 tiles_per_record={tiles} optimized={optimized} held_snapshots={} trial={} records={N} elapsed_ms={:.3} pixels_exact=all_records_and_held scope=surface_update_only elapsed=sum_per_update first_allocation=included",
+                    usize::from(hold_snapshot),
+                    trial + 1,
+                    elapsed.as_secs_f64() * 1000.
+                );
+            }
         }
     }
 }
