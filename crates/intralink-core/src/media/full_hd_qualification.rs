@@ -1,0 +1,249 @@
+//! Local generated Full HD qualification using the actual Compact frame API.
+//! Not a capture, network, display, or real-time scheduling benchmark.
+use super::*;
+use crate::desktop::CodecMode;
+use std::time::{Duration, Instant};
+
+#[derive(Clone, Copy, Debug)]
+enum Scene {
+    Ui,
+    Mixed,
+    DenseRuns,
+    DensePalette,
+    HighCardinality,
+}
+
+const SCENES: [Scene; 5] = [
+    Scene::Ui,
+    Scene::Mixed,
+    Scene::DenseRuns,
+    Scene::DensePalette,
+    Scene::HighCardinality,
+];
+
+impl Scene {
+    fn changed(self, grid: Grid) -> usize {
+        match self {
+            Self::Ui => 12,
+            Self::Mixed => 240,
+            Self::DenseRuns | Self::DensePalette => grid.count,
+            Self::HighCardinality => 96,
+        }
+    }
+
+    fn color(self, phase: u8, ordinal: usize, pixel: usize) -> [u8; 3] {
+        let kind = match self {
+            Self::Ui => 0,
+            Self::Mixed => ordinal % 4,
+            Self::DenseRuns => 1,
+            Self::DensePalette => 2,
+            Self::HighCardinality => 3,
+        };
+        match kind {
+            0 => [phase, 71, 149],
+            1 => [phase, (pixel / 256) as u8 * 53, 149],
+            2 => [phase, ((pixel + pixel / 32) % 2) as u8 * 211, 37],
+            // Up to 1024 distinct colors in each full tile.
+            _ => [phase, pixel as u8, (pixel >> 8) as u8],
+        }
+    }
+}
+
+fn config() -> VideoConfig {
+    VideoConfig::new(1080, 60, 75, 120)
+        .unwrap()
+        .with_mode(CodecMode::Compact)
+}
+
+fn paint(grid: Grid, frame: &mut [u8], tile: Tile, phase: u8, scene: Scene, ordinal: usize) {
+    for row in 0..tile.height {
+        let start = ((tile.y + row) * grid.width + tile.x) * 3;
+        let pixels = &mut frame[start..start + tile.width * 3];
+        for (x, pixel) in pixels.chunks_exact_mut(3).enumerate() {
+            pixel.copy_from_slice(&scene.color(phase, ordinal, row * tile.width + x));
+        }
+    }
+}
+
+fn generate(grid: Grid, prior: &[u8], frame: &mut [u8], scene: Scene, phase: u8) {
+    frame.copy_from_slice(prior);
+    let count = scene.changed(grid);
+    for ordinal in 0..count {
+        let index = if count == grid.count {
+            ordinal
+        } else if ordinal == 0 {
+            grid.count - 1 // Always exercise the 24-pixel-high bottom edge.
+        } else {
+            (usize::from(phase) * 17 + ordinal) % (grid.count - 1)
+        };
+        paint(grid, frame, grid.tile(index), phase, scene, ordinal);
+    }
+}
+
+fn exact_pixels(rgb: &[u8], canvas: &[u32]) {
+    assert_eq!(rgb.len(), canvas.len() * 3);
+    assert!(
+        rgb.chunks_exact(3)
+            .zip(canvas)
+            .all(|(p, &actual)| actual == u32::from_be_bytes([0, p[0], p[1], p[2]])),
+        "Full HD pixels differ from the generated source"
+    );
+}
+
+#[derive(Default)]
+struct Phases {
+    source: Vec<Duration>,
+    encode: Vec<Duration>,
+    apply: Vec<Duration>,
+    compare: Vec<Duration>,
+    extra_validation: Vec<Duration>,
+    wall: Vec<Duration>,
+    payload_bytes: usize,
+    max_payload: usize,
+}
+
+fn millis(t: Duration) -> f64 {
+    t.as_secs_f64() * 1000.0
+}
+
+fn summary(label: &str, samples: &[Duration]) {
+    let mut sorted = samples.to_vec();
+    sorted.sort_unstable();
+    let percentile = |p: usize| sorted[(p * sorted.len()).div_ceil(100) - 1];
+    let total: Duration = samples.iter().sum();
+    println!(
+        "COMPACT_FHD_PHASE phase={label} samples={} total_ms={:.3} p50_ms={:.3} p95_ms={:.3} p99_ms={:.3} max_ms={:.3}",
+        samples.len(),
+        millis(total),
+        millis(percentile(50)),
+        millis(percentile(95)),
+        millis(percentile(99)),
+        millis(*sorted.last().unwrap()),
+    );
+}
+
+fn run(scene: Scene, frames: usize) {
+    assert!((1..=120).contains(&frames));
+    let cfg = config();
+    let grid = Grid::new(cfg);
+    assert_eq!((grid.width, grid.height, grid.count), (1920, 1080, 2040));
+    let mut previous = vec![0; grid.pixels() * 3];
+    let mut current = previous.clone();
+    let mut encoded = Vec::with_capacity(MAX_DELTA_BYTES);
+    let mut canvas = Vec::with_capacity(grid.pixels());
+
+    let start = Instant::now();
+    assert!(encode_keyframe(cfg, &previous, &mut encoded, MAX_DELTA_BYTES).unwrap());
+    let key_encode = start.elapsed();
+    let key_bytes = encoded.len();
+    let start = Instant::now();
+    apply_keyframe(cfg, &encoded, &mut canvas).unwrap();
+    let key_apply = start.elapsed();
+    exact_pixels(&previous, &canvas);
+
+    let mut phases = Phases::default();
+    let start = Instant::now();
+    for frame in 1..=frames {
+        let wall = Instant::now();
+        let clock = Instant::now();
+        generate(grid, &previous, &mut current, scene, frame as u8);
+        phases.source.push(clock.elapsed());
+
+        let clock = Instant::now();
+        assert_eq!(
+            encode_delta(cfg, &previous, &current, &mut encoded, MAX_DELTA_BYTES),
+            Ok(Delta::Encoded)
+        );
+        phases.encode.push(clock.elapsed());
+        assert!(encoded.len() <= MAX_DELTA_BYTES);
+        assert_eq!(
+            usize::from(u16::from_be_bytes([encoded[1], encoded[2]])),
+            scene.changed(grid)
+        );
+        phases.payload_bytes += encoded.len();
+        phases.max_payload = phases.max_payload.max(encoded.len());
+
+        // The public apply API includes validation, decoding and canvas writes.
+        let clock = Instant::now();
+        apply_delta(cfg, &encoded, &mut canvas).unwrap();
+        phases.apply.push(clock.elapsed());
+
+        let clock = Instant::now();
+        exact_pixels(&current, &canvas);
+        phases.compare.push(clock.elapsed());
+
+        // Extra validation is measured separately after real apply/verification.
+        // It is a warm-cache diagnostic, not another pipeline stage.
+        let clock = Instant::now();
+        walk(grid, true, TILE_TAG, &encoded, |_, _, _| {}).unwrap();
+        phases.extra_validation.push(clock.elapsed());
+        std::mem::swap(&mut previous, &mut current);
+        phases.wall.push(wall.elapsed());
+    }
+    let elapsed = start.elapsed();
+    let codec_time: Duration = phases.encode.iter().chain(&phases.apply).sum();
+    let source_codec_time: Duration = codec_time + phases.source.iter().sum::<Duration>();
+    let serial_fps = frames as f64 / source_codec_time.as_secs_f64();
+    let observed_fps = frames as f64 / elapsed.as_secs_f64();
+    println!(
+        "COMPACT_FHD scene={scene:?} frames={frames} changed_tiles_per_frame={} checked_pixels={} payload_bytes={} max_payload={} keyframe_bytes={key_bytes} key_encode_ms={:.3} key_apply_ms={:.3} serial_source_codec_fps={serial_fps:.3} observed_loop_fps={observed_fps:.3} exact_pixels=true",
+        scene.changed(grid),
+        (frames + 1) * grid.pixels(),
+        phases.payload_bytes,
+        phases.max_payload,
+        millis(key_encode),
+        millis(key_apply),
+    );
+    for (name, samples) in [
+        ("source", &phases.source),
+        ("encode", &phases.encode),
+        ("apply_including_validation", &phases.apply),
+        ("compare", &phases.compare),
+        ("extra_validation_warm_cache", &phases.extra_validation),
+        ("wall_including_all_diagnostics", &phases.wall),
+    ] {
+        summary(name, samples);
+    }
+}
+
+#[test]
+fn compact_full_hd_generated_scenes_are_exact() {
+    for scene in SCENES {
+        run(scene, 2);
+    }
+}
+
+#[test]
+fn compact_full_hd_high_cardinality_respects_existing_budget() {
+    let cfg = config();
+    let grid = Grid::new(cfg);
+    let prior = vec![0; grid.pixels() * 3];
+    let mut current = prior.clone();
+    for index in 0..grid.count {
+        paint(
+            grid,
+            &mut current,
+            grid.tile(index),
+            1,
+            Scene::HighCardinality,
+            index,
+        );
+    }
+    let mut output = vec![1, 2, 3];
+    assert_eq!(
+        encode_delta(cfg, &prior, &current, &mut output, MAX_DELTA_BYTES),
+        Ok(Delta::KeyframeRequired)
+    );
+    assert!(output.is_empty());
+    assert!(!encode_keyframe(cfg, &current, &mut output, MAX_DELTA_BYTES).unwrap());
+    assert!(output.is_empty());
+    println!("COMPACT_FHD_BUDGET full_high_cardinality=not_encoded max_bytes={MAX_DELTA_BYTES}");
+}
+
+#[test]
+#[ignore = "explicit local Full HD generated frame qualification"]
+fn compact_full_hd_pipeline_release() {
+    for scene in SCENES {
+        run(scene, 120);
+    }
+}

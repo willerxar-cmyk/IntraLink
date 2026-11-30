@@ -328,4 +328,6 @@ fn walk(
 }
 
 #[cfg(test)]
+mod full_hd_qualification;
+#[cfg(test)]
 mod tests;
