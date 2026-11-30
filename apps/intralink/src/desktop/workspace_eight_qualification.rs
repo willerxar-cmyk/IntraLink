@@ -25,7 +25,11 @@ use std::{
     sync::{Arc, Mutex},
     time::Duration,
 };
-use tokio::{sync::mpsc, task::JoinHandle, time::timeout};
+use tokio::{
+    sync::{mpsc, oneshot},
+    task::JoinHandle,
+    time::timeout,
+};
 
 use super::{Session, Target, ViewMode, open_window, start};
 
@@ -198,13 +202,15 @@ struct UpdateFixture {
     produced: JoinHandle<Result<()>>,
     demand: mpsc::Receiver<usize>,
     commands: mpsc::Sender<UpdateCommand>,
+    cancel_source: Option<oneshot::Sender<()>>,
 }
 
 async fn make_update_fixture(
     viewer: &Endpoint,
     config: VideoConfig,
     index: usize,
-) -> Result<(UpdateFixture, Vec<Vec<u8>>)> {
+    payloads: Vec<Vec<u8>>,
+) -> Result<UpdateFixture> {
     let listener = bind_view_with_protocol(
         SecretKey::generate(),
         "127.0.0.1:0".parse()?,
@@ -230,8 +236,8 @@ async fn make_update_fixture(
     let (source, mut requests) = mpsc::channel::<CaptureRequest>(1);
     let (demand_tx, demand) = mpsc::channel::<usize>(1);
     let (commands, mut command_rx) = mpsc::channel::<UpdateCommand>(1);
-    let payloads = multi_payloads(config, index)?;
-    let source_payloads = payloads.clone();
+    let (cancel_source, canceled) = oneshot::channel();
+    let source_payloads = payloads;
     let host_endpoint = listener.clone();
     let approved = viewer.id();
     let served = tokio::spawn(async move {
@@ -245,6 +251,9 @@ async fn make_update_fixture(
         .await
     });
     let produced = tokio::spawn(async move {
+        tokio::select! {
+            _ = canceled => Ok(()),
+            result = async move {
         for (frame, payload) in source_payloads.into_iter().enumerate() {
             let request = tokio::select! {
                 request = requests.recv() => request.context("Missing generated multi-update demand")?,
@@ -302,19 +311,19 @@ async fn make_update_fixture(
             "Generated multi-update terminal demand was canceled"
         );
         Ok::<(), anyhow::Error>(())
+            } => result,
+        }
     });
     let session = start(&target, viewer.clone(), ViewPriority::Background);
-    Ok((
-        UpdateFixture {
-            listener,
-            session,
-            served,
-            produced,
-            demand,
-            commands,
-        },
-        payloads,
-    ))
+    Ok(UpdateFixture {
+        listener,
+        session,
+        served,
+        produced,
+        demand,
+        commands,
+        cancel_source: Some(cancel_source),
+    })
 }
 
 async fn await_demand(fixture: &mut UpdateFixture, expected: usize) -> Result<()> {
@@ -343,8 +352,12 @@ async fn finish_update_fixture(fixture: &mut UpdateFixture) -> Result<Stats> {
 }
 
 async fn stop_update_fixtures(fixtures: &mut [UpdateFixture], viewer: &Endpoint) -> Result<()> {
+    // Cancel source waits explicitly, even when no further frame command is possible.
     for fixture in fixtures.iter_mut() {
         fixture.session.stop();
+        if let Some(cancel) = fixture.cancel_source.take() {
+            let _ = cancel.send(());
+        }
     }
     for fixture in fixtures.iter_mut() {
         if !fixture.session.task.is_finished() {
@@ -614,12 +627,13 @@ fn generated_eight_workspaces_retain_mixed_compact_updates() -> Result<()> {
             "Multi-update viewer escaped loopback"
         );
 
+        // Generate all CPU-heavy fixtures before starting the first live session.
+        let payloads = (0..WORKSPACES)
+            .map(|index| multi_payloads(config, index))
+            .collect::<Result<Vec<_>>>()?;
         let mut fixtures = Vec::with_capacity(WORKSPACES);
-        let mut payloads = Vec::with_capacity(WORKSPACES);
-        for index in 0..WORKSPACES {
-            let (fixture, fixture_payloads) = make_update_fixture(&viewer, config, index).await?;
-            fixtures.push(fixture);
-            payloads.push(fixture_payloads);
+        for (index, frames) in payloads.iter().enumerate() {
+            fixtures.push(make_update_fixture(&viewer, config, index, frames.clone()).await?);
         }
 
         let victim = 0;
@@ -705,8 +719,18 @@ fn generated_eight_workspaces_retain_mixed_compact_updates() -> Result<()> {
         .await;
 
         let cleanup = stop_update_fixtures(&mut fixtures, &viewer).await;
+        let qualification = result
+            .context("Generated bounded multi-update qualification deadline")
+            .and_then(|result| result);
+        if let Err(error) = qualification {
+            return match cleanup {
+                Ok(()) => Err(error),
+                Err(cleanup_error) => Err(error.context(format!(
+                    "Multi-update cleanup also failed: {cleanup_error:#}"
+                ))),
+            };
+        }
         cleanup?;
-        result.context("Generated bounded multi-update qualification deadline")??;
         ensure!(
             native_presentations == 1 + (WORKSPACES - 1) * MULTI_FRAMES,
             "Native presentation count did not match completed snapshots"
