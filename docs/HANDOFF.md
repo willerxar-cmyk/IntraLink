@@ -2150,3 +2150,6 @@ Added test-only generated RGB benchmark and regular exact-output check. Linux 18
 
 ### 2026-11-30 — Compact fixed-group palette decode
 Safe fixed-array unpack with separate tail; no change to palette validation, encoder, wire or dependencies. Same-process Release A/B: Windows 2.67–3.60x and Linux 2.72–3.81x on 2/3/4/8/16-color synthetic tiles. Both Core suites 175 passed/4 ignored, strict Core Clippy and fmt pass; explicit benchmark pass, 7,401,948,780 repeated exact pixel comparisons across both OS, no mismatches. See benchmarks/compact-palette-decode-ab-20261130.txt. This is local codec performance, not sustained FPS or full product qualification.
+
+### 2026-11-30 — Compact word-group palette validation
+Safe portable eight-byte index validation with scalar tail; 3/8-color bit masks and general per-byte range checks, unchanged length/padding/encoder/decoder/wire. 1,152,000 scalar parity cases per OS plus zero checks. A/B 13,219,200 synthetic tile validations across both OS, identical consumed lengths; incomplete palette Linux 4.28–6.92x and Windows 5.13–6.33x on measured counts. Complete 2/4/16-color paths unchanged logically, minor control timing differences. Both Core suites 176 passed/5 ignored, strict Clippy and fmt pass, explicit Release A/B pass. See benchmarks/compact-palette-validation-ab-20261130.txt. Not full-frame or WAN FPS.

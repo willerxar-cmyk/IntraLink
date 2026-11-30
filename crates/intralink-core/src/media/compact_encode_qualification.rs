@@ -490,3 +490,133 @@ fn compact_palette_decode_ab() {
         );
     }
 }
+
+// Frozen scalar validator, retained only for an identical-input comparison.
+fn reference_indices(packed: &[u8], count: usize) -> bool {
+    match count {
+        2 | 4 | 16 => true,
+        3 => packed.iter().all(|byte| byte & (byte >> 1) & 0x55 == 0),
+        5..=15 => packed
+            .iter()
+            .all(|&byte| usize::from(byte >> 4) < count && usize::from(byte & 15) < count),
+        _ => false,
+    }
+}
+
+fn reference_palette_validate(mode: u8, data: &[u8], pixels: usize) -> Option<usize> {
+    if mode != PALETTE || !(1..=MAX_PIXELS).contains(&pixels) {
+        return None;
+    }
+    let count = usize::from(*data.first()?);
+    if !(2..=MAX_COLORS).contains(&count) || count > pixels {
+        return None;
+    }
+    let width = bits(count);
+    let offset = 1 + count * 3;
+    let len = offset + (pixels * width).div_ceil(8);
+    let packed = data.get(offset..len)?;
+    if !reference_indices(packed, count) {
+        return None;
+    }
+    let unused = (8 - (pixels * width) % 8) % 8;
+    if unused != 0 && (*packed.last()? & ((1u8 << unused) - 1)) != 0 {
+        return None;
+    }
+    Some(len)
+}
+
+#[test]
+fn palette_index_validation_matches_scalar_across_blocks_and_tails() {
+    // Every byte value at every position, with independently decoded indices.
+    // These are local packed-color samples; the remaining bytes encode color zero.
+    let mut packed = [0u8; 24];
+    for count in 2usize..=16 {
+        let width = match count {
+            2 => 1,
+            3 | 4 => 2,
+            _ => 4,
+        };
+        let group = 8 / width;
+        for len in 0..=packed.len() {
+            assert!(valid_indices(&packed[..len], count));
+            for pos in 0..len {
+                for byte in 0u8..=255 {
+                    packed[pos] = byte;
+                    let want = (0..group).all(|i| {
+                        usize::from((byte >> (8 - width * (i + 1))) & ((1 << width) - 1)) < count
+                    });
+                    assert_eq!(
+                        valid_indices(&packed[..len], count),
+                        want,
+                        "count={count} len={len} pos={pos} byte={byte}"
+                    );
+                }
+                packed[pos] = 0;
+            }
+        }
+    }
+}
+
+fn measure_palette_validation(
+    corpus: &[DecodeTile],
+    count: usize,
+    validator: fn(u8, &[u8], usize) -> Option<usize>,
+) -> f64 {
+    use std::{hint::black_box, time::Instant};
+    let mut checked_bytes = 0usize;
+    let clock = Instant::now();
+    for i in 0..count {
+        let tile = &corpus[i % corpus.len()];
+        let length = validator(
+            black_box(tile.mode),
+            black_box(&tile.encoded),
+            black_box(tile.expected.len()),
+        );
+        assert_eq!(length, Some(tile.encoded.len()));
+        checked_bytes += black_box(length.unwrap());
+    }
+    let ms = clock.elapsed().as_secs_f64() * 1000.0;
+    println!("COMPACT_VALIDATION_BYTES tiles={count} bytes={checked_bytes}");
+    ms
+}
+
+#[test]
+#[ignore = "explicit optimized same-process palette validation comparison"]
+fn compact_palette_validation_ab() {
+    const TILES: usize = 122_400;
+    for count in [2, 3, 4, 5, 7, 8, 9, 15, 16] {
+        let corpus = decode_phase_corpus(Some(count));
+        for tile in &corpus {
+            assert_eq!(
+                reference_palette_validate(tile.mode, &tile.encoded, tile.expected.len()),
+                Some(tile.encoded.len())
+            );
+            assert_eq!(
+                validate(tile.mode, &tile.encoded, tile.expected.len()),
+                Some(tile.encoded.len())
+            );
+        }
+        let mut timings = [Vec::new(), Vec::new()];
+        for trial in 0..3 {
+            for optimized in [trial % 2 == 1, trial % 2 != 1] {
+                let validator = if optimized {
+                    validate
+                } else {
+                    reference_palette_validate
+                };
+                let ms = measure_palette_validation(&corpus, TILES, validator);
+                timings[usize::from(optimized)].push(ms);
+                println!(
+                    "COMPACT_VALIDATION_TRIAL colors={count} optimized={optimized} trial={trial} tiles={TILES} ms={ms:.3}"
+                );
+            }
+        }
+        for values in &mut timings {
+            values.sort_by(f64::total_cmp);
+        }
+        println!(
+            "COMPACT_VALIDATION_AB colors={count} tiles={TILES} reference_ms={:.3} optimized_ms={:.3} exact_lengths=true",
+            timings[0][1], timings[1][1]
+        );
+    }
+}

@@ -178,16 +178,47 @@ pub(super) fn encode(rgb: &[u8], out: &mut Vec<u8>, budget: usize) -> Option<u8>
     Some(mode)
 }
 
+fn valid_packed_words(
+    packed: &[u8],
+    valid_word: impl Fn(u64) -> bool,
+    valid_byte: impl Fn(u8) -> bool,
+) -> bool {
+    let (words, tail) = packed.as_chunks::<8>();
+    words
+        .iter()
+        .all(|word| valid_word(u64::from_ne_bytes(*word)))
+        && tail.iter().copied().all(valid_byte)
+}
+
 // The unused low bits are validated separately. Thus every packed index,
 // including zero padding, can be checked in complete bytes. Full palettes
 // cannot contain out-of-range indices at all.
 fn valid_indices(packed: &[u8], count: usize) -> bool {
     match count {
         2 | 4 | 16 => true,
-        3 => packed.iter().all(|byte| byte & (byte >> 1) & 0x55 == 0),
-        5..=15 => packed
-            .iter()
-            .all(|&byte| usize::from(byte >> 4) < count && usize::from(byte & 15) < count),
+        3 => valid_packed_words(
+            packed,
+            |word| word & (word >> 1) & 0x5555_5555_5555_5555 == 0,
+            |byte| byte & (byte >> 1) & 0x55 == 0,
+        ),
+        8 => valid_packed_words(
+            packed,
+            |word| word & 0x8888_8888_8888_8888 == 0,
+            |byte| byte & 0x88 == 0,
+        ),
+        5..=7 | 9..=15 => {
+            const LOW: u64 = 0x0f0f_0f0f_0f0f_0f0f;
+            const TOP: u64 = 0x8080_8080_8080_8080;
+            let bias = (0x80 - count as u64) * 0x0101_0101_0101_0101;
+            // Each isolated nibble plus bias is at most 138, so no sum
+            // carries across bytes. Its top bit is set iff index >= count.
+            // Repeated byte masks work in either native byte order.
+            valid_packed_words(
+                packed,
+                |word| (((word & LOW) + bias) | (((word >> 4) & LOW) + bias)) & TOP == 0,
+                |byte| usize::from(byte >> 4) < count && usize::from(byte & 15) < count,
+            )
+        }
         _ => false,
     }
 }

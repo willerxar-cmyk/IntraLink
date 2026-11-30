@@ -1,0 +1,245 @@
+IntraLink Compact palette validation in fixed words — 2026-11-30
+Base f57b671e44c914e21becfab149cb193dd6ba289e.
+Safe portable eight-byte groups, isolated scalar tail, special masks for 3 and 8 colors, bounded unsigned per-byte bias for other incomplete palettes. Existing length, count, padding, encoder, decoder, wire and dependency contracts unchanged. No new dependency or unsafe.
+New regular test evaluates 1,152,000 byte-position/count/length comparisons and 375 zero-index checks against independent scalar index extraction per OS. Baseline passed before performance refactor (Linux PID1210246, 0.42s); no runtime bug fix or RED/GREEN claim. Existing complete palette, padding, exact output and frame integration tests retained.
+Same-process optimized vs frozen scalar complete palette validation; identical generated inputs and expected consumed byte lengths, alternating order 3 trials per implementation across 9 counts, 122400 tiles per trial. 6,609,600 timed validations per OS, 13,219,200 total. No mismatch. 2/4/16-color complete palettes are controls; Windows 2/4/16 and Linux 4/16 medians slightly slower (max absolute 0.293ms per 122400), so do not claim universal improvement. Full-frame, small-tile performance and WAN not measured. No independent reviewer; no new full workspace/product qualification.
+Patch SHA256 532499acfb48d88fc7164d82d95c895119337bdc8bf21a5cda2ed2caf4e68b46 verified before transfer application. Git blobs compact.rs 33ab5994463f1f22ab019615ee9a0f33c3380a5a; compact_encode_qualification.rs 7546c65a02d5b6eca771854c2ced09aac292d8c8.
+Linux PID1210583: fmt, strict Core Clippy, Core suite 176 passed/5 ignored (13.73s), explicit Release A/B 1 passed (2.16s), exit0. Windows PID17432: fmt check, strict Core Clippy, Core suite 176 passed/5 ignored (3.49s), explicit Release A/B 1 passed (0.74s), exit0. Previous exact CI 46492148662 completed failure (14 success/2 macOS cancelled); no new full CI conclusion. No exclusive CPU isolation claim; same-process comparison reduces variability but synthetic timing is not FPS or physical presentation.
+
+LINUX raw benchmark lines
+COMPACT_VALIDATION_BYTES tiles=122400 bytes=16279200
+COMPACT_VALIDATION_TRIAL colors=2 optimized=false trial=0 tiles=122400 ms=5.699
+COMPACT_VALIDATION_BYTES tiles=122400 bytes=16279200
+COMPACT_VALIDATION_TRIAL colors=2 optimized=true trial=0 tiles=122400 ms=5.416
+COMPACT_VALIDATION_BYTES tiles=122400 bytes=16279200
+COMPACT_VALIDATION_TRIAL colors=2 optimized=true trial=1 tiles=122400 ms=5.006
+COMPACT_VALIDATION_BYTES tiles=122400 bytes=16279200
+COMPACT_VALIDATION_TRIAL colors=2 optimized=false trial=1 tiles=122400 ms=5.063
+COMPACT_VALIDATION_BYTES tiles=122400 bytes=16279200
+COMPACT_VALIDATION_TRIAL colors=2 optimized=false trial=2 tiles=122400 ms=4.229
+COMPACT_VALIDATION_BYTES tiles=122400 bytes=16279200
+COMPACT_VALIDATION_TRIAL colors=2 optimized=true trial=2 tiles=122400 ms=4.607
+COMPACT_VALIDATION_AB colors=2 tiles=122400 reference_ms=5.063 optimized_ms=5.006 exact_lengths=true
+COMPACT_VALIDATION_BYTES tiles=122400 bytes=32068800
+COMPACT_VALIDATION_TRIAL colors=3 optimized=false trial=0 tiles=122400 ms=44.151
+COMPACT_VALIDATION_BYTES tiles=122400 bytes=32068800
+COMPACT_VALIDATION_TRIAL colors=3 optimized=true trial=0 tiles=122400 ms=10.308
+COMPACT_VALIDATION_BYTES tiles=122400 bytes=32068800
+COMPACT_VALIDATION_TRIAL colors=3 optimized=true trial=1 tiles=122400 ms=15.303
+COMPACT_VALIDATION_BYTES tiles=122400 bytes=32068800
+COMPACT_VALIDATION_TRIAL colors=3 optimized=false trial=1 tiles=122400 ms=53.470
+COMPACT_VALIDATION_BYTES tiles=122400 bytes=32068800
+COMPACT_VALIDATION_TRIAL colors=3 optimized=false trial=2 tiles=122400 ms=45.320
+COMPACT_VALIDATION_BYTES tiles=122400 bytes=32068800
+COMPACT_VALIDATION_TRIAL colors=3 optimized=true trial=2 tiles=122400 ms=10.120
+COMPACT_VALIDATION_AB colors=3 tiles=122400 reference_ms=45.320 optimized_ms=10.308 exact_lengths=true
+COMPACT_VALIDATION_BYTES tiles=122400 bytes=32436000
+COMPACT_VALIDATION_TRIAL colors=4 optimized=false trial=0 tiles=122400 ms=4.197
+COMPACT_VALIDATION_BYTES tiles=122400 bytes=32436000
+COMPACT_VALIDATION_TRIAL colors=4 optimized=true trial=0 tiles=122400 ms=4.477
+COMPACT_VALIDATION_BYTES tiles=122400 bytes=32436000
+COMPACT_VALIDATION_TRIAL colors=4 optimized=true trial=1 tiles=122400 ms=4.430
+COMPACT_VALIDATION_BYTES tiles=122400 bytes=32436000
+COMPACT_VALIDATION_TRIAL colors=4 optimized=false trial=1 tiles=122400 ms=4.192
+COMPACT_VALIDATION_BYTES tiles=122400 bytes=32436000
+COMPACT_VALIDATION_TRIAL colors=4 optimized=false trial=2 tiles=122400 ms=4.326
+COMPACT_VALIDATION_BYTES tiles=122400 bytes=32436000
+COMPACT_VALIDATION_TRIAL colors=4 optimized=true trial=2 tiles=122400 ms=4.477
+COMPACT_VALIDATION_AB colors=4 tiles=122400 reference_ms=4.197 optimized_ms=4.477 exact_lengths=true
+COMPACT_VALIDATION_BYTES tiles=122400 bytes=63648000
+COMPACT_VALIDATION_TRIAL colors=5 optimized=false trial=0 tiles=122400 ms=101.065
+COMPACT_VALIDATION_BYTES tiles=122400 bytes=63648000
+COMPACT_VALIDATION_TRIAL colors=5 optimized=true trial=0 tiles=122400 ms=22.464
+COMPACT_VALIDATION_BYTES tiles=122400 bytes=63648000
+COMPACT_VALIDATION_TRIAL colors=5 optimized=true trial=1 tiles=122400 ms=22.468
+COMPACT_VALIDATION_BYTES tiles=122400 bytes=63648000
+COMPACT_VALIDATION_TRIAL colors=5 optimized=false trial=1 tiles=122400 ms=100.873
+COMPACT_VALIDATION_BYTES tiles=122400 bytes=63648000
+COMPACT_VALIDATION_TRIAL colors=5 optimized=false trial=2 tiles=122400 ms=102.138
+COMPACT_VALIDATION_BYTES tiles=122400 bytes=63648000
+COMPACT_VALIDATION_TRIAL colors=5 optimized=true trial=2 tiles=122400 ms=22.525
+COMPACT_VALIDATION_AB colors=5 tiles=122400 reference_ms=101.065 optimized_ms=22.468 exact_lengths=true
+COMPACT_VALIDATION_BYTES tiles=122400 bytes=64382400
+COMPACT_VALIDATION_TRIAL colors=7 optimized=false trial=0 tiles=122400 ms=101.969
+COMPACT_VALIDATION_BYTES tiles=122400 bytes=64382400
+COMPACT_VALIDATION_TRIAL colors=7 optimized=true trial=0 tiles=122400 ms=23.465
+COMPACT_VALIDATION_BYTES tiles=122400 bytes=64382400
+COMPACT_VALIDATION_TRIAL colors=7 optimized=true trial=1 tiles=122400 ms=25.117
+COMPACT_VALIDATION_BYTES tiles=122400 bytes=64382400
+COMPACT_VALIDATION_TRIAL colors=7 optimized=false trial=1 tiles=122400 ms=105.806
+COMPACT_VALIDATION_BYTES tiles=122400 bytes=64382400
+COMPACT_VALIDATION_TRIAL colors=7 optimized=false trial=2 tiles=122400 ms=103.835
+COMPACT_VALIDATION_BYTES tiles=122400 bytes=64382400
+COMPACT_VALIDATION_TRIAL colors=7 optimized=true trial=2 tiles=122400 ms=24.239
+COMPACT_VALIDATION_AB colors=7 tiles=122400 reference_ms=103.835 optimized_ms=24.239 exact_lengths=true
+COMPACT_VALIDATION_BYTES tiles=122400 bytes=64749600
+COMPACT_VALIDATION_TRIAL colors=8 optimized=false trial=0 tiles=122400 ms=102.259
+COMPACT_VALIDATION_BYTES tiles=122400 bytes=64749600
+COMPACT_VALIDATION_TRIAL colors=8 optimized=true trial=0 tiles=122400 ms=14.645
+COMPACT_VALIDATION_BYTES tiles=122400 bytes=64749600
+COMPACT_VALIDATION_TRIAL colors=8 optimized=true trial=1 tiles=122400 ms=15.080
+COMPACT_VALIDATION_BYTES tiles=122400 bytes=64749600
+COMPACT_VALIDATION_TRIAL colors=8 optimized=false trial=1 tiles=122400 ms=101.588
+COMPACT_VALIDATION_BYTES tiles=122400 bytes=64749600
+COMPACT_VALIDATION_TRIAL colors=8 optimized=false trial=2 tiles=122400 ms=100.480
+COMPACT_VALIDATION_BYTES tiles=122400 bytes=64749600
+COMPACT_VALIDATION_TRIAL colors=8 optimized=true trial=2 tiles=122400 ms=14.684
+COMPACT_VALIDATION_AB colors=8 tiles=122400 reference_ms=101.588 optimized_ms=14.684 exact_lengths=true
+COMPACT_VALIDATION_BYTES tiles=122400 bytes=65116800
+COMPACT_VALIDATION_TRIAL colors=9 optimized=false trial=0 tiles=122400 ms=101.146
+COMPACT_VALIDATION_BYTES tiles=122400 bytes=65116800
+COMPACT_VALIDATION_TRIAL colors=9 optimized=true trial=0 tiles=122400 ms=23.615
+COMPACT_VALIDATION_BYTES tiles=122400 bytes=65116800
+COMPACT_VALIDATION_TRIAL colors=9 optimized=true trial=1 tiles=122400 ms=24.005
+COMPACT_VALIDATION_BYTES tiles=122400 bytes=65116800
+COMPACT_VALIDATION_TRIAL colors=9 optimized=false trial=1 tiles=122400 ms=102.474
+COMPACT_VALIDATION_BYTES tiles=122400 bytes=65116800
+COMPACT_VALIDATION_TRIAL colors=9 optimized=false trial=2 tiles=122400 ms=100.476
+COMPACT_VALIDATION_BYTES tiles=122400 bytes=65116800
+COMPACT_VALIDATION_TRIAL colors=9 optimized=true trial=2 tiles=122400 ms=23.389
+COMPACT_VALIDATION_AB colors=9 tiles=122400 reference_ms=101.146 optimized_ms=23.615 exact_lengths=true
+COMPACT_VALIDATION_BYTES tiles=122400 bytes=67320000
+COMPACT_VALIDATION_TRIAL colors=15 optimized=false trial=0 tiles=122400 ms=101.787
+COMPACT_VALIDATION_BYTES tiles=122400 bytes=67320000
+COMPACT_VALIDATION_TRIAL colors=15 optimized=true trial=0 tiles=122400 ms=24.482
+COMPACT_VALIDATION_BYTES tiles=122400 bytes=67320000
+COMPACT_VALIDATION_TRIAL colors=15 optimized=true trial=1 tiles=122400 ms=23.408
+COMPACT_VALIDATION_BYTES tiles=122400 bytes=67320000
+COMPACT_VALIDATION_TRIAL colors=15 optimized=false trial=1 tiles=122400 ms=100.938
+COMPACT_VALIDATION_BYTES tiles=122400 bytes=67320000
+COMPACT_VALIDATION_TRIAL colors=15 optimized=false trial=2 tiles=122400 ms=101.012
+COMPACT_VALIDATION_BYTES tiles=122400 bytes=67320000
+COMPACT_VALIDATION_TRIAL colors=15 optimized=true trial=2 tiles=122400 ms=23.271
+COMPACT_VALIDATION_AB colors=15 tiles=122400 reference_ms=101.012 optimized_ms=23.408 exact_lengths=true
+COMPACT_VALIDATION_BYTES tiles=122400 bytes=67687200
+COMPACT_VALIDATION_TRIAL colors=16 optimized=false trial=0 tiles=122400 ms=4.250
+COMPACT_VALIDATION_BYTES tiles=122400 bytes=67687200
+COMPACT_VALIDATION_TRIAL colors=16 optimized=true trial=0 tiles=122400 ms=4.581
+COMPACT_VALIDATION_BYTES tiles=122400 bytes=67687200
+COMPACT_VALIDATION_TRIAL colors=16 optimized=true trial=1 tiles=122400 ms=4.536
+COMPACT_VALIDATION_BYTES tiles=122400 bytes=67687200
+COMPACT_VALIDATION_TRIAL colors=16 optimized=false trial=1 tiles=122400 ms=4.260
+COMPACT_VALIDATION_BYTES tiles=122400 bytes=67687200
+COMPACT_VALIDATION_TRIAL colors=16 optimized=false trial=2 tiles=122400 ms=4.671
+COMPACT_VALIDATION_BYTES tiles=122400 bytes=67687200
+COMPACT_VALIDATION_TRIAL colors=16 optimized=true trial=2 tiles=122400 ms=4.553
+COMPACT_VALIDATION_AB colors=16 tiles=122400 reference_ms=4.260 optimized_ms=4.553 exact_lengths=true
+
+WINDOWS raw benchmark lines
+COMPACT_VALIDATION_BYTES tiles=122400 bytes=16279200
+COMPACT_VALIDATION_TRIAL colors=2 optimized=false trial=0 tiles=122400 ms=0.635
+COMPACT_VALIDATION_BYTES tiles=122400 bytes=16279200
+COMPACT_VALIDATION_TRIAL colors=2 optimized=true trial=0 tiles=122400 ms=0.697
+COMPACT_VALIDATION_BYTES tiles=122400 bytes=16279200
+COMPACT_VALIDATION_TRIAL colors=2 optimized=true trial=1 tiles=122400 ms=0.681
+COMPACT_VALIDATION_BYTES tiles=122400 bytes=16279200
+COMPACT_VALIDATION_TRIAL colors=2 optimized=false trial=1 tiles=122400 ms=0.637
+COMPACT_VALIDATION_BYTES tiles=122400 bytes=16279200
+COMPACT_VALIDATION_TRIAL colors=2 optimized=false trial=2 tiles=122400 ms=0.641
+COMPACT_VALIDATION_BYTES tiles=122400 bytes=16279200
+COMPACT_VALIDATION_TRIAL colors=2 optimized=true trial=2 tiles=122400 ms=0.680
+COMPACT_VALIDATION_AB colors=2 tiles=122400 reference_ms=0.637 optimized_ms=0.681 exact_lengths=true
+COMPACT_VALIDATION_BYTES tiles=122400 bytes=32068800
+COMPACT_VALIDATION_TRIAL colors=3 optimized=false trial=0 tiles=122400 ms=12.404
+COMPACT_VALIDATION_BYTES tiles=122400 bytes=32068800
+COMPACT_VALIDATION_TRIAL colors=3 optimized=true trial=0 tiles=122400 ms=2.691
+COMPACT_VALIDATION_BYTES tiles=122400 bytes=32068800
+COMPACT_VALIDATION_TRIAL colors=3 optimized=true trial=1 tiles=122400 ms=2.861
+COMPACT_VALIDATION_BYTES tiles=122400 bytes=32068800
+COMPACT_VALIDATION_TRIAL colors=3 optimized=false trial=1 tiles=122400 ms=14.380
+COMPACT_VALIDATION_BYTES tiles=122400 bytes=32068800
+COMPACT_VALIDATION_TRIAL colors=3 optimized=false trial=2 tiles=122400 ms=13.801
+COMPACT_VALIDATION_BYTES tiles=122400 bytes=32068800
+COMPACT_VALIDATION_TRIAL colors=3 optimized=true trial=2 tiles=122400 ms=2.590
+COMPACT_VALIDATION_AB colors=3 tiles=122400 reference_ms=13.801 optimized_ms=2.691 exact_lengths=true
+COMPACT_VALIDATION_BYTES tiles=122400 bytes=32436000
+COMPACT_VALIDATION_TRIAL colors=4 optimized=false trial=0 tiles=122400 ms=0.717
+COMPACT_VALIDATION_BYTES tiles=122400 bytes=32436000
+COMPACT_VALIDATION_TRIAL colors=4 optimized=true trial=0 tiles=122400 ms=0.777
+COMPACT_VALIDATION_BYTES tiles=122400 bytes=32436000
+COMPACT_VALIDATION_TRIAL colors=4 optimized=true trial=1 tiles=122400 ms=0.850
+COMPACT_VALIDATION_BYTES tiles=122400 bytes=32436000
+COMPACT_VALIDATION_TRIAL colors=4 optimized=false trial=1 tiles=122400 ms=0.929
+COMPACT_VALIDATION_BYTES tiles=122400 bytes=32436000
+COMPACT_VALIDATION_TRIAL colors=4 optimized=false trial=2 tiles=122400 ms=0.744
+COMPACT_VALIDATION_BYTES tiles=122400 bytes=32436000
+COMPACT_VALIDATION_TRIAL colors=4 optimized=true trial=2 tiles=122400 ms=0.821
+COMPACT_VALIDATION_AB colors=4 tiles=122400 reference_ms=0.744 optimized_ms=0.821 exact_lengths=true
+COMPACT_VALIDATION_BYTES tiles=122400 bytes=63648000
+COMPACT_VALIDATION_TRIAL colors=5 optimized=false trial=0 tiles=122400 ms=33.130
+COMPACT_VALIDATION_BYTES tiles=122400 bytes=63648000
+COMPACT_VALIDATION_TRIAL colors=5 optimized=true trial=0 tiles=122400 ms=6.073
+COMPACT_VALIDATION_BYTES tiles=122400 bytes=63648000
+COMPACT_VALIDATION_TRIAL colors=5 optimized=true trial=1 tiles=122400 ms=6.433
+COMPACT_VALIDATION_BYTES tiles=122400 bytes=63648000
+COMPACT_VALIDATION_TRIAL colors=5 optimized=false trial=1 tiles=122400 ms=36.135
+COMPACT_VALIDATION_BYTES tiles=122400 bytes=63648000
+COMPACT_VALIDATION_TRIAL colors=5 optimized=false trial=2 tiles=122400 ms=34.199
+COMPACT_VALIDATION_BYTES tiles=122400 bytes=63648000
+COMPACT_VALIDATION_TRIAL colors=5 optimized=true trial=2 tiles=122400 ms=7.125
+COMPACT_VALIDATION_AB colors=5 tiles=122400 reference_ms=34.199 optimized_ms=6.433 exact_lengths=true
+COMPACT_VALIDATION_BYTES tiles=122400 bytes=64382400
+COMPACT_VALIDATION_TRIAL colors=7 optimized=false trial=0 tiles=122400 ms=33.416
+COMPACT_VALIDATION_BYTES tiles=122400 bytes=64382400
+COMPACT_VALIDATION_TRIAL colors=7 optimized=true trial=0 tiles=122400 ms=6.349
+COMPACT_VALIDATION_BYTES tiles=122400 bytes=64382400
+COMPACT_VALIDATION_TRIAL colors=7 optimized=true trial=1 tiles=122400 ms=6.652
+COMPACT_VALIDATION_BYTES tiles=122400 bytes=64382400
+COMPACT_VALIDATION_TRIAL colors=7 optimized=false trial=1 tiles=122400 ms=36.432
+COMPACT_VALIDATION_BYTES tiles=122400 bytes=64382400
+COMPACT_VALIDATION_TRIAL colors=7 optimized=false trial=2 tiles=122400 ms=35.575
+COMPACT_VALIDATION_BYTES tiles=122400 bytes=64382400
+COMPACT_VALIDATION_TRIAL colors=7 optimized=true trial=2 tiles=122400 ms=7.165
+COMPACT_VALIDATION_AB colors=7 tiles=122400 reference_ms=35.575 optimized_ms=6.652 exact_lengths=true
+COMPACT_VALIDATION_BYTES tiles=122400 bytes=64749600
+COMPACT_VALIDATION_TRIAL colors=8 optimized=false trial=0 tiles=122400 ms=37.461
+COMPACT_VALIDATION_BYTES tiles=122400 bytes=64749600
+COMPACT_VALIDATION_TRIAL colors=8 optimized=true trial=0 tiles=122400 ms=6.604
+COMPACT_VALIDATION_BYTES tiles=122400 bytes=64749600
+COMPACT_VALIDATION_TRIAL colors=8 optimized=true trial=1 tiles=122400 ms=5.549
+COMPACT_VALIDATION_BYTES tiles=122400 bytes=64749600
+COMPACT_VALIDATION_TRIAL colors=8 optimized=false trial=1 tiles=122400 ms=40.361
+COMPACT_VALIDATION_BYTES tiles=122400 bytes=64749600
+COMPACT_VALIDATION_TRIAL colors=8 optimized=false trial=2 tiles=122400 ms=35.670
+COMPACT_VALIDATION_BYTES tiles=122400 bytes=64749600
+COMPACT_VALIDATION_TRIAL colors=8 optimized=true trial=2 tiles=122400 ms=8.423
+COMPACT_VALIDATION_AB colors=8 tiles=122400 reference_ms=37.461 optimized_ms=6.604 exact_lengths=true
+COMPACT_VALIDATION_BYTES tiles=122400 bytes=65116800
+COMPACT_VALIDATION_TRIAL colors=9 optimized=false trial=0 tiles=122400 ms=59.851
+COMPACT_VALIDATION_BYTES tiles=122400 bytes=65116800
+COMPACT_VALIDATION_TRIAL colors=9 optimized=true trial=0 tiles=122400 ms=6.937
+COMPACT_VALIDATION_BYTES tiles=122400 bytes=65116800
+COMPACT_VALIDATION_TRIAL colors=9 optimized=true trial=1 tiles=122400 ms=6.976
+COMPACT_VALIDATION_BYTES tiles=122400 bytes=65116800
+COMPACT_VALIDATION_TRIAL colors=9 optimized=false trial=1 tiles=122400 ms=43.898
+COMPACT_VALIDATION_BYTES tiles=122400 bytes=65116800
+COMPACT_VALIDATION_TRIAL colors=9 optimized=false trial=2 tiles=122400 ms=33.031
+COMPACT_VALIDATION_BYTES tiles=122400 bytes=65116800
+COMPACT_VALIDATION_TRIAL colors=9 optimized=true trial=2 tiles=122400 ms=6.162
+COMPACT_VALIDATION_AB colors=9 tiles=122400 reference_ms=43.898 optimized_ms=6.937 exact_lengths=true
+COMPACT_VALIDATION_BYTES tiles=122400 bytes=67320000
+COMPACT_VALIDATION_TRIAL colors=15 optimized=false trial=0 tiles=122400 ms=33.588
+COMPACT_VALIDATION_BYTES tiles=122400 bytes=67320000
+COMPACT_VALIDATION_TRIAL colors=15 optimized=true trial=0 tiles=122400 ms=6.412
+COMPACT_VALIDATION_BYTES tiles=122400 bytes=67320000
+COMPACT_VALIDATION_TRIAL colors=15 optimized=true trial=1 tiles=122400 ms=6.538
+COMPACT_VALIDATION_BYTES tiles=122400 bytes=67320000
+COMPACT_VALIDATION_TRIAL colors=15 optimized=false trial=1 tiles=122400 ms=33.060
+COMPACT_VALIDATION_BYTES tiles=122400 bytes=67320000
+COMPACT_VALIDATION_TRIAL colors=15 optimized=false trial=2 tiles=122400 ms=34.589
+COMPACT_VALIDATION_BYTES tiles=122400 bytes=67320000
+COMPACT_VALIDATION_TRIAL colors=15 optimized=true trial=2 tiles=122400 ms=6.826
+COMPACT_VALIDATION_AB colors=15 tiles=122400 reference_ms=33.588 optimized_ms=6.538 exact_lengths=true
+COMPACT_VALIDATION_BYTES tiles=122400 bytes=67687200
+COMPACT_VALIDATION_TRIAL colors=16 optimized=false trial=0 tiles=122400 ms=0.813
+COMPACT_VALIDATION_BYTES tiles=122400 bytes=67687200
+COMPACT_VALIDATION_TRIAL colors=16 optimized=true trial=0 tiles=122400 ms=0.851
+COMPACT_VALIDATION_BYTES tiles=122400 bytes=67687200
+COMPACT_VALIDATION_TRIAL colors=16 optimized=true trial=1 tiles=122400 ms=0.857
+COMPACT_VALIDATION_BYTES tiles=122400 bytes=67687200
+COMPACT_VALIDATION_TRIAL colors=16 optimized=false trial=1 tiles=122400 ms=0.808
+COMPACT_VALIDATION_BYTES tiles=122400 bytes=67687200
+COMPACT_VALIDATION_TRIAL colors=16 optimized=false trial=2 tiles=122400 ms=0.829
+COMPACT_VALIDATION_BYTES tiles=122400 bytes=67687200
+COMPACT_VALIDATION_TRIAL colors=16 optimized=true trial=2 tiles=122400 ms=0.900
+COMPACT_VALIDATION_AB colors=16 tiles=122400 reference_ms=0.813 optimized_ms=0.857 exact_lengths=true
