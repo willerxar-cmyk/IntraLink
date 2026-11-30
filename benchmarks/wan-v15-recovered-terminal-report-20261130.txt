@@ -18,3 +18,5 @@ Previous CI 46485452300 queued at last inspection; new exact code run 4648851341
 Codex reviewer alternate model gpt-5.3-codex unavailable (PID29040 exit1); no independent agent completed. Coordinator self-review only. No new WAN, real media, physical multipath, third-machine cohort or Android validation.
 45 obsolete prompt files retired in d8e9e86, one canonical docs/SUPER_PROMPT_INTRALINK.md; all former documents recoverable from Git 8458148. Main and preexisting dirty compact.rs untouched.
 Raw evidence: benchmarks/wan-v15-recovered-terminal-raw-20261130.txt.
+
+CI follow-up: 46485452300 completed failure, 14 success, two cancelled macOS jobs (workspace and resource-monitor); 46488513418 in progress, 4 success and 12 incomplete at inspection. No cancellation cause established.

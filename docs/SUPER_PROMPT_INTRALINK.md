@@ -71,8 +71,8 @@ benchmarks/wan-v15-recovered-terminal-raw-20261130.txt;
 benchmarks/wan-v15-recovered-terminal-report-20261130.txt.
 Earlier ordinary cc97670 workspace: Windows PID21908 exit0 356 passed/8 ignored;
 Linux PID1140833 exit0 364 passed/15 ignored. No failures; not rerun at new
-test-only source. CI 46485452300 queued at observation; new exact code CI
-46488513418 dispatched. Query jobs, not assume green. Earlier a4b8a89/fef3952
+test-only source. CI 46485452300 completed failure (14 success; macOS workspace/resource-monitor cancelled). New exact code CI
+46488513418 in progress (4 success, 12 incomplete at observation). Query jobs; do not assume green. Earlier a4b8a89/fef3952
 runs 46476259712/46479962857: 15 success, macOS media-core cancelled, overall
 failure, cause unresolved.
 
