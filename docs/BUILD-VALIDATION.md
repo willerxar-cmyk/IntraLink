@@ -963,3 +963,29 @@ case-specific records and payload bytes. Preserve raw logs including
 failed attempts. Use separate fresh directories and never reuse cards
 or identities for reverse-direction trials. Do not interpret this
 as actual native desktop capture, display, WAN or KVM approval.
+
+## Host receipt and decoder stage qualification
+
+Run transport tests desktop::telemetry: bounded sample history,
+invalid ordered ACK rejection, impossible timestamp handling, and
+real pinned v13/v14 sessions with a deliberately delayed consumer,
+Repeat/NoUpdate, and full credit/End reconciliation. Ordinary protocol
+regressions and isolated timed striped_fixture tests remain required.
+Run strict Clippy for feature-enabled desktop builds and scalar
+--no-default-features --features desktop-preview to cover timing field
+configuration.
+
+The explicit Release test restart_preflight_comparison uses four-strip
+generated JPEGs, 1080p visual/dense, 60 records per trial and three
+alternating trials per path. Require exact full decoded pixel equality
+against full-image reference and actual split use. No timing-based
+pass threshold. The normal narrow_restart_preflight_exact_pixels_and_fault_atomicity
+test verifies exact pixels and rejection of malformed markers,
+truncation and dimensions without mutating existing output.
+
+For the bilateral LAN test described above, require BOUND_LAN_HOST_TELEMETRY
+with records and ACKs matching each case, no timing anomalies, and
+peak outstanding <= selected local cap; viewer BOUND_LAN_DECODE_STAGES
+reports measured decoder stages. Compare logical byte counters
+separately from selected-path QUIC packet/byte deltas. Preserve raw
+logs, do not report one-way latency or packet-level loss rates.

@@ -200,13 +200,29 @@ pub(crate) struct RestartDecoder {
 impl RestartDecoder {
     /// Returns false only for a different JPEG representation or insufficient
     /// local CPU budget. Recognized malformed scan/strip data returns an error.
+    #[cfg(test)]
     pub(super) fn decode(
         &mut self,
         config: VideoConfig,
         data: &[u8],
         scratch: &mut Vec<u8>,
     ) -> Result<bool> {
-        let Some(plan) = Plan::inspect(data, config)? else {
+        self.decode_profiled(config, data, scratch, None)
+    }
+
+    pub(super) fn decode_profiled(
+        &mut self,
+        config: VideoConfig,
+        data: &[u8],
+        scratch: &mut Vec<u8>,
+        mut timing: Option<&mut super::JpegTiming>,
+    ) -> Result<bool> {
+        let started = timing.as_ref().map(|_| std::time::Instant::now());
+        let plan = Plan::inspect(data, config)?;
+        if let (Some(timing), Some(started)) = (timing.as_deref_mut(), started) {
+            timing.inspect_us = super::micros_since(started);
+        }
+        let Some(plan) = plan else {
             return Ok(false);
         };
         let count = plan.strips.len();
@@ -215,13 +231,22 @@ impl RestartDecoder {
         };
         let (width, height) = (config.width() as usize, config.height() as usize);
         let length = width * height * 3;
+        let started = timing.as_ref().map(|_| std::time::Instant::now());
         scratch.resize(length, 0);
+        if let (Some(timing), Some(started)) = (timing.as_deref_mut(), started) {
+            timing.scratch_us = super::micros_since(started);
+        }
+        let started = timing.as_ref().map(|_| std::time::Instant::now());
         let strip_bytes = width * plan.strip_height * 3;
         for (index, (range, compressed)) in plan.strips.iter().zip(&mut self.compressed).enumerate()
         {
             let h = (height - index * plan.strip_height).min(plan.strip_height);
             plan.jpeg(data, range, h, compressed)?;
         }
+        if let (Some(timing), Some(started)) = (timing.as_deref_mut(), started) {
+            timing.reconstruct_us = super::micros_since(started);
+        }
+        let started = timing.as_ref().map(|_| std::time::Instant::now());
         thread::scope(|scope| -> Result<()> {
             let mut outputs = scratch.chunks_mut(strip_bytes);
             let mut inputs = self.compressed[..count].iter();
@@ -256,6 +281,9 @@ impl RestartDecoder {
             }
             result
         })?;
+        if let (Some(timing), Some(started)) = (timing, started) {
+            timing.decode_us = super::micros_since(started);
+        }
         Ok(true)
     }
 }

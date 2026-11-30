@@ -53,6 +53,24 @@ fn decode_jpeg_rgb(data: &[u8], width: u32, height: u32, output: &mut [u8]) -> R
     Ok(())
 }
 
+/// Local, per-frame stage timings. No content, identity or remote clock.
+#[derive(Default, Debug, Clone, Copy)]
+pub(super) struct JpegTiming {
+    pub header_us: u64,
+    #[cfg(any(feature = "jpeg-parallel", all(test, feature = "resource-monitor")))]
+    pub inspect_us: u64,
+    #[cfg(any(feature = "jpeg-parallel", all(test, feature = "resource-monitor")))]
+    pub reconstruct_us: u64,
+    pub scratch_us: u64,
+    pub decode_us: u64,
+    pub pack_us: u64,
+    pub split: bool,
+}
+
+fn micros_since(start: std::time::Instant) -> u64 {
+    start.elapsed().as_micros().min(u64::MAX as u128) as u64
+}
+
 /// Reuse the presentation allocation across frames; never decode repeat records.
 pub(super) fn decode_jpeg(
     config: VideoConfig,
@@ -61,35 +79,93 @@ pub(super) fn decode_jpeg(
     scratch: &mut Vec<u8>,
     #[cfg(feature = "jpeg-parallel")] restart: Option<&mut restart::RestartDecoder>,
 ) -> Result<bool> {
-    let decoder = bounded_jpeg(data, config.width(), config.height())?;
-    let color = decoder.color_type();
-    let channels = match color {
-        ColorType::L8 => 1,
-        ColorType::La8 => 2,
-        ColorType::Rgb8 => 3,
-        ColorType::Rgba8 => 4,
-        _ => anyhow::bail!("Unsupported JPEG output format"),
-    };
-    let count = (config.width() * config.height()) as usize;
-    let length = count * channels;
+    decode_jpeg_inner(
+        config,
+        data,
+        pixels,
+        scratch,
+        #[cfg(feature = "jpeg-parallel")]
+        restart,
+        None,
+    )
+}
+
+fn decode_jpeg_inner(
+    config: VideoConfig,
+    data: &[u8],
+    pixels: &mut Vec<u32>,
+    scratch: &mut Vec<u8>,
+    #[cfg(feature = "jpeg-parallel")] restart: Option<&mut restart::RestartDecoder>,
+    mut timing: Option<&mut JpegTiming>,
+) -> Result<bool> {
     ensure!(
-        decoder.total_bytes() == length as u64 && length <= 32 * 1024 * 1024,
-        "Invalid decoded JPEG allocation"
+        !data.is_empty() && data.len() <= MAX_FRAME_BYTES,
+        "Invalid JPEG frame size"
     );
-    scratch.resize(length, 0);
-    // Never mutate the presentation canvas until the full bounded decode
-    // succeeds. Reuse the same allocation on subsequent JPEG frames.
+    // The narrow restart-row plan validates the complete envelope, exact
+    // approved geometry, tables, ordered markers and strip extents. Each
+    // reconstructed strip goes through the same bounded image decoder.
+    // Avoid copying/parsing the whole compressed image before those checks.
     #[cfg(feature = "jpeg-parallel")]
     let split = match restart {
-        Some(restart) if channels == 3 => restart.decode(config, data, scratch)?,
-        _ => false,
+        Some(restart) => restart.decode_profiled(config, data, scratch, timing.as_deref_mut())?,
+        None => false,
     };
     #[cfg(not(feature = "jpeg-parallel"))]
     let split = false;
-    if !split {
+    let count = (config.width() * config.height()) as usize;
+    let channels = if split {
+        ensure!(
+            scratch.len() == count * 3,
+            "Invalid decoded restart canvas extent"
+        );
+        3
+    } else {
+        // Unsupported JPEG representations or exhausted local worker budget
+        // still use the original full-image validation and decode path.
+        let start = timing.as_ref().map(|_| std::time::Instant::now());
+        let decoder = bounded_jpeg(data, config.width(), config.height())?;
+        let channels = match decoder.color_type() {
+            ColorType::L8 => 1,
+            ColorType::La8 => 2,
+            ColorType::Rgb8 => 3,
+            ColorType::Rgba8 => 4,
+            _ => anyhow::bail!("Unsupported JPEG output format"),
+        };
+        let length = count * channels;
+        ensure!(
+            decoder.total_bytes() == length as u64 && length <= 32 * 1024 * 1024,
+            "Invalid decoded JPEG allocation"
+        );
+        if let (Some(t), Some(start)) = (timing.as_deref_mut(), start) {
+            t.header_us = micros_since(start);
+        }
+        let start = timing.as_ref().map(|_| std::time::Instant::now());
+        scratch.resize(length, 0);
+        if let (Some(t), Some(start)) = (timing.as_deref_mut(), start) {
+            t.scratch_us = micros_since(start);
+        }
+        let start = timing.as_ref().map(|_| std::time::Instant::now());
         decoder.read_image(scratch)?;
+        if let (Some(t), Some(start)) = (timing.as_deref_mut(), start) {
+            t.decode_us = micros_since(start);
+        }
+        channels
+    };
+    let start = timing.as_ref().map(|_| std::time::Instant::now());
+    // Publish only after every strip or the full image decoded successfully.
+    // Keep the existing reused-canvas packing path; benchmarks showed that
+    // replacing it wholesale with extend() regressed steady-state RGB.
+    pack_pixels(scratch, channels, pixels);
+    if let (Some(t), Some(start)) = (timing, start) {
+        t.pack_us = micros_since(start);
+        t.split = split;
     }
-    pixels.resize(count, 0);
+    Ok(split)
+}
+
+fn pack_pixels(scratch: &[u8], channels: usize, pixels: &mut Vec<u32>) {
+    pixels.resize(scratch.len() / channels, 0);
     if channels <= 2 {
         for (source, target) in scratch.chunks_exact(channels).zip(pixels.iter_mut()) {
             *target = u32::from(source[0]) * 0x010101;
@@ -100,7 +176,6 @@ pub(super) fn decode_jpeg(
                 (u32::from(source[0]) << 16) | (u32::from(source[1]) << 8) | u32::from(source[2]);
         }
     }
-    Ok(split)
 }
 
 /// Stateful decode: no encoded update may be skipped. A malformed update or
@@ -130,6 +205,30 @@ impl Decoder {
         pixels: &mut Vec<u32>,
         protocol: ViewProtocol,
     ) -> Result<()> {
+        self.decode_inner(config, data, pixels, protocol, None)
+    }
+
+    #[cfg(all(test, feature = "resource-monitor"))]
+    pub(super) fn decode_into_profiled(
+        &mut self,
+        config: VideoConfig,
+        data: &[u8],
+        pixels: &mut Vec<u32>,
+        protocol: ViewProtocol,
+    ) -> Result<JpegTiming> {
+        let mut timing = JpegTiming::default();
+        self.decode_inner(config, data, pixels, protocol, Some(&mut timing))?;
+        Ok(timing)
+    }
+
+    fn decode_inner(
+        &mut self,
+        config: VideoConfig,
+        data: &[u8],
+        pixels: &mut Vec<u32>,
+        protocol: ViewProtocol,
+        timing: Option<&mut JpegTiming>,
+    ) -> Result<()> {
         ensure!(
             !data.is_empty() && data.len() <= MAX_FRAME_BYTES,
             "Invalid media record size"
@@ -152,14 +251,28 @@ impl Decoder {
         }
         match data[0] {
             JPEG_TAG => {
-                decode_jpeg(
-                    config,
-                    &data[1..],
-                    pixels,
-                    &mut self.jpeg_scratch,
-                    #[cfg(feature = "jpeg-parallel")]
-                    parallel_tier(config).then_some(&mut self.restart),
-                )?;
+                #[cfg(feature = "jpeg-parallel")]
+                let restart = parallel_tier(config).then_some(&mut self.restart);
+                if let Some(timing) = timing {
+                    decode_jpeg_inner(
+                        config,
+                        &data[1..],
+                        pixels,
+                        &mut self.jpeg_scratch,
+                        #[cfg(feature = "jpeg-parallel")]
+                        restart,
+                        Some(timing),
+                    )?;
+                } else {
+                    decode_jpeg(
+                        config,
+                        &data[1..],
+                        pixels,
+                        &mut self.jpeg_scratch,
+                        #[cfg(feature = "jpeg-parallel")]
+                        restart,
+                    )?;
+                }
             }
             LOSSLESS_KEYFRAME_TAG => media::apply_keyframe(config, data, pixels)
                 .map_err(|err| anyhow::anyhow!("Invalid lossless keyframe: {err:?}"))?,
@@ -233,3 +346,7 @@ mod tests {
         Ok(())
     }
 }
+
+#[cfg(all(test, feature = "jpeg-parallel"))]
+#[path = "decoder_preflight_tests.rs"]
+mod preflight_tests;

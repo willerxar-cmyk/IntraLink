@@ -55,7 +55,7 @@ fn may_issue(
 /// feedback. After that observation no further overlapping demand is issued.
 pub(super) async fn stream(
     tx: &mut SendStream,
-    receipts: &mut mpsc::Receiver<[u8; 4]>,
+    receipts: &mut mpsc::Receiver<super::receipts::Receipt>,
     source: &mpsc::Sender<CaptureRequest>,
     config: VideoConfig,
     deadline: Instant,
@@ -71,7 +71,7 @@ pub(super) async fn stream(
     let mut buffers = Vec::<Vec<u8>>::with_capacity(LOCAL_WINDOW);
 
     while stats.records() < config.max_frames() && Instant::now() < deadline {
-        super::receipts::drain(&mut credit, receipts)?;
+        super::receipts::drain(&mut credit, receipts, None)?;
         let now = Instant::now();
         let cadence = if credit.priority() == ViewPriority::Background {
             interval.max(BACKGROUND_INTERVAL)
@@ -95,8 +95,8 @@ pub(super) async fn stream(
             _ = sleep_until(deadline) => break,
             _ = sleep_until(expires), if has_pending => bail!("Local pipelined capture timed out"),
             received = receipts.recv() => {
-                let bytes = received.context("Desktop receipt stream closed")?;
-                ensure!(credit.acknowledge(bytes), "Invalid frame acknowledgment");
+                let receipt = received.context("Desktop receipt stream closed")?;
+                super::receipts::acknowledge(&mut credit, receipt, None)?;
             }
             reported = async {
                 (&mut awaiting_start.as_mut().expect("start branch enabled").reply).await

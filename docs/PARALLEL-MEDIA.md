@@ -207,3 +207,14 @@ no silent downgrade is permitted.
 The operator transfers only the public ready.json card to the opposite
 fresh scratch directory as peer.json; no identity key is exported.
 See BUILD-VALIDATION.md for the exact procedure and limitations.
+
+## Optional host observation and measured decoding
+
+The existing direct bound media APIs remain unchanged. The explicit
+observed host variant adds bounded local metrics for the actual ordered
+ACK/credit ledger, capture/transfer and selected-path QUIC estimates.
+The LAN diagnostic selects this variant and profiles the actual decoder
+before the existing ACK fence. No transport wire, ALPN, consent, profile
+or retry change. See TELEMETRY.md for exact measurement definitions.
+Do not infer physical presentation time from ACK or QUIC RTT. Neither
+lower credit cap nor parallel streams is promoted automatically.

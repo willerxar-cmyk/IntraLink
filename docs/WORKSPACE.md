@@ -183,3 +183,29 @@ not the JPEG entropy decode or native presentation itself. The extra
 retired allocation is retained only by the session-local surface and
 released on destruction; total memory still includes held snapshots,
 decoder, codec, transport and graphics buffers.
+
+## Checked restart JPEG preflight refinement
+
+For JPEG at the existing eligible tiers, the checked narrow restart
+plan runs before constructing a full-image decoder. It verifies the
+complete bounded envelope, exact approved dimensions, baseline 4:4:4
+layout and table/marker/strip structure. Each reconstructed strip is
+still decoded by the same bounded Image JPEG decoder with its exact
+strip geometry, RGB output and byte extent. Every strip must succeed;
+only then can the full canvas be packed/published. This removes a
+redundant whole-compressed-image allocation/copy and header pass on
+the recognized parallel path. The complete-image decoder still
+validates and decodes other supported JPEG representations and
+handles insufficient worker budget. A recognized malformed plan
+fails closed. Existing decoder configuration, sequence and surface
+failure semantics remain. No unsafe code or dependency changes.
+
+Packing was independently compared with fixed-stride and direct
+initialization alternatives. Direct initialization helped fresh RGB
+allocation but regressed the reused RGB path; fixed-stride RGB did
+not demonstrate a consistent gain. Retain existing reused-canvas
+packing rather than forcing an unproven optimization. The explicit
+restart_preflight_comparison compares actual prior ordering and new
+ordering on the same real generated JPEG, verifies every decoded
+pixel, and reports eliminated header timing separately from total
+decode. No claim of entropy decode acceleration from preflight alone.

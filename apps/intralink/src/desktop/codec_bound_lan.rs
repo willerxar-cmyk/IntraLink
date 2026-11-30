@@ -319,54 +319,83 @@ async fn host_case(
     };
     let bound = binding(endpoint.id(), config)?;
     let policy = case.policy;
+    let host_policy = intralink_transport::desktop::BoundHostPolicy {
+        binding: bound,
+        parallel: policy.parallel,
+        limit: policy.limit,
+    };
     let serve = async {
         if policy.precise {
             #[cfg(all(target_os = "windows", feature = "wgc-preview"))]
             {
-                use intralink_transport::desktop::{
-                    serve_bound_view_with_waiter, serve_parallel_bound_view_with_waiter,
-                };
+                use intralink_transport::desktop::serve_bound_view_observed_with_waiter;
                 let mut timer = crate::desktop::precise_pacing::DeadlineTimer::start().await?;
-                let result = if policy.parallel {
-                    serve_parallel_bound_view_with_waiter(
-                        endpoint,
-                        peer,
-                        config,
-                        source,
-                        bound,
-                        policy.limit,
-                        &mut timer,
-                    )
-                    .await
-                } else {
-                    serve_bound_view_with_waiter(endpoint, peer, config, source, bound, &mut timer)
-                        .await
-                };
+                let result = serve_bound_view_observed_with_waiter(
+                    endpoint,
+                    peer,
+                    config,
+                    source,
+                    host_policy,
+                    &mut timer,
+                )
+                .await;
                 let closed = timer.close();
-                let stats = result?;
+                let result = result?;
                 closed?;
-                Ok(stats)
+                Ok(result)
             }
             #[cfg(not(all(target_os = "windows", feature = "wgc-preview")))]
             anyhow::bail!("Precise host unavailable");
-        } else if policy.parallel {
-            serve_parallel_bound_view_with_limit(
+        } else {
+            intralink_transport::desktop::serve_bound_view_observed(
                 endpoint,
                 peer,
                 config,
                 source,
-                bound,
-                policy.limit,
+                host_policy,
             )
             .await
-        } else {
-            serve_bound_view(endpoint, peer, config, source, bound).await
         }
     };
-    let (stats, ()) = timeout(Duration::from_secs(85), async {
+    let ((stats, telemetry), ()) = timeout(Duration::from_secs(85), async {
         tokio::try_join!(serve, produce)
     })
     .await??;
+    ensure!(
+        telemetry.records == LAN_RECORDS
+            && telemetry.acknowledgments == LAN_RECORDS
+            && telemetry.issue_to_ack_read.count == LAN_RECORDS as u64
+            && telemetry.timing_anomalies == 0
+            && telemetry.peak_outstanding_records <= policy.limit.get(),
+        "LAN host observation mismatch"
+    );
+    println!(
+        "BOUND_LAN_HOST_TELEMETRY workload={} protocol={} pacing={} window={} trial={} records={} acks={} peak_records={} peak_payload_bytes={} capture_wait={:?} write={:?} issue_to_ack_read={:?} write_start_to_ack_read={:?} ack_queue={:?} credit_wait={:?} quic_rtt={:?} quic_sent_packets_delta={} quic_lost_packets_delta={} quic_sent_bytes_delta={} quic_lost_bytes_delta={} path_changes={} path_gaps={} counter_resets={} timing_anomalies={}",
+        if case.dense { "dense" } else { "visual" },
+        if policy.parallel { "v14" } else { "v13" },
+        if policy.precise { "precise" } else { "tokio" },
+        policy.limit.get(),
+        case.trial,
+        telemetry.records,
+        telemetry.acknowledgments,
+        telemetry.peak_outstanding_records,
+        telemetry.peak_outstanding_payload_bytes,
+        telemetry.capture_wait,
+        telemetry.write,
+        telemetry.issue_to_ack_read,
+        telemetry.write_start_to_ack_read,
+        telemetry.ack_queue,
+        telemetry.credit_wait,
+        telemetry.quic_rtt,
+        telemetry.quic_sent_packets_delta,
+        telemetry.quic_lost_packets_delta,
+        telemetry.quic_sent_bytes_delta,
+        telemetry.quic_lost_bytes_delta,
+        telemetry.path_changes,
+        telemetry.path_gaps,
+        telemetry.counter_resets,
+        telemetry.timing_anomalies
+    );
     let elapsed = start.elapsed();
     let cpu = resources.read()?.saturating_sub(resources.start_cpu_ms);
     ensure!(
@@ -410,6 +439,8 @@ async fn viewer_case(
     let mut held: Option<Snapshot> = None;
     let mut verified: [Option<Vec<u8>>; FIXTURES] = std::array::from_fn(|_| None);
     let mut decode_times = Vec::with_capacity(LAN_RECORDS);
+    let mut stage_times = [(); 6].map(|_| Vec::with_capacity(LAN_RECORDS));
+    let mut split_records = 0usize;
     let mut completions = Vec::with_capacity(LAN_RECORDS);
     let mut resources = Resources::new()?;
     let mut bytes = 0u64;
@@ -457,12 +488,24 @@ async fn viewer_case(
                             frame.sequence,
                             (config.width() as usize, config.height() as usize),
                             |pixels| {
-                                decoder.decode_into_protocol(
+                                let timing = decoder.decode_into_profiled(
                                     config,
                                     &frame.payload,
                                     pixels,
                                     PROTOCOL,
-                                )
+                                )?;
+                                split_records += usize::from(timing.split);
+                                for (series, sample) in stage_times.iter_mut().zip([
+                                    timing.header_us,
+                                    timing.inspect_us,
+                                    timing.reconstruct_us,
+                                    timing.scratch_us,
+                                    timing.decode_us,
+                                    timing.pack_us,
+                                ]) {
+                                    series.push(sample);
+                                }
+                                Ok::<(), anyhow::Error>(())
                             },
                         )
                     })?;
@@ -530,6 +573,21 @@ async fn viewer_case(
         (cpu, resources.peak_rss_bytes),
         percentiles(&mut decode_times),
         &seconds,
+    );
+    println!(
+        "BOUND_LAN_DECODE_STAGES workload={} protocol={} window={} trial={} records={} split_records={} header_us={:?} inspect_us={:?} reconstruct_us={:?} scratch_us={:?} decode_us={:?} pack_us={:?}",
+        if case.dense { "dense" } else { "visual" },
+        if case.policy.parallel { "v14" } else { "v13" },
+        case.policy.limit.get(),
+        case.trial,
+        completions.len(),
+        split_records,
+        percentiles(&mut stage_times[0]),
+        percentiles(&mut stage_times[1]),
+        percentiles(&mut stage_times[2]),
+        percentiles(&mut stage_times[3]),
+        percentiles(&mut stage_times[4]),
+        percentiles(&mut stage_times[5])
     );
     println!(
         "BOUND_LAN_ACTIVE_FPS workload={} protocol={} window={} trial={} fps={:.3}",

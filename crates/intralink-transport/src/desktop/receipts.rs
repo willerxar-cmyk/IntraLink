@@ -1,13 +1,43 @@
 //! Ordered receipt feedback shared by desktop capture paths.
 use super::*;
 
+pub(super) struct Receipt {
+    pub bytes: [u8; 4],
+    pub arrived: Option<Instant>,
+}
+
+impl Receipt {
+    pub(super) fn new(bytes: [u8; 4], observed: bool) -> Self {
+        Self {
+            bytes,
+            arrived: observed.then(Instant::now),
+        }
+    }
+}
+
+pub(super) fn acknowledge(
+    credit: &mut CreditWindow,
+    receipt: Receipt,
+    monitor: Option<&mut telemetry::Monitor>,
+) -> Result<()> {
+    ensure!(
+        credit.acknowledge(receipt.bytes),
+        "Invalid frame acknowledgment"
+    );
+    if let Some(monitor) = monitor {
+        monitor.received(receipt.arrived, credit)?;
+    }
+    Ok(())
+}
+
 pub(super) fn drain(
     credit: &mut CreditWindow,
-    receipts: &mut mpsc::Receiver<[u8; 4]>,
+    receipts: &mut mpsc::Receiver<Receipt>,
+    mut monitor: Option<&mut telemetry::Monitor>,
 ) -> Result<()> {
     loop {
         match receipts.try_recv() {
-            Ok(bytes) => ensure!(credit.acknowledge(bytes), "Invalid frame acknowledgment"),
+            Ok(receipt) => acknowledge(credit, receipt, monitor.as_deref_mut())?,
             Err(mpsc::error::TryRecvError::Empty) => return Ok(()),
             Err(mpsc::error::TryRecvError::Disconnected) => {
                 bail!("Desktop receipt stream closed")
@@ -51,14 +81,17 @@ mod tests {
             assert!(credit.record_sent());
         }
         let (tx, mut rx) = mpsc::channel(MAX_IN_FLIGHT_RECORDS);
-        tx.try_send(ack(1).unwrap()).unwrap();
-        tx.try_send(ack_with_priority(2, ViewPriority::Background).unwrap())
-            .unwrap();
-        drain(&mut credit, &mut rx).unwrap();
+        tx.try_send(Receipt::new(ack(1).unwrap(), false)).unwrap();
+        tx.try_send(Receipt::new(
+            ack_with_priority(2, ViewPriority::Background).unwrap(),
+            false,
+        ))
+        .unwrap();
+        drain(&mut credit, &mut rx, None).unwrap();
         assert_eq!(credit.outstanding(), MAX_IN_FLIGHT_RECORDS - 2);
         assert_eq!(pressure(&credit, true), ReceiptPressure::Neutral);
-        tx.try_send(ack(3).unwrap()).unwrap();
-        drain(&mut credit, &mut rx).unwrap();
+        tx.try_send(Receipt::new(ack(3).unwrap(), false)).unwrap();
+        drain(&mut credit, &mut rx, None).unwrap();
         assert_eq!(pressure(&credit, true), ReceiptPressure::High);
     }
 
@@ -88,10 +121,10 @@ mod tests {
         let (tx, mut rx) = mpsc::channel(1);
         let mut credit = CreditWindow::default();
         assert!(credit.record_sent());
-        tx.try_send(ack(2).unwrap()).unwrap();
-        assert!(drain(&mut credit, &mut rx).is_err());
+        tx.try_send(Receipt::new(ack(2).unwrap(), false)).unwrap();
+        assert!(drain(&mut credit, &mut rx, None).is_err());
         assert_eq!(credit.outstanding(), 1);
         drop(tx);
-        assert!(drain(&mut credit, &mut rx).is_err());
+        assert!(drain(&mut credit, &mut rx, None).is_err());
     }
 }

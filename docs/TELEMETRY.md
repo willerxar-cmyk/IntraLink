@@ -155,3 +155,53 @@ fixture references and compares equal payloads within that direction.
 No cross-host subtraction, one-way latency, packet loss or GPU claim.
 Transport byte counters and all changed records must reconcile before
 claiming a complete scenario.
+
+## Observed direct bound host sessions (v13/v14)
+
+The optional local APIs serve_bound_view_observed and
+serve_bound_view_observed_with_waiter return the original Stats plus a
+HostMediaTelemetry only after successful End and ordered receipt drain.
+BoundHostPolicy selects the existing binding, wire variant and local
+cap. v13 retains cap 8; v14 retains its existing private IPv4 JPEG
+constraints. No new wire fields, peer authority, routes or quality policy.
+Ordinary serving APIs do not collect timings or sample paths.
+
+A receipt receives a local monotonic timestamp immediately after the
+four-byte application ACK has been read, before queueing. The existing
+credit ledger validates its ordered sequence before the corresponding
+observation is consumed. A pending queue contains at most the existing
+eight record slots; tracks logical payload bytes, including zero bytes
+for Repeat/NoUpdate. Metrics:
+
+- capture_wait: from demand issue to local source response.
+- write: local record write duration, including any QUIC backpressure.
+- issue_to_ack_read: demand issue to completed ACK read on the host.
+- write_start_to_ack_read: local first write to completed ACK read.
+- ack_queue: application ACK read to ordered local consumption.
+- credit_wait: local wait when the approved receipt window was full.
+- quic_rtt: selected direct IP path's QUIC RTT estimate sampled after
+  binding, every eight records, and before End.
+- selected-path QUIC sent/lost packet and byte counter deltas: only
+  across contiguous samples of the same unambiguous direct path.
+  Gaps, changes and resets are reported separately. These are transport
+  counters, not application loss or independent link-capacity tests.
+
+Each timing summary retains up to the latest 512 observations for
+nearest-rank p50/p95/p99, and reports lifetime count, total and maximum.
+No unbounded sample log, no addresses or image data. Missing/causally
+impossible timing samples are counted rather than fabricated. ACK read
+is not packet arrival or physical presentation; v13 normal product ACK
+still certifies consumer queue acceptance, whereas v14 workspace waits
+for successful decode/publication. The controlled LAN comparison waits
+for decode for both. No cross-host clock subtraction.
+
+The generated LAN diagnostic prints BOUND_LAN_HOST_TELEMETRY and
+BOUND_LAN_DECODE_STAGES beside each case. Decoder stage times are local
+microseconds: header (full-image preflight), inspect (checked restart
+plan), reconstruct (compressed strip preparation), scratch (RGB extent
+resize), decode (actual bounded decode including worker join in split
+mode), pack (u32 output resize/conversion). Report split_records.
+A zero field can mean a skipped stage or sub-microsecond operation;
+full-header zero in recognized split mode is expected. These are not
+GPU or native rendering times. Preserve raw logs and compare repeated
+same-direction cases.

@@ -3,13 +3,14 @@ use super::*;
 use intralink_core::desktop::LocalCreditLimit;
 
 #[derive(Clone, Copy)]
-pub(super) struct BoundSession {
+pub(super) struct BoundSession<'a> {
     pub binding: DisplayBinding,
     pub parallel: bool,
     pub limit: LocalCreditLimit,
+    pub observation: Option<&'a std::sync::Mutex<Option<HostMediaTelemetry>>>,
 }
 
-impl BoundSession {
+impl BoundSession<'_> {
     pub(super) fn alpn(self) -> &'static [u8] {
         if self.parallel {
             PARALLEL_VIEW_ALPN
@@ -81,15 +82,7 @@ pub async fn serve_parallel_bound_view_with_waiter<W: PacerWait>(
     limit: LocalCreditLimit,
     waiter: &mut W,
 ) -> Result<Stats> {
-    ensure!(
-        config.mode() == CodecMode::Jpeg,
-        "Parallel media requires JPEG"
-    );
-    let sockets = endpoint.bound_sockets();
-    ensure!(
-        !sockets.is_empty() && sockets.into_iter().all(parallel_media::allowed_address),
-        "Parallel media requires private IPv4 or loopback"
-    );
+    require_parallel_host(endpoint, config)?;
     Box::pin(serve_media(
         endpoint,
         approved,
@@ -101,9 +94,90 @@ pub async fn serve_parallel_bound_view_with_waiter<W: PacerWait>(
             binding,
             parallel: true,
             limit,
+            observation: None,
         }),
     ))
     .await
+}
+
+fn require_parallel_host(endpoint: &Endpoint, config: VideoConfig) -> Result<()> {
+    ensure!(
+        config.mode() == CodecMode::Jpeg,
+        "Parallel media requires JPEG"
+    );
+    let sockets = endpoint.bound_sockets();
+    ensure!(
+        !sockets.is_empty() && sockets.into_iter().all(parallel_media::allowed_address),
+        "Parallel media requires private IPv4 or loopback"
+    );
+    Ok(())
+}
+
+/// Explicit local diagnostic configuration. The single-stream v13 mode keeps
+/// its original eight-record window. No extra values are serialized.
+#[derive(Clone, Copy)]
+pub struct BoundHostPolicy {
+    pub binding: DisplayBinding,
+    pub parallel: bool,
+    pub limit: LocalCreditLimit,
+}
+
+/// Return bounded host timing and path observations only after successful End.
+pub async fn serve_bound_view_observed(
+    endpoint: &Endpoint,
+    approved: EndpointId,
+    config: VideoConfig,
+    source: mpsc::Sender<CaptureRequest>,
+    policy: BoundHostPolicy,
+) -> Result<(Stats, HostMediaTelemetry)> {
+    serve_bound_view_observed_with_waiter(
+        endpoint,
+        approved,
+        config,
+        source,
+        policy,
+        &mut TokioWait,
+    )
+    .await
+}
+
+pub async fn serve_bound_view_observed_with_waiter<W: PacerWait>(
+    endpoint: &Endpoint,
+    approved: EndpointId,
+    config: VideoConfig,
+    source: mpsc::Sender<CaptureRequest>,
+    policy: BoundHostPolicy,
+    waiter: &mut W,
+) -> Result<(Stats, HostMediaTelemetry)> {
+    if policy.parallel {
+        require_parallel_host(endpoint, config)?;
+    } else {
+        ensure!(
+            policy.limit == LocalCreditLimit::MAX,
+            "Observed v13 keeps original receipt window"
+        );
+    }
+    let observation = std::sync::Mutex::new(None);
+    let stats = Box::pin(serve_media(
+        endpoint,
+        approved,
+        SessionProfile::Desktop(config, ViewProtocol::Bounded),
+        source,
+        waiter,
+        false,
+        Some(BoundSession {
+            binding: policy.binding,
+            parallel: policy.parallel,
+            limit: policy.limit,
+            observation: Some(&observation),
+        }),
+    ))
+    .await?;
+    let telemetry = observation
+        .into_inner()
+        .map_err(|_| anyhow::anyhow!("Host observation poisoned"))?
+        .context("Missing completed host observation")?;
+    Ok((stats, telemetry))
 }
 
 pub async fn bind_bound_view(secret: SecretKey, address: SocketAddr) -> Result<Endpoint> {
@@ -140,6 +214,7 @@ pub async fn serve_bound_view_with_waiter<W: PacerWait>(
             binding,
             parallel: false,
             limit: LocalCreditLimit::MAX,
+            observation: None,
         }),
     ))
     .await
@@ -165,6 +240,7 @@ pub async fn serve_bound_connection(
             binding,
             parallel: false,
             limit: LocalCreditLimit::MAX,
+            observation: None,
         }),
     ))
     .await

@@ -838,3 +838,21 @@ and v14 on both roles; no reuse of a learned route across ALPNs.
 A separate v13 or v14 ALPN listener is selected for each trial.
 Do not open firewall rules, broaden binds, weaken pinned identity
 checks, or use the fixture as a production authorization mechanism.
+
+## Bounded receipt observation
+
+Observation is explicitly local. It does not consume an ACK before
+the original ordered credit validator, change admission, grant input,
+modify an ALPN or migrate a route. Sample history is bounded and
+contains no frame content, identity or IP address. Only successful
+sessions return a summary. Missing or impossible timing observations
+are excluded and counted. QUIC counters are reported only across
+contiguous observations of a unique selected direct path.
+
+The optimized checked restart JPEG path validates the narrow plan
+and exact approved geometry before allocating/decoding individual
+strips, and each strip retains the bounded decoder's header and
+extent checks. Other representations use full-image validation.
+A failed decode cannot publish partially decoded pixels. No new
+native codec, unsafe code, dependencies or implicit fallback between
+wire protocols.

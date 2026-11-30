@@ -106,7 +106,8 @@ pub struct H264Frame {
 mod bound;
 use bound::BoundSession;
 pub use bound::{
-    bind_bound_view, bind_parallel_bound_view, serve_bound_connection, serve_bound_view,
+    BoundHostPolicy, bind_bound_view, bind_parallel_bound_view, serve_bound_connection,
+    serve_bound_view, serve_bound_view_observed, serve_bound_view_observed_with_waiter,
     serve_bound_view_with_waiter, serve_parallel_bound_view, serve_parallel_bound_view_with_limit,
     serve_parallel_bound_view_with_waiter, view_bound_online,
 };
@@ -116,8 +117,11 @@ mod handshake;
 mod pipeline;
 mod profile;
 mod receipts;
+mod serial;
+mod telemetry;
 pub use profile::ViewMode;
 use profile::{MediaFrame, RequestedMode, SessionProfile};
+pub use telemetry::{HostMediaTelemetry, TimingSummary};
 
 fn require_loopback(endpoint: &Endpoint) -> Result<()> {
     let sockets = endpoint.bound_sockets();
@@ -271,7 +275,7 @@ async fn serve_media<W: PacerWait>(
     source: mpsc::Sender<CaptureRequest>,
     waiter: &mut W,
     pipelined: bool,
-    binding: Option<BoundSession>,
+    binding: Option<BoundSession<'_>>,
 ) -> Result<Stats> {
     let incoming = timeout(ACCEPT_LIMIT, endpoint.accept())
         .await
@@ -297,7 +301,7 @@ async fn serve_media_connection<W: PacerWait>(
     source: mpsc::Sender<CaptureRequest>,
     waiter: &mut W,
     pipelined: bool,
-    binding: Option<BoundSession>,
+    binding: Option<BoundSession<'_>>,
 ) -> Result<Stats> {
     let (connection, admission) = routed;
     let admission = admission.as_ref();
@@ -335,11 +339,19 @@ async fn serve_media_connection<W: PacerWait>(
         };
         // Read receipts independently so background priority does not wait for
         // the credit window to fill. The queue and both futures are session-local.
-        let (receipt_tx, mut receipt_rx) = mpsc::channel::<[u8; 4]>(MAX_IN_FLIGHT_RECORDS);
+        let observed = binding.is_some_and(|b| b.observation.is_some());
+        let (receipt_tx, mut receipt_rx) =
+            mpsc::channel::<receipts::Receipt>(MAX_IN_FLIGHT_RECORDS);
         let read_receipts = async move {
             loop {
                 let mut bytes = [0; 4];
-                if rx.read_exact(&mut bytes).await.is_err() || receipt_tx.send(bytes).await.is_err()
+                if rx.read_exact(&mut bytes).await.is_err() {
+                    break;
+                }
+                if receipt_tx
+                    .send(receipts::Receipt::new(bytes, observed))
+                    .await
+                    .is_err()
                 {
                     break;
                 }
@@ -347,6 +359,10 @@ async fn serve_media_connection<W: PacerWait>(
         };
         let stream = async {
             crate::native_peer::check(admission, &connection)?;
+            let mut monitor = observed.then(telemetry::Monitor::default);
+            if let Some(monitor) = &mut monitor {
+                monitor.sample_path(&connection);
+            }
             let deadline = Instant::now() + Duration::from_secs(config.seconds());
             let (stats, mut credit) = if pipelined {
                 let SessionProfile::Desktop(profile, ViewProtocol::Fixed) = config else {
@@ -354,134 +370,22 @@ async fn serve_media_connection<W: PacerWait>(
                 };
                 pipeline::stream(&mut tx, &mut receipt_rx, &source, profile, deadline).await?
             } else {
-                let mut pacer = config.pacer();
-                let mut media_state = config.media_guard();
-                let mut stats = Stats::default();
-                let mut buffer = Vec::new();
-                let mut credit =
-                    CreditWindow::with_limit(binding.map_or(Default::default(), |b| b.limit));
-                while stats.records() < config.max_frames() && Instant::now() < deadline {
-                    crate::native_peer::check(admission, &connection)?;
-                    receipts::drain(&mut credit, &mut receipt_rx)?;
-                    let credit_wait = !credit.has_credit();
-                    if credit_wait {
-                        let remaining = deadline.saturating_duration_since(Instant::now());
-                        if remaining.is_zero() {
-                            break;
-                        }
-                        // No further capture while the bounded receipt window is full.
-                        // A deadline or invalid receipt closes the session fail-closed.
-                        let received = timeout(IO_LIMIT.min(remaining), receipt_rx.recv())
-                            .await
-                            .context("Desktop receipt window stalled")?
-                            .context("Desktop receipt stream closed")?;
-                        ensure!(credit.acknowledge(received), "Invalid frame acknowledgment");
-                        receipts::drain(&mut credit, &mut receipt_rx)?;
-                    }
-                    // A full window remains a pressure observation, but a newer
-                    // background receipt overrides quality adaptation.
-                    let receipt_pressure = receipts::pressure(&credit, credit_wait);
-                    let started = Instant::now();
-                    let remaining = deadline.saturating_duration_since(started);
-                    if remaining.is_zero() {
-                        break;
-                    }
-                    crate::native_peer::check(admission, &connection)?;
-                    let (reply, response) = oneshot::channel();
-                    let frame = timeout(remaining.min(IO_LIMIT), async {
-                        source
-                            .send(CaptureRequest {
-                                buffer,
-                                reply,
-                                receipt_pressure,
-                                desktop_config: config.desktop_config(),
-                                issued_at: started.into_std(),
-                                permit: None,
-                            })
-                            .await
-                            .map_err(|_| anyhow::anyhow!("Local capture source stopped"))?;
-                        response.await.context("Local capture response dropped")?
-                    })
-                    .await
-                    .context("Local capture timed out")??;
-                    if Instant::now() >= deadline {
-                        break;
-                    }
-                    crate::native_peer::check(admission, &connection)?;
-                    let (header, data, height) = match frame {
-                        Capture::End => break,
-                        Capture::Repeat(data) => {
-                            ensure!(stats.frames > 0 && data.is_empty(), "Invalid local repeat");
-                            (REPEAT, data, None)
-                        }
-                        Capture::NoUpdate(data) => {
-                            ensure!(
-                                stats.frames > 0 && data.is_empty(),
-                                "Invalid local no-update"
-                            );
-                            (NO_UPDATE, data, None)
-                        }
-                        Capture::Frame(data) => (
-                            frame_header(data.len()).context("Invalid local frame length")?,
-                            data,
-                            None,
-                        ),
-                        Capture::AdaptiveFrame { height, data } => (
-                            frame_header(data.len()).context("Invalid local frame length")?,
-                            data,
-                            Some(height),
-                        ),
-                    };
-                    let observation = parse_length(header).context("Invalid local record")?;
-                    if matches!(observation, Record::Frame(_)) {
-                        media_state.accept(height, &data)?;
-                    }
-                    let remaining = deadline.saturating_duration_since(Instant::now());
-                    timeout(IO_LIMIT.min(remaining), async {
-                        tx.write_all(&header).await?;
-                        if matches!(observation, Record::Frame(_)) {
-                            if let Some(height) = height {
-                                tx.write_all(&height.to_be_bytes()).await?;
-                            }
-                            if let Some(lane) = &mut parallel {
-                                lane.write(&mut tx, stats.records() + 1, &data).await?;
-                            } else {
-                                tx.write_all(&data).await?;
-                            }
-                        }
-                        Ok::<(), anyhow::Error>(())
-                    })
-                    .await
-                    .context("Desktop transfer timed out")??;
-                    ensure!(credit.record_sent(), "Frame credit exhausted");
-                    match observation {
-                        Record::Repeat => stats.repeats += 1,
-                        Record::NoUpdate => stats.no_updates += 1,
-                        Record::Frame(_) => {
-                            stats.frames += 1;
-                            stats.media_bytes += data.len() as u64;
-                        }
-                        Record::End => bail!("Unexpected local end"),
-                    }
-                    buffer = data;
-                    buffer.clear();
-                    // Apply any newly available priority before choosing cadence.
-                    receipts::drain(&mut credit, &mut receipt_rx)?;
-                    // No-update can reduce polling demand, but does not verify unchanged pixels.
-                    let interval = pacer
-                        .with_priority(!matches!(observation, Record::Frame(_)), credit.priority());
-                    let delay = interval
-                        .saturating_sub(started.elapsed())
-                        .min(deadline.saturating_duration_since(Instant::now()));
-                    if !delay.is_zero() {
-                        let due = Instant::now() + delay;
-                        timeout(IO_LIMIT, waiter.wait(delay))
-                            .await
-                            .context("Media pacing wait timed out")??;
-                        ensure!(Instant::now() >= due, "Media pacing wait returned early");
-                    }
-                }
-                (stats, credit)
+                serial::stream(
+                    serial::Session {
+                        connection: &connection,
+                        admission,
+                        config,
+                        deadline,
+                        binding,
+                    },
+                    &mut tx,
+                    &mut receipt_rx,
+                    &source,
+                    waiter,
+                    &mut parallel,
+                    monitor.as_mut(),
+                )
+                .await?
             };
             // No new capture after the deadline. Drain the remaining receipts
             // under a single cleanup budget rather than one timeout per record.
@@ -492,15 +396,15 @@ async fn serve_media_connection<W: PacerWait>(
                         .recv()
                         .await
                         .context("Desktop receipt stream closed")?;
-                    ensure!(
-                        credit.acknowledge(received),
-                        "Invalid final frame acknowledgment"
-                    );
+                    receipts::acknowledge(&mut credit, received, monitor.as_mut())?;
                 }
                 Ok::<(), anyhow::Error>(())
             })
             .await
             .context("Desktop receipt drain timed out")??;
+            if let Some(monitor) = &mut monitor {
+                monitor.sample_path(&connection);
+            }
             crate::native_peer::check(admission, &connection)?;
             if let Some(lane) = parallel.take() {
                 lane.finish()?;
@@ -510,6 +414,12 @@ async fn serve_media_connection<W: PacerWait>(
             // All expected ACKs were consumed. Do not race the peer's QUIC close
             // against delivery of its send-side FIN. No further messages are handled.
             let _ = timeout(IO_LIMIT, connection.closed()).await;
+            if let (Some(monitor), Some(output)) = (monitor, binding.and_then(|b| b.observation)) {
+                let report = monitor.finish()?;
+                *output
+                    .lock()
+                    .map_err(|_| anyhow::anyhow!("Host observation poisoned"))? = Some(report);
+            }
             Ok::<Stats, anyhow::Error>(stats)
         };
         parallel_media::guard_streams(binding.is_some_and(|b| b.parallel), &connection, async {

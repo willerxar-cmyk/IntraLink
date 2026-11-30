@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased - Observe ordered media receipts and refine checked JPEG decode
+
+- Add opt-in local v13/v14 host receipt, queue, credit, transfer and selected-path RTT/counter metrics, without changing wire or authority.
+- Avoid a redundant whole-image compressed copy/header pass for the fully checked restart-row JPEG path; retain bounded strip validation and full-image fallback.
+- Profile real decoder stages and receipt timing in the bilateral LAN diagnostic; compare exact pixels in the isolated old/new preflight benchmark.
+
 ## Unreleased - Recycle retired presentation surfaces and qualify direct LAN JPEG
 
 - Reclaim one bounded retired canvas only after its final external snapshot is released; avoid repeated full-keyframe allocation and zero-fill while preserving immutable snapshots, delta semantics and fail-closed publication.
