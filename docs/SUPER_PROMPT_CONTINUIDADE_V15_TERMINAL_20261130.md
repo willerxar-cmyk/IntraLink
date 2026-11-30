@@ -129,3 +129,11 @@ com falha real. Compare arquivos Git/staged patch e árvores antes de commit.
 Commit normal na branch qualification, push, fast-forward seguro no outro SO.
 Mantenha docs/HANDOFF.md, SECURITY.md, relatórios com logs brutos, super prompt.
 Não invente medições nem prometa processamento futuro.
+
+## Atualização posterior à coleta inicial
+Windows ordinary workspace PID21908 terminou exit0 em 397.69s (processo):
+356 aprovados, zero falhas, 8 ignorados, 23 grupos de resultados.
+Linux ordinary PID1140833 ainda em execução na última observação; recuperar
+resultado antes de repetir. CI 46485452300 ainda queued na última consulta.
+Commit documental inicial 435da2a64d185f92a8eaedf40c23f11326e5b438; outro HEAD
+somente documental pode existir. O código qualificado permanece cc97670.

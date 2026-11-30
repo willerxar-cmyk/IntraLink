@@ -43,3 +43,6 @@ Codex CLI configured gpt-6.2-astra unavailable on account. Coordinator self-revi
 Next: terminal after observed STOP and repair; silent whole terminal; sender-side malformed
 opening; cross-session admitted control/data/retirement replay; bounded parser/property matrix;
 physical route admission independently of identity; actual multi-uplink cohort only when available.
+
+Follow-up: Windows ordinary workspace PID21908 completed exit0, 397.69s process runtime.
+23 result groups: 356 passed, 0 failed, 8 ignored. Nonzero pass groups: 10, 4, 10, 173, 6, 121, 7, 2, 3, 20. Linux ordinary PID1140833 remained in progress at observation.
