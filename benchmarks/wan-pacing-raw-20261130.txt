@@ -1,0 +1,146 @@
+# Raw RDC output, WAN pacing qualification at b294a52cfcc514c4e275f5d180d3d1473e062723
+Ephemeral public endpoint IDs omitted; remaining measurement and terminal lines copied unchanged.
+
+## UI1200 Windows->Linux standard
+Role SEND PID=22544
+WAN_FIXTURE_READY SEND native Ui 1200
+NATIVE_PEER_DIRECT_READY lane=screen
+WAN_TIMING render_encode count=1200 p50_us=2794 p95_us=4638 p99_us=7126 max_us=9725
+WAN_TIMING render_only count=1200 p50_us=1354 p95_us=2297 p99_us=2603 max_us=3709
+WAN_TIMING encode_only count=1200 p50_us=1214 p95_us=2848 p99_us=5021 max_us=8067
+WAN_TIMING demand_gap count=1199 p50_us=30546 p95_us=31709 p99_us=32231 max_us=32873
+WAN_TIMING demand_dispatch_lag count=1200 p50_us=11 p95_us=85 p99_us=197 max_us=411
+WAN_PACING mode=Standard worker_joined=true
+WAN_TIMING pacing_requested count=1200 p50_us=13819 p95_us=14870 p99_us=15042 max_us=15177
+WAN_TIMING pacing_elapsed count=1200 p50_us=27360 p95_us=29437 p99_us=30036 max_us=30996
+WAN_TIMING pacing_overshoot count=1200 p50_us=13866 p95_us=15033 p99_us=15543 max_us=16199
+WAN_HOST_TELEMETRY HostMediaTelemetry { adaptive: None, records: 1200, acknowledgments: 1200, peak_outstanding_records: 7, peak_outstanding_payload_bytes: 12258, capture_wait: TimingSummary { count: 1200, sampled: 512, total_us: 3633563, p50_us: 2185, p95_us: 3921, p99_us: 4340, max_us: 10127 }, write: TimingSummary { count: 1200, sampled: 512, total_us: 19310, p50_us: 12, p95_us: 20, p99_us: 30, max_us: 250 }, issue_to_ack_read: TimingSummary { count: 1200, sampled: 512, total_us: 28592498, p50_us: 14402, p95_us: 75533, p99_us: 118658, max_us: 176291 }, write_start_to_ack_read: TimingSummary { count: 1200, sampled: 512, total_us: 24954166, p50_us: 11819, p95_us: 71608, p99_us: 115970, max_us: 174377 }, ack_queue: TimingSummary { count: 1200, sampled: 512, total_us: 18127983, p50_us: 16999, p95_us: 24104, p99_us: 28076, max_us: 29815 }, credit_wait: TimingSummary { count: 0, sampled: 0, total_us: 0, p50_us: 0, p95_us: 0, p99_us: 0, max_us: 0 }, quic_rtt: TimingSummary { count: 152, sampled: 152, total_us: 1483119, p50_us: 5957, p95_us: 31989, p99_us: 35109, max_us: 38538 }, quic_sent_packets_delta: 2095, quic_lost_packets_delta: 0, quic_sent_bytes_delta: 78493, quic_lost_bytes_delta: 0, path_changes: 0, path_gaps: 0, counter_resets: 0, timing_anomalies: 0 }
+WAN_SEND_PASS workload=Ui frames=1200 bytes=30228
+✅ Process completed with exit code 0 (runtime: 42.32s)
+Role RECEIVE PID=1047457
+WAN_FIXTURE_READY RECEIVE native Ui 1200
+NATIVE_PEER_DIRECT_READY lane=screen
+WAN_TIMING decode_verify count=1200 p50_us=7033 p95_us=7423 p99_us=7479 max_us=20006
+WAN_TIMING validated_frame_gap count=1199 p50_us=30056 p95_us=42521 p99_us=132102 max_us=156129
+WAN_RECEIVE_PASS workload=Ui frames=1200 bytes=30228 max_payload=12243 checked_pixels=2488320000 wall_ms=37212.282 first_validated_ms=3246.210 last_validated_ms=37190.112 validated_fps_including_start=32.267 validated_fps_between_first_last=35.323 payload_mbps_including_start=0.007 worst_complete_second=Some(0) worst_post_start_second=Some(33) complete_seconds=[0, 0, 0, 28, 35, 33, 37, 36, 35, 38, 34, 35, 34, 34, 36, 35, 37, 37, 39, 35, 38, 37, 36, 34, 39, 36, 33, 34, 33, 34, 34, 34, 35, 34, 36, 33, 35]
+✅ Process completed with exit code 0 (runtime: 46.90s)
+
+## UI1200 Windows->Linux precise
+Role SEND PID=16376
+WAN_FIXTURE_READY SEND native Ui 1200
+NATIVE_PEER_DIRECT_READY lane=screen
+WAN_TIMING render_encode count=1200 p50_us=1980 p95_us=3274 p99_us=3909 max_us=4925
+WAN_TIMING render_only count=1200 p50_us=1030 p95_us=1888 p99_us=2112 max_us=2611
+WAN_TIMING encode_only count=1200 p50_us=951 p95_us=1595 p99_us=2278 max_us=3240
+WAN_TIMING demand_gap count=1199 p50_us=17064 p95_us=17292 p99_us=17405 max_us=19074
+WAN_TIMING demand_dispatch_lag count=1200 p50_us=7 p95_us=12 p99_us=22 max_us=66
+WAN_PACING mode=Precise worker_joined=true
+WAN_TIMING pacing_requested count=1200 p50_us=14652 p95_us=15102 p99_us=15227 max_us=15443
+WAN_TIMING pacing_elapsed count=1200 p50_us=15050 p95_us=15574 p99_us=15757 max_us=17192
+WAN_TIMING pacing_overshoot count=1200 p50_us=389 p95_us=613 p99_us=723 max_us=2397
+WAN_HOST_TELEMETRY HostMediaTelemetry { adaptive: None, records: 1200, acknowledgments: 1200, peak_outstanding_records: 3, peak_outstanding_payload_bytes: 12258, capture_wait: TimingSummary { count: 1200, sampled: 512, total_us: 2519845, p50_us: 2037, p95_us: 3375, p99_us: 4131, max_us: 4959 }, write: TimingSummary { count: 1200, sampled: 512, total_us: 15503, p50_us: 10, p95_us: 17, p99_us: 23, max_us: 418 }, issue_to_ack_read: TimingSummary { count: 1200, sampled: 512, total_us: 17436489, p50_us: 13365, p95_us: 22707, p99_us: 30473, max_us: 45400 }, write_start_to_ack_read: TimingSummary { count: 1200, sampled: 512, total_us: 14913408, p50_us: 11056, p95_us: 20734, p99_us: 28794, max_us: 43719 }, ack_queue: TimingSummary { count: 1200, sampled: 512, total_us: 6580089, p50_us: 4595, p95_us: 14743, p99_us: 15214, max_us: 15626 }, credit_wait: TimingSummary { count: 0, sampled: 0, total_us: 0, p50_us: 0, p95_us: 0, p99_us: 0, max_us: 0 }, quic_rtt: TimingSummary { count: 152, sampled: 152, total_us: 674904, p50_us: 4356, p95_us: 6049, p99_us: 7413, max_us: 7979 }, quic_sent_packets_delta: 1843, quic_lost_packets_delta: 0, quic_sent_bytes_delta: 78711, quic_lost_bytes_delta: 0, path_changes: 0, path_gaps: 0, counter_resets: 0, timing_anomalies: 0 }
+WAN_SEND_PASS workload=Ui frames=1200 bytes=30228
+✅ Process completed with exit code 0 (runtime: 30.16s)
+Role RECEIVE PID=1047555
+WAN_FIXTURE_READY RECEIVE native Ui 1200
+NATIVE_PEER_DIRECT_READY lane=screen
+WAN_TIMING decode_verify count=1200 p50_us=7007 p95_us=7384 p99_us=7451 max_us=19933
+WAN_TIMING validated_frame_gap count=1199 p50_us=17022 p95_us=19230 p99_us=33487 max_us=46843
+WAN_RECEIVE_PASS workload=Ui frames=1200 bytes=30228 max_payload=12243 checked_pixels=2488320000 wall_ms=23721.702 first_validated_ms=3267.299 last_validated_ms=23713.630 validated_fps_including_start=50.604 validated_fps_between_first_last=58.641 payload_mbps_including_start=0.010 worst_complete_second=Some(0) worst_post_start_second=Some(58) complete_seconds=[0, 0, 0, 44, 59, 59, 58, 59, 58, 59, 59, 58, 59, 58, 59, 59, 58, 59, 58, 59, 58, 59, 59]
+✅ Process completed with exit code 0 (runtime: 34.91s)
+
+## UI1200 Linux->Windows standard
+Role SEND PID=1047995
+WAN_FIXTURE_READY SEND native Ui 1200
+NATIVE_PEER_DIRECT_READY lane=screen
+WAN_TIMING render_encode count=1200 p50_us=8836 p95_us=9631 p99_us=10024 max_us=19844
+WAN_TIMING render_only count=1200 p50_us=6110 p95_us=6496 p99_us=6557 max_us=14491
+WAN_TIMING encode_only count=1200 p50_us=2697 p95_us=3506 p99_us=3662 max_us=9183
+WAN_TIMING demand_gap count=1199 p50_us=17830 p95_us=18593 p99_us=18757 max_us=20099
+WAN_TIMING demand_dispatch_lag count=1200 p50_us=11 p95_us=17 p99_us=31 max_us=69
+WAN_PACING mode=Standard worker_joined=true
+WAN_TIMING pacing_requested count=1196 p50_us=7775 p95_us=8143 p99_us=8177 max_us=8207
+WAN_TIMING pacing_elapsed count=1196 p50_us=8881 p95_us=9729 p99_us=9987 max_us=10168
+WAN_TIMING pacing_overshoot count=1196 p50_us=1143 p95_us=1912 p99_us=2064 max_us=2153
+WAN_HOST_TELEMETRY HostMediaTelemetry { adaptive: None, records: 1200, acknowledgments: 1200, peak_outstanding_records: 7, peak_outstanding_payload_bytes: 12273, capture_wait: TimingSummary { count: 1200, sampled: 512, total_us: 10777475, p50_us: 8892, p95_us: 9660, p99_us: 10050, max_us: 20015 }, write: TimingSummary { count: 1200, sampled: 512, total_us: 23872, p50_us: 19, p95_us: 25, p99_us: 35, max_us: 144 }, issue_to_ack_read: TimingSummary { count: 1200, sampled: 512, total_us: 21642516, p50_us: 13926, p95_us: 30685, p99_us: 46620, max_us: 115695 }, write_start_to_ack_read: TimingSummary { count: 1200, sampled: 512, total_us: 10858548, p50_us: 4872, p95_us: 21542, p99_us: 37961, max_us: 106800 }, ack_queue: TimingSummary { count: 1200, sampled: 512, total_us: 5920240, p50_us: 4306, p95_us: 9164, p99_us: 9651, max_us: 19356 }, credit_wait: TimingSummary { count: 0, sampled: 0, total_us: 0, p50_us: 0, p95_us: 0, p99_us: 0, max_us: 0 }, quic_rtt: TimingSummary { count: 152, sampled: 152, total_us: 912473, p50_us: 5212, p95_us: 10790, p99_us: 17355, max_us: 18617 }, quic_sent_packets_delta: 1852, quic_lost_packets_delta: 0, quic_sent_bytes_delta: 78328, quic_lost_bytes_delta: 0, path_changes: 0, path_gaps: 0, counter_resets: 0, timing_anomalies: 0 }
+WAN_SEND_PASS workload=Ui frames=1200 bytes=30228
+✅ Process completed with exit code 0 (runtime: 33.06s)
+Role RECEIVE PID=29308
+WAN_FIXTURE_READY RECEIVE native Ui 1200
+NATIVE_PEER_DIRECT_READY lane=screen
+WAN_TIMING decode_verify count=1200 p50_us=1090 p95_us=2407 p99_us=2623 max_us=3200
+WAN_TIMING validated_frame_gap count=1199 p50_us=17830 p95_us=25944 p99_us=39867 max_us=64394
+WAN_RECEIVE_PASS workload=Ui frames=1200 bytes=30228 max_payload=12243 checked_pixels=2488320000 wall_ms=21613.836 first_validated_ms=201.682 last_validated_ms=21603.648 validated_fps_including_start=55.546 validated_fps_between_first_last=56.023 payload_mbps_including_start=0.011 worst_complete_second=Some(46) worst_post_start_second=Some(54) complete_seconds=[46, 56, 56, 57, 56, 54, 57, 56, 55, 57, 55, 56, 56, 56, 56, 55, 57, 56, 56, 56, 56]
+✅ Process completed with exit code 0 (runtime: 28.35s)
+
+## UI1200 Linux->Windows precise
+Role SEND PID=1048051
+WAN_FIXTURE_READY SEND native Ui 1200
+NATIVE_PEER_DIRECT_READY lane=screen
+WAN_TIMING render_encode count=1200 p50_us=8773 p95_us=10253 p99_us=12612 max_us=20745
+WAN_TIMING render_only count=1200 p50_us=6104 p95_us=6298 p99_us=6554 max_us=14461
+WAN_TIMING encode_only count=1200 p50_us=2745 p95_us=4461 p99_us=7151 max_us=12275
+WAN_TIMING demand_gap count=1199 p50_us=16864 p95_us=16901 p99_us=17072 max_us=21088
+WAN_TIMING demand_dispatch_lag count=1200 p50_us=11 p95_us=15 p99_us=32 max_us=56
+WAN_PACING mode=Precise worker_joined=true
+WAN_TIMING pacing_requested count=1196 p50_us=7840 p95_us=10450 p99_us=10606 max_us=11153
+WAN_TIMING pacing_elapsed count=1196 p50_us=8033 p95_us=10585 p99_us=10742 max_us=11365
+WAN_TIMING pacing_overshoot count=1196 p50_us=185 p95_us=217 p99_us=260 max_us=2648
+WAN_HOST_TELEMETRY HostMediaTelemetry { adaptive: None, records: 1200, acknowledgments: 1200, peak_outstanding_records: 6, peak_outstanding_payload_bytes: 12273, capture_wait: TimingSummary { count: 1200, sampled: 512, total_us: 10450456, p50_us: 8867, p95_us: 9706, p99_us: 10027, max_us: 20936 }, write: TimingSummary { count: 1200, sampled: 512, total_us: 23132, p50_us: 18, p95_us: 29, p99_us: 36, max_us: 350 }, issue_to_ack_read: TimingSummary { count: 1200, sampled: 512, total_us: 19473027, p50_us: 13538, p95_us: 26255, p99_us: 42322, max_us: 92841 }, write_start_to_ack_read: TimingSummary { count: 1200, sampled: 512, total_us: 9015452, p50_us: 4544, p95_us: 16990, p99_us: 29301, max_us: 85436 }, ack_queue: TimingSummary { count: 1200, sampled: 512, total_us: 5270677, p50_us: 3755, p95_us: 8196, p99_us: 8506, max_us: 11318 }, credit_wait: TimingSummary { count: 0, sampled: 0, total_us: 0, p50_us: 0, p95_us: 0, p99_us: 0, max_us: 0 }, quic_rtt: TimingSummary { count: 152, sampled: 152, total_us: 687943, p50_us: 4219, p95_us: 6778, p99_us: 12896, max_us: 13107 }, quic_sent_packets_delta: 1841, quic_lost_packets_delta: 0, quic_sent_bytes_delta: 78349, quic_lost_bytes_delta: 0, path_changes: 0, path_gaps: 0, counter_resets: 0, timing_anomalies: 0 }
+WAN_SEND_PASS workload=Ui frames=1200 bytes=30228
+✅ Process completed with exit code 0 (runtime: 32.18s)
+Role RECEIVE PID=28200
+WAN_FIXTURE_READY RECEIVE native Ui 1200
+NATIVE_PEER_DIRECT_READY lane=screen
+WAN_TIMING decode_verify count=1200 p50_us=992 p95_us=1654 p99_us=2324 max_us=3840
+WAN_TIMING validated_frame_gap count=1199 p50_us=16874 p95_us=25716 p99_us=31531 max_us=40260
+WAN_RECEIVE_PASS workload=Ui frames=1200 bytes=30228 max_payload=12243 checked_pixels=2488320000 wall_ms=20453.464 first_validated_ms=214.158 last_validated_ms=20447.275 validated_fps_including_start=58.688 validated_fps_between_first_last=59.259 payload_mbps_including_start=0.012 worst_complete_second=Some(48) worst_post_start_second=Some(59) complete_seconds=[48, 59, 59, 60, 59, 60, 59, 59, 59, 60, 59, 59, 59, 59, 60, 59, 59, 59, 60, 59]
+✅ Process completed with exit code 0 (runtime: 27.44s)
+
+## Dense1200 Linux->Windows precise
+Role SEND PID=1048981
+WAN_FIXTURE_READY SEND native Dense 1200
+NATIVE_PEER_DIRECT_READY lane=screen
+WAN_TIMING render_encode count=1200 p50_us=22164 p95_us=27675 p99_us=28852 max_us=54332
+WAN_TIMING render_only count=1200 p50_us=3167 p95_us=3957 p99_us=4008 max_us=14939
+WAN_TIMING encode_only count=1200 p50_us=18982 p95_us=23701 p99_us=24878 max_us=39389
+WAN_TIMING demand_gap count=1199 p50_us=22197 p95_us=27707 p99_us=28999 max_us=54393
+WAN_TIMING demand_dispatch_lag count=1200 p50_us=5 p95_us=9 p99_us=13 max_us=877
+WAN_PACING mode=Precise worker_joined=true
+WAN_TIMING pacing_requested count=0 p50_us=0 p95_us=0 p99_us=0 max_us=0
+WAN_TIMING pacing_elapsed count=0 p50_us=0 p95_us=0 p99_us=0 max_us=0
+WAN_TIMING pacing_overshoot count=0 p50_us=0 p95_us=0 p99_us=0 max_us=0
+WAN_HOST_TELEMETRY HostMediaTelemetry { adaptive: None, records: 1200, acknowledgments: 1200, peak_outstanding_records: 6, peak_outstanding_payload_bytes: 255618, capture_wait: TimingSummary { count: 1200, sampled: 512, total_us: 27181521, p50_us: 22197, p95_us: 28246, p99_us: 29139, max_us: 54360 }, write: TimingSummary { count: 1200, sampled: 512, total_us: 17838, p50_us: 13, p95_us: 23, p99_us: 32, max_us: 77 }, issue_to_ack_read: TimingSummary { count: 1200, sampled: 512, total_us: 55502283, p50_us: 44587, p95_us: 57706, p99_us: 67916, max_us: 115638 }, write_start_to_ack_read: TimingSummary { count: 1200, sampled: 512, total_us: 28317000, p50_us: 22251, p95_us: 29043, p99_us: 45719, max_us: 93495 }, ack_queue: TimingSummary { count: 1200, sampled: 512, total_us: 27104214, p50_us: 22205, p95_us: 28262, p99_us: 29180, max_us: 29462 }, credit_wait: TimingSummary { count: 0, sampled: 0, total_us: 0, p50_us: 0, p95_us: 0, p99_us: 0, max_us: 0 }, quic_rtt: TimingSummary { count: 152, sampled: 152, total_us: 1078948, p50_us: 6371, p95_us: 10938, p99_us: 17567, max_us: 19305 }, quic_sent_packets_delta: 38006, quic_lost_packets_delta: 6, quic_sent_bytes_delta: 52330031, quic_lost_bytes_delta: 7302, path_changes: 0, path_gaps: 0, counter_resets: 0, timing_anomalies: 0 }
+WAN_SEND_PASS workload=Dense frames=1200 bytes=51123600
+✅ Process completed with exit code 0 (runtime: 40.07s)
+Role RECEIVE PID=9132
+WAN_FIXTURE_READY RECEIVE native Dense 1200
+NATIVE_PEER_DIRECT_READY lane=screen
+WAN_TIMING decode_verify count=1200 p50_us=1521 p95_us=2476 p99_us=3362 max_us=5430
+WAN_TIMING validated_frame_gap count=1199 p50_us=22396 p95_us=30212 p99_us=36067 max_us=52374
+WAN_RECEIVE_PASS workload=Dense frames=1200 bytes=51123600 max_payload=42603 checked_pixels=2488320000 wall_ms=27437.002 first_validated_ms=280.731 last_validated_ms=27424.641 validated_fps_including_start=43.756 validated_fps_between_first_last=44.172 payload_mbps_including_start=14.913 worst_complete_second=Some(28) worst_post_start_second=Some(36) complete_seconds=[28, 44, 45, 45, 44, 44, 45, 45, 45, 45, 45, 45, 45, 45, 45, 45, 45, 45, 45, 45, 45, 44, 45, 45, 45, 44, 36]
+✅ Process completed with exit code 0 (runtime: 34.71s)
+
+## Dense1200 Windows->Linux precise
+Role SEND PID=19276
+WAN_FIXTURE_READY SEND native Dense 1200
+NATIVE_PEER_DIRECT_READY lane=screen
+WAN_TIMING render_encode count=1200 p50_us=8546 p95_us=9564 p99_us=10983 max_us=19300
+WAN_TIMING render_only count=1200 p50_us=895 p95_us=1007 p99_us=1470 max_us=3338
+WAN_TIMING encode_only count=1200 p50_us=7639 p95_us=8549 p99_us=9565 max_us=17340
+WAN_TIMING demand_gap count=1199 p50_us=17066 p95_us=17330 p99_us=47354 max_us=123691
+WAN_TIMING demand_dispatch_lag count=1200 p50_us=5 p95_us=8 p99_us=14 max_us=374
+WAN_PACING mode=Precise worker_joined=true
+WAN_TIMING pacing_requested count=1198 p50_us=8078 p95_us=8851 p99_us=9048 max_us=9464
+WAN_TIMING pacing_elapsed count=1198 p50_us=8465 p95_us=9275 p99_us=9466 max_us=9822
+WAN_TIMING pacing_overshoot count=1198 p50_us=391 p95_us=615 p99_us=683 max_us=756
+WAN_HOST_TELEMETRY HostMediaTelemetry { adaptive: None, records: 1200, acknowledgments: 1200, peak_outstanding_records: 8, peak_outstanding_payload_bytes: 340824, capture_wait: TimingSummary { count: 1200, sampled: 512, total_us: 10366581, p50_us: 8504, p95_us: 9390, p99_us: 11373, max_us: 19316 }, write: TimingSummary { count: 1200, sampled: 512, total_us: 23301, p50_us: 15, p95_us: 21, p99_us: 31, max_us: 299 }, issue_to_ack_read: TimingSummary { count: 1200, sampled: 512, total_us: 59711708, p50_us: 26045, p95_us: 42650, p99_us: 49159, max_us: 277898 }, write_start_to_ack_read: TimingSummary { count: 1200, sampled: 512, total_us: 49341860, p50_us: 17516, p95_us: 33708, p99_us: 41147, max_us: 268970 }, ack_queue: TimingSummary { count: 1200, sampled: 512, total_us: 8186662, p50_us: 8214, p95_us: 9194, p99_us: 9406, max_us: 13487 }, credit_wait: TimingSummary { count: 28, sampled: 28, total_us: 848402, p50_us: 28330, p95_us: 72760, p99_us: 106602, max_us: 106602 }, quic_rtt: TimingSummary { count: 152, sampled: 152, total_us: 1653462, p50_us: 6754, p95_us: 28892, p99_us: 96524, max_us: 121479 }, quic_sent_packets_delta: 37891, quic_lost_packets_delta: 148, quic_sent_bytes_delta: 52551060, quic_lost_bytes_delta: 214896, path_changes: 0, path_gaps: 0, counter_resets: 0, timing_anomalies: 0 }
+WAN_SEND_PASS workload=Dense frames=1200 bytes=51123600
+✅ Process completed with exit code 0 (runtime: 30.18s)
+Role RECEIVE PID=1050305
+WAN_FIXTURE_READY RECEIVE native Dense 1200
+NATIVE_PEER_DIRECT_READY lane=screen
+WAN_TIMING decode_verify count=1200 p50_us=9412 p95_us=12722 p99_us=18710 max_us=29961
+WAN_TIMING validated_frame_gap count=1199 p50_us=16492 p95_us=31902 p99_us=123118 max_us=174411
+WAN_RECEIVE_PASS workload=Dense frames=1200 bytes=51123600 max_payload=42603 checked_pixels=2488320000 wall_ms=24583.657 first_validated_ms=3294.250 last_validated_ms=24579.427 validated_fps_including_start=48.821 validated_fps_between_first_last=56.330 payload_mbps_including_start=16.639 worst_complete_second=Some(0) worst_post_start_second=Some(44) complete_seconds=[0, 0, 0, 34, 50, 48, 56, 55, 44, 58, 58, 60, 58, 59, 58, 59, 58, 59, 59, 58, 59, 57, 60, 58]
+✅ Process completed with exit code 0 (runtime: 34.77s)
