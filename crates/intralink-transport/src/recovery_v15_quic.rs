@@ -22,6 +22,9 @@ use tokio::time::{Instant, timeout_at};
 #[path = "recovery_v15_quic_io.rs"]
 mod io;
 use io::*;
+#[path = "recovery_v15_quic_session.rs"]
+mod session;
+use session::*;
 #[path = "recovery_v15_quic_tests.rs"]
 mod tests;
 
@@ -40,8 +43,25 @@ enum Fault {
     SecondaryFin,
     SecondaryReset,
     PrimaryReset,
+    ConnectionLoss,
     WrongSession,
     WrongProfile,
+    WrongIdentity,
+    WrongRole,
+    OldHandshake,
+    ZeroNonce,
+    WrongNonceEcho,
+    WrongConfirmation,
+    ReplayHandshake,
+    LostHandshakeAck,
+    WrongPin,
+    WrongSide,
+    BadRetirement,
+    BadRetirementEcho,
+    ReplayRetirement,
+    RepairBeforeRetirement,
+    LostRetirementAck,
+    PrimaryLossDuringRetirement,
     WrongEcho,
     WrongSecondaryBinding,
     WrongFragmentSession,
@@ -54,6 +74,21 @@ enum Fault {
     MissingSecondaryFin,
     MissingReceiptFin,
     ExtraPrimaryByte,
+}
+
+impl Fault {
+    fn secondary_fin(self) -> bool {
+        matches!(
+            self,
+            Self::SecondaryFin
+                | Self::BadRetirement
+                | Self::BadRetirementEcho
+                | Self::ReplayRetirement
+                | Self::RepairBeforeRetirement
+                | Self::LostRetirementAck
+                | Self::PrimaryLossDuringRetirement
+        )
+    }
 }
 
 #[derive(Debug, Default, PartialEq, Eq)]
@@ -78,46 +113,6 @@ impl Drop for FailClosed<'_> {
         if self.armed {
             self.conn.close(1u32.into(), b"v15 incomplete session");
         }
-    }
-}
-
-#[derive(Clone, Copy)]
-struct Binding {
-    session: [u8; 16],
-    wire: WireContext,
-}
-
-impl Binding {
-    fn fresh() -> Result<Self> {
-        let random = SecretKey::generate();
-        let session = random.public().as_bytes()[..16].try_into()?;
-        Ok(Self {
-            session,
-            wire: WireContext::new(session, PROFILE, F)?,
-        })
-    }
-
-    // Exact profile includes codec identity, lanes, credits, extent and lifetime.
-    // Reserved bytes are zero and checked by exact comparison, never negotiated.
-    fn hello(self, lane: u8) -> [u8; 64] {
-        let mut raw = [0; 64];
-        raw[..8].copy_from_slice(b"IL15LAB1");
-        raw[8..24].copy_from_slice(&self.session);
-        for (slot, value) in raw[24..52].chunks_exact_mut(4).zip([
-            PROFILE,
-            F as u32,
-            LENGTH as u32,
-            RECORDS as u32,
-            1,
-            LENGTH as u32,
-            LIFE.as_millis() as u32,
-        ]) {
-            slot.copy_from_slice(&value.to_be_bytes());
-        }
-        raw[52] = 2; // Two streams on this connection.
-        raw[53] = 1; // Generated exact-byte codec, never a media codec.
-        raw[63] = lane;
-        raw
     }
 }
 
@@ -166,7 +161,7 @@ impl Codec {
 
 async fn sender(
     conn: &Connection,
-    binding: Binding,
+    pins: Pins,
     fault: Fault,
     deadline: Instant,
     stats: &mut Progress,
@@ -174,7 +169,7 @@ async fn sender(
     let mut window = SendWindow::new(1, LENGTH, F, LIFE)?;
     let result = timeout_at(
         deadline,
-        send_inner(conn, binding, fault, deadline, stats, &mut window),
+        send_inner(conn, pins, fault, deadline, stats, &mut window),
     )
     .await
     .context("Sender absolute session deadline")
@@ -192,16 +187,26 @@ async fn sender(
 
 async fn send_inner(
     conn: &Connection,
-    binding: Binding,
+    pins: Pins,
     fault: Fault,
     deadline: Instant,
     stats: &mut Progress,
     window: &mut SendWindow,
 ) -> Result<()> {
+    let pins = if fault == Fault::WrongPin {
+        Pins {
+            remote: SecretKey::generate().public(),
+            ..pins
+        }
+    } else {
+        pins
+    };
+    let (binding, mut tx, mut rx) = negotiate(conn, pins, fault != Fault::WrongSide, fault).await?;
+    let mut handshake_guard = FailClosed { conn, armed: true };
     let wire = binding.wire;
-    let (mut tx, mut rx) = open_bound(conn, binding, 0, fault).await?;
     let (mut secondary, mut secondary_reply) = open_bound(conn, binding, 1, fault).await?;
     let mut guard = FailClosed { conn, armed: true };
+    handshake_guard.armed = false;
     eof(&mut secondary_reply)
         .await
         .context("Secondary binding FIN")?;
@@ -228,6 +233,10 @@ async fn send_inner(
                 },
             )
             .await?;
+            if sequence == 1 && fault == Fault::ConnectionLoss {
+                conn.close(17u32.into(), b"injected primary connection loss");
+                bail!("Primary connection lost");
+            }
             if sequence == 1 && fault == Fault::PrimaryReset {
                 tx.reset(17u32.into())?;
                 // Keep the endpoint live until the receiver observes the real reset.
@@ -249,7 +258,7 @@ async fn send_inner(
                 } else {
                     let payload = window.payload(sequence, expected.epoch, Instant::now())?;
                     for index in 1..3 {
-                        if sequence == 1 && index == 2 && fault == Fault::SecondaryFin {
+                        if sequence == 1 && index == 2 && fault.secondary_fin() {
                             secondary.finish()?;
                             break;
                         }
@@ -266,34 +275,38 @@ async fn send_inner(
                     }
                 }
             }
-            let mut reply = read_control(&mut rx, wire).await?;
-            if let Control::Repair {
-                sequence: repair_sequence,
-                epoch,
-                mask,
-            } = reply
-            {
+            let mut reply = read_reply(&mut rx, binding, expected).await?;
+            if reply.is_none() {
+                ensure!(!window.secondary_retired(), "Repeated secondary retirement");
+                echo_retirement(&mut tx, binding, expected, fault).await?;
+                window.retire_secondary(Instant::now())?;
+                stats.retired = true;
+                let Control::Repair {
+                    sequence: repair_sequence,
+                    epoch,
+                    mask,
+                } = read_control(&mut rx, wire).await?
+                else {
+                    bail!("Expected separate Repair after retirement echo");
+                };
                 ensure!(
                     repair_sequence == sequence && epoch == expected.epoch,
                     "Repair context"
                 );
-                // An authenticated repair is the explicit retirement notification.
-                window.retire_secondary(Instant::now())?;
                 let repair = window.request_repair(sequence, epoch, mask, Instant::now())?;
-                stats.retired = true;
                 stats.repair_mask = mask;
                 for (index, bytes) in repair.fragments() {
                     fragment(&mut tx, wire, expected, index, bytes, Fault::None).await?;
                     stats.repaired_bytes += bytes.len();
                 }
-                reply = read_control(&mut rx, wire).await?;
+                reply = Some(read_control(&mut rx, wire).await?);
             }
             ensure!(
                 reply
-                    == Control::Receipt {
+                    == Some(Control::Receipt {
                         sequence,
                         epoch: expected.epoch
-                    },
+                    }),
                 "Exact ordered receipt"
             );
             window.acknowledge(sequence, expected.epoch, Instant::now())?;
@@ -358,7 +371,7 @@ async fn send_inner(
 
 async fn receiver(
     conn: &Connection,
-    binding: Binding,
+    pins: Pins,
     fault: Fault,
     deadline: Instant,
     stats: &mut Progress,
@@ -366,7 +379,7 @@ async fn receiver(
     let mut window = ReceiveWindow::new(1, LENGTH, F, LIFE)?;
     let result = timeout_at(
         deadline,
-        receive_inner(conn, binding, fault, deadline, stats, &mut window),
+        receive_inner(conn, pins, fault, deadline, stats, &mut window),
     )
     .await
     .context("Receiver absolute session deadline")
@@ -384,16 +397,18 @@ async fn receiver(
 
 async fn receive_inner(
     conn: &Connection,
-    binding: Binding,
+    pins: Pins,
     fault: Fault,
     deadline: Instant,
     stats: &mut Progress,
     window: &mut ReceiveWindow,
 ) -> Result<()> {
+    let (binding, mut tx, mut rx) = negotiate(conn, pins, false, fault).await?;
+    let mut handshake_guard = FailClosed { conn, armed: true };
     let wire = binding.wire;
-    let (mut tx, mut rx) = accept_bound(conn, binding, 0, fault).await?;
     let (mut secondary_reply, mut secondary) = accept_bound(conn, binding, 1, fault).await?;
     let mut guard = FailClosed { conn, armed: true };
+    handshake_guard.armed = false;
     secondary_reply.finish()?;
     let mut codec = Codec::default();
     for sequence in 1..=RECORDS {
@@ -438,6 +453,7 @@ async fn receive_inner(
                     {
                         // Stop delivery before retirement; no other reader owns this stream.
                         let _ = secondary.stop(19u32.into());
+                        retire_exchange(&mut tx, &mut rx, binding, expected, fault).await?;
                         window.retire_secondary(Instant::now())?;
                         let missing = window.request_repair(sequence, Instant::now())?;
                         stats.retired = true;
@@ -549,7 +565,6 @@ struct Outcome {
 
 async fn laboratory(fault: Fault) -> Result<Outcome> {
     let deadline = Instant::now() + SESSION;
-    let binding = Binding::fresh()?;
     // Reuse the Minimal builder: no relay transports, lookup or default sockets.
     let host = timeout_at(
         deadline,
@@ -563,26 +578,9 @@ async fn laboratory(fault: Fault) -> Result<Outcome> {
         )
         .await??;
         let result = async {
-            let remote = loopback_address(&host)?;
-            loopback_address(&client)?;
-            let (outgoing, incoming) = timeout_at(deadline, async {
-                tokio::try_join!(
-                    async {
-                        Ok::<_, anyhow::Error>(
-                            client
-                                .connect(EndpointAddr::new(host.id()).with_ip_addr(remote), ALPN)
-                                .await?,
-                        )
-                    },
-                    async {
-                        Ok::<_, anyhow::Error>(
-                            host.accept().await.context("Listener closed")?.await?,
-                        )
-                    },
-                )
-            })
-            .await
-            .context("Pinned QUIC handshake deadline")??;
+            let (outgoing, incoming) = timeout_at(deadline, connect_pair(&host, &client))
+                .await
+                .context("Pinned QUIC handshake deadline")??;
             let mut sent = Progress::default();
             let mut received = Progress::default();
             let result = async {
@@ -595,8 +593,26 @@ async fn laboratory(fault: Fault) -> Result<Outcome> {
                 );
                 // Both lanes are opened/accepted only through these same handles.
                 let (sender, receiver) = tokio::join!(
-                    sender(&outgoing, binding, fault, deadline, &mut sent),
-                    receiver(&incoming, binding, fault, deadline, &mut received),
+                    sender(
+                        &outgoing,
+                        Pins {
+                            local: client.id(),
+                            remote: host.id()
+                        },
+                        fault,
+                        deadline,
+                        &mut sent
+                    ),
+                    receiver(
+                        &incoming,
+                        Pins {
+                            local: host.id(),
+                            remote: client.id()
+                        },
+                        fault,
+                        deadline,
+                        &mut received
+                    ),
                 );
                 Ok::<_, anyhow::Error>(Outcome {
                     sender,

@@ -16,6 +16,24 @@ pub(super) fn loopback_address(endpoint: &Endpoint) -> Result<SocketAddr> {
         .context("Missing IPv4 loopback socket")
 }
 
+pub(super) async fn connect_pair(
+    host: &Endpoint,
+    client: &Endpoint,
+) -> Result<(Connection, Connection)> {
+    let remote = loopback_address(host)?;
+    loopback_address(client)?;
+    tokio::try_join!(
+        async {
+            Ok::<_, anyhow::Error>(
+                client
+                    .connect(EndpointAddr::new(host.id()).with_ip_addr(remote), ALPN)
+                    .await?,
+            )
+        },
+        async { Ok::<_, anyhow::Error>(host.accept().await.context("Listener closed")?.await?) },
+    )
+}
+
 pub(super) async fn open_bound(
     conn: &Connection,
     binding: Binding,
@@ -23,20 +41,18 @@ pub(super) async fn open_bound(
     fault: Fault,
 ) -> Result<(SendStream, RecvStream)> {
     let (mut tx, mut rx) = conn.open_bi().await?;
+    let mut guard = FailClosed { conn, armed: true };
+    check_stream(&tx, &rx, lane)?;
     let expected = binding.hello(lane);
     let mut sent = expected;
-    if (lane == 0 && fault == Fault::WrongSession)
-        || (lane == 1 && fault == Fault::WrongSecondaryBinding)
-    {
-        sent[8] ^= 1;
-    }
-    if lane == 0 && fault == Fault::WrongProfile {
-        sent[27] ^= 1;
+    if fault == Fault::WrongSecondaryBinding {
+        sent[208] ^= 1;
     }
     tx.write_all(&sent).await?;
-    let mut echo = [0; 64];
+    let mut echo = [0; BIND_BYTES];
     rx.read_exact(&mut echo).await?;
     ensure!(echo == expected, "Exact session/profile/lane echo");
+    guard.armed = false;
     Ok((tx, rx))
 }
 
@@ -44,19 +60,16 @@ pub(super) async fn accept_bound(
     conn: &Connection,
     binding: Binding,
     lane: u8,
-    fault: Fault,
+    _fault: Fault,
 ) -> Result<(SendStream, RecvStream)> {
     let (mut tx, mut rx) = conn.accept_bi().await?;
-    let mut raw = [0; 64];
+    let mut guard = FailClosed { conn, armed: true };
+    check_stream(&tx, &rx, lane)?;
+    let mut raw = [0; BIND_BYTES];
     rx.read_exact(&mut raw).await?;
-    ensure!(
-        raw == binding.hello(lane),
-        "Exact session/profile/lane binding"
-    );
-    if lane == 0 && fault == Fault::WrongEcho {
-        raw[8] ^= 1;
-    }
+    binding.check_lane(&raw, lane)?;
     tx.write_all(&raw).await?;
+    guard.armed = false;
     Ok((tx, rx))
 }
 
@@ -69,6 +82,77 @@ pub(super) async fn read_control(rx: &mut RecvStream, wire: WireContext) -> Resu
     let mut raw = [0; CONTROL_BYTES];
     rx.read_exact(&mut raw).await?;
     wire.decode_control(&raw)
+}
+
+// None is only a canonical retirement notification, never a Repair permit.
+pub(super) async fn read_reply(
+    rx: &mut RecvStream,
+    binding: Binding,
+    expected: Manifest,
+) -> Result<Option<Control>> {
+    let mut raw = [0; CONTROL_BYTES];
+    rx.read_exact(&mut raw).await?;
+    if &raw[..4] == b"IL15" {
+        binding.check_retirement(&raw, expected)?;
+        Ok(None)
+    } else {
+        let reply = binding.wire.decode_control(&raw)?;
+        ensure!(
+            !matches!(reply, Control::Repair { .. }),
+            "Repair before retirement echo"
+        );
+        Ok(Some(reply))
+    }
+}
+
+pub(super) async fn echo_retirement(
+    tx: &mut SendStream,
+    binding: Binding,
+    expected: Manifest,
+    fault: Fault,
+) -> Result<()> {
+    if fault == Fault::PrimaryLossDuringRetirement {
+        tx.reset(17u32.into())?;
+        std::future::pending::<()>().await;
+    }
+    if fault == Fault::LostRetirementAck {
+        std::future::pending::<()>().await;
+    }
+    let mut raw = binding.retirement(expected);
+    if fault == Fault::BadRetirementEcho {
+        raw[8] ^= 1;
+    }
+    tx.write_all(&raw).await?;
+    Ok(())
+}
+
+pub(super) async fn retire_exchange(
+    tx: &mut SendStream,
+    rx: &mut RecvStream,
+    binding: Binding,
+    expected: Manifest,
+    fault: Fault,
+) -> Result<()> {
+    let mut raw = binding.retirement(expected);
+    match fault {
+        Fault::BadRetirement => raw[43] = 0, // Primary stream cannot retire as secondary.
+        Fault::RepairBeforeRetirement => {
+            raw = binding.wire.encode_control(Control::Repair {
+                sequence: expected.sequence,
+                epoch: expected.epoch,
+                mask: 0b100,
+            })?;
+        }
+        _ => {}
+    }
+    tx.write_all(&raw).await?;
+    if fault == Fault::ReplayRetirement {
+        tx.write_all(&raw).await?;
+    }
+    let mut echo = [0; CONTROL_BYTES];
+    rx.read_exact(&mut echo).await?;
+    binding.check_retirement(&echo, expected)?;
+    Ok(())
 }
 
 pub(super) fn fragment_length(index: usize) -> usize {
