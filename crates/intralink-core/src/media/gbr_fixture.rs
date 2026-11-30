@@ -1,48 +1,48 @@
 //! Generated-only proof of a specifically approved HEVC RGB plane contract.
 //! No decoder, runtime codec, capability negotiation or color conversion.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-enum Backend {
+pub enum Backend {
     CpuGbrp,
     CuvidRaw444,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-enum Codec {
+pub enum Codec {
     HevcRext,
     Other,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-enum Matrix {
+pub enum Matrix {
     IdentityGbr,
     Bt709,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-enum Range {
+pub enum Range {
     Full,
     Limited,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-enum Format {
+pub enum Format {
     Gbrp,
     Yuv444p,
     Yuv420p,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-struct Profile {
-    backend: Backend,
-    codec: Codec,
-    matrix: Matrix,
-    range: Range,
-    format: Format,
-    bits: u8,
+pub struct Profile {
+    pub backend: Backend,
+    pub codec: Codec,
+    pub matrix: Matrix,
+    pub range: Range,
+    pub format: Format,
+    pub bits: u8,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-enum Error {
+pub enum Error {
     Profile,
     Geometry,
     Stride,
@@ -117,6 +117,7 @@ fn interleave(src: Planes<'_>, dst: Packed<'_>) -> Result<(), Error> {
     Ok(())
 }
 
+#[cfg(test)]
 fn profile(backend: Backend) -> Profile {
     Profile {
         backend,
@@ -129,6 +130,55 @@ fn profile(backend: Backend) -> Profile {
         },
         bits: 8,
     }
+}
+
+/// Pack an already profile-verified, contiguous generated GBR frame. This
+/// does not inspect a compressed stream or authorize a decoder or wire mode.
+pub fn interleave_generated_gbr24(
+    width: usize,
+    height: usize,
+    profile: Profile,
+    raw: &[u8],
+    packed: &mut [u8],
+) -> Result<(), Error> {
+    if !approved(profile) {
+        return Err(Error::Profile);
+    }
+    if !(1..=3840).contains(&width) || !(1..=2160).contains(&height) {
+        return Err(Error::Geometry);
+    }
+    let pixels = width.checked_mul(height).ok_or(Error::Geometry)?;
+    let bytes = pixels.checked_mul(3).ok_or(Error::Extent)?;
+    if raw.len() != bytes || packed.len() != bytes {
+        return Err(Error::Extent);
+    }
+    let (g, rest) = raw.split_at(pixels);
+    let (b, r) = rest.split_at(pixels);
+    interleave(
+        src(
+            width,
+            height,
+            [
+                Plane {
+                    bytes: g,
+                    stride: width,
+                },
+                Plane {
+                    bytes: b,
+                    stride: width,
+                },
+                Plane {
+                    bytes: r,
+                    stride: width,
+                },
+            ],
+            profile,
+        ),
+        Packed {
+            bytes: packed,
+            stride: width * 3,
+        },
+    )
 }
 
 fn src<'a>(width: usize, height: usize, planes: [Plane<'a>; 3], profile: Profile) -> Planes<'a> {
@@ -342,4 +392,18 @@ fn bad_geometry_stride_and_extents_are_atomic() {
         Err(Error::Extent)
     );
     assert_eq!(out, [0xa5; 13]);
+}
+
+#[test]
+fn contiguous_generated_adapter_exact_and_atomic() {
+    let raw = [1, 2, 3, 4, 5, 6, 7, 8, 9];
+    let mut packed = [0; 9];
+    interleave_generated_gbr24(3, 1, profile(Backend::CuvidRaw444), &raw, &mut packed).unwrap();
+    assert_eq!(packed, [7, 1, 4, 8, 2, 5, 9, 3, 6]);
+    let previous = packed;
+    assert_eq!(
+        interleave_generated_gbr24(3, 1, profile(Backend::CuvidRaw444), &raw[..8], &mut packed),
+        Err(Error::Extent)
+    );
+    assert_eq!(packed, previous);
 }

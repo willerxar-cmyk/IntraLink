@@ -14,6 +14,8 @@ jpeg-parallel = []
 desktop-preview = ["dep:if-addrs", "dep:arboard", "dep:xcap", "dep:image", "dep:minifb", "dep:fast_image_resize", "dep:jpeg-encoder"]
 wgc-preview = ["desktop-preview", "dep:windows-capture", "dep:intralink-d3d11"]
 nvenc-preview = ["wgc-preview", "intralink-d3d11/nvenc-preview"]
+# Explicit generated local test only; no runtime decoder or transport mode.
+gbr-qualification = ["desktop-preview", "intralink-core/generated-gbr-fixture", "dep:serde_json", "tokio/process", "tokio/io-util"]
 # Opt-in foreground Windows input sharing, independent of WGC and CUDA.
 input-preview = ["desktop-preview", "dep:intralink-input-win", "dep:tempfile", "dep:serde_json", "tokio/process", "tokio/io-util"]
 # Explicit X11 receiving host and focused controller pad; independent of video capture and GPU.

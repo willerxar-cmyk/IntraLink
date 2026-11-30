@@ -89,6 +89,9 @@ impl Session {
 #[cfg(test)]
 #[path = "workspace_eight_qualification.rs"]
 mod eight_qualification;
+#[cfg(all(test, feature = "gbr-qualification", target_os = "windows"))]
+#[path = "workspace_gbr_qualification.rs"]
+mod gbr_qualification;
 #[cfg(test)]
 #[path = "workspace_guided_tests.rs"]
 mod guided_tests;

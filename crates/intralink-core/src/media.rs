@@ -3,8 +3,8 @@
 use crate::desktop::{MAX_FRAME_BYTES, VideoConfig};
 
 mod compact;
-#[cfg(test)]
-mod gbr_fixture;
+#[cfg(any(test, feature = "generated-gbr-fixture"))]
+pub mod gbr_fixture;
 mod replay;
 #[cfg(test)]
 mod temporal_selection_fixture;

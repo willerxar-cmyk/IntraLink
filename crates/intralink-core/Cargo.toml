@@ -5,6 +5,10 @@ edition.workspace = true
 license.workspace = true
 publish.workspace = true
 
+# Exposes the allocation-free generated GBR adapter for explicit local qualification.
+[features]
+generated-gbr-fixture = []
+
 [dependencies]
 serde.workspace = true
 
