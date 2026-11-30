@@ -1,0 +1,393 @@
+{
+  "scope": "external generated RGB only; no runtime dependency, capture, network, or display",
+  "ffmpeg": "ffmpeg version 8.1.1-full_build-www.gyan.dev Copyright (c) 2000-2026 the FFmpeg developers",
+  "width": 1920,
+  "height": 1080,
+  "fps": 60,
+  "frames": 60,
+  "source_phase_digests": [
+    "159480d24fdc8836",
+    "39c7f22fdccdaf36",
+    "2e90074a20603e36",
+    "fb9b8d7d76d33d36"
+  ],
+  "quality_modes": "libx264rgb constant QP; lower is higher quality; QP 0 is lossless when the verified profile is available",
+  "results": [
+    {
+      "encoder": "libx264rgb",
+      "qp": 18,
+      "input_pixel_format": "rgb24",
+      "expected_coded_pixel_format": "gbrp",
+      "expected_profile": "High 4:4:4 Predictive",
+      "options": [
+        "-c:v",
+        "libx264rgb",
+        "-preset",
+        "ultrafast",
+        "-tune",
+        "zerolatency",
+        "-qp",
+        "18",
+        "-g",
+        "60",
+        "-keyint_min",
+        "60",
+        "-bf",
+        "0",
+        "-profile:v",
+        "high444",
+        "-x264-params",
+        "scenecut=0:open-gop=0"
+      ],
+      "status": "ok",
+      "stream": {
+        "codec_name": "h264",
+        "profile": "High 4:4:4 Predictive",
+        "width": 1920,
+        "height": 1080,
+        "pix_fmt": "gbrp",
+        "nb_read_frames": "60",
+        "nb_read_packets": "60"
+      },
+      "rgb_psnr_db": 48.03132688277717,
+      "rgb_mae": 0.6102459544324417,
+      "rgb_channel_psnr_db": {
+        "r": 46.86975347171415,
+        "g": 46.90417607232925,
+        "b": 52.043123438062445
+      },
+      "rgb_channel_mae": {
+        "r": 0.7124615563914609,
+        "g": 0.7151866801697531,
+        "b": 0.4030896267361111
+      },
+      "payload_bytes": 81750275,
+      "actual_payload_bps": 654002200.0,
+      "exact_rgb": false,
+      "phase_results": [
+        {
+          "phase": 0,
+          "frames": 15,
+          "payload_bytes": 21061855,
+          "rgb_psnr_db": 48.120043595720176,
+          "rgb_mae": 0.6052662144204389,
+          "rgb_channel_psnr_db": {
+            "r": 47.019289899133064,
+            "g": 47.028057472357645,
+            "b": 51.82949400048888
+          },
+          "rgb_channel_mae": {
+            "r": 0.6964022312242798,
+            "g": 0.6963847415123456,
+            "b": 0.42301167052469135
+          }
+        },
+        {
+          "phase": 1,
+          "frames": 15,
+          "payload_bytes": 18842117,
+          "rgb_psnr_db": 47.385411815524236,
+          "rgb_mae": 0.6715485146604938,
+          "rgb_channel_psnr_db": {
+            "r": 46.110577386585234,
+            "g": 46.2266167955205,
+            "b": 51.90738593381316
+          },
+          "rgb_channel_mae": {
+            "r": 0.8108472222222223,
+            "g": 0.787747974537037,
+            "b": 0.4160503472222222
+          }
+        },
+        {
+          "phase": 2,
+          "frames": 15,
+          "payload_bytes": 20636469,
+          "rgb_psnr_db": 48.04907378099252,
+          "rgb_mae": 0.5876742005315501,
+          "rgb_channel_psnr_db": {
+            "r": 46.83779556768286,
+            "g": 46.817069888068836,
+            "b": 52.60456890140685
+          },
+          "rgb_channel_mae": {
+            "r": 0.6910806648662552,
+            "g": 0.7177238940329218,
+            "b": 0.35421804269547325
+          }
+        },
+        {
+          "phase": 3,
+          "frames": 15,
+          "payload_bytes": 21209834,
+          "rgb_psnr_db": 48.6664815052614,
+          "rgb_mae": 0.576494888117284,
+          "rgb_channel_psnr_db": {
+            "r": 47.65057876681537,
+            "g": 47.666452915504685,
+            "b": 51.87654238316128
+          },
+          "rgb_channel_mae": {
+            "r": 0.6515161072530864,
+            "g": 0.6588901105967078,
+            "b": 0.4190784465020576
+          }
+        }
+      ],
+      "encode_wall_ms": 697.393,
+      "decode_wall_ms": 918.152
+    },
+    {
+      "encoder": "libx264rgb",
+      "qp": 12,
+      "input_pixel_format": "rgb24",
+      "expected_coded_pixel_format": "gbrp",
+      "expected_profile": "High 4:4:4 Predictive",
+      "options": [
+        "-c:v",
+        "libx264rgb",
+        "-preset",
+        "ultrafast",
+        "-tune",
+        "zerolatency",
+        "-qp",
+        "12",
+        "-g",
+        "60",
+        "-keyint_min",
+        "60",
+        "-bf",
+        "0",
+        "-profile:v",
+        "high444",
+        "-x264-params",
+        "scenecut=0:open-gop=0"
+      ],
+      "status": "ok",
+      "stream": {
+        "codec_name": "h264",
+        "profile": "High 4:4:4 Predictive",
+        "width": 1920,
+        "height": 1080,
+        "pix_fmt": "gbrp",
+        "nb_read_frames": "60",
+        "nb_read_packets": "60"
+      },
+      "rgb_psnr_db": 55.24595292514206,
+      "rgb_mae": 0.1467042261445473,
+      "rgb_channel_psnr_db": {
+        "r": 53.599207890237174,
+        "g": 53.613486446442536,
+        "b": 66.07445022395598
+      },
+      "rgb_channel_mae": {
+        "r": 0.21118353748713992,
+        "g": 0.21302261766975308,
+        "b": 0.01590652327674897
+      },
+      "payload_bytes": 100753503,
+      "actual_payload_bps": 806028024.0,
+      "exact_rgb": false,
+      "phase_results": [
+        {
+          "phase": 0,
+          "frames": 15,
+          "payload_bytes": 26142027,
+          "rgb_psnr_db": 55.321683370434016,
+          "rgb_mae": 0.14470045653292182,
+          "rgb_channel_psnr_db": {
+            "r": 53.7376137604448,
+            "g": 53.6997604836516,
+            "b": 65.02387594741302
+          },
+          "rgb_channel_mae": {
+            "r": 0.20536651234567901,
+            "g": 0.2084668531378601,
+            "b": 0.020268004115226338
+          }
+        },
+        {
+          "phase": 1,
+          "frames": 15,
+          "payload_bytes": 23408406,
+          "rgb_psnr_db": 54.60422917114659,
+          "rgb_mae": 0.16172794495884774,
+          "rgb_channel_psnr_db": {
+            "r": 52.95650852843988,
+            "g": 52.99609579427298,
+            "b": 65.04058816617417
+          },
+          "rgb_channel_mae": {
+            "r": 0.23208095421810698,
+            "g": 0.2329024241255144,
+            "b": 0.02020045653292181
+          }
+        },
+        {
+          "phase": 2,
+          "frames": 15,
+          "payload_bytes": 25053816,
+          "rgb_psnr_db": 55.178056678388515,
+          "rgb_mae": 0.14826607510288065,
+          "rgb_channel_psnr_db": {
+            "r": 53.49960564134836,
+            "g": 53.55335874522288,
+            "b": 66.4547892675339
+          },
+          "rgb_channel_mae": {
+            "r": 0.2146837705761317,
+            "g": 0.21554436728395063,
+            "b": 0.014570087448559671
+          }
+        },
+        {
+          "phase": 3,
+          "frames": 15,
+          "payload_bytes": 26149254,
+          "rgb_psnr_db": 55.991323516255314,
+          "rgb_mae": 0.1321224279835391,
+          "rgb_channel_psnr_db": {
+            "r": 54.31182161977159,
+            "g": 54.30416072604774,
+            "b": 68.73926859144515
+          },
+          "rgb_channel_mae": {
+            "r": 0.19260291280864197,
+            "g": 0.19517682613168724,
+            "b": 0.008587545010288066
+          }
+        }
+      ],
+      "encode_wall_ms": 639.63,
+      "decode_wall_ms": 888.252
+    },
+    {
+      "encoder": "libx264rgb",
+      "qp": 0,
+      "input_pixel_format": "rgb24",
+      "expected_coded_pixel_format": "gbrp",
+      "expected_profile": "High 4:4:4 Predictive",
+      "options": [
+        "-c:v",
+        "libx264rgb",
+        "-preset",
+        "ultrafast",
+        "-tune",
+        "zerolatency",
+        "-qp",
+        "0",
+        "-g",
+        "60",
+        "-keyint_min",
+        "60",
+        "-bf",
+        "0",
+        "-profile:v",
+        "high444",
+        "-x264-params",
+        "scenecut=0:open-gop=0"
+      ],
+      "status": "ok",
+      "stream": {
+        "codec_name": "h264",
+        "profile": "High 4:4:4 Predictive",
+        "width": 1920,
+        "height": 1080,
+        "pix_fmt": "gbrp",
+        "nb_read_frames": "60",
+        "nb_read_packets": "60"
+      },
+      "rgb_psnr_db": "inf",
+      "rgb_mae": 0.0,
+      "rgb_channel_psnr_db": {
+        "r": "inf",
+        "g": "inf",
+        "b": "inf"
+      },
+      "rgb_channel_mae": {
+        "r": 0.0,
+        "g": 0.0,
+        "b": 0.0
+      },
+      "payload_bytes": 158762102,
+      "actual_payload_bps": 1270096816.0,
+      "exact_rgb": true,
+      "phase_results": [
+        {
+          "phase": 0,
+          "frames": 15,
+          "payload_bytes": 40046078,
+          "rgb_psnr_db": "inf",
+          "rgb_mae": 0.0,
+          "rgb_channel_psnr_db": {
+            "r": "inf",
+            "g": "inf",
+            "b": "inf"
+          },
+          "rgb_channel_mae": {
+            "r": 0.0,
+            "g": 0.0,
+            "b": 0.0
+          }
+        },
+        {
+          "phase": 1,
+          "frames": 15,
+          "payload_bytes": 36387443,
+          "rgb_psnr_db": "inf",
+          "rgb_mae": 0.0,
+          "rgb_channel_psnr_db": {
+            "r": "inf",
+            "g": "inf",
+            "b": "inf"
+          },
+          "rgb_channel_mae": {
+            "r": 0.0,
+            "g": 0.0,
+            "b": 0.0
+          }
+        },
+        {
+          "phase": 2,
+          "frames": 15,
+          "payload_bytes": 40795922,
+          "rgb_psnr_db": "inf",
+          "rgb_mae": 0.0,
+          "rgb_channel_psnr_db": {
+            "r": "inf",
+            "g": "inf",
+            "b": "inf"
+          },
+          "rgb_channel_mae": {
+            "r": 0.0,
+            "g": 0.0,
+            "b": 0.0
+          }
+        },
+        {
+          "phase": 3,
+          "frames": 15,
+          "payload_bytes": 41532659,
+          "rgb_psnr_db": "inf",
+          "rgb_mae": 0.0,
+          "rgb_channel_psnr_db": {
+            "r": "inf",
+            "g": "inf",
+            "b": "inf"
+          },
+          "rgb_channel_mae": {
+            "r": 0.0,
+            "g": 0.0,
+            "b": 0.0
+          }
+        }
+      ],
+      "encode_wall_ms": 805.234,
+      "decode_wall_ms": 1136.347
+    }
+  ],
+  "nvenc_444": {
+    "status": "not_tested",
+    "reason": "This tool makes no NVENC 4:4:4 support or quality claim without a separate explicit capability qualification."
+  }
+}
