@@ -1071,3 +1071,6 @@ nominal 8/16 Mbps, BT.709 limited 4:2:0, no B frames, actual decoded
 frame count, and RGB PSNR after conversion back to full range.
 Temporary generated raw files and outputs are cleaned. No runtime
 dependency, remote bitstream acceptance or GPU decode claim.
+
+## Varied Compact local encoder qualification (2026-11-30)
+Run the two regular tests in media::compact::varied_qualification, strict Core Clippy and the ignored Release compact_varied_encoder_ab with --nocapture --test-threads=1. The frozen 1083b11 encoder is independent of the runtime palette builder, packing and run selection. The diagnostic uses 16 generated controls, 30,600 tiles per trial, three alternating repetitions per implementation; check exact mode, bytes, budget failures without writes, and every decoded pixel in the generated corpus. The A/A baseline exposes compiler layout and load variance. Do not accept a faster two-color path while meaningful control regressions remain unresolved. The v3 patch in benchmarks is an archived rejected experiment, not part of the production encoder. Repeat compact_prepared_codec_release separately and measure actual test-process RSS and CPU; generated unpaced codec FPS is not sustained physical or remote presentation.

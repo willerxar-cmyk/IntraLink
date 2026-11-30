@@ -1,0 +1,492 @@
+COMPACT VARIED PALETTE ENCODER — 2026-11-30
+Base: 1083b113d8641f65fcddd2f6aa7b0082b87e5b02
+Branch: qualification/tile-recycle-20261130
+Scope: generated local RGB; no physical capture, input, network, GPU or product qualification.
+All timings are unpaced and platform-local, not remote presentation FPS.
+Decision: reject all three runtime candidates; preserve the frozen test oracle and the v3 experimental patch. Production code is unchanged.
+V1 adds a separate 8-pixel two-color probe and a 32-pixel grouped membership/indices scan.
+V2 combines the alternating and varied paths with a single short probe.
+V3 uses a 16-pixel membership probe and exact grouped full-tile scan. The archived patch is experimental and must not be deployed without new qualification.
+V1: varied 2-color Linux 311.092 -> 83.736 ms; Windows 195.710 -> 31.623 ms. Windows alternating2 30.746 -> 34.153 ms, alternating257 22.282 -> 25.327 ms. Linux alternating16 489.870 -> 554.451 ms (baseline A/A discrepancy already observed).
+V2: varied 2-color Linux 399.681 -> 107.588 ms; Windows 190.169 -> 31.059 ms. Linux varied3 481.927 -> 566.384 ms; rejected.
+V3: varied 2-color Linux 389.578 -> 113.341 ms; Windows 212.328 -> 35.713 ms. Linux varied16 805.782 -> 962.011 ms; Windows alternating257 24.321 -> 27.878 ms and runs4 23.594 -> 25.991 ms. Reject on unresolved control regressions. Load variation and baseline A/A compiler/layout discrepancies prevent attributing all differences solely to the algorithm.
+Baseline A/A varied2 phase profile (30,600 tiles): Linux build 337.029 ms, write 32.629 ms, runs 14.060 ms; Windows build 181.026 ms, write 9.490 ms, runs 5.904 ms. These are isolated overlapping microphases, not additive frame measurements.
+Baseline varied prepared Full HD: Linux median 31.194 codec FPS, 0/360 within deadline; Windows 73.984, 350/360. V3 candidate: Linux 51.247, 0/360; Windows 234.480, 360/360. Distinct runs, not controlled full-frame A/B. Identical lengths/fingerprints, exact canvas pixels per run. Each combined Windows/Linux full-HD pass: 4320 deltas, 36 initial keyframes, 9032601600 repeated exact pixel comparisons. No sustained60 proof.
+Linux baseline load 1.54/1.91/2.07; v3 Full HD start load 6.40/3.44/2.53. Linux v3 directly executed test binary: peak RSS 41280 KiB, user 49.94s, system 0.67s, CPU 99%. Windows v3 direct test binary: sampled kernel peak working set 44441600 bytes, sampled CPU 13s; final test output passed and wrapper exited zero, process object exit value blank. Baseline Linux /usr/bin/time wrapped cargo (80572 KiB) and is not directly comparable with the test-process RSS.
+Independent reviewer not available. Clippy initially flagged needless range loop in the test timing bookkeeping; replaced indexed timing arrays with per-implementation vectors outside the timers. The measurements below are from the preceding test harness (same measured operations).
+Extracted process evidence below (not full console logs; first output lines may be omitted by pagination, and older sessions may have expired).
+
+--- Linux v3 A/B (PID 1267289) ---
+test result: ok. 2 passed; 0 failed; 1 ignored; 0 measured; 191 filtered out; finished in 0.22s
+test media::compact::varied_qualification::compact_varied_encoder_ab ... COMPACT_VARIED_PHASE tiles=30600 build_ms=349.772 write_ms=32.276 runs_ms=14.025
+COMPACT_VARIED_TRIAL kind=varied colors=2 fast=false trial=0 bytes=4069784 ms=387.752
+COMPACT_VARIED_TRIAL kind=varied colors=2 fast=true trial=0 bytes=4069784 ms=122.580
+COMPACT_VARIED_TRIAL kind=varied colors=2 fast=true trial=1 bytes=4069784 ms=113.341
+COMPACT_VARIED_TRIAL kind=varied colors=2 fast=false trial=1 bytes=4069784 ms=397.309
+COMPACT_VARIED_TRIAL kind=varied colors=2 fast=false trial=2 bytes=4069784 ms=389.578
+COMPACT_VARIED_TRIAL kind=varied colors=2 fast=true trial=2 bytes=4069784 ms=106.764
+COMPACT_VARIED_AB kind=varied colors=2 tiles=30600 reference_ms=389.578 current_ms=113.341 exact_bytes=true
+COMPACT_VARIED_TRIAL kind=alternating colors=2 fast=false trial=0 bytes=4069784 ms=94.471
+COMPACT_VARIED_TRIAL kind=alternating colors=2 fast=true trial=0 bytes=4069784 ms=87.319
+COMPACT_VARIED_TRIAL kind=alternating colors=2 fast=true trial=1 bytes=4069784 ms=87.094
+COMPACT_VARIED_TRIAL kind=alternating colors=2 fast=false trial=1 bytes=4069784 ms=94.937
+COMPACT_VARIED_TRIAL kind=alternating colors=2 fast=false trial=2 bytes=4069784 ms=94.509
+COMPACT_VARIED_TRIAL kind=alternating colors=2 fast=true trial=2 bytes=4069784 ms=87.949
+COMPACT_VARIED_AB kind=alternating colors=2 tiles=30600 reference_ms=94.509 current_ms=87.319 exact_bytes=true
+COMPACT_VARIED_TRIAL kind=varied colors=3 fast=false trial=0 bytes=8017168 ms=601.182
+COMPACT_VARIED_TRIAL kind=varied colors=3 fast=true trial=0 bytes=8017168 ms=555.603
+COMPACT_VARIED_TRIAL kind=varied colors=3 fast=true trial=1 bytes=8017168 ms=557.696
+COMPACT_VARIED_TRIAL kind=varied colors=3 fast=false trial=1 bytes=8017168 ms=584.783
+COMPACT_VARIED_TRIAL kind=varied colors=3 fast=false trial=2 bytes=8017168 ms=546.443
+COMPACT_VARIED_TRIAL kind=varied colors=3 fast=true trial=2 bytes=8017168 ms=524.303
+COMPACT_VARIED_AB kind=varied colors=3 tiles=30600 reference_ms=584.783 current_ms=555.603 exact_bytes=true
+COMPACT_VARIED_TRIAL kind=varied colors=4 fast=false trial=0 bytes=8108968 ms=477.672
+COMPACT_VARIED_TRIAL kind=varied colors=4 fast=true trial=0 bytes=8108968 ms=483.599
+COMPACT_VARIED_TRIAL kind=varied colors=4 fast=true trial=1 bytes=8108968 ms=481.646
+COMPACT_VARIED_TRIAL kind=varied colors=4 fast=false trial=1 bytes=8108968 ms=478.907
+COMPACT_VARIED_TRIAL kind=varied colors=4 fast=false trial=2 bytes=8108968 ms=477.866
+COMPACT_VARIED_TRIAL kind=varied colors=4 fast=true trial=2 bytes=8108968 ms=481.701
+COMPACT_VARIED_AB kind=varied colors=4 tiles=30600 reference_ms=477.866 current_ms=481.701 exact_bytes=true
+COMPACT_VARIED_TRIAL kind=varied colors=8 fast=false trial=0 bytes=16187336 ms=609.660
+COMPACT_VARIED_TRIAL kind=varied colors=8 fast=true trial=0 bytes=16187336 ms=603.946
+COMPACT_VARIED_TRIAL kind=varied colors=8 fast=true trial=1 bytes=16187336 ms=603.393
+COMPACT_VARIED_TRIAL kind=varied colors=8 fast=false trial=1 bytes=16187336 ms=612.504
+COMPACT_VARIED_TRIAL kind=varied colors=8 fast=false trial=2 bytes=16187336 ms=610.070
+COMPACT_VARIED_TRIAL kind=varied colors=8 fast=true trial=2 bytes=16187336 ms=603.122
+COMPACT_VARIED_AB kind=varied colors=8 tiles=30600 reference_ms=610.070 current_ms=603.393 exact_bytes=true
+COMPACT_VARIED_TRIAL kind=varied colors=16 fast=false trial=0 bytes=16921736 ms=878.847
+COMPACT_VARIED_TRIAL kind=varied colors=16 fast=true trial=0 bytes=16921736 ms=991.137
+COMPACT_VARIED_TRIAL kind=varied colors=16 fast=true trial=1 bytes=16921736 ms=962.011
+COMPACT_VARIED_TRIAL kind=varied colors=16 fast=false trial=1 bytes=16921736 ms=805.782
+COMPACT_VARIED_TRIAL kind=varied colors=16 fast=false trial=2 bytes=16921736 ms=777.373
+COMPACT_VARIED_TRIAL kind=varied colors=16 fast=true trial=2 bytes=16921736 ms=769.373
+COMPACT_VARIED_AB kind=varied colors=16 tiles=30600 reference_ms=805.782 current_ms=962.011 exact_bytes=true
+COMPACT_VARIED_TRIAL kind=varied colors=17 fast=false trial=0 bytes=92528277 ms=128.753
+COMPACT_VARIED_TRIAL kind=varied colors=17 fast=true trial=0 bytes=92528277 ms=115.702
+COMPACT_VARIED_TRIAL kind=varied colors=17 fast=true trial=1 bytes=92528277 ms=115.276
+COMPACT_VARIED_TRIAL kind=varied colors=17 fast=false trial=1 bytes=92528277 ms=115.860
+COMPACT_VARIED_TRIAL kind=varied colors=17 fast=false trial=2 bytes=92528277 ms=115.800
+COMPACT_VARIED_TRIAL kind=varied colors=17 fast=true trial=2 bytes=92528277 ms=115.724
+COMPACT_VARIED_AB kind=varied colors=17 tiles=30600 reference_ms=115.860 current_ms=115.702 exact_bytes=true
+COMPACT_VARIED_TRIAL kind=varied colors=257 fast=false trial=0 bytes=92528277 ms=68.772
+COMPACT_VARIED_TRIAL kind=varied colors=257 fast=true trial=0 bytes=92528277 ms=68.379
+COMPACT_VARIED_TRIAL kind=varied colors=257 fast=true trial=1 bytes=92528277 ms=68.467
+COMPACT_VARIED_TRIAL kind=varied colors=257 fast=false trial=1 bytes=92528277 ms=68.878
+COMPACT_VARIED_TRIAL kind=varied colors=257 fast=false trial=2 bytes=92528277 ms=83.888
+COMPACT_VARIED_TRIAL kind=varied colors=257 fast=true trial=2 bytes=92528277 ms=93.533
+COMPACT_VARIED_AB kind=varied colors=257 tiles=30600 reference_ms=68.878 current_ms=68.467 exact_bytes=true
+COMPACT_VARIED_TRIAL kind=alternating colors=3 fast=false trial=0 bytes=8017168 ms=228.565
+COMPACT_VARIED_TRIAL kind=alternating colors=3 fast=true trial=0 bytes=8017168 ms=229.579
+COMPACT_VARIED_TRIAL kind=alternating colors=3 fast=true trial=1 bytes=8017168 ms=227.153
+COMPACT_VARIED_TRIAL kind=alternating colors=3 fast=false trial=1 bytes=8017168 ms=224.875
+COMPACT_VARIED_TRIAL kind=alternating colors=3 fast=false trial=2 bytes=8017168 ms=225.008
+COMPACT_VARIED_TRIAL kind=alternating colors=3 fast=true trial=2 bytes=8017168 ms=225.997
+COMPACT_VARIED_AB kind=alternating colors=3 tiles=30600 reference_ms=225.008 current_ms=227.153 exact_bytes=true
+COMPACT_VARIED_TRIAL kind=alternating colors=4 fast=false trial=0 bytes=8108968 ms=250.750
+COMPACT_VARIED_TRIAL kind=alternating colors=4 fast=true trial=0 bytes=8108968 ms=265.429
+COMPACT_VARIED_TRIAL kind=alternating colors=4 fast=true trial=1 bytes=8108968 ms=344.221
+COMPACT_VARIED_TRIAL kind=alternating colors=4 fast=false trial=1 bytes=8108968 ms=314.084
+COMPACT_VARIED_TRIAL kind=alternating colors=4 fast=false trial=2 bytes=8108968 ms=292.751
+COMPACT_VARIED_TRIAL kind=alternating colors=4 fast=true trial=2 bytes=8108968 ms=251.388
+COMPACT_VARIED_AB kind=alternating colors=4 tiles=30600 reference_ms=292.751 current_ms=265.429 exact_bytes=true
+COMPACT_VARIED_TRIAL kind=alternating colors=8 fast=false trial=0 bytes=16187336 ms=381.303
+COMPACT_VARIED_TRIAL kind=alternating colors=8 fast=true trial=0 bytes=16187336 ms=373.972
+COMPACT_VARIED_TRIAL kind=alternating colors=8 fast=true trial=1 bytes=16187336 ms=372.803
+COMPACT_VARIED_TRIAL kind=alternating colors=8 fast=false trial=1 bytes=16187336 ms=383.158
+COMPACT_VARIED_TRIAL kind=alternating colors=8 fast=false trial=2 bytes=16187336 ms=383.920
+COMPACT_VARIED_TRIAL kind=alternating colors=8 fast=true trial=2 bytes=16187336 ms=368.545
+COMPACT_VARIED_AB kind=alternating colors=8 tiles=30600 reference_ms=383.158 current_ms=372.803 exact_bytes=true
+COMPACT_VARIED_TRIAL kind=alternating colors=16 fast=false trial=0 bytes=16921736 ms=509.354
+COMPACT_VARIED_TRIAL kind=alternating colors=16 fast=true trial=0 bytes=16921736 ms=491.633
+COMPACT_VARIED_TRIAL kind=alternating colors=16 fast=true trial=1 bytes=16921736 ms=493.820
+COMPACT_VARIED_TRIAL kind=alternating colors=16 fast=false trial=1 bytes=16921736 ms=512.006
+COMPACT_VARIED_TRIAL kind=alternating colors=16 fast=false trial=2 bytes=16921736 ms=517.693
+COMPACT_VARIED_TRIAL kind=alternating colors=16 fast=true trial=2 bytes=16921736 ms=489.418
+COMPACT_VARIED_AB kind=alternating colors=16 tiles=30600 reference_ms=512.006 current_ms=491.633 exact_bytes=true
+COMPACT_VARIED_TRIAL kind=alternating colors=17 fast=false trial=0 bytes=92528277 ms=65.512
+COMPACT_VARIED_TRIAL kind=alternating colors=17 fast=true trial=0 bytes=92528277 ms=65.524
+COMPACT_VARIED_TRIAL kind=alternating colors=17 fast=true trial=1 bytes=92528277 ms=65.121
+COMPACT_VARIED_TRIAL kind=alternating colors=17 fast=false trial=1 bytes=92528277 ms=65.776
+COMPACT_VARIED_TRIAL kind=alternating colors=17 fast=false trial=2 bytes=92528277 ms=65.772
+COMPACT_VARIED_TRIAL kind=alternating colors=17 fast=true trial=2 bytes=92528277 ms=66.015
+COMPACT_VARIED_AB kind=alternating colors=17 tiles=30600 reference_ms=65.772 current_ms=65.524 exact_bytes=true
+COMPACT_VARIED_TRIAL kind=alternating colors=257 fast=false trial=0 bytes=92528277 ms=65.940
+COMPACT_VARIED_TRIAL kind=alternating colors=257 fast=true trial=0 bytes=92528277 ms=65.240
+COMPACT_VARIED_TRIAL kind=alternating colors=257 fast=true trial=1 bytes=92528277 ms=65.556
+COMPACT_VARIED_TRIAL kind=alternating colors=257 fast=false trial=1 bytes=92528277 ms=65.578
+COMPACT_VARIED_TRIAL kind=alternating colors=257 fast=false trial=2 bytes=92528277 ms=65.923
+COMPACT_VARIED_TRIAL kind=alternating colors=257 fast=true trial=2 bytes=92528277 ms=65.522
+COMPACT_VARIED_AB kind=alternating colors=257 tiles=30600 reference_ms=65.923 current_ms=65.522 exact_bytes=true
+COMPACT_VARIED_TRIAL kind=runs colors=4 fast=false trial=0 bytes=543148 ms=58.798
+COMPACT_VARIED_TRIAL kind=runs colors=4 fast=true trial=0 bytes=543148 ms=61.741
+COMPACT_VARIED_TRIAL kind=runs colors=4 fast=true trial=1 bytes=543148 ms=59.393
+COMPACT_VARIED_TRIAL kind=runs colors=4 fast=false trial=1 bytes=543148 ms=58.423
+COMPACT_VARIED_TRIAL kind=runs colors=4 fast=false trial=2 bytes=543148 ms=58.865
+COMPACT_VARIED_TRIAL kind=runs colors=4 fast=true trial=2 bytes=543148 ms=58.537
+COMPACT_VARIED_AB kind=runs colors=4 tiles=30600 reference_ms=58.798 current_ms=59.393 exact_bytes=true
+COMPACT_VARIED_TRIAL kind=mixed colors=257 fast=false trial=0 bytes=24421288 ms=122.608
+COMPACT_VARIED_TRIAL kind=mixed colors=257 fast=true trial=0 bytes=24421288 ms=66.090
+COMPACT_VARIED_TRIAL kind=mixed colors=257 fast=true trial=1 bytes=24421288 ms=69.487
+COMPACT_VARIED_TRIAL kind=mixed colors=257 fast=false trial=1 bytes=24421288 ms=128.431
+COMPACT_VARIED_TRIAL kind=mixed colors=257 fast=false trial=2 bytes=24421288 ms=123.543
+COMPACT_VARIED_TRIAL kind=mixed colors=257 fast=true trial=2 bytes=24421288 ms=65.389
+COMPACT_VARIED_AB kind=mixed colors=257 tiles=30600 reference_ms=123.543 current_ms=66.090 exact_bytes=true
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 193 filtered out; finished in 29.23s
+EXIT=0
+✅ Process completed with exit code 0 (runtime: 63.05s)
+
+--- Windows v3 A/B (PID 7048) ---
+test result: ok. 2 passed; 0 failed; 1 ignored; 0 measured; 191 filtered out; finished in 0.07s
+test media::compact::varied_qualification::compact_varied_encoder_ab ... COMPACT_VARIED_PHASE tiles=30600 build_ms=191.169 write_ms=9.300 runs_ms=7.263
+COMPACT_VARIED_TRIAL kind=varied colors=2 fast=false trial=0 bytes=4069784 ms=212.328
+COMPACT_VARIED_TRIAL kind=varied colors=2 fast=true trial=0 bytes=4069784 ms=35.713
+COMPACT_VARIED_TRIAL kind=varied colors=2 fast=true trial=1 bytes=4069784 ms=35.743
+COMPACT_VARIED_TRIAL kind=varied colors=2 fast=false trial=1 bytes=4069784 ms=200.785
+COMPACT_VARIED_TRIAL kind=varied colors=2 fast=false trial=2 bytes=4069784 ms=218.189
+COMPACT_VARIED_TRIAL kind=varied colors=2 fast=true trial=2 bytes=4069784 ms=35.175
+COMPACT_VARIED_AB kind=varied colors=2 tiles=30600 reference_ms=212.328 current_ms=35.713 exact_bytes=true
+COMPACT_VARIED_TRIAL kind=alternating colors=2 fast=false trial=0 bytes=4069784 ms=28.716
+COMPACT_VARIED_TRIAL kind=alternating colors=2 fast=true trial=0 bytes=4069784 ms=27.340
+COMPACT_VARIED_TRIAL kind=alternating colors=2 fast=true trial=1 bytes=4069784 ms=28.599
+COMPACT_VARIED_TRIAL kind=alternating colors=2 fast=false trial=1 bytes=4069784 ms=30.688
+COMPACT_VARIED_TRIAL kind=alternating colors=2 fast=false trial=2 bytes=4069784 ms=29.844
+COMPACT_VARIED_TRIAL kind=alternating colors=2 fast=true trial=2 bytes=4069784 ms=27.665
+COMPACT_VARIED_AB kind=alternating colors=2 tiles=30600 reference_ms=29.844 current_ms=27.665 exact_bytes=true
+COMPACT_VARIED_TRIAL kind=varied colors=3 fast=false trial=0 bytes=8017168 ms=316.758
+COMPACT_VARIED_TRIAL kind=varied colors=3 fast=true trial=0 bytes=8017168 ms=253.630
+COMPACT_VARIED_TRIAL kind=varied colors=3 fast=true trial=1 bytes=8017168 ms=263.733
+COMPACT_VARIED_TRIAL kind=varied colors=3 fast=false trial=1 bytes=8017168 ms=288.840
+COMPACT_VARIED_TRIAL kind=varied colors=3 fast=false trial=2 bytes=8017168 ms=280.073
+COMPACT_VARIED_TRIAL kind=varied colors=3 fast=true trial=2 bytes=8017168 ms=245.041
+COMPACT_VARIED_AB kind=varied colors=3 tiles=30600 reference_ms=288.840 current_ms=253.630 exact_bytes=true
+COMPACT_VARIED_TRIAL kind=varied colors=4 fast=false trial=0 bytes=8108968 ms=310.977
+COMPACT_VARIED_TRIAL kind=varied colors=4 fast=true trial=0 bytes=8108968 ms=280.507
+COMPACT_VARIED_TRIAL kind=varied colors=4 fast=true trial=1 bytes=8108968 ms=264.003
+COMPACT_VARIED_TRIAL kind=varied colors=4 fast=false trial=1 bytes=8108968 ms=300.282
+COMPACT_VARIED_TRIAL kind=varied colors=4 fast=false trial=2 bytes=8108968 ms=294.349
+COMPACT_VARIED_TRIAL kind=varied colors=4 fast=true trial=2 bytes=8108968 ms=275.385
+COMPACT_VARIED_AB kind=varied colors=4 tiles=30600 reference_ms=300.282 current_ms=275.385 exact_bytes=true
+COMPACT_VARIED_TRIAL kind=varied colors=8 fast=false trial=0 bytes=16187336 ms=383.000
+COMPACT_VARIED_TRIAL kind=varied colors=8 fast=true trial=0 bytes=16187336 ms=339.154
+COMPACT_VARIED_TRIAL kind=varied colors=8 fast=true trial=1 bytes=16187336 ms=338.464
+COMPACT_VARIED_TRIAL kind=varied colors=8 fast=false trial=1 bytes=16187336 ms=387.097
+COMPACT_VARIED_TRIAL kind=varied colors=8 fast=false trial=2 bytes=16187336 ms=425.589
+COMPACT_VARIED_TRIAL kind=varied colors=8 fast=true trial=2 bytes=16187336 ms=353.529
+COMPACT_VARIED_AB kind=varied colors=8 tiles=30600 reference_ms=387.097 current_ms=339.154 exact_bytes=true
+COMPACT_VARIED_TRIAL kind=varied colors=16 fast=false trial=0 bytes=16921736 ms=503.188
+COMPACT_VARIED_TRIAL kind=varied colors=16 fast=true trial=0 bytes=16921736 ms=437.155
+COMPACT_VARIED_TRIAL kind=varied colors=16 fast=true trial=1 bytes=16921736 ms=416.094
+COMPACT_VARIED_TRIAL kind=varied colors=16 fast=false trial=1 bytes=16921736 ms=473.347
+COMPACT_VARIED_TRIAL kind=varied colors=16 fast=false trial=2 bytes=16921736 ms=493.928
+COMPACT_VARIED_TRIAL kind=varied colors=16 fast=true trial=2 bytes=16921736 ms=470.663
+COMPACT_VARIED_AB kind=varied colors=16 tiles=30600 reference_ms=493.928 current_ms=437.155 exact_bytes=true
+COMPACT_VARIED_TRIAL kind=varied colors=17 fast=false trial=0 bytes=92528277 ms=63.689
+COMPACT_VARIED_TRIAL kind=varied colors=17 fast=true trial=0 bytes=92528277 ms=64.109
+COMPACT_VARIED_TRIAL kind=varied colors=17 fast=true trial=1 bytes=92528277 ms=59.228
+COMPACT_VARIED_TRIAL kind=varied colors=17 fast=false trial=1 bytes=92528277 ms=57.538
+COMPACT_VARIED_TRIAL kind=varied colors=17 fast=false trial=2 bytes=92528277 ms=52.937
+COMPACT_VARIED_TRIAL kind=varied colors=17 fast=true trial=2 bytes=92528277 ms=55.675
+COMPACT_VARIED_AB kind=varied colors=17 tiles=30600 reference_ms=57.538 current_ms=59.228 exact_bytes=true
+COMPACT_VARIED_TRIAL kind=varied colors=257 fast=false trial=0 bytes=92528277 ms=26.588
+COMPACT_VARIED_TRIAL kind=varied colors=257 fast=true trial=0 bytes=92528277 ms=25.812
+COMPACT_VARIED_TRIAL kind=varied colors=257 fast=true trial=1 bytes=92528277 ms=26.710
+COMPACT_VARIED_TRIAL kind=varied colors=257 fast=false trial=1 bytes=92528277 ms=29.265
+COMPACT_VARIED_TRIAL kind=varied colors=257 fast=false trial=2 bytes=92528277 ms=26.888
+COMPACT_VARIED_TRIAL kind=varied colors=257 fast=true trial=2 bytes=92528277 ms=27.200
+COMPACT_VARIED_AB kind=varied colors=257 tiles=30600 reference_ms=26.888 current_ms=26.710 exact_bytes=true
+COMPACT_VARIED_TRIAL kind=alternating colors=3 fast=false trial=0 bytes=8017168 ms=92.071
+COMPACT_VARIED_TRIAL kind=alternating colors=3 fast=true trial=0 bytes=8017168 ms=91.546
+COMPACT_VARIED_TRIAL kind=alternating colors=3 fast=true trial=1 bytes=8017168 ms=88.964
+COMPACT_VARIED_TRIAL kind=alternating colors=3 fast=false trial=1 bytes=8017168 ms=99.062
+COMPACT_VARIED_TRIAL kind=alternating colors=3 fast=false trial=2 bytes=8017168 ms=92.617
+COMPACT_VARIED_TRIAL kind=alternating colors=3 fast=true trial=2 bytes=8017168 ms=93.742
+COMPACT_VARIED_AB kind=alternating colors=3 tiles=30600 reference_ms=92.617 current_ms=91.546 exact_bytes=true
+COMPACT_VARIED_TRIAL kind=alternating colors=4 fast=false trial=0 bytes=8108968 ms=108.660
+COMPACT_VARIED_TRIAL kind=alternating colors=4 fast=true trial=0 bytes=8108968 ms=106.347
+COMPACT_VARIED_TRIAL kind=alternating colors=4 fast=true trial=1 bytes=8108968 ms=92.049
+COMPACT_VARIED_TRIAL kind=alternating colors=4 fast=false trial=1 bytes=8108968 ms=108.727
+COMPACT_VARIED_TRIAL kind=alternating colors=4 fast=false trial=2 bytes=8108968 ms=104.074
+COMPACT_VARIED_TRIAL kind=alternating colors=4 fast=true trial=2 bytes=8108968 ms=96.146
+COMPACT_VARIED_AB kind=alternating colors=4 tiles=30600 reference_ms=108.660 current_ms=96.146 exact_bytes=true
+COMPACT_VARIED_TRIAL kind=alternating colors=8 fast=false trial=0 bytes=16187336 ms=147.077
+COMPACT_VARIED_TRIAL kind=alternating colors=8 fast=true trial=0 bytes=16187336 ms=141.366
+COMPACT_VARIED_TRIAL kind=alternating colors=8 fast=true trial=1 bytes=16187336 ms=140.248
+COMPACT_VARIED_TRIAL kind=alternating colors=8 fast=false trial=1 bytes=16187336 ms=165.731
+COMPACT_VARIED_TRIAL kind=alternating colors=8 fast=false trial=2 bytes=16187336 ms=140.149
+COMPACT_VARIED_TRIAL kind=alternating colors=8 fast=true trial=2 bytes=16187336 ms=130.754
+COMPACT_VARIED_AB kind=alternating colors=8 tiles=30600 reference_ms=147.077 current_ms=140.248 exact_bytes=true
+COMPACT_VARIED_TRIAL kind=alternating colors=16 fast=false trial=0 bytes=16921736 ms=227.594
+COMPACT_VARIED_TRIAL kind=alternating colors=16 fast=true trial=0 bytes=16921736 ms=199.151
+COMPACT_VARIED_TRIAL kind=alternating colors=16 fast=true trial=1 bytes=16921736 ms=196.191
+COMPACT_VARIED_TRIAL kind=alternating colors=16 fast=false trial=1 bytes=16921736 ms=234.004
+COMPACT_VARIED_TRIAL kind=alternating colors=16 fast=false trial=2 bytes=16921736 ms=238.229
+COMPACT_VARIED_TRIAL kind=alternating colors=16 fast=true trial=2 bytes=16921736 ms=191.850
+COMPACT_VARIED_AB kind=alternating colors=16 tiles=30600 reference_ms=234.004 current_ms=196.191 exact_bytes=true
+COMPACT_VARIED_TRIAL kind=alternating colors=17 fast=false trial=0 bytes=92528277 ms=24.584
+COMPACT_VARIED_TRIAL kind=alternating colors=17 fast=true trial=0 bytes=92528277 ms=25.528
+COMPACT_VARIED_TRIAL kind=alternating colors=17 fast=true trial=1 bytes=92528277 ms=25.056
+COMPACT_VARIED_TRIAL kind=alternating colors=17 fast=false trial=1 bytes=92528277 ms=24.564
+COMPACT_VARIED_TRIAL kind=alternating colors=17 fast=false trial=2 bytes=92528277 ms=28.410
+COMPACT_VARIED_TRIAL kind=alternating colors=17 fast=true trial=2 bytes=92528277 ms=27.005
+COMPACT_VARIED_AB kind=alternating colors=17 tiles=30600 reference_ms=24.584 current_ms=25.528 exact_bytes=true
+COMPACT_VARIED_TRIAL kind=alternating colors=257 fast=false trial=0 bytes=92528277 ms=26.786
+COMPACT_VARIED_TRIAL kind=alternating colors=257 fast=true trial=0 bytes=92528277 ms=28.754
+COMPACT_VARIED_TRIAL kind=alternating colors=257 fast=true trial=1 bytes=92528277 ms=27.782
+COMPACT_VARIED_TRIAL kind=alternating colors=257 fast=false trial=1 bytes=92528277 ms=24.321
+COMPACT_VARIED_TRIAL kind=alternating colors=257 fast=false trial=2 bytes=92528277 ms=24.017
+COMPACT_VARIED_TRIAL kind=alternating colors=257 fast=true trial=2 bytes=92528277 ms=27.878
+COMPACT_VARIED_AB kind=alternating colors=257 tiles=30600 reference_ms=24.321 current_ms=27.878 exact_bytes=true
+COMPACT_VARIED_TRIAL kind=runs colors=4 fast=false trial=0 bytes=543148 ms=23.299
+COMPACT_VARIED_TRIAL kind=runs colors=4 fast=true trial=0 bytes=543148 ms=26.850
+COMPACT_VARIED_TRIAL kind=runs colors=4 fast=true trial=1 bytes=543148 ms=24.579
+COMPACT_VARIED_TRIAL kind=runs colors=4 fast=false trial=1 bytes=543148 ms=23.666
+COMPACT_VARIED_TRIAL kind=runs colors=4 fast=false trial=2 bytes=543148 ms=23.594
+COMPACT_VARIED_TRIAL kind=runs colors=4 fast=true trial=2 bytes=543148 ms=25.991
+COMPACT_VARIED_AB kind=runs colors=4 tiles=30600 reference_ms=23.594 current_ms=25.991 exact_bytes=true
+COMPACT_VARIED_TRIAL kind=mixed colors=257 fast=false trial=0 bytes=24421288 ms=70.243
+COMPACT_VARIED_TRIAL kind=mixed colors=257 fast=true trial=0 bytes=24421288 ms=30.495
+COMPACT_VARIED_TRIAL kind=mixed colors=257 fast=true trial=1 bytes=24421288 ms=30.511
+COMPACT_VARIED_TRIAL kind=mixed colors=257 fast=false trial=1 bytes=24421288 ms=66.966
+COMPACT_VARIED_TRIAL kind=mixed colors=257 fast=false trial=2 bytes=24421288 ms=69.515
+COMPACT_VARIED_TRIAL kind=mixed colors=257 fast=true trial=2 bytes=24421288 ms=30.459
+COMPACT_VARIED_AB kind=mixed colors=257 tiles=30600 reference_ms=69.515 current_ms=30.495 exact_bytes=true
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 193 filtered out; finished in 14.27s
+EXIT=0
+✅ Process completed with exit code 0 (runtime: 31.44s)
+
+--- Linux v3 Full HD (PID 1270776) ---
+test media::full_hd_qualification::compact_prepared_codec_release ... COMPACT_ISOLATED scene=Ui trial=0 frames=120 batch=4 checked_pixels=250905600 payload_bytes=9000 fingerprint=b366281b0da2a0f1 allocated_buffers_bytes=39922688 prepare_ms=286.620 codec_ms=443.690 codec_fps=270.459 wall_ms=1289.510 within_60_budget=120 exact_pixels=true
+COMPACT_ISOLATED_PHASE scene=Ui trial=0 phase=encode samples=120 total_ms=438.408 p50_ms=3.507 p95_ms=4.817 p99_ms=5.354 max_ms=10.847
+COMPACT_ISOLATED_PHASE scene=Ui trial=0 phase=apply samples=120 total_ms=5.282 p50_ms=0.042 p95_ms=0.058 p99_ms=0.085 max_ms=0.195
+COMPACT_ISOLATED_PHASE scene=Ui trial=0 phase=codec samples=120 total_ms=443.690 p50_ms=3.552 p95_ms=4.859 p99_ms=5.387 max_ms=11.041
+COMPACT_ISOLATED_PHASE scene=Ui trial=0 phase=compare samples=120 total_ms=558.895 p50_ms=4.681 p95_ms=5.319 p99_ms=5.726 max_ms=9.281
+COMPACT_ISOLATED scene=Ui trial=1 frames=120 batch=4 checked_pixels=250905600 payload_bytes=9000 fingerprint=b366281b0da2a0f1 allocated_buffers_bytes=39922688 prepare_ms=350.822 codec_ms=403.746 codec_fps=297.216 wall_ms=1185.860 within_60_budget=120 exact_pixels=true
+COMPACT_ISOLATED_PHASE scene=Ui trial=1 phase=encode samples=120 total_ms=398.268 p50_ms=3.273 p95_ms=3.911 p99_ms=4.161 max_ms=4.337
+COMPACT_ISOLATED_PHASE scene=Ui trial=1 phase=apply samples=120 total_ms=5.479 p50_ms=0.048 p95_ms=0.058 p99_ms=0.067 max_ms=0.071
+COMPACT_ISOLATED_PHASE scene=Ui trial=1 phase=codec samples=120 total_ms=403.746 p50_ms=3.309 p95_ms=3.965 p99_ms=4.211 max_ms=4.367
+COMPACT_ISOLATED_PHASE scene=Ui trial=1 phase=compare samples=120 total_ms=431.109 p50_ms=3.532 p95_ms=3.903 p99_ms=4.839 max_ms=5.058
+COMPACT_ISOLATED scene=Ui trial=2 frames=120 batch=4 checked_pixels=250905600 payload_bytes=9000 fingerprint=b366281b0da2a0f1 allocated_buffers_bytes=39922688 prepare_ms=294.200 codec_ms=439.705 codec_fps=272.910 wall_ms=1232.349 within_60_budget=119 exact_pixels=true
+COMPACT_ISOLATED_PHASE scene=Ui trial=2 phase=encode samples=120 total_ms=431.708 p50_ms=3.371 p95_ms=4.545 p99_ms=16.095 max_ms=16.408
+COMPACT_ISOLATED_PHASE scene=Ui trial=2 phase=apply samples=120 total_ms=7.997 p50_ms=0.049 p95_ms=0.131 p99_ms=0.159 max_ms=0.786
+COMPACT_ISOLATED_PHASE scene=Ui trial=2 phase=codec samples=120 total_ms=439.705 p50_ms=3.427 p95_ms=4.604 p99_ms=16.484 max_ms=16.881
+COMPACT_ISOLATED_PHASE scene=Ui trial=2 phase=compare samples=120 total_ms=498.174 p50_ms=3.989 p95_ms=5.135 p99_ms=5.586 max_ms=18.040
+COMPACT_ISOLATED scene=Mixed trial=0 frames=120 batch=4 checked_pixels=250905600 payload_bytes=23161128 fingerprint=3745f471facab2e5 allocated_buffers_bytes=39922688 prepare_ms=454.722 codec_ms=490.516 codec_fps=244.640 wall_ms=1475.511 within_60_budget=120 exact_pixels=true
+COMPACT_ISOLATED_PHASE scene=Mixed trial=0 phase=encode samples=120 total_ms=392.947 p50_ms=3.254 p95_ms=3.625 p99_ms=4.050 max_ms=7.375
+COMPACT_ISOLATED_PHASE scene=Mixed trial=0 phase=apply samples=120 total_ms=97.569 p50_ms=0.811 p95_ms=1.048 p99_ms=1.388 max_ms=1.413
+COMPACT_ISOLATED_PHASE scene=Mixed trial=0 phase=codec samples=120 total_ms=490.516 p50_ms=4.006 p95_ms=4.461 p99_ms=4.950 max_ms=8.788
+COMPACT_ISOLATED_PHASE scene=Mixed trial=0 phase=compare samples=120 total_ms=481.992 p50_ms=3.969 p95_ms=4.194 p99_ms=4.282 max_ms=6.827
+COMPACT_ISOLATED scene=Mixed trial=1 frames=120 batch=4 checked_pixels=250905600 payload_bytes=23161128 fingerprint=3745f471facab2e5 allocated_buffers_bytes=39922688 prepare_ms=481.446 codec_ms=516.748 codec_fps=232.221 wall_ms=1588.352 within_60_budget=120 exact_pixels=true
+COMPACT_ISOLATED_PHASE scene=Mixed trial=1 phase=encode samples=120 total_ms=416.251 p50_ms=3.270 p95_ms=4.503 p99_ms=5.173 max_ms=6.146
+COMPACT_ISOLATED_PHASE scene=Mixed trial=1 phase=apply samples=120 total_ms=100.498 p50_ms=0.851 p95_ms=1.083 p99_ms=1.206 max_ms=1.300
+COMPACT_ISOLATED_PHASE scene=Mixed trial=1 phase=codec samples=120 total_ms=516.748 p50_ms=4.085 p95_ms=5.498 p99_ms=6.272 max_ms=6.865
+COMPACT_ISOLATED_PHASE scene=Mixed trial=1 phase=compare samples=120 total_ms=536.563 p50_ms=4.017 p95_ms=6.494 p99_ms=6.674 max_ms=6.695
+COMPACT_ISOLATED scene=Mixed trial=2 frames=120 batch=4 checked_pixels=250905600 payload_bytes=23161128 fingerprint=3745f471facab2e5 allocated_buffers_bytes=39922688 prepare_ms=444.966 codec_ms=491.626 codec_fps=244.088 wall_ms=1465.132 within_60_budget=120 exact_pixels=true
+COMPACT_ISOLATED_PHASE scene=Mixed trial=2 phase=encode samples=120 total_ms=394.173 p50_ms=3.217 p95_ms=3.915 p99_ms=3.974 max_ms=4.069
+COMPACT_ISOLATED_PHASE scene=Mixed trial=2 phase=apply samples=120 total_ms=97.453 p50_ms=0.814 p95_ms=1.019 p99_ms=1.036 max_ms=1.057
+COMPACT_ISOLATED_PHASE scene=Mixed trial=2 phase=codec samples=120 total_ms=491.626 p50_ms=4.029 p95_ms=4.695 p99_ms=5.027 max_ms=5.079
+COMPACT_ISOLATED_PHASE scene=Mixed trial=2 phase=compare samples=120 total_ms=480.624 p50_ms=3.966 p95_ms=4.275 p99_ms=4.345 max_ms=4.370
+COMPACT_ISOLATED scene=DenseRuns trial=0 frames=120 batch=4 checked_pixels=250905600 payload_bytes=5112360 fingerprint=67c6a7e2ae461bad allocated_buffers_bytes=39922688 prepare_ms=1757.133 codec_ms=1256.034 codec_fps=95.539 wall_ms=3496.402 within_60_budget=120 exact_pixels=true
+COMPACT_ISOLATED_PHASE scene=DenseRuns trial=0 phase=encode samples=120 total_ms=835.472 p50_ms=6.847 p95_ms=7.422 p99_ms=10.575 max_ms=11.061
+COMPACT_ISOLATED_PHASE scene=DenseRuns trial=0 phase=apply samples=120 total_ms=420.562 p50_ms=3.344 p95_ms=4.625 p99_ms=5.126 max_ms=5.303
+COMPACT_ISOLATED_PHASE scene=DenseRuns trial=0 phase=codec samples=120 total_ms=1256.034 p50_ms=10.277 p95_ms=11.796 p99_ms=15.383 max_ms=15.878
+COMPACT_ISOLATED_PHASE scene=DenseRuns trial=0 phase=compare samples=120 total_ms=472.256 p50_ms=3.844 p95_ms=4.108 p99_ms=6.266 max_ms=6.377
+COMPACT_ISOLATED scene=DenseRuns trial=1 frames=120 batch=4 checked_pixels=250905600 payload_bytes=5112360 fingerprint=67c6a7e2ae461bad allocated_buffers_bytes=39922688 prepare_ms=1727.796 codec_ms=1231.801 codec_fps=97.418 wall_ms=3438.312 within_60_budget=119 exact_pixels=true
+COMPACT_ISOLATED_PHASE scene=DenseRuns trial=1 phase=encode samples=120 total_ms=827.989 p50_ms=6.813 p95_ms=7.227 p99_ms=9.971 max_ms=9.990
+COMPACT_ISOLATED_PHASE scene=DenseRuns trial=1 phase=apply samples=120 total_ms=403.812 p50_ms=3.190 p95_ms=4.379 p99_ms=6.018 max_ms=7.525
+COMPACT_ISOLATED_PHASE scene=DenseRuns trial=1 phase=codec samples=120 total_ms=1231.801 p50_ms=10.068 p95_ms=11.357 p99_ms=12.836 max_ms=17.495
+COMPACT_ISOLATED_PHASE scene=DenseRuns trial=1 phase=compare samples=120 total_ms=467.895 p50_ms=3.823 p95_ms=4.076 p99_ms=4.271 max_ms=8.111
+COMPACT_ISOLATED scene=DenseRuns trial=2 frames=120 batch=4 checked_pixels=250905600 payload_bytes=5112360 fingerprint=67c6a7e2ae461bad allocated_buffers_bytes=39922688 prepare_ms=1737.937 codec_ms=1253.016 codec_fps=95.769 wall_ms=3487.113 within_60_budget=119 exact_pixels=true
+COMPACT_ISOLATED_PHASE scene=DenseRuns trial=2 phase=encode samples=120 total_ms=853.266 p50_ms=6.769 p95_ms=10.067 p99_ms=10.843 max_ms=10.897
+COMPACT_ISOLATED_PHASE scene=DenseRuns trial=2 phase=apply samples=120 total_ms=399.750 p50_ms=3.171 p95_ms=4.244 p99_ms=5.515 max_ms=6.416
+COMPACT_ISOLATED_PHASE scene=DenseRuns trial=2 phase=codec samples=120 total_ms=1253.016 p50_ms=9.994 p95_ms=14.280 p99_ms=15.754 max_ms=17.313
+COMPACT_ISOLATED_PHASE scene=DenseRuns trial=2 phase=compare samples=120 total_ms=484.892 p50_ms=3.804 p95_ms=5.797 p99_ms=6.264 max_ms=6.311
+COMPACT_ISOLATED scene=DensePalette trial=0 frames=120 batch=4 checked_pixels=250905600 payload_bytes=33552360 fingerprint=584d8e89b303931d allocated_buffers_bytes=39922688 prepare_ms=1639.296 codec_ms=1853.011 codec_fps=64.759 wall_ms=4024.922 within_60_budget=118 exact_pixels=true
+COMPACT_ISOLATED_PHASE scene=DensePalette trial=0 phase=encode samples=120 total_ms=903.566 p50_ms=7.502 p95_ms=7.882 p99_ms=8.043 max_ms=8.122
+COMPACT_ISOLATED_PHASE scene=DensePalette trial=0 phase=apply samples=120 total_ms=949.445 p50_ms=7.822 p95_ms=8.587 p99_ms=8.841 max_ms=8.930
+COMPACT_ISOLATED_PHASE scene=DensePalette trial=0 phase=codec samples=120 total_ms=1853.011 p50_ms=15.317 p95_ms=16.390 p99_ms=16.811 max_ms=16.825
+COMPACT_ISOLATED_PHASE scene=DensePalette trial=0 phase=compare samples=120 total_ms=462.321 p50_ms=3.814 p95_ms=4.111 p99_ms=4.149 max_ms=4.478
+COMPACT_ISOLATED scene=DensePalette trial=1 frames=120 batch=4 checked_pixels=250905600 payload_bytes=33552360 fingerprint=584d8e89b303931d allocated_buffers_bytes=39922688 prepare_ms=1707.112 codec_ms=1956.675 codec_fps=61.329 wall_ms=4216.397 within_60_budget=100 exact_pixels=true
+COMPACT_ISOLATED_PHASE scene=DensePalette trial=1 phase=encode samples=120 total_ms=938.115 p50_ms=7.508 p95_ms=10.140 p99_ms=12.283 max_ms=12.358
+COMPACT_ISOLATED_PHASE scene=DensePalette trial=1 phase=apply samples=120 total_ms=1018.560 p50_ms=8.247 p95_ms=11.281 p99_ms=12.833 max_ms=13.041
+COMPACT_ISOLATED_PHASE scene=DensePalette trial=1 phase=codec samples=120 total_ms=1956.675 p50_ms=15.750 p95_ms=19.841 p99_ms=22.801 max_ms=23.235
+COMPACT_ISOLATED_PHASE scene=DensePalette trial=1 phase=compare samples=120 total_ms=481.579 p50_ms=3.905 p95_ms=4.820 p99_ms=6.367 max_ms=6.502
+COMPACT_ISOLATED scene=DensePalette trial=2 frames=120 batch=4 checked_pixels=250905600 payload_bytes=33552360 fingerprint=584d8e89b303931d allocated_buffers_bytes=39922688 prepare_ms=1771.009 codec_ms=2004.189 codec_fps=59.875 wall_ms=4352.237 within_60_budget=83 exact_pixels=true
+COMPACT_ISOLATED_PHASE scene=DensePalette trial=2 phase=encode samples=120 total_ms=976.569 p50_ms=7.639 p95_ms=10.765 p99_ms=11.662 max_ms=12.753
+COMPACT_ISOLATED_PHASE scene=DensePalette trial=2 phase=apply samples=120 total_ms=1027.621 p50_ms=8.457 p95_ms=9.748 p99_ms=11.494 max_ms=11.575
+COMPACT_ISOLATED_PHASE scene=DensePalette trial=2 phase=codec samples=120 total_ms=2004.189 p50_ms=16.108 p95_ms=19.979 p99_ms=21.634 max_ms=24.097
+COMPACT_ISOLATED_PHASE scene=DensePalette trial=2 phase=compare samples=120 total_ms=503.286 p50_ms=3.952 p95_ms=5.525 p99_ms=6.435 max_ms=6.468
+COMPACT_ISOLATED scene=DenseVariedPalette trial=0 frames=120 batch=4 checked_pixels=250905600 payload_bytes=33552360 fingerprint=9d26740e09f315b5 allocated_buffers_bytes=39922688 prepare_ms=2004.947 codec_ms=2278.637 codec_fps=52.663 wall_ms=4826.970 within_60_budget=0 exact_pixels=true
+COMPACT_ISOLATED_PHASE scene=DenseVariedPalette trial=0 phase=encode samples=120 total_ms=1127.975 p50_ms=9.268 p95_ms=10.269 p99_ms=11.100 max_ms=11.223
+COMPACT_ISOLATED_PHASE scene=DenseVariedPalette trial=0 phase=apply samples=120 total_ms=1150.662 p50_ms=9.562 p95_ms=10.556 p99_ms=11.029 max_ms=11.031
+COMPACT_ISOLATED_PHASE scene=DenseVariedPalette trial=0 phase=codec samples=120 total_ms=2278.637 p50_ms=18.887 p95_ms=20.742 p99_ms=21.910 max_ms=22.254
+COMPACT_ISOLATED_PHASE scene=DenseVariedPalette trial=0 phase=compare samples=120 total_ms=472.970 p50_ms=3.868 p95_ms=4.364 p99_ms=4.996 max_ms=5.019
+COMPACT_ISOLATED scene=DenseVariedPalette trial=1 frames=120 batch=4 checked_pixels=250905600 payload_bytes=33552360 fingerprint=9d26740e09f315b5 allocated_buffers_bytes=39922688 prepare_ms=2029.797 codec_ms=2376.552 codec_fps=50.493 wall_ms=4978.756 within_60_budget=0 exact_pixels=true
+COMPACT_ISOLATED_PHASE scene=DenseVariedPalette trial=1 phase=encode samples=120 total_ms=1190.367 p50_ms=9.312 p95_ms=13.147 p99_ms=17.433 max_ms=18.691
+COMPACT_ISOLATED_PHASE scene=DenseVariedPalette trial=1 phase=apply samples=120 total_ms=1186.185 p50_ms=9.720 p95_ms=11.637 p99_ms=13.719 max_ms=13.940
+COMPACT_ISOLATED_PHASE scene=DenseVariedPalette trial=1 phase=codec samples=120 total_ms=2376.552 p50_ms=19.056 p95_ms=24.133 p99_ms=28.591 max_ms=32.205
+COMPACT_ISOLATED_PHASE scene=DenseVariedPalette trial=1 phase=compare samples=120 total_ms=499.609 p50_ms=3.913 p95_ms=5.147 p99_ms=7.473 max_ms=7.615
+COMPACT_ISOLATED scene=DenseVariedPalette trial=2 frames=120 batch=4 checked_pixels=250905600 payload_bytes=33552360 fingerprint=9d26740e09f315b5 allocated_buffers_bytes=39922688 prepare_ms=2005.594 codec_ms=2341.583 codec_fps=51.247 wall_ms=4901.758 within_60_budget=0 exact_pixels=true
+COMPACT_ISOLATED_PHASE scene=DenseVariedPalette trial=2 phase=encode samples=120 total_ms=1155.911 p50_ms=9.525 p95_ms=9.886 p99_ms=13.065 max_ms=15.450
+COMPACT_ISOLATED_PHASE scene=DenseVariedPalette trial=2 phase=apply samples=120 total_ms=1185.672 p50_ms=10.003 p95_ms=10.348 p99_ms=10.501 max_ms=10.556
+COMPACT_ISOLATED_PHASE scene=DenseVariedPalette trial=2 phase=codec samples=120 total_ms=2341.583 p50_ms=19.487 p95_ms=20.076 p99_ms=22.739 max_ms=25.219
+COMPACT_ISOLATED_PHASE scene=DenseVariedPalette trial=2 phase=compare samples=120 total_ms=483.929 p50_ms=4.003 p95_ms=4.110 p99_ms=4.705 max_ms=5.196
+COMPACT_ISOLATED scene=HighCardinality trial=0 frames=120 batch=4 checked_pixels=250905600 payload_bytes=35080296 fingerprint=c624c3b56611108e allocated_buffers_bytes=39922688 prepare_ms=329.060 codec_ms=430.385 codec_fps=278.820 wall_ms=1318.494 within_60_budget=120 exact_pixels=true
+COMPACT_ISOLATED_PHASE scene=HighCardinality trial=0 phase=encode samples=120 total_ms=384.611 p50_ms=3.155 p95_ms=3.828 p99_ms=4.017 max_ms=4.192
+COMPACT_ISOLATED_PHASE scene=HighCardinality trial=0 phase=apply samples=120 total_ms=45.774 p50_ms=0.387 p95_ms=0.409 p99_ms=0.418 max_ms=0.426
+COMPACT_ISOLATED_PHASE scene=HighCardinality trial=0 phase=codec samples=120 total_ms=430.385 p50_ms=3.536 p95_ms=4.193 p99_ms=4.343 max_ms=4.555
+COMPACT_ISOLATED_PHASE scene=HighCardinality trial=0 phase=compare samples=120 total_ms=485.392 p50_ms=4.029 p95_ms=4.115 p99_ms=4.405 max_ms=4.422
+COMPACT_ISOLATED scene=HighCardinality trial=1 frames=120 batch=4 checked_pixels=250905600 payload_bytes=35080296 fingerprint=c624c3b56611108e allocated_buffers_bytes=39922688 prepare_ms=330.933 codec_ms=413.723 codec_fps=290.049 wall_ms=1300.697 within_60_budget=120 exact_pixels=true
+COMPACT_ISOLATED_PHASE scene=HighCardinality trial=1 phase=encode samples=120 total_ms=369.001 p50_ms=3.056 p95_ms=3.543 p99_ms=3.880 max_ms=3.881
+COMPACT_ISOLATED_PHASE scene=HighCardinality trial=1 phase=apply samples=120 total_ms=44.722 p50_ms=0.385 p95_ms=0.407 p99_ms=0.424 max_ms=0.424
+COMPACT_ISOLATED_PHASE scene=HighCardinality trial=1 phase=codec samples=120 total_ms=413.723 p50_ms=3.438 p95_ms=3.899 p99_ms=4.184 max_ms=4.253
+COMPACT_ISOLATED_PHASE scene=HighCardinality trial=1 phase=compare samples=120 total_ms=482.687 p50_ms=3.999 p95_ms=4.111 p99_ms=4.361 max_ms=4.380
+COMPACT_ISOLATED scene=HighCardinality trial=2 frames=120 batch=4 checked_pixels=250905600 payload_bytes=35080296 fingerprint=c624c3b56611108e allocated_buffers_bytes=39922688 prepare_ms=337.190 codec_ms=416.092 codec_fps=288.398 wall_ms=1311.721 within_60_budget=120 exact_pixels=true
+COMPACT_ISOLATED_PHASE scene=HighCardinality trial=2 phase=encode samples=120 total_ms=371.159 p50_ms=3.052 p95_ms=3.566 p99_ms=3.740 max_ms=3.968
+COMPACT_ISOLATED_PHASE scene=HighCardinality trial=2 phase=apply samples=120 total_ms=44.933 p50_ms=0.383 p95_ms=0.405 p99_ms=0.434 max_ms=0.440
+COMPACT_ISOLATED_PHASE scene=HighCardinality trial=2 phase=codec samples=120 total_ms=416.092 p50_ms=3.439 p95_ms=3.918 p99_ms=4.014 max_ms=4.282
+COMPACT_ISOLATED_PHASE scene=HighCardinality trial=2 phase=compare samples=120 total_ms=485.226 p50_ms=4.008 p95_ms=4.226 p99_ms=4.413 max_ms=4.422
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 193 filtered out; finished in 50.62s
+	User time (seconds): 49.94
+	System time (seconds): 0.67
+	Percent of CPU this job got: 99%
+	Maximum resident set size (kbytes): 41280
+FULLHD_EXIT=0
+✅ Process completed with exit code 0 (runtime: 50.67s)
+
+--- Windows v3 Full HD (PID 28584) ---
+test media::full_hd_qualification::compact_prepared_codec_release ... COMPACT_ISOLATED scene=Ui trial=0 frames=120 batch=4 checked_pixels=250905600 payload_bytes=9000 fingerprint=b366281b0da2a0f1 allocated_buffers_bytes=39922688 prepare_ms=51.809 codec_ms=86.892 codec_fps=1381.017 wall_ms=297.163 within_60_budget=120 exact_pixels=true
+COMPACT_ISOLATED_PHASE scene=Ui trial=0 phase=encode samples=120 total_ms=86.496 p50_ms=0.717 p95_ms=0.908 p99_ms=0.966 max_ms=0.998
+COMPACT_ISOLATED_PHASE scene=Ui trial=0 phase=apply samples=120 total_ms=0.396 p50_ms=0.003 p95_ms=0.004 p99_ms=0.005 max_ms=0.006
+COMPACT_ISOLATED_PHASE scene=Ui trial=0 phase=codec samples=120 total_ms=86.892 p50_ms=0.721 p95_ms=0.910 p99_ms=0.969 max_ms=1.002
+COMPACT_ISOLATED_PHASE scene=Ui trial=0 phase=compare samples=120 total_ms=158.366 p50_ms=1.327 p95_ms=1.429 p99_ms=1.479 max_ms=1.670
+COMPACT_ISOLATED scene=Ui trial=1 frames=120 batch=4 checked_pixels=250905600 payload_bytes=9000 fingerprint=b366281b0da2a0f1 allocated_buffers_bytes=39922688 prepare_ms=52.006 codec_ms=90.125 codec_fps=1331.490 wall_ms=303.160 within_60_budget=120 exact_pixels=true
+COMPACT_ISOLATED_PHASE scene=Ui trial=1 phase=encode samples=120 total_ms=89.712 p50_ms=0.805 p95_ms=1.024 p99_ms=1.146 max_ms=1.158
+COMPACT_ISOLATED_PHASE scene=Ui trial=1 phase=apply samples=120 total_ms=0.413 p50_ms=0.003 p95_ms=0.005 p99_ms=0.005 max_ms=0.006
+COMPACT_ISOLATED_PHASE scene=Ui trial=1 phase=codec samples=120 total_ms=90.125 p50_ms=0.808 p95_ms=1.028 p99_ms=1.151 max_ms=1.163
+COMPACT_ISOLATED_PHASE scene=Ui trial=1 phase=compare samples=120 total_ms=160.930 p50_ms=1.310 p95_ms=1.697 p99_ms=1.877 max_ms=2.059
+COMPACT_ISOLATED scene=Ui trial=2 frames=120 batch=4 checked_pixels=250905600 payload_bytes=9000 fingerprint=b366281b0da2a0f1 allocated_buffers_bytes=39922688 prepare_ms=52.316 codec_ms=90.106 codec_fps=1331.766 wall_ms=306.605 within_60_budget=120 exact_pixels=true
+COMPACT_ISOLATED_PHASE scene=Ui trial=2 phase=encode samples=120 total_ms=89.678 p50_ms=0.759 p95_ms=1.036 p99_ms=1.212 max_ms=1.247
+COMPACT_ISOLATED_PHASE scene=Ui trial=2 phase=apply samples=120 total_ms=0.428 p50_ms=0.003 p95_ms=0.005 p99_ms=0.006 max_ms=0.006
+COMPACT_ISOLATED_PHASE scene=Ui trial=2 phase=codec samples=120 total_ms=90.106 p50_ms=0.762 p95_ms=1.040 p99_ms=1.216 max_ms=1.250
+COMPACT_ISOLATED_PHASE scene=Ui trial=2 phase=compare samples=120 total_ms=164.076 p50_ms=1.346 p95_ms=1.488 p99_ms=1.934 max_ms=2.118
+COMPACT_ISOLATED scene=Mixed trial=0 frames=120 batch=4 checked_pixels=250905600 payload_bytes=23161128 fingerprint=3745f471facab2e5 allocated_buffers_bytes=39922688 prepare_ms=112.522 codec_ms=122.973 codec_fps=975.826 wall_ms=436.376 within_60_budget=120 exact_pixels=true
+COMPACT_ISOLATED_PHASE scene=Mixed trial=0 phase=encode samples=120 total_ms=111.514 p50_ms=0.897 p95_ms=1.451 p99_ms=1.976 max_ms=2.077
+COMPACT_ISOLATED_PHASE scene=Mixed trial=0 phase=apply samples=120 total_ms=11.459 p50_ms=0.092 p95_ms=0.111 p99_ms=0.180 max_ms=0.184
+COMPACT_ISOLATED_PHASE scene=Mixed trial=0 phase=codec samples=120 total_ms=122.973 p50_ms=1.000 p95_ms=1.635 p99_ms=2.070 max_ms=2.257
+COMPACT_ISOLATED_PHASE scene=Mixed trial=0 phase=compare samples=120 total_ms=170.455 p50_ms=1.369 p95_ms=1.775 p99_ms=2.490 max_ms=2.517
+COMPACT_ISOLATED scene=Mixed trial=1 frames=120 batch=4 checked_pixels=250905600 payload_bytes=23161128 fingerprint=3745f471facab2e5 allocated_buffers_bytes=39922688 prepare_ms=117.125 codec_ms=120.962 codec_fps=992.046 wall_ms=435.405 within_60_budget=120 exact_pixels=true
+COMPACT_ISOLATED_PHASE scene=Mixed trial=1 phase=encode samples=120 total_ms=109.306 p50_ms=0.904 p95_ms=1.205 p99_ms=1.721 max_ms=1.966
+COMPACT_ISOLATED_PHASE scene=Mixed trial=1 phase=apply samples=120 total_ms=11.656 p50_ms=0.094 p95_ms=0.112 p99_ms=0.178 max_ms=0.197
+COMPACT_ISOLATED_PHASE scene=Mixed trial=1 phase=codec samples=120 total_ms=120.962 p50_ms=1.002 p95_ms=1.288 p99_ms=1.881 max_ms=2.060
+COMPACT_ISOLATED_PHASE scene=Mixed trial=1 phase=compare samples=120 total_ms=167.972 p50_ms=1.373 p95_ms=1.597 p99_ms=1.743 max_ms=2.407
+COMPACT_ISOLATED scene=Mixed trial=2 frames=120 batch=4 checked_pixels=250905600 payload_bytes=23161128 fingerprint=3745f471facab2e5 allocated_buffers_bytes=39922688 prepare_ms=110.937 codec_ms=119.975 codec_fps=1000.210 wall_ms=430.812 within_60_budget=120 exact_pixels=true
+COMPACT_ISOLATED_PHASE scene=Mixed trial=2 phase=encode samples=120 total_ms=108.522 p50_ms=0.835 p95_ms=1.285 p99_ms=1.831 max_ms=2.335
+COMPACT_ISOLATED_PHASE scene=Mixed trial=2 phase=apply samples=120 total_ms=11.452 p50_ms=0.093 p95_ms=0.109 p99_ms=0.172 max_ms=0.187
+COMPACT_ISOLATED_PHASE scene=Mixed trial=2 phase=codec samples=120 total_ms=119.975 p50_ms=0.927 p95_ms=1.451 p99_ms=1.940 max_ms=2.522
+COMPACT_ISOLATED_PHASE scene=Mixed trial=2 phase=compare samples=120 total_ms=170.453 p50_ms=1.381 p95_ms=1.706 p99_ms=2.669 max_ms=3.086
+COMPACT_ISOLATED scene=DenseRuns trial=0 frames=120 batch=4 checked_pixels=250905600 payload_bytes=5112360 fingerprint=67c6a7e2ae461bad allocated_buffers_bytes=39922688 prepare_ms=444.064 codec_ms=335.943 codec_fps=357.203 wall_ms=951.441 within_60_budget=120 exact_pixels=true
+COMPACT_ISOLATED_PHASE scene=DenseRuns trial=0 phase=encode samples=120 total_ms=271.434 p50_ms=2.274 p95_ms=2.524 p99_ms=2.795 max_ms=3.157
+COMPACT_ISOLATED_PHASE scene=DenseRuns trial=0 phase=apply samples=120 total_ms=64.509 p50_ms=0.535 p95_ms=0.614 p99_ms=0.655 max_ms=0.660
+COMPACT_ISOLATED_PHASE scene=DenseRuns trial=0 phase=codec samples=120 total_ms=335.943 p50_ms=2.821 p95_ms=3.080 p99_ms=3.345 max_ms=3.770
+COMPACT_ISOLATED_PHASE scene=DenseRuns trial=0 phase=compare samples=120 total_ms=165.164 p50_ms=1.362 p95_ms=1.635 p99_ms=1.787 max_ms=1.918
+COMPACT_ISOLATED scene=DenseRuns trial=1 frames=120 batch=4 checked_pixels=250905600 payload_bytes=5112360 fingerprint=67c6a7e2ae461bad allocated_buffers_bytes=39922688 prepare_ms=421.957 codec_ms=317.561 codec_fps=377.881 wall_ms=904.748 within_60_budget=120 exact_pixels=true
+COMPACT_ISOLATED_PHASE scene=DenseRuns trial=1 phase=encode samples=120 total_ms=254.724 p50_ms=2.096 p95_ms=2.377 p99_ms=2.823 max_ms=3.171
+COMPACT_ISOLATED_PHASE scene=DenseRuns trial=1 phase=apply samples=120 total_ms=62.837 p50_ms=0.517 p95_ms=0.641 p99_ms=0.724 max_ms=0.738
+COMPACT_ISOLATED_PHASE scene=DenseRuns trial=1 phase=codec samples=120 total_ms=317.561 p50_ms=2.615 p95_ms=2.973 p99_ms=3.378 max_ms=3.693
+COMPACT_ISOLATED_PHASE scene=DenseRuns trial=1 phase=compare samples=120 total_ms=159.476 p50_ms=1.298 p95_ms=1.624 p99_ms=1.811 max_ms=1.879
+COMPACT_ISOLATED scene=DenseRuns trial=2 frames=120 batch=4 checked_pixels=250905600 payload_bytes=5112360 fingerprint=67c6a7e2ae461bad allocated_buffers_bytes=39922688 prepare_ms=428.571 codec_ms=325.420 codec_fps=368.755 wall_ms=919.587 within_60_budget=120 exact_pixels=true
+COMPACT_ISOLATED_PHASE scene=DenseRuns trial=2 phase=encode samples=120 total_ms=262.045 p50_ms=2.171 p95_ms=2.419 p99_ms=2.484 max_ms=2.490
+COMPACT_ISOLATED_PHASE scene=DenseRuns trial=2 phase=apply samples=120 total_ms=63.374 p50_ms=0.524 p95_ms=0.608 p99_ms=0.667 max_ms=0.669
+COMPACT_ISOLATED_PHASE scene=DenseRuns trial=2 phase=codec samples=120 total_ms=325.420 p50_ms=2.698 p95_ms=2.971 p99_ms=3.080 max_ms=3.152
+COMPACT_ISOLATED_PHASE scene=DenseRuns trial=2 phase=compare samples=120 total_ms=159.599 p50_ms=1.309 p95_ms=1.572 p99_ms=1.715 max_ms=1.738
+COMPACT_ISOLATED scene=DensePalette trial=0 frames=120 batch=4 checked_pixels=250905600 payload_bytes=33552360 fingerprint=584d8e89b303931d allocated_buffers_bytes=39922688 prepare_ms=447.968 codec_ms=340.327 codec_fps=352.602 wall_ms=993.013 within_60_budget=120 exact_pixels=true
+COMPACT_ISOLATED_PHASE scene=DensePalette trial=0 phase=encode samples=120 total_ms=276.482 p50_ms=2.259 p95_ms=2.649 p99_ms=3.081 max_ms=4.501
+COMPACT_ISOLATED_PHASE scene=DensePalette trial=0 phase=apply samples=120 total_ms=63.845 p50_ms=0.498 p95_ms=0.709 p99_ms=1.143 max_ms=1.221
+COMPACT_ISOLATED_PHASE scene=DensePalette trial=0 phase=codec samples=120 total_ms=340.327 p50_ms=2.758 p95_ms=3.321 p99_ms=4.177 max_ms=5.644
+COMPACT_ISOLATED_PHASE scene=DensePalette trial=0 phase=compare samples=120 total_ms=163.784 p50_ms=1.327 p95_ms=1.621 p99_ms=2.317 max_ms=2.696
+COMPACT_ISOLATED scene=DensePalette trial=1 frames=120 batch=4 checked_pixels=250905600 payload_bytes=33552360 fingerprint=584d8e89b303931d allocated_buffers_bytes=39922688 prepare_ms=406.719 codec_ms=308.054 codec_fps=389.542 wall_ms=908.951 within_60_budget=120 exact_pixels=true
+COMPACT_ISOLATED_PHASE scene=DensePalette trial=1 phase=encode samples=120 total_ms=253.323 p50_ms=2.143 p95_ms=2.284 p99_ms=2.405 max_ms=2.659
+COMPACT_ISOLATED_PHASE scene=DensePalette trial=1 phase=apply samples=120 total_ms=54.731 p50_ms=0.457 p95_ms=0.516 p99_ms=0.572 max_ms=0.574
+COMPACT_ISOLATED_PHASE scene=DensePalette trial=1 phase=codec samples=120 total_ms=308.054 p50_ms=2.601 p95_ms=2.785 p99_ms=2.900 max_ms=3.100
+COMPACT_ISOLATED_PHASE scene=DensePalette trial=1 phase=compare samples=120 total_ms=157.438 p50_ms=1.286 p95_ms=1.635 p99_ms=1.729 max_ms=1.742
+COMPACT_ISOLATED scene=DensePalette trial=2 frames=120 batch=4 checked_pixels=250905600 payload_bytes=33552360 fingerprint=584d8e89b303931d allocated_buffers_bytes=39922688 prepare_ms=428.932 codec_ms=322.796 codec_fps=371.751 wall_ms=953.910 within_60_budget=120 exact_pixels=true
+COMPACT_ISOLATED_PHASE scene=DensePalette trial=2 phase=encode samples=120 total_ms=264.599 p50_ms=2.165 p95_ms=2.484 p99_ms=3.287 max_ms=3.325
+COMPACT_ISOLATED_PHASE scene=DensePalette trial=2 phase=apply samples=120 total_ms=58.198 p50_ms=0.481 p95_ms=0.564 p99_ms=0.658 max_ms=0.706
+COMPACT_ISOLATED_PHASE scene=DensePalette trial=2 phase=codec samples=120 total_ms=322.796 p50_ms=2.656 p95_ms=2.995 p99_ms=3.846 max_ms=3.870
+COMPACT_ISOLATED_PHASE scene=DensePalette trial=2 phase=compare samples=120 total_ms=163.218 p50_ms=1.324 p95_ms=1.696 p99_ms=2.094 max_ms=2.102
+COMPACT_ISOLATED scene=DenseVariedPalette trial=0 frames=120 batch=4 checked_pixels=250905600 payload_bytes=33552360 fingerprint=9d26740e09f315b5 allocated_buffers_bytes=39922688 prepare_ms=562.142 codec_ms=502.508 codec_fps=238.802 wall_ms=1268.124 within_60_budget=120 exact_pixels=true
+COMPACT_ISOLATED_PHASE scene=DenseVariedPalette trial=0 phase=encode samples=120 total_ms=390.717 p50_ms=3.235 p95_ms=3.580 p99_ms=3.799 max_ms=3.802
+COMPACT_ISOLATED_PHASE scene=DenseVariedPalette trial=0 phase=apply samples=120 total_ms=111.791 p50_ms=0.914 p95_ms=1.059 p99_ms=1.160 max_ms=1.290
+COMPACT_ISOLATED_PHASE scene=DenseVariedPalette trial=0 phase=codec samples=120 total_ms=502.508 p50_ms=4.144 p95_ms=4.567 p99_ms=4.800 max_ms=4.856
+COMPACT_ISOLATED_PHASE scene=DenseVariedPalette trial=0 phase=compare samples=120 total_ms=163.941 p50_ms=1.336 p95_ms=1.566 p99_ms=1.738 max_ms=1.880
+COMPACT_ISOLATED scene=DenseVariedPalette trial=1 frames=120 batch=4 checked_pixels=250905600 payload_bytes=33552360 fingerprint=9d26740e09f315b5 allocated_buffers_bytes=39922688 prepare_ms=574.883 codec_ms=511.771 codec_fps=234.480 wall_ms=1291.910 within_60_budget=120 exact_pixels=true
+COMPACT_ISOLATED_PHASE scene=DenseVariedPalette trial=1 phase=encode samples=120 total_ms=399.373 p50_ms=3.272 p95_ms=3.599 p99_ms=4.448 max_ms=4.660
+COMPACT_ISOLATED_PHASE scene=DenseVariedPalette trial=1 phase=apply samples=120 total_ms=112.398 p50_ms=0.932 p95_ms=1.021 p99_ms=1.073 max_ms=1.119
+COMPACT_ISOLATED_PHASE scene=DenseVariedPalette trial=1 phase=codec samples=120 total_ms=511.771 p50_ms=4.208 p95_ms=4.649 p99_ms=5.426 max_ms=5.589
+COMPACT_ISOLATED_PHASE scene=DenseVariedPalette trial=1 phase=compare samples=120 total_ms=165.344 p50_ms=1.350 p95_ms=1.695 p99_ms=1.767 max_ms=1.768
+COMPACT_ISOLATED scene=DenseVariedPalette trial=2 frames=120 batch=4 checked_pixels=250905600 payload_bytes=33552360 fingerprint=9d26740e09f315b5 allocated_buffers_bytes=39922688 prepare_ms=580.446 codec_ms=514.191 codec_fps=233.376 wall_ms=1303.670 within_60_budget=120 exact_pixels=true
+COMPACT_ISOLATED_PHASE scene=DenseVariedPalette trial=2 phase=encode samples=120 total_ms=399.990 p50_ms=3.306 p95_ms=3.697 p99_ms=4.118 max_ms=4.416
+COMPACT_ISOLATED_PHASE scene=DenseVariedPalette trial=2 phase=apply samples=120 total_ms=114.201 p50_ms=0.942 p95_ms=1.065 p99_ms=1.120 max_ms=1.137
+COMPACT_ISOLATED_PHASE scene=DenseVariedPalette trial=2 phase=codec samples=120 total_ms=514.191 p50_ms=4.259 p95_ms=4.762 p99_ms=5.148 max_ms=5.417
+COMPACT_ISOLATED_PHASE scene=DenseVariedPalette trial=2 phase=compare samples=120 total_ms=167.720 p50_ms=1.367 p95_ms=1.691 p99_ms=2.024 max_ms=2.413
+COMPACT_ISOLATED scene=HighCardinality trial=0 frames=120 batch=4 checked_pixels=250905600 payload_bytes=35080296 fingerprint=c624c3b56611108e allocated_buffers_bytes=39922688 prepare_ms=67.569 codec_ms=105.441 codec_fps=1138.083 wall_ms=377.335 within_60_budget=120 exact_pixels=true
+COMPACT_ISOLATED_PHASE scene=HighCardinality trial=0 phase=encode samples=120 total_ms=97.648 p50_ms=0.822 p95_ms=1.107 p99_ms=1.247 max_ms=1.280
+COMPACT_ISOLATED_PHASE scene=HighCardinality trial=0 phase=apply samples=120 total_ms=7.793 p50_ms=0.064 p95_ms=0.070 p99_ms=0.117 max_ms=0.163
+COMPACT_ISOLATED_PHASE scene=HighCardinality trial=0 phase=codec samples=120 total_ms=105.441 p50_ms=0.887 p95_ms=1.174 p99_ms=1.323 max_ms=1.396
+COMPACT_ISOLATED_PHASE scene=HighCardinality trial=0 phase=compare samples=120 total_ms=162.348 p50_ms=1.342 p95_ms=1.492 p99_ms=1.684 max_ms=1.686
+COMPACT_ISOLATED scene=HighCardinality trial=1 frames=120 batch=4 checked_pixels=250905600 payload_bytes=35080296 fingerprint=c624c3b56611108e allocated_buffers_bytes=39922688 prepare_ms=65.816 codec_ms=101.688 codec_fps=1180.081 wall_ms=369.177 within_60_budget=120 exact_pixels=true
+COMPACT_ISOLATED_PHASE scene=HighCardinality trial=1 phase=encode samples=120 total_ms=94.090 p50_ms=0.789 p95_ms=1.014 p99_ms=1.091 max_ms=1.151
+COMPACT_ISOLATED_PHASE scene=HighCardinality trial=1 phase=apply samples=120 total_ms=7.598 p50_ms=0.064 p95_ms=0.070 p99_ms=0.079 max_ms=0.113
+COMPACT_ISOLATED_PHASE scene=HighCardinality trial=1 phase=codec samples=120 total_ms=101.688 p50_ms=0.851 p95_ms=1.079 p99_ms=1.158 max_ms=1.216
+COMPACT_ISOLATED_PHASE scene=HighCardinality trial=1 phase=compare samples=120 total_ms=160.011 p50_ms=1.318 p95_ms=1.412 p99_ms=1.857 max_ms=2.435
+COMPACT_ISOLATED scene=HighCardinality trial=2 frames=120 batch=4 checked_pixels=250905600 payload_bytes=35080296 fingerprint=c624c3b56611108e allocated_buffers_bytes=39922688 prepare_ms=66.846 codec_ms=102.721 codec_fps=1168.217 wall_ms=368.710 within_60_budget=120 exact_pixels=true
+COMPACT_ISOLATED_PHASE scene=HighCardinality trial=2 phase=encode samples=120 total_ms=95.145 p50_ms=0.813 p95_ms=1.024 p99_ms=1.078 max_ms=1.080
+COMPACT_ISOLATED_PHASE scene=HighCardinality trial=2 phase=apply samples=120 total_ms=7.576 p50_ms=0.062 p95_ms=0.072 p99_ms=0.079 max_ms=0.151
+COMPACT_ISOLATED_PHASE scene=HighCardinality trial=2 phase=codec samples=120 total_ms=102.721 p50_ms=0.873 p95_ms=1.087 p99_ms=1.139 max_ms=1.141
+COMPACT_ISOLATED_PHASE scene=HighCardinality trial=2 phase=compare samples=120 total_ms=158.363 p50_ms=1.299 p95_ms=1.470 p99_ms=1.629 max_ms=1.718
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 193 filtered out; finished in 13.05s
+RESOURCE sampled_peak_working_set_bytes=44441600 sampled_cpu_seconds=13 exit= log=C:\Users\admin\AppData\Local\Temp\intralink-varied-fullhd-3d1112ae-b6fd-4874-ab47-220955eee89c.txt
+✅ Process completed with exit code 0 (runtime: 13.30s)
+
+--- Final retained runtime verification ---
+Both OS: fmt check, strict Core Clippy and git apply --check of archived patch passed. Core Release 184 passed, 0 failed, 10 ignored per OS; doc-tests 0; exit 0. Linux PID1274653, Windows PID14764. Final ignored A/A diagnostic exit 0 (Linux PID1275830, Windows PID20884), 16 controls, exact bytes and pixel checks. A/A varied2 medians Linux 314.080/341.038 ms, Windows 173.489/173.565 ms; Linux varied16 768.974/780.388 ms and Windows alternating257 22.085/21.993 ms. Note nonzero timing discrepancies despite identical algorithm. No new runtime candidate accepted.
+
+Linux final A/A:
+COMPACT_VARIED_AB kind=varied colors=2 tiles=30600 reference_ms=314.080 current_ms=341.038 exact_bytes=true
+COMPACT_VARIED_AB kind=alternating colors=2 tiles=30600 reference_ms=75.901 current_ms=75.443 exact_bytes=true
+COMPACT_VARIED_AB kind=varied colors=3 tiles=30600 reference_ms=442.892 current_ms=443.413 exact_bytes=true
+COMPACT_VARIED_AB kind=varied colors=4 tiles=30600 reference_ms=481.034 current_ms=482.159 exact_bytes=true
+COMPACT_VARIED_AB kind=varied colors=8 tiles=30600 reference_ms=607.635 current_ms=608.339 exact_bytes=true
+COMPACT_VARIED_AB kind=varied colors=16 tiles=30600 reference_ms=768.974 current_ms=780.388 exact_bytes=true
+COMPACT_VARIED_AB kind=varied colors=17 tiles=30600 reference_ms=114.914 current_ms=116.569 exact_bytes=true
+COMPACT_VARIED_AB kind=varied colors=257 tiles=30600 reference_ms=68.279 current_ms=67.585 exact_bytes=true
+COMPACT_VARIED_AB kind=alternating colors=3 tiles=30600 reference_ms=226.501 current_ms=219.708 exact_bytes=true
+COMPACT_VARIED_AB kind=alternating colors=4 tiles=30600 reference_ms=252.572 current_ms=249.801 exact_bytes=true
+COMPACT_VARIED_AB kind=alternating colors=8 tiles=30600 reference_ms=377.878 current_ms=369.876 exact_bytes=true
+COMPACT_VARIED_AB kind=alternating colors=16 tiles=30600 reference_ms=491.744 current_ms=498.174 exact_bytes=true
+COMPACT_VARIED_AB kind=alternating colors=17 tiles=30600 reference_ms=65.418 current_ms=65.496 exact_bytes=true
+COMPACT_VARIED_AB kind=alternating colors=257 tiles=30600 reference_ms=65.394 current_ms=65.568 exact_bytes=true
+COMPACT_VARIED_AB kind=runs colors=4 tiles=30600 reference_ms=58.409 current_ms=58.180 exact_bytes=true
+COMPACT_VARIED_AB kind=mixed colors=257 tiles=30600 reference_ms=121.176 current_ms=119.017 exact_bytes=true
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 193 filtered out; finished in 28.19s
+EXIT=0
+
+Windows final A/A:
+COMPACT_VARIED_AB kind=varied colors=2 tiles=30600 reference_ms=173.489 current_ms=173.565 exact_bytes=true
+COMPACT_VARIED_AB kind=alternating colors=2 tiles=30600 reference_ms=34.159 current_ms=24.205 exact_bytes=true
+COMPACT_VARIED_AB kind=varied colors=3 tiles=30600 reference_ms=235.588 current_ms=236.052 exact_bytes=true
+COMPACT_VARIED_AB kind=varied colors=4 tiles=30600 reference_ms=239.904 current_ms=235.891 exact_bytes=true
+COMPACT_VARIED_AB kind=varied colors=8 tiles=30600 reference_ms=313.796 current_ms=321.192 exact_bytes=true
+COMPACT_VARIED_AB kind=varied colors=16 tiles=30600 reference_ms=404.656 current_ms=390.778 exact_bytes=true
+COMPACT_VARIED_AB kind=varied colors=17 tiles=30600 reference_ms=50.088 current_ms=54.285 exact_bytes=true
+COMPACT_VARIED_AB kind=varied colors=257 tiles=30600 reference_ms=25.249 current_ms=26.796 exact_bytes=true
+COMPACT_VARIED_AB kind=alternating colors=3 tiles=30600 reference_ms=81.421 current_ms=85.492 exact_bytes=true
+COMPACT_VARIED_AB kind=alternating colors=4 tiles=30600 reference_ms=91.514 current_ms=96.721 exact_bytes=true
+COMPACT_VARIED_AB kind=alternating colors=8 tiles=30600 reference_ms=127.263 current_ms=129.412 exact_bytes=true
+COMPACT_VARIED_AB kind=alternating colors=16 tiles=30600 reference_ms=201.724 current_ms=197.275 exact_bytes=true
+COMPACT_VARIED_AB kind=alternating colors=17 tiles=30600 reference_ms=21.995 current_ms=22.976 exact_bytes=true
+COMPACT_VARIED_AB kind=alternating colors=257 tiles=30600 reference_ms=22.085 current_ms=21.993 exact_bytes=true
+COMPACT_VARIED_AB kind=runs colors=4 tiles=30600 reference_ms=20.076 current_ms=21.393 exact_bytes=true
+COMPACT_VARIED_AB kind=mixed colors=257 tiles=30600 reference_ms=56.937 current_ms=55.208 exact_bytes=true
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 193 filtered out; finished in 12.97s
+EXIT=0

@@ -530,3 +530,7 @@ mod budget_tests {
 #[cfg(test)]
 #[path = "compact_encode_qualification.rs"]
 mod encode_qualification;
+
+#[cfg(test)]
+#[path = "compact_varied_qualification.rs"]
+mod varied_qualification;
