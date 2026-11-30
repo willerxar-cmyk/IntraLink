@@ -1,10 +1,7 @@
 //! Comparative generated sequences on real bound QUIC: v13 Compact/Tiles/JPEG,
 //! v14 JPEG. Exact per-record ordered fixture checks and local timings.
 use super::*;
-use intralink_core::{
-    adaptive::is_keyframe,
-    desktop::{MAX_FRAME_BYTES, Record},
-};
+use intralink_core::desktop::{MAX_FRAME_BYTES, Record};
 use intralink_transport::desktop::{
     BoundHostPolicy, HostMediaTelemetry, Stats, serve_bound_view_observed,
 };
@@ -361,17 +358,13 @@ impl<'a> Receiver<'a> {
             self.verified[slot] = Some(frame.payload.clone());
         }
         let start = Instant::now();
-        let size = (self.config.width() as usize, self.config.height() as usize);
-        let keyframe = is_keyframe(self.config.mode(), &frame.payload);
-        let decode = |pixels: &mut Vec<u32>| {
-            self.decoder
-                .decode_into_protocol(self.config, &frame.payload, pixels, PROTOCOL)
-        };
-        if keyframe {
-            self.surface.update_keyframe(frame.sequence, size, decode)?;
-        } else {
-            self.surface.update(frame.sequence, size, decode)?;
-        }
+        self.decoder.decode_surface(
+            self.config,
+            &frame.payload,
+            &mut self.surface,
+            frame.sequence,
+            PROTOCOL,
+        )?;
         self.decode_times.push(micros(start.elapsed()));
         if let Some((previous, samples)) = self.held.take() {
             ensure!(sample(previous.pixels()) == samples, "Held surface mutated");

@@ -330,3 +330,21 @@ fn ordered_codec_plan_rejects_invalid_references_and_repeat_state() -> Result<()
     assert!(plan.validate(Workload::Static, CodecMode::Compact).is_err());
     Ok(())
 }
+
+#[test]
+fn dense_source_reference_digests_for_external_temporal_codecs() -> Result<()> {
+    let cfg = VideoConfig::new(1080, 60, 75, 60).unwrap();
+    for phase in 0..4 {
+        let image = scene(cfg, Workload::Dense, phase)?;
+        let pixels: Vec<u32> = image
+            .as_raw()
+            .chunks_exact(4)
+            .map(|p| (u32::from(p[0]) << 16) | (u32::from(p[1]) << 8) | u32::from(p[2]))
+            .collect();
+        println!(
+            "DENSE_SOURCE_PHASE phase={phase} digest={:016x}",
+            pixel_digest(&pixels)
+        );
+    }
+    Ok(())
+}

@@ -1,0 +1,259 @@
+//! Region journal regression and controlled copy-on-write comparison.
+use super::*;
+use crate::{
+    desktop::CodecMode,
+    media::{self, TILE_TAG},
+};
+
+fn config(height: u16) -> VideoConfig {
+    VideoConfig::new(height, 60, 75, 60)
+        .unwrap()
+        .with_mode(CodecMode::Compact)
+}
+
+fn solid_delta(indices: &[usize], value: u32) -> Vec<u8> {
+    let mut out = vec![TILE_TAG];
+    out.extend_from_slice(&(indices.len() as u16).to_be_bytes());
+    for &index in indices {
+        out.extend_from_slice(&(index as u16).to_be_bytes());
+        out.extend_from_slice(&[1, (value >> 16) as u8, (value >> 8) as u8, value as u8]);
+    }
+    out
+}
+
+fn base(surface: &mut PresentationSurface, config: VideoConfig, seq: usize, value: u32) {
+    surface
+        .update_keyframe::<SurfaceError>(
+            seq,
+            (config.width() as usize, config.height() as usize),
+            |p| {
+                p.resize((config.width() * config.height()) as usize, value);
+                p.fill(value);
+                Ok(())
+            },
+        )
+        .unwrap();
+}
+
+#[test]
+fn retired_tiles_reuse_pointer_and_repair_only_tracked_history() {
+    let config = config(540);
+    let mut surface = PresentationSurface::default();
+    base(&mut surface, config, 1, 7);
+    let first = surface.snapshot_after(0).unwrap();
+    let first_ptr = first.pixels().as_ptr();
+    surface
+        .update_tiles(2, config, &solid_delta(&[0], 11))
+        .unwrap();
+    let second = surface.snapshot_after(1).unwrap();
+    assert_ne!(second.pixels().as_ptr(), first_ptr);
+    assert_eq!(first.pixels()[0], 7);
+    assert_eq!(second.pixels()[0], 11);
+    drop(first);
+    surface
+        .update_tiles(4, config, &solid_delta(&[1], 17))
+        .unwrap();
+    let third = surface.snapshot_after(2).unwrap();
+    assert_eq!(third.pixels().as_ptr(), first_ptr);
+    assert_eq!((third.pixels()[0], third.pixels()[32]), (11, 17));
+    assert_eq!(second.pixels()[32], 7);
+    drop(second);
+    drop(third);
+    // Unique active surface accumulates changes relative to the spare.
+    surface
+        .update_tiles(5, config, &solid_delta(&[2], 19))
+        .unwrap();
+    surface
+        .update_tiles(6, config, &solid_delta(&[3], 23))
+        .unwrap();
+    let old = surface.snapshot_after(0).unwrap();
+    surface
+        .update_tiles(7, config, &solid_delta(&[4], 29))
+        .unwrap();
+    let current = surface.snapshot_after(0).unwrap();
+    for (x, value) in [(0, 11), (32, 17), (64, 19), (96, 23), (128, 29)] {
+        assert_eq!(current.pixels()[x], value);
+    }
+    assert_eq!(old.pixels()[128], 7);
+}
+
+#[test]
+fn held_generations_generic_updates_geometry_and_errors_are_safe() {
+    let cfg = config(540);
+    let dims = (cfg.width() as usize, cfg.height() as usize);
+    let mut s = PresentationSurface::default();
+    base(&mut s, cfg, 1, 1);
+    let first = s.snapshot_after(0).unwrap();
+    s.update_tiles(2, cfg, &solid_delta(&[0], 2)).unwrap();
+    let second = s.snapshot_after(0).unwrap();
+    s.update_tiles(3, cfg, &solid_delta(&[1], 3)).unwrap();
+    let third = s.snapshot_after(0).unwrap();
+    assert_eq!(first.pixels()[0], 1);
+    assert_eq!(second.pixels()[32], 1);
+    assert_eq!(third.pixels()[32], 3);
+    assert_ne!(third.pixels().as_ptr(), first.pixels().as_ptr());
+    drop(first);
+    drop(second);
+    s.update::<SurfaceError>(4, dims, |p| {
+        p[100] = 42;
+        Ok(())
+    })
+    .unwrap();
+    assert!(s.spare_dirty.is_none());
+    let generic = s.snapshot_after(0).unwrap();
+    s.update_tiles(5, cfg, &solid_delta(&[0], 7)).unwrap();
+    assert_eq!(s.snapshot_after(0).unwrap().pixels()[100], 42);
+    assert_eq!(generic.pixels()[0], 2);
+    base(&mut s, config(720), 6, 9);
+    let resized = s.snapshot_after(0).unwrap();
+    assert_eq!(
+        s.update_tiles(7, cfg, &solid_delta(&[0], 1)),
+        Err(SurfaceError::InvalidMetadata)
+    );
+    assert!(!s.is_invalidated());
+    let mut malformed = solid_delta(&[0, 1], 88);
+    malformed.pop();
+    assert!(matches!(
+        s.update_tiles(7, config(720), &malformed),
+        Err(SurfaceError::InvalidDelta(_))
+    ));
+    assert!(s.is_invalidated() && s.snapshot_after(0).is_none());
+    assert!(s.spare.is_none() && s.spare_dirty.is_none());
+    assert!(resized.pixels().iter().all(|p| *p == 9));
+    assert_eq!(
+        s.update_tiles(8, config(720), &solid_delta(&[0], 3)),
+        Err(SurfaceError::Invalidated)
+    );
+}
+
+#[test]
+fn long_mixed_snapshot_schedule_matches_scalar_delta_state() {
+    let cfg = config(540);
+    let mut s = PresentationSurface::default();
+    base(&mut s, cfg, 1, 0);
+    let mut expected = vec![0; (cfg.width() * cfg.height()) as usize];
+    let mut held: Vec<(Snapshot, Vec<u32>)> = Vec::new();
+    let count = (cfg.width() as usize).div_ceil(32) * (cfg.height() as usize).div_ceil(32);
+    for n in 2..=75 {
+        if n % 7 == 0 {
+            held.clear();
+        }
+        if n % 3 != 0 {
+            held.push((s.snapshot_after(0).unwrap(), expected.clone()));
+        }
+        let mut indices = vec![n * 37 % count, (n * 19 + 7) % count, count - 1];
+        indices.sort_unstable();
+        indices.dedup();
+        let data = solid_delta(&indices, n as u32 * 0x010203);
+        media::apply_delta(cfg, &data, &mut expected).unwrap();
+        s.update_tiles(n * 2, cfg, &data).unwrap();
+        assert_eq!(s.snapshot_after(0).unwrap().pixels(), expected);
+        for (snapshot, pixels) in &held {
+            assert_eq!(snapshot.pixels(), pixels);
+        }
+    }
+}
+
+#[test]
+#[ignore = "explicit optimized generated 1080p immutable surface comparison"]
+fn tile_surface_recycling_comparison() {
+    use std::{hint::black_box, time::Instant};
+    let cfg = config(1080);
+    let dimensions = (cfg.width() as usize, cfg.height() as usize);
+    const N: usize = 120;
+    for tiles in [1, 16] {
+        let records: Vec<_> = (0..N)
+            .map(|n| {
+                let mut indices: Vec<_> = (0..tiles).map(|i| (n * 31 + i * 59) % 2040).collect();
+                indices.sort_unstable();
+                solid_delta(&indices, (n as u32 + 1) * 0x010203)
+            })
+            .collect();
+        let mut expected = vec![0; dimensions.0 * dimensions.1];
+        for record in &records {
+            media::apply_delta(cfg, record, &mut expected).unwrap();
+        }
+        for (trial, optimized) in [false, true, true, false, false, true]
+            .into_iter()
+            .enumerate()
+        {
+            let mut s = PresentationSurface::default();
+            base(&mut s, cfg, 1, 0);
+            let mut held = s.snapshot_after(0).unwrap();
+            let start = Instant::now();
+            for (i, data) in records.iter().enumerate() {
+                let old_pixel = held.pixels()[0];
+                if optimized {
+                    s.update_tiles(i + 2, cfg, black_box(data)).unwrap();
+                } else {
+                    s.update::<SurfaceError>(i + 2, dimensions, |p| {
+                        media::apply_delta(cfg, black_box(data), p)
+                            .map_err(SurfaceError::InvalidDelta)
+                    })
+                    .unwrap();
+                }
+                assert_eq!(held.pixels()[0], old_pixel);
+                held = s.snapshot_after(i + 1).unwrap();
+                black_box(held.pixels());
+            }
+            let elapsed = start.elapsed();
+            assert_eq!(held.pixels(), expected);
+            println!(
+                "TILE_SURFACE_COMPARE tiles_per_record={tiles} optimized={optimized} trial={} records={N} elapsed_ms={:.3} pixels_exact=true scope=surface_only",
+                trial + 1,
+                elapsed.as_secs_f64() * 1000.
+            );
+        }
+    }
+}
+
+#[test]
+fn real_mixed_compact_records_and_dense_dirty_mask_match_reference() {
+    let cfg = config(540);
+    let w = cfg.width() as usize;
+    let h = cfg.height() as usize;
+    let mut rgb = vec![0; w * h * 3];
+    let mut s = PresentationSurface::default();
+    base(&mut s, cfg, 1, 0);
+    let mut old = s.snapshot_after(0).unwrap();
+    let mut expected = vec![0; w * h];
+    // First use every supported compact representation across a real encoded
+    // record. Include the last partial row and full-grid solid changes.
+    for step in 0..7 {
+        let mut next = rgb.clone();
+        if step == 3 || step == 4 {
+            for p in next.chunks_exact_mut(3) {
+                p.copy_from_slice(&[step as u8, 7, 9]);
+            }
+        } else {
+            let x0 = (step * 71) % (w - 32);
+            let y0 = if step == 6 { h - 20 } else { 32 + step * 37 };
+            for y in y0..(y0 + 32).min(h) {
+                for x in x0..x0 + 32 {
+                    let v = match step % 3 {
+                        0 => ((x + y) % 3) as u8,
+                        1 => (x / 16) as u8,
+                        _ => (x * 17 + y * 19) as u8,
+                    };
+                    next[(y * w + x) * 3..(y * w + x) * 3 + 3].copy_from_slice(&[
+                        v,
+                        v ^ 91,
+                        v ^ 17,
+                    ]);
+                }
+            }
+        }
+        let mut data = Vec::new();
+        assert_eq!(
+            media::encode_delta(cfg, &rgb, &next, &mut data, media::MAX_DELTA_BYTES),
+            Ok(media::Delta::Encoded)
+        );
+        let old_pixels = expected.clone();
+        media::apply_delta(cfg, &data, &mut expected).unwrap();
+        s.update_tiles(step + 2, cfg, &data).unwrap();
+        assert_eq!(old.pixels(), old_pixels);
+        old = s.snapshot_after(0).unwrap();
+        assert_eq!(old.pixels(), expected);
+        rgb = next;
+    }
+}

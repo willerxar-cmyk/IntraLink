@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased - Recycle validated tile surface regions
+
+- Preserve immutable held snapshots while synchronizing only changed tile regions into a released bounded spare canvas; fall back to a full base copy when history is unavailable or dense.
+- Use the same ordered surface decoder in the workspace and generated codec diagnostics.
+- Add a reproducible external H264 comparison on the exact Rust dense source, without a runtime FFmpeg dependency.
+
 ## Unreleased - Specialize Compact palette decoding and compare ordered codecs
 
 - Specialize validated 1/2/4-bit palette indices without changing the wire or exact decoded pixels.

@@ -1046,3 +1046,28 @@ IntraLink's native H264 diagnostic. A successful NVENC/x264 encode and
 full decode is external codec capability, not native integration or
 sustained physical KVM qualification. Do not compare unlike workloads
 to claim codec superiority.
+
+## Region-aware surface and identical-source external AVC
+
+Run core presentation:: tests, including held-generation and sparse
+history accumulation, real mixed Compact records, full-grid dirty
+fallback, geometry and malformed-input regressions. Explicit Release
+test tile_surface_recycling_comparison compares generic full-base
+copy-on-write against the new validated tile journal with one retained
+snapshot, 120 generated 1080p records per trial, one and sixteen
+changed tiles, three alternating repetitions per version. Exact output
+and retained snapshots are checked. This is surface-only, not native FPS.
+The ordered mixed-codec diagnostic uses the same production workspace
+decode_surface adapter, so a complete loopback/LAN matrix is a further
+integration gate.
+
+The developer-only tools/temporal_dense_compare.py requires preinstalled
+FFmpeg/FFprobe and an explicit new JSON output path. It generates the
+same four-phase dense RGB sequence as codec_temporal_fixture::scene,
+60 records at 1920x1080, nominal 60 fps. Verify all four phase
+fingerprints using the Rust dense_source_reference_digests_for_external_temporal_codecs
+test before comparing source metrics. Tests H264 NVENC and x264 at
+nominal 8/16 Mbps, BT.709 limited 4:2:0, no B frames, actual decoded
+frame count, and RGB PSNR after conversion back to full range.
+Temporary generated raw files and outputs are cleaned. No runtime
+dependency, remote bitstream acceptance or GPU decode claim.

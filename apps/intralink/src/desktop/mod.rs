@@ -22,6 +22,7 @@ pub(crate) mod control;
 #[cfg(all(target_os = "linux", feature = "input-x11-preview"))]
 pub(crate) mod control_x11;
 mod decoder;
+mod decoder_surface;
 mod host_calibration;
 mod jpeg;
 mod jpeg_benchmark;

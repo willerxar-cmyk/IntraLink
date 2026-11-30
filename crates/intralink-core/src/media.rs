@@ -3,6 +3,8 @@
 use crate::desktop::{MAX_FRAME_BYTES, VideoConfig};
 
 mod compact;
+mod replay;
+pub(crate) use replay::{DirtyTiles, ValidatedDelta};
 
 pub const JPEG_TAG: u8 = 0;
 pub const TILE_TAG: u8 = 1;

@@ -1,7 +1,6 @@
 //! Ordered decode and transport worker shared by direct and online viewers.
 use super::*;
 use crate::{desktop::codec::Decoder, routing};
-use intralink_core::adaptive::is_keyframe;
 use intralink_transport::{
     desktop::{VideoFrame, view_bound_online, view_with_observations},
     online::RelayRoute,
@@ -186,21 +185,13 @@ pub(super) fn start(
                     previous_dimensions = Some(dimensions);
                 }
                 let decoding = Instant::now();
-                let decode = |pixels: &mut Vec<u32>| {
-                    decoder.decode_into_protocol(
-                        frame.config,
-                        &frame.payload,
-                        pixels,
-                        mode.protocol,
-                    )
-                };
-                let result = if mode.protocol.is_adaptive()
-                    && is_keyframe(frame.config.mode(), &frame.payload)
-                {
-                    surface.update_keyframe(frame.sequence, dimensions, decode)
-                } else {
-                    surface.update(frame.sequence, dimensions, decode)
-                };
+                let result = decoder.decode_surface(
+                    frame.config,
+                    &frame.payload,
+                    &mut surface,
+                    frame.sequence,
+                    mode.protocol,
+                );
                 #[cfg(any(
                     all(target_os = "windows", feature = "input-preview"),
                     all(target_os = "linux", feature = "input-x11-preview")

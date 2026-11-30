@@ -236,3 +236,24 @@ each palette cardinality and each partial tail, checking decoded pixels
 and exact validation against a scalar reference. The isolated
 tools/compact_palette_compare.rs reproducer measures validation plus
 unpack, not complete desktop performance.
+
+## Immutable tile-surface recycling
+
+The ordered workspace decoder now uses PresentationSurface::update_tiles
+only for an exact existing VideoConfig and a valid TILE_TAG record.
+A validated delta plan borrows the complete immutable record and builds
+a fixed 2040-tile (32 u64 words) change mask during whole-record
+validation. No mask from the peer is trusted. The surface retains at
+most one bounded retired allocation. If that spare is released and its
+geometry and change history are known, synchronize just the current
+absolute pixels of the union of changed tiles since its base; then
+apply the new validated delta. For more than half the grid dirty,
+copy the full base contiguously. A still-shared spare is never mutated.
+A unique active surface accumulates changes relative to the spare.
+Unknown history, geometry transitions and generic/keyframe updates
+clear the proof; a reclaimed unknown spare requires a full base copy.
+Failure invalidates the current surface, clears the spare and journal,
+and preserves every already published immutable snapshot. The journal
+has fixed memory overhead; no compressed history or new wire authority.
+The shared Android diagnostic decoder keeps its original Vec path;
+the workspace-only adapter lives in decoder_surface.rs.

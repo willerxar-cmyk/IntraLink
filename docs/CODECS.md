@@ -69,3 +69,19 @@ The external developer-only CPU h264 decoder verified the exact generated NVENC 
 ## Native Android decoder fixture gate (preview.9)
 
 Instrumentation uses a declared software MediaCodec decoder for the exact generated NVENC 1080p fixture, with original six and recovered four access units, ordered timestamps, visible geometry, per-plane strides, sampled YUV colors and full visible-plane hashes. The retained frames match exactly between the two Android decodes. No runtime or arbitrary remote bitstream decoder, no GPU requirement, no real display or throughput claim. See ANDROID.md.
+
+## Same generated dense RGB source: external H264 diagnostic
+
+The exact four-phase source fingerprints matched the Rust fixture.
+On the second Windows RTX 3090, external NVENC and x264 encode/decode
+of all 60 frames per profile succeeded; see
+benchmarks/temporal-dense-external-20261130.json. At nominal 8/16 Mbps,
+NVENC payload 1193536/2187210 bytes, RGB PSNR 19.395927/20.598268 dB;
+x264 1036804/2094548 bytes, 17.381381/19.335815 dB. Compare prior
+production JPEG Q75 on the same generated RGB: about 31034970 bytes
+and 29.422 dB. These are not quality matched. The 4:2:0 temporal
+profiles lose substantial source fidelity on this stress pattern;
+do not promote them as a replacement based on bytes alone. External
+encode/decode is not native H264 integration or physical KVM. Investigate
+higher-fidelity 4:4:4 and bitrate/quality tradeoffs in a separate
+negotiated profile, with resource and decoder isolation gates.

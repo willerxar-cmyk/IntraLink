@@ -198,6 +198,10 @@ impl Decoder {
         self.decode_into_protocol(config, data, pixels, ViewProtocol::Fixed)
     }
 
+    pub(super) fn can_apply_tiles(&self, config: VideoConfig) -> bool {
+        self.config == Some(config) && config.mode().supports_tiles()
+    }
+
     pub fn decode_into_protocol(
         &mut self,
         config: VideoConfig,
@@ -278,7 +282,7 @@ impl Decoder {
                 .map_err(|err| anyhow::anyhow!("Invalid lossless keyframe: {err:?}"))?,
             TILE_TAG => {
                 ensure!(
-                    config.mode().supports_tiles() && self.config == Some(config),
+                    self.can_apply_tiles(config),
                     "Unnegotiated tile update or missing keyframe"
                 );
                 media::apply_delta(config, data, pixels)

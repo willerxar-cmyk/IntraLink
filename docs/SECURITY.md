@@ -882,3 +882,14 @@ distinct protocol identities, bounded public cards/dictionaries and
 approved mode/geometry. Expected decoded fingerprints and payload
 references are diagnostic checks only, not authentication. No remote
 route, user vault, native input/capture or new production capability.
+
+## Region-aware presentation recycling
+
+The mask is derived exclusively from the bounded, fully validated
+absolute tile delta; malformed records cannot nominate regions or
+mutate held snapshots. Reuse requires sole ownership and exact extent.
+The mask union is valid only for the known retired base at the same
+geometry; arbitrary decoder writes and keyframes invalidate it. The
+original order, config checks, native input geometry epoch and v14 ACK
+fence are unchanged. No unsafe code, additional peer capabilities,
+or changes to transport or permissions.

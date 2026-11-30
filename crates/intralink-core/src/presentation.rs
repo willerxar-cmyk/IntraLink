@@ -1,4 +1,8 @@
 //! Immutable, bounded presentation snapshots of an ordered decoded canvas.
+use crate::{
+    desktop::VideoConfig,
+    media::{DeltaError, DirtyTiles, ValidatedDelta},
+};
 use std::{fmt, sync::Arc};
 
 const MAX_WIDTH: usize = 1920;
@@ -8,6 +12,7 @@ const MAX_HEIGHT: usize = 1080;
 pub enum SurfaceError {
     InvalidMetadata,
     InvalidPixelCount,
+    InvalidDelta(DeltaError),
     Invalidated,
 }
 
@@ -17,6 +22,9 @@ impl fmt::Display for SurfaceError {
             Self::InvalidMetadata => f.write_str("Invalid or out-of-order presentation metadata"),
             Self::InvalidPixelCount => {
                 f.write_str("Decoded pixel count does not match the surface")
+            }
+            Self::InvalidDelta(error) => {
+                write!(f, "Invalid absolute tile delta: {error:?}")
             }
             Self::Invalidated => {
                 f.write_str("Presentation surface was invalidated by a decode failure")
@@ -61,6 +69,8 @@ pub struct PresentationSurface {
     pixels: Arc<Vec<u32>>,
     // At most one retired allocation; never writable while a snapshot owns it.
     spare: Option<Arc<Vec<u32>>>,
+    // Some only if every difference from the spare is tracked at this geometry.
+    spare_dirty: Option<DirtyTiles>,
     invalidated: bool,
 }
 
@@ -107,6 +117,8 @@ impl PresentationSurface {
         {
             return Err(SurfaceError::InvalidMetadata.into());
         }
+        // Generic decoders and full keyframes have no bounded change-set proof.
+        self.spare_dirty = None;
         if keyframe && Arc::strong_count(&self.pixels) != 1 {
             // Reclaim at most one previous allocation after its last external
             // snapshot is released. Do not copy, read or mutate held pixels.
@@ -137,6 +149,76 @@ impl PresentationSurface {
         });
         self.invalidated = false;
         Ok(())
+    }
+
+    /// Apply an absolute tile record in order. Once the retired allocation is
+    /// released, synchronize only the union of tiles changed since its base.
+    /// Generic updates and geometry changes invalidate this proof.
+    pub fn update_tiles(
+        &mut self,
+        sequence: usize,
+        config: VideoConfig,
+        data: &[u8],
+    ) -> Result<(), SurfaceError> {
+        if self.invalidated {
+            return Err(SurfaceError::Invalidated);
+        }
+        let dimensions = (config.width() as usize, config.height() as usize);
+        let Some(previous) = self.metadata else {
+            return Err(SurfaceError::InvalidMetadata);
+        };
+        if sequence <= previous.sequence || previous.dimensions != dimensions {
+            return Err(SurfaceError::InvalidMetadata);
+        }
+        self.metadata = None;
+        self.invalidated = true;
+        let result = self.apply_tiles(config, data);
+        if let Err(error) = result {
+            self.spare = None;
+            self.spare_dirty = None;
+            return Err(error);
+        }
+        self.metadata = Some(Metadata {
+            sequence,
+            dimensions,
+        });
+        self.invalidated = false;
+        Ok(())
+    }
+
+    fn apply_tiles(&mut self, config: VideoConfig, data: &[u8]) -> Result<(), SurfaceError> {
+        let delta = ValidatedDelta::new(config, data).map_err(SurfaceError::InvalidDelta)?;
+        let dirty = delta.dirty();
+        let extent = (config.width() * config.height()) as usize;
+        if self.pixels.len() != extent {
+            return Err(SurfaceError::InvalidPixelCount);
+        }
+        if Arc::strong_count(&self.pixels) != 1 {
+            let changes = self.spare_dirty.take();
+            let reusable = self.spare.take().filter(|old| {
+                Arc::strong_count(old) == 1 && old.capacity() <= MAX_WIDTH * MAX_HEIGHT
+            });
+            let replacement = if let Some(mut spare) = reusable {
+                let target = Arc::get_mut(&mut spare).expect("Released private spare");
+                if let Some(changes) = changes.filter(|_| target.len() == extent) {
+                    changes.synchronize(config, &self.pixels, target);
+                } else {
+                    target.clone_from(&self.pixels);
+                }
+                spare
+            } else {
+                Arc::new(self.pixels.as_ref().clone())
+            };
+            let retired = std::mem::replace(&mut self.pixels, replacement);
+            if retired.capacity() <= MAX_WIDTH * MAX_HEIGHT {
+                self.spare = Some(retired);
+                self.spare_dirty = Some(dirty);
+            }
+        } else if let Some(changes) = &mut self.spare_dirty {
+            changes.union(dirty);
+        }
+        let pixels = Arc::get_mut(&mut self.pixels).expect("Private active canvas");
+        delta.apply(pixels).map_err(SurfaceError::InvalidDelta)
     }
 
     pub fn is_invalidated(&self) -> bool {
@@ -402,3 +484,7 @@ mod tests {
         assert!(surface.snapshot_after(0).is_none());
     }
 }
+
+#[cfg(test)]
+#[path = "presentation_tile_tests.rs"]
+mod tile_tests;
