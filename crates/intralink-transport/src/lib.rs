@@ -13,6 +13,8 @@ use tokio::time::timeout;
 
 pub mod avc_negotiation;
 pub mod desktop;
+#[cfg(test)]
+mod hevc_fixture_preflight;
 pub mod input;
 pub mod input_queue;
 #[cfg(feature = "lan-fixture")]
