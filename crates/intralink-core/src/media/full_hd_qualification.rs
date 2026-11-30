@@ -10,6 +10,7 @@ enum Scene {
     Mixed,
     DenseRuns,
     DensePalette,
+    DenseVariedPalette,
     HighCardinality,
 }
 
@@ -26,7 +27,7 @@ impl Scene {
         match self {
             Self::Ui => 12,
             Self::Mixed => 240,
-            Self::DenseRuns | Self::DensePalette => grid.count,
+            Self::DenseRuns | Self::DensePalette | Self::DenseVariedPalette => grid.count,
             Self::HighCardinality => 96,
         }
     }
@@ -37,12 +38,22 @@ impl Scene {
             Self::Mixed => ordinal % 4,
             Self::DenseRuns => 1,
             Self::DensePalette => 2,
+            Self::DenseVariedPalette => 4,
             Self::HighCardinality => 3,
         };
         match kind {
             0 => [phase, 71, 149],
             1 => [phase, (pixel / 256) as u8 * 53, 149],
             2 => [phase, ((pixel + pixel / 32) % 2) as u8 * 211, 37],
+            4 => {
+                // Deterministic varied two-color pattern, independent of phase.
+                let mut value = (ordinal as u32).wrapping_mul(0x9E37_79B9)
+                    ^ (pixel as u32).wrapping_mul(0x85EB_CA6B);
+                value ^= value >> 16;
+                value = value.wrapping_mul(0x7FEB_352D);
+                value ^= value >> 15;
+                [phase, (value & 1) as u8 * 211, 37]
+            }
             // Up to 1024 distinct colors in each full tile.
             _ => [phase, pixel as u8, (pixel >> 8) as u8],
         }
@@ -414,6 +425,176 @@ fn compact_repeated_palette_rows_and_late_different_rows_preserve_canvas() {
                 exact_pixels(&current, &canvas);
                 previous = current;
             }
+        }
+    }
+}
+
+// Generation is outside all codec timers. Keep only a fixed-size batch
+// of RGB frames, with continuous previous-frame and canvas ownership.
+const PREPARED_BATCH: usize = 4;
+const ISOLATED_SCENES: [Scene; 6] = [
+    Scene::Ui,
+    Scene::Mixed,
+    Scene::DenseRuns,
+    Scene::DensePalette,
+    Scene::DenseVariedPalette,
+    Scene::HighCardinality,
+];
+
+#[derive(Debug, PartialEq, Eq)]
+struct CorpusEvidence {
+    payload_bytes: usize,
+    fingerprint: u64,
+    frames: usize,
+}
+
+impl CorpusEvidence {
+    fn new() -> Self {
+        Self {
+            payload_bytes: 0,
+            fingerprint: 0xcbf2_9ce4_8422_2325,
+            frames: 0,
+        }
+    }
+
+    fn record(&mut self, payload: &[u8]) {
+        self.payload_bytes += payload.len();
+        self.frames += 1;
+        // A reproducible diagnostic fingerprint, not a cryptographic proof.
+        for byte in (payload.len() as u64).to_le_bytes().iter().chain(payload) {
+            self.fingerprint =
+                (self.fingerprint ^ u64::from(*byte)).wrapping_mul(0x0000_0100_0000_01b3);
+        }
+    }
+}
+
+fn isolated_phase(scene: Scene, trial: usize, label: &str, samples: &[Duration]) {
+    let mut sorted = samples.to_vec();
+    sorted.sort_unstable();
+    let percentile = |p: usize| sorted[(p * sorted.len()).div_ceil(100) - 1];
+    let total: Duration = samples.iter().sum();
+    println!(
+        "COMPACT_ISOLATED_PHASE scene={scene:?} trial={trial} phase={label} samples={} total_ms={:.3} p50_ms={:.3} p95_ms={:.3} p99_ms={:.3} max_ms={:.3}",
+        samples.len(),
+        millis(total),
+        millis(percentile(50)),
+        millis(percentile(95)),
+        millis(percentile(99)),
+        millis(*sorted.last().unwrap()),
+    );
+}
+
+fn run_prepared(scene: Scene, frames: usize, batch_size: usize, trial: usize) -> CorpusEvidence {
+    use std::hint::black_box;
+
+    assert!((1..=120).contains(&frames));
+    assert!((1..=PREPARED_BATCH).contains(&batch_size));
+    let cfg = config();
+    let grid = Grid::new(cfg);
+    let mut previous = vec![0; grid.pixels() * 3];
+    let mut batch = vec![previous.clone(); batch_size];
+    let mut canvas = Vec::with_capacity(grid.pixels());
+    let mut encoded = Vec::with_capacity(MAX_DELTA_BYTES);
+    assert!(encode_keyframe(cfg, &previous, &mut encoded, MAX_DELTA_BYTES).unwrap());
+    apply_keyframe(cfg, &encoded, &mut canvas).unwrap();
+    exact_pixels(&previous, &canvas);
+
+    let mut source = Duration::ZERO;
+    let mut encode = Vec::with_capacity(frames);
+    let mut apply = Vec::with_capacity(frames);
+    let mut codec = Vec::with_capacity(frames);
+    let mut compare = Vec::with_capacity(frames);
+    let mut evidence = CorpusEvidence::new();
+    let start = Instant::now();
+    for offset in (0..frames).step_by(batch_size) {
+        let n = batch_size.min(frames - offset);
+        let prepare = Instant::now();
+        for i in 0..n {
+            let (earlier, later) = batch.split_at_mut(i);
+            let prior = if i == 0 { &previous } else { &earlier[i - 1] };
+            generate(grid, prior, &mut later[0], scene, (offset + i + 1) as u8);
+        }
+        source += prepare.elapsed();
+        for (i, current) in batch[..n].iter().enumerate() {
+            let prior = if i == 0 { &previous } else { &batch[i - 1] };
+            let clock = Instant::now();
+            let result = encode_delta(
+                cfg,
+                black_box(prior),
+                black_box(current),
+                &mut encoded,
+                MAX_DELTA_BYTES,
+            );
+            let encode_time = clock.elapsed();
+            assert_eq!(result, Ok(Delta::Encoded));
+            assert!(encoded.len() <= MAX_DELTA_BYTES);
+            assert_eq!(
+                usize::from(u16::from_be_bytes([encoded[1], encoded[2]])),
+                scene.changed(grid)
+            );
+            let clock = Instant::now();
+            apply_delta(cfg, black_box(&encoded), black_box(&mut canvas)).unwrap();
+            let apply_time = clock.elapsed();
+            encode.push(encode_time);
+            apply.push(apply_time);
+            codec.push(encode_time + apply_time);
+
+            let clock = Instant::now();
+            exact_pixels(current, &canvas);
+            compare.push(clock.elapsed());
+            evidence.record(&encoded);
+        }
+        std::mem::swap(&mut previous, &mut batch[n - 1]);
+    }
+
+    assert_eq!(evidence.frames, frames);
+    let elapsed = start.elapsed();
+    let codec_time: Duration = codec.iter().sum();
+    let budget = Duration::from_secs_f64(1.0 / 60.0);
+    let within_budget = codec.iter().filter(|&&t| t <= budget).count();
+    let storage_bytes = previous.capacity()
+        + batch.iter().map(Vec::capacity).sum::<usize>()
+        + canvas.capacity() * std::mem::size_of::<u32>()
+        + encoded.capacity();
+    println!(
+        "COMPACT_ISOLATED scene={scene:?} trial={trial} frames={frames} batch={batch_size} checked_pixels={} payload_bytes={} fingerprint={:016x} allocated_buffers_bytes={storage_bytes} prepare_ms={:.3} codec_ms={:.3} codec_fps={:.3} wall_ms={:.3} within_60_budget={within_budget} exact_pixels=true",
+        (frames + 1) * grid.pixels(),
+        evidence.payload_bytes,
+        evidence.fingerprint,
+        millis(source),
+        millis(codec_time),
+        frames as f64 / codec_time.as_secs_f64(),
+        millis(elapsed),
+    );
+    for (label, samples) in [
+        ("encode", &encode),
+        ("apply", &apply),
+        ("codec", &codec),
+        ("compare", &compare),
+    ] {
+        isolated_phase(scene, trial, label, samples);
+    }
+    evidence
+}
+
+#[test]
+fn compact_prepared_batches_preserve_sequence_and_payload() {
+    // Includes a partial final batch. Compare against one-frame preparation
+    // using the same source sequence and exact reconstructed pixels.
+    for scene in ISOLATED_SCENES {
+        let one = run_prepared(scene, 5, 1, 0);
+        let batched = run_prepared(scene, 5, PREPARED_BATCH, 0);
+        assert_eq!(one, batched, "scene={scene:?}");
+    }
+}
+
+#[test]
+#[ignore = "explicit local codec-only qualification with bounded prepared frames"]
+fn compact_prepared_codec_release() {
+    for scene in ISOLATED_SCENES {
+        let first = run_prepared(scene, 120, PREPARED_BATCH, 0);
+        for trial in 1..3 {
+            assert_eq!(first, run_prepared(scene, 120, PREPARED_BATCH, trial));
         }
     }
 }
