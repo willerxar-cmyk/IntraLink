@@ -8,6 +8,11 @@ use intralink_core::desktop::{MAX_FRAME_BYTES, MAX_FRAMES, MAX_IN_FLIGHT_RECORDS
 use std::{collections::VecDeque, time::Duration};
 use tokio::time::Instant;
 
+#[path = "recovery_v15_receive.rs"]
+pub mod receive;
+#[path = "recovery_v15_wire.rs"]
+pub mod wire;
+
 struct Outstanding {
     manifest: Manifest,
     payload: Box<[u8]>,
