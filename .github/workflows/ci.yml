@@ -79,6 +79,8 @@ jobs:
       # Isolate them from competing fixture tasks without weakening any assertion.
       - name: Test bounded striped fixture over authenticated QUIC
         run: cargo test --locked -p intralink-transport --features lan-fixture striped_fixture -- --test-threads=1
+      - name: Test experimental v15 recovery over authenticated QUIC
+        run: cargo test --locked -p intralink-transport --features lan-fixture recovery_v15 -- --test-threads=1
       - name: Test native Android screen-only protocol on the host
         if: runner.os == 'Linux'
         run: |
