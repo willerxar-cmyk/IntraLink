@@ -7,10 +7,26 @@ use std::sync::{
 };
 use tokio::{sync::mpsc, task::JoinSet};
 
+#[path = "recovery_v15_async_budget.rs"]
+mod budget;
+use budget::{ByteBudget, ByteLease};
+
+// Queue capacity plus worker-held and controller-held copies. Excludes
+// logical authority payloads, headers, allocator overhead and QUIC/OS memory.
+const COPY_LIMIT: usize = (WINDOW + 2) * F;
+
 const ASYNC: SessionProfile = SessionProfile {
     alpn: b"intralink/test/recovery-v15-async-striped/1",
     id: 0x1527,
     lanes: 2,
+    records: LAST,
+};
+
+const LONG: SessionProfile = SessionProfile {
+    alpn: b"intralink/test/recovery-v15-async-striped-long/1",
+    id: 0x1528,
+    lanes: 2,
+    records: 1200,
 };
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -29,6 +45,8 @@ struct Proof {
     joined: bool,
     injected: bool,
     authority_released: bool,
+    copy_peak: usize,
+    copies_released: bool,
 }
 
 #[derive(Clone, Copy)]
@@ -48,10 +66,32 @@ impl Job {
 struct Work {
     job: Job,
     data: Box<[u8]>,
+    // Drop the buffer before releasing its reservation.
+    _lease: ByteLease,
+}
+impl Work {
+    fn copy(job: Job, bytes: &[u8], budget: &ByteBudget) -> Result<Self> {
+        let lease = budget.reserve(bytes.len())?;
+        Ok(Self {
+            job,
+            data: bytes.to_vec().into_boxed_slice(),
+            _lease: lease,
+        })
+    }
+
+    fn zeroed(job: Job, budget: &ByteBudget) -> Result<Self> {
+        let length = extent(job.index());
+        let lease = budget.reserve(length)?;
+        Ok(Self {
+            job,
+            data: vec![0; length].into_boxed_slice(),
+            _lease: lease,
+        })
+    }
 }
 
-fn schedule(job: Job, pending: &mut Option<Job>) -> Result<[Option<Job>; 2]> {
-    if job.sequence == LAST {
+fn schedule(job: Job, pending: &mut Option<Job>, last: usize) -> Result<[Option<Job>; 2]> {
+    if job.sequence == last {
         ensure!(pending.is_none(), "Unpaired record at final admission");
         Ok([Some(job), None])
     } else if job.sequence.is_multiple_of(2) {
@@ -75,6 +115,7 @@ async fn secondary(
     conn: &Connection,
     session: [u8; 16],
     initiator: bool,
+    profile: SessionProfile,
 ) -> Result<(SendStream, RecvStream)> {
     let (mut tx, mut rx) = if initiator {
         conn.open_bi().await?
@@ -89,7 +130,7 @@ async fn secondary(
     let mut expected = [0; 32];
     expected[..8].copy_from_slice(b"IL15CBN1");
     expected[8..24].copy_from_slice(&session);
-    expected[24..28].copy_from_slice(&ASYNC.id.to_be_bytes());
+    expected[24..28].copy_from_slice(&profile.id.to_be_bytes());
     expected[28..32].copy_from_slice(&SECONDARY_ID.to_be_bytes());
     let mut got = [0; 32];
     if initiator {
@@ -164,6 +205,7 @@ async fn receive_worker(
     mut jobs: mpsc::Receiver<Job>,
     events: mpsc::Sender<Work>,
     deadline: Instant,
+    budget: ByteBudget,
 ) -> Result<()> {
     let mut guard = Guard {
         conn: &conn,
@@ -174,21 +216,21 @@ async fn receive_worker(
         .context("Secondary receive job deadline")?
     {
         timeout_at(job.expiry.min(deadline), async {
-            let mut data = vec![0; extent(job.index())].into_boxed_slice();
+            let mut work = Work::zeroed(job, &budget)?;
             ensure!(
                 read_piece(
                     &mut stream,
                     wire,
                     job.sequence,
                     job.index(),
-                    &mut data,
+                    &mut work.data,
                     false
                 )
                 .await?,
                 "Unexpected secondary EOF"
             );
             events
-                .send(Work { job, data })
+                .send(work)
                 .await
                 .context("Secondary event owner stopped")?;
             Ok::<_, anyhow::Error>(())
@@ -249,15 +291,18 @@ async fn sender(
     deadline: Instant,
     fault: Fault,
     proof: &mut Proof,
+    profile: SessionProfile,
 ) -> Result<()> {
     let mut window = SendWindow::new(WINDOW, WINDOW * LENGTH, F, LIFE)?;
     let injected = Arc::new(AtomicBool::new(false));
     let mut workers = JoinSet::new();
+    let budget = ByteBudget::new(COPY_LIMIT);
+    let last = profile.records;
     let result = timeout_at(deadline, async {
         let (wire, session, mut tx, mut rx) =
-            negotiate_profile(conn, local, remote, true, ASYNC).await?;
+            negotiate_profile(conn, local, remote, true, profile).await?;
         let mut handshake = Guard { conn, armed: true };
-        let (sec, mut reply) = secondary(conn, session, true).await?;
+        let (sec, mut reply) = secondary(conn, session, true, profile).await?;
         let mut guard = Guard { conn, armed: true };
         handshake.armed = false;
         expect_fin(&mut reply).await?;
@@ -274,9 +319,9 @@ async fn sender(
         let mut deadlines = VecDeque::with_capacity(WINDOW);
         let mut pending = None;
         let mut next = 1;
-        for receipt in 1..=LAST {
+        for receipt in 1..=last {
             let limit = if receipt == 1 { 1 } else { WINDOW };
-            while next <= LAST && window.outstanding() < limit {
+            while next <= last && window.outstanding() < limit {
                 let mask = assignment(next, false);
                 if next > INITIAL_LAST && window.outstanding() > 0 {
                     proof.credit.refills_while_outstanding += 1;
@@ -320,20 +365,14 @@ async fn sender(
                             expiry,
                         },
                         &mut pending,
+                        last,
                     )?
                     .into_iter()
                     .flatten()
                     {
-                        let data = piece(window.payload(j.sequence, 1, Instant::now())?, j.index())
-                            .to_vec()
-                            .into_boxed_slice();
-                        queue(
-                            &jobs,
-                            Work { job: j, data },
-                            oldest(&deadlines, deadline),
-                            proof,
-                        )
-                        .await?;
+                        let data = piece(window.payload(j.sequence, 1, Instant::now())?, j.index());
+                        let work = Work::copy(j, data, &budget)?;
+                        queue(&jobs, work, oldest(&deadlines, deadline), proof).await?;
                     }
                 }
                 next += 1;
@@ -362,27 +401,15 @@ async fn sender(
         );
         drop(jobs);
         join_worker(&mut workers, proof, deadline).await?;
-        send_control(
-            &mut tx,
-            wire,
-            Control::End {
-                last: LAST,
-                epoch: 1,
-            },
-        )
-        .await?;
+        send_control(&mut tx, wire, Control::End { last, epoch: 1 }).await?;
         tx.finish()?;
         ensure!(
-            read_control(&mut rx, wire).await?
-                == Control::EndReceipt {
-                    last: LAST,
-                    epoch: 1
-                },
+            read_control(&mut rx, wire).await? == Control::EndReceipt { last, epoch: 1 },
             "Wrong async terminal receipt"
         );
         expect_fin(&mut rx).await?;
         ensure!(tx.stopped().await?.is_none(), "Primary FIN acknowledgement");
-        window.finish(LAST, Instant::now())?;
+        window.finish(last, Instant::now())?;
         guard.armed = false;
         proof.credit.complete = true;
         Ok::<_, anyhow::Error>(())
@@ -400,6 +427,9 @@ async fn sender(
         "Async sender retained authority"
     );
     proof.authority_released = true;
+    proof.copy_peak = budget.peak();
+    ensure!(budget.live() == 0, "Async copied payload leaked");
+    proof.copies_released = true;
     proof.injected = injected.load(Ordering::Acquire);
     result
 }
@@ -410,14 +440,17 @@ async fn receiver(
     remote: iroh::EndpointId,
     deadline: Instant,
     proof: &mut Proof,
+    profile: SessionProfile,
 ) -> Result<()> {
     let mut window = ReceiveWindow::new(WINDOW, WINDOW * LENGTH, F, LIFE)?;
     let mut workers = JoinSet::new();
+    let budget = ByteBudget::new(COPY_LIMIT);
+    let last = profile.records;
     let result = timeout_at(deadline, async {
         let (wire, session, mut tx, mut rx) =
-            negotiate_profile(conn, local, remote, false, ASYNC).await?;
+            negotiate_profile(conn, local, remote, false, profile).await?;
         let mut handshake = Guard { conn, armed: true };
-        let (mut reply, sec) = secondary(conn, session, false).await?;
+        let (mut reply, sec) = secondary(conn, session, false, profile).await?;
         let mut guard = Guard { conn, armed: true };
         handshake.armed = false;
         reply.finish()?;
@@ -430,15 +463,16 @@ async fn receiver(
             secondary_jobs,
             events,
             deadline,
+            budget.clone(),
         ));
         let mut deadlines = VecDeque::with_capacity(WINDOW);
         let mut complete = VecDeque::with_capacity(WINDOW);
         let mut pending = None;
         let mut scratch = vec![0; F];
         let mut next = 1;
-        for receipt in 1..=LAST {
+        for receipt in 1..=last {
             let limit = if receipt == 1 { 1 } else { WINDOW };
-            while next <= LAST && window.outstanding() < limit {
+            while next <= last && window.outstanding() < limit {
                 let mask = assignment(next, false);
                 if next > INITIAL_LAST && window.outstanding() > 0 {
                     proof.credit.refills_while_outstanding += 1;
@@ -496,6 +530,7 @@ async fn receiver(
                             expiry,
                         },
                         &mut pending,
+                        last,
                     )?
                     .into_iter()
                     .flatten()
@@ -583,24 +618,12 @@ async fn receiver(
             "Unexpected extra secondary event"
         );
         ensure!(
-            read_control(&mut rx, wire).await?
-                == Control::End {
-                    last: LAST,
-                    epoch: 1
-                },
+            read_control(&mut rx, wire).await? == Control::End { last, epoch: 1 },
             "Wrong async End"
         );
         expect_fin(&mut rx).await?;
-        window.finish(LAST, 1, Instant::now())?;
-        send_control(
-            &mut tx,
-            wire,
-            Control::EndReceipt {
-                last: LAST,
-                epoch: 1,
-            },
-        )
-        .await?;
+        window.finish(last, 1, Instant::now())?;
+        send_control(&mut tx, wire, Control::EndReceipt { last, epoch: 1 }).await?;
         tx.finish()?;
         ensure!(
             tx.stopped().await?.is_none(),
@@ -623,17 +646,27 @@ async fn receiver(
         "Async receiver retained authority"
     );
     proof.authority_released = true;
+    proof.copy_peak = budget.peak();
+    ensure!(budget.live() == 0, "Async copied payload leaked");
+    proof.copies_released = true;
     result
 }
 
-async fn exercise(fault: Fault) -> Result<(Result<()>, Result<()>, Proof, Proof)> {
+async fn exercise(
+    fault: Fault,
+    profile: SessionProfile,
+) -> Result<(Result<()>, Result<()>, Proof, Proof)> {
+    ensure!(
+        profile.records >= 4 && profile.records.is_multiple_of(2),
+        "Invalid fixture record count"
+    );
     let deadline = Instant::now() + SESSION;
     let host = timeout_at(
         deadline,
         crate::bind_for_protocol(
             SecretKey::generate(),
             "127.0.0.1:0".parse()?,
-            Some(ASYNC.alpn),
+            Some(profile.alpn),
         ),
     )
     .await??;
@@ -653,7 +686,7 @@ async fn exercise(fault: Fault) -> Result<(Result<()>, Result<()>, Proof, Proof)
                             client
                                 .connect(
                                     EndpointAddr::new(host.id()).with_ip_addr(addr),
-                                    ASYNC.alpn,
+                                    profile.alpn,
                                 )
                                 .await?,
                         )
@@ -669,8 +702,23 @@ async fn exercise(fault: Fault) -> Result<(Result<()>, Result<()>, Proof, Proof)
             let mut sent = Proof::default();
             let mut received = Proof::default();
             let (a, b) = tokio::join!(
-                sender(&out, client.id(), host.id(), deadline, fault, &mut sent),
-                receiver(&inc, host.id(), client.id(), deadline, &mut received)
+                sender(
+                    &out,
+                    client.id(),
+                    host.id(),
+                    deadline,
+                    fault,
+                    &mut sent,
+                    profile
+                ),
+                receiver(
+                    &inc,
+                    host.id(),
+                    client.id(),
+                    deadline,
+                    &mut received,
+                    profile
+                )
             );
             out.close(0u32.into(), b"async done");
             inc.close(0u32.into(), b"async done");

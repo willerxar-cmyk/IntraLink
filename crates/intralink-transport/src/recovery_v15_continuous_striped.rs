@@ -9,6 +9,7 @@ const STRIPED: SessionProfile = SessionProfile {
     alpn: b"intralink/test/recovery-v15-continuous-striped/1",
     id: 0x1525,
     lanes: 2,
+    records: LAST,
 };
 const SECONDARY_ID: u32 = 4;
 const TAIL: usize = LENGTH - F;

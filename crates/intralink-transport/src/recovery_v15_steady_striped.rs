@@ -9,6 +9,7 @@ const STEADY: SessionProfile = SessionProfile {
     alpn: b"intralink/test/recovery-v15-steady-striped/1",
     id: 0x1526,
     lanes: 2,
+    records: LAST,
 };
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

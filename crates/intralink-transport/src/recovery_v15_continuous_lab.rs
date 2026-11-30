@@ -33,12 +33,14 @@ struct SessionProfile {
     alpn: &'static [u8],
     id: u32,
     lanes: u32,
+    records: usize,
 }
 
 const PRIMARY_PROFILE: SessionProfile = SessionProfile {
     alpn: ALPN,
     id: PROFILE,
     lanes: 1,
+    records: LAST,
 };
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -108,7 +110,7 @@ fn opening(
         LENGTH as u32,
         WINDOW as u32,
         (WINDOW * LENGTH) as u32,
-        LAST as u32,
+        profile.records as u32,
         LIFE.as_millis() as u32,
         profile.lanes,
     ]) {
