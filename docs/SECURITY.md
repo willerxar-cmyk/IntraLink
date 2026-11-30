@@ -856,3 +856,18 @@ extent checks. Other representations use full-image validation.
 A failed decode cannot publish partially decoded pixels. No new
 native codec, unsafe code, dependencies or implicit fallback between
 wire protocols.
+
+## Adaptive local admission boundaries
+
+Adaptive credits require explicit locally approved direct v14 JPEG
+CLIENT mode and approved maximum 2..8; no new wire field or remote
+permission. The absolute ledger ceiling remains unchanged. A reduced
+target below currently pending records only pauses new admission until
+valid ordered receipts drain. The policy reserves one complete maximum
+record under its own bounded logical payload ceiling before requesting
+capture; there is no speculative send or unbounded allocation. Remote
+receipts are authenticated and sequence-checked before observation.
+Background, invalid timing, and missing/changed path evidence cannot
+grant more credit. The policy never decides routes, input permission,
+lease extension, codec integrity, ACK validity or fail-open fallback.
+The original default and explicit fixed windows remain available.

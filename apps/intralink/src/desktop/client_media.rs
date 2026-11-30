@@ -17,8 +17,7 @@ use intralink_core::{
 use intralink_input_x11::{ClientGrant, DisplayObservation as Observed, NativeCapture};
 use intralink_transport::desktop::{
     Capture, CaptureRequest, Stats, bind_bound_view, bind_parallel_bound_view,
-    bind_view_with_protocol, serve_bound_view, serve_parallel_bound_view_with_limit,
-    serve_view_with_protocol,
+    bind_view_with_protocol,
 };
 use iroh::{EndpointId, SecretKey};
 use std::{
@@ -34,6 +33,9 @@ use tokio::{
     task::JoinHandle,
 };
 
+#[path = "client_media_transport.rs"]
+mod direct_transport;
+
 const UI_LEASE: Duration = Duration::from_secs(1);
 
 #[derive(Clone)]
@@ -42,6 +44,7 @@ pub(super) struct ApprovedMedia {
     pub binding: Option<DisplayBinding>,
     pub parallel_media: bool,
     pub window: LocalCreditLimit,
+    pub adaptive_window: bool,
     pub precise_pacing: bool,
     #[cfg(target_os = "windows")]
     pub identity: Identity,
@@ -56,6 +59,7 @@ struct ScreenTransport {
     binding: Option<DisplayBinding>,
     parallel: bool,
     window: LocalCreditLimit,
+    adaptive: bool,
     precise: bool,
 }
 
@@ -65,6 +69,7 @@ impl ApprovedMedia {
             binding: self.binding,
             parallel: self.parallel_media,
             window: self.window,
+            adaptive: self.adaptive_window,
             precise: self.precise_pacing,
         }
     }
@@ -179,12 +184,18 @@ impl ScreenLane {
         permit.check()?;
         ensure!(
             approved.parallel_media
-                || (!approved.precise_pacing && approved.window == LocalCreditLimit::MAX),
+                || (!approved.precise_pacing
+                    && !approved.adaptive_window
+                    && approved.window == LocalCreditLimit::MAX),
             "Local pacing/window options require parallel media"
         );
         ensure!(
             !approved.precise_pacing || cfg!(all(target_os = "windows", feature = "wgc-preview")),
             "Precise pacing requires Windows wgc-preview"
+        );
+        ensure!(
+            !approved.adaptive_window || (approved.parallel_media && approved.window.get() >= 2),
+            "Adaptive media window requires parallel media and a maximum of at least two"
         );
         // No capture, encoder or native screenshot is constructed here.
         // They are created only upon an authenticated capture demand.
@@ -261,6 +272,7 @@ impl ScreenLane {
                 && approved.protocol == ViewProtocol::Bounded
                 && !approved.parallel_media
                 && !approved.precise_pacing
+                && !approved.adaptive_window
                 && approved.window == LocalCreditLimit::MAX,
             "Online screen requires a current v13 binding"
         );
@@ -286,12 +298,6 @@ impl ScreenLane {
         permit: Arc<Permit>,
         producer: impl FnOnce(mpsc::Receiver<CaptureRequest>, &Permit) -> Result<()> + Send + 'static,
     ) -> Self {
-        let ScreenTransport {
-            binding,
-            parallel,
-            window,
-            precise,
-        } = screen;
         let (source, requests) = mpsc::channel::<CaptureRequest>(1);
         let (stop, mut stopped) = oneshot::channel();
         let network = tokio::spawn(async move {
@@ -300,28 +306,7 @@ impl ScreenLane {
                     let result = tokio::select! {
                         biased;
                         _=&mut stopped=>Ok(None),
-                        result=async{
-                            if parallel {
-                                let binding=binding.context("Missing parallel display binding")?;
-                                if precise {
-                                    #[cfg(all(target_os = "windows", feature = "wgc-preview"))]
-                                    {
-                                        use intralink_transport::desktop::serve_parallel_bound_view_with_waiter;
-                                        let mut timer=super::super::precise_pacing::DeadlineTimer::start().await?;
-                                        let result=serve_parallel_bound_view_with_waiter(&endpoint,peer,config,source,binding,window,&mut timer).await;
-                                        let closed=timer.close();
-                                        let stats=result?;
-                                        closed?;
-                                        Ok(stats)
-                                    }
-                                    #[cfg(not(all(target_os = "windows", feature = "wgc-preview")))]
-                                    anyhow::bail!("Precise pacing requires Windows wgc-preview");
-                                } else {
-                                    serve_parallel_bound_view_with_limit(&endpoint,peer,config,source,binding,window).await
-                                }
-                            } else if let Some(binding)=binding{serve_bound_view(&endpoint,peer,config,source,binding).await}
-                            else{serve_view_with_protocol(&endpoint,peer,config,source,protocol).await}
-                        }=>result.map(Some),
+                        result=direct_transport::serve(&endpoint,peer,config,protocol,source,screen)=>result.map(Some),
                     };
                     endpoint.close().await;
                     result
@@ -331,7 +316,7 @@ impl ScreenLane {
                         biased;
                         _=&mut stopped=>Ok(None),
                         result=async{
-                            let binding=binding.context("Missing online screen binding")?;
+                            let binding=screen.binding.context("Missing online screen binding")?;
                             let connection=connection.await.context("Online screen approval ended")?;
                             intralink_transport::desktop::serve_bound_connection(connection,peer,config,source,binding).await
                         }=>result.map(Some),
@@ -390,6 +375,7 @@ impl ScreenLane {
                 binding,
                 parallel,
                 precise,
+                adaptive: precise,
                 window: if precise {
                     LocalCreditLimit::new(2).unwrap()
                 } else {

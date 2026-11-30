@@ -218,3 +218,49 @@ before the existing ACK fence. No transport wire, ALPN, consent, profile
 or retry change. See TELEMETRY.md for exact measurement definitions.
 Do not infer physical presentation time from ACK or QUIC RTT. Neither
 lower credit cap nor parallel streams is promoted automatically.
+
+## Opt-in adaptive local credit admission
+
+The direct bound v14 JPEG CLIENT accepts --adaptive-media-window.
+Use it with --parallel-media --bound-display --codec jpeg, optionally
+--media-window N (approved ceiling 2..8). The same local review displays
+the adaptive choice and maximum. Linux and Windows support it;
+Windows can also select --precise-pacing. A ceiling of one is invalid
+for adaptation. BASE, guided defaults, v13, routed sessions and fixed
+windows remain unchanged. The existing v14 wire has no new fields or
+capability. The public preview BoundHostPolicy now has an explicit
+adaptive boolean; callers selecting the original observed fixed policy
+set it to false.
+
+The single ordered receipt ledger retains the immutable approved
+ceiling. The adaptive controller adds a stricter admission gate, not
+another receipt authority. Start at two; reserve the full maximum
+record extent before issuing a capture. The logical pending payload
+ceiling is min(approved,4) * MAX_FRAME_BYTES, up to 8 MiB. It excludes
+codec, QUIC, snapshots, OS and other session memory. On reduction,
+existing records are retained and drained normally; never drop a frame,
+rewrite the ledger, skip a receipt, exceed the approved maximum or
+start a new capture while either local limit is exhausted.
+
+The experimental heuristic uses sixteen valid foreground changed-record
+ACK observations per epoch, two consecutive qualifying epochs for a
+one-credit adjustment, and discards old-window observations after a
+change. No growth unless at least four waits were record-limited (not
+byte-limited), with at least two frame periods of blocked time per
+epoch. The p90 of ACK age from first write minus contemporaneously
+sampled direct QUIC RTT is a local heuristic, not measured queue delay.
+Growth requires p90 excess <= two configured periods and no RTT
+inflation. Reduction requires sustained p90 excess > max(four periods,
+RTT + two periods) or RTT inflation above min RTT + max(min RTT/2,
+one period). Missing direct-path estimate/invalid timing clears
+confidence. Path change or loss of valid RTT, and background receipts,
+return to two. Controls do not train growth. The minimum is two even
+under high latency. Adaptation freezes at final receipt drain. No
+peer timestamp, dynamic profile change, congestion authority or
+quality-pressure signal derived from intentional window throttling.
+The existing independent encode pressure policy remains.
+
+These thresholds are conservative experimental defaults for this
+opt-in local mode, not a general network model. Validate before any
+promotion. A short session can stay at two with zero adjustments;
+this is expected if there is no sufficient growth evidence.

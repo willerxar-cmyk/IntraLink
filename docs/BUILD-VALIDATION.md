@@ -989,3 +989,29 @@ peak outstanding <= selected local cap; viewer BOUND_LAN_DECODE_STAGES
 reports measured decoder stages. Compare logical byte counters
 separately from selected-path QUIC packet/byte deltas. Preserve raw
 logs, do not report one-way latency or packet-level loss rates.
+
+## Adaptive local credit preview qualification
+
+Run desktop::adaptive_credit deterministic tests (growth only after
+sustained need, reduction hysteresis, byte reservation, path/background
+reset, missing timestamps/control and freeze). Run desktop::telemetry
+with its real v13/v14 fixed and v14 adaptive ordered receipt tests and
+the outstanding-drain regression after a policy reduction. Validate
+client-desktop help/CLI with --adaptive-media-window: reject missing
+parallel mode and cap1 before review; valid direct mode still requires
+interactive approval and no unattended vault creation. Native Windows
+precise and isolated Xvfb stop-order tests exercise adaptive cap2.
+No native personal capture or input injection.
+
+For the longer explicit LAN comparison, use the existing documented
+private paired diagnostic and set INTRALINK_LAN_ADAPTIVE_COMPARISON=1
+on both peers. Keep the same host pacing and verify the public card,
+no firewall or routing change. Require exact 12 paired cases, 2160
+records per direction and matching byte counts; adaptive report cap,
+payload ceiling and observations must reconcile. Distinguish fixed8,
+fixed2 and adaptive8 in logs by the adaptive label. Measure per-case
+ACK p95/p99, wall and active FPS, complete-second counts, path RTT,
+QUIC deltas, actual adaptation counts, CPU/RSS and decoder stage
+timings. Do not require a policy increase where the observed workload
+does not justify it. Preserve raw results and do not infer sustained
+60 FPS or superiority from generated JPEGs.

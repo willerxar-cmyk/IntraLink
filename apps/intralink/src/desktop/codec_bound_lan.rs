@@ -12,6 +12,7 @@ use std::{
 };
 
 const LAN_RECORDS: usize = 60;
+const ADAPTIVE_RECORDS: usize = 180;
 
 #[derive(Clone, Copy, Debug, Serialize, Deserialize, PartialEq, Eq)]
 enum Role {
@@ -33,6 +34,7 @@ struct Card {
     address: Ipv4Addr,
     port: u16,
     precise: bool,
+    adaptive_comparison: bool,
     visual: Vec<Reference>,
     dense: Vec<Reference>,
 }
@@ -43,6 +45,7 @@ struct Settings {
     remote: Ipv4Addr,
     port: u16,
     precise: bool,
+    adaptive_comparison: bool,
     directory: PathBuf,
 }
 
@@ -76,6 +79,12 @@ impl Settings {
                 || cfg!(all(target_os = "windows", feature = "wgc-preview")),
             "Native precise host requires Windows wgc-preview"
         );
+        let adaptive_comparison = match std::env::var("INTRALINK_LAN_ADAPTIVE_COMPARISON") {
+            Ok(value) if value == "1" => true,
+            Ok(value) if value == "0" => false,
+            Err(std::env::VarError::NotPresent) => false,
+            _ => anyhow::bail!("Invalid adaptive comparison selection"),
+        };
         let directory = PathBuf::from(get("INTRALINK_LAN_DIR")?);
         ensure!(
             directory.is_absolute() && directory.is_dir(),
@@ -91,6 +100,7 @@ impl Settings {
             remote,
             port,
             precise,
+            adaptive_comparison,
             directory,
         })
     }
@@ -180,7 +190,8 @@ fn validate_peer(
             && peer.role != settings.role
             && peer.address == settings.remote
             && peer.port == settings.port
-            && peer.precise == settings.precise,
+            && peer.precise == settings.precise
+            && peer.adaptive_comparison == settings.adaptive_comparison,
         "Peer card does not match independently selected fixture"
     );
     if peer.role == Role::Host {
@@ -211,40 +222,9 @@ fn binding(host: EndpointId, config: VideoConfig) -> Result<DisplayBinding> {
     .context("Generated LAN display binding")
 }
 
-#[derive(Clone, Copy)]
-struct Case {
-    policy: TrialPolicy,
-    dense: bool,
-    trial: usize,
-}
-
-fn cases(precise: bool) -> Vec<Case> {
-    let policies = [
-        TrialPolicy::new(false, precise, 8),
-        TrialPolicy::new(true, precise, 8),
-        TrialPolicy::new(true, precise, 4),
-        TrialPolicy::new(true, precise, 2),
-        TrialPolicy::new(true, precise, 1),
-    ];
-    let mut cases = Vec::new();
-    for dense in [false, true] {
-        for repetition in 0..2 {
-            for i in 0..policies.len() {
-                let index = if repetition == 0 {
-                    i
-                } else {
-                    policies.len() - 1 - i
-                };
-                cases.push(Case {
-                    policy: policies[index],
-                    dense,
-                    trial: repetition * policies.len() + i + 1,
-                });
-            }
-        }
-    }
-    cases
-}
+#[path = "codec_bound_lan_cases.rs"]
+mod case_plan;
+use case_plan::{Case, cases};
 
 fn print_result(
     role: &str,
@@ -259,7 +239,7 @@ fn print_result(
     let (records, bytes) = stats;
     let (cpu_ms, rss) = resource_usage;
     println!(
-        "BOUND_LAN_RESULT role={role} workload={} protocol={} pacing={} window={} trial={} records={records} bytes={bytes} wall_ms={} fps={:.3} mib_s={:.3} cpu_ms={cpu_ms} sampled_peak_rss_bytes={rss} local_timing_us={timing:?} complete_seconds={seconds:?}",
+        "BOUND_LAN_RESULT role={role} workload={} protocol={} pacing={} window={} trial={} records={records} bytes={bytes} wall_ms={} fps={:.3} mib_s={:.3} cpu_ms={cpu_ms} sampled_peak_rss_bytes={rss} local_timing_us={timing:?} complete_seconds={seconds:?} adaptive={}",
         if case.dense { "dense" } else { "visual" },
         if policy.parallel { "v14" } else { "v13" },
         if policy.precise { "precise" } else { "tokio" },
@@ -267,7 +247,8 @@ fn print_result(
         case.trial,
         elapsed.as_millis(),
         records as f64 / elapsed.as_secs_f64(),
-        bytes as f64 / (1024.0 * 1024.0 * elapsed.as_secs_f64())
+        bytes as f64 / (1024.0 * 1024.0 * elapsed.as_secs_f64()),
+        case.adaptive
     );
 }
 
@@ -280,11 +261,11 @@ async fn host_case(
 ) -> Result<()> {
     let (source, mut requests) = mpsc::channel::<CaptureRequest>(1);
     let mut resources = Resources::new()?;
-    let mut demand_intervals = Vec::with_capacity(LAN_RECORDS - 1);
+    let mut demand_intervals = Vec::with_capacity(case.records - 1);
     let mut previous: Option<Instant> = None;
     let start = Instant::now();
     let produce = async {
-        for index in 0..LAN_RECORDS {
+        for index in 0..case.records {
             let request = requests
                 .recv()
                 .await
@@ -323,6 +304,7 @@ async fn host_case(
         binding: bound,
         parallel: policy.parallel,
         limit: policy.limit,
+        adaptive: case.adaptive,
     };
     let serve = async {
         if policy.precise {
@@ -362,13 +344,35 @@ async fn host_case(
     })
     .await??;
     ensure!(
-        telemetry.records == LAN_RECORDS
-            && telemetry.acknowledgments == LAN_RECORDS
-            && telemetry.issue_to_ack_read.count == LAN_RECORDS as u64
+        telemetry.records == case.records
+            && telemetry.acknowledgments == case.records
+            && telemetry.issue_to_ack_read.count == case.records as u64
             && telemetry.timing_anomalies == 0
             && telemetry.peak_outstanding_records <= policy.limit.get(),
         "LAN host observation mismatch"
     );
+    if case.adaptive {
+        let report = telemetry
+            .adaptive
+            .context("Missing adaptive policy report")?;
+        ensure!(
+            report.approved == policy.limit.get()
+                && report.min_limit >= 2
+                && report.max_limit <= report.approved
+                && telemetry.peak_outstanding_payload_bytes <= report.byte_ceiling,
+            "Adaptive LAN credit bounds changed"
+        );
+        println!(
+            "BOUND_LAN_ADAPTIVE workload={} trial={} report={report:?}",
+            if case.dense { "dense" } else { "visual" },
+            case.trial
+        );
+    } else {
+        ensure!(
+            telemetry.adaptive.is_none(),
+            "Fixed LAN case unexpectedly adapted"
+        );
+    }
     println!(
         "BOUND_LAN_HOST_TELEMETRY workload={} protocol={} pacing={} window={} trial={} records={} acks={} peak_records={} peak_payload_bytes={} capture_wait={:?} write={:?} issue_to_ack_read={:?} write_start_to_ack_read={:?} ack_queue={:?} credit_wait={:?} quic_rtt={:?} quic_sent_packets_delta={} quic_lost_packets_delta={} quic_sent_bytes_delta={} quic_lost_bytes_delta={} path_changes={} path_gaps={} counter_resets={} timing_anomalies={}",
         if case.dense { "dense" } else { "visual" },
@@ -399,12 +403,12 @@ async fn host_case(
     let elapsed = start.elapsed();
     let cpu = resources.read()?.saturating_sub(resources.start_cpu_ms);
     ensure!(
-        stats.frames == LAN_RECORDS && stats.repeats == 0 && stats.no_updates == 0,
+        stats.frames == case.records && stats.repeats == 0 && stats.no_updates == 0,
         "Incomplete LAN send"
     );
     ensure!(
         stats.media_bytes
-            == (0..LAN_RECORDS)
+            == (0..case.records)
                 .map(|i| frames[i % FIXTURES].payload.len() as u64)
                 .sum::<u64>(),
         "LAN sender byte count differs"
@@ -438,10 +442,10 @@ async fn viewer_case(
     let mut surface = PresentationSurface::default();
     let mut held: Option<Snapshot> = None;
     let mut verified: [Option<Vec<u8>>; FIXTURES] = std::array::from_fn(|_| None);
-    let mut decode_times = Vec::with_capacity(LAN_RECORDS);
-    let mut stage_times = [(); 6].map(|_| Vec::with_capacity(LAN_RECORDS));
+    let mut decode_times = Vec::with_capacity(case.records);
+    let mut stage_times = [(); 6].map(|_| Vec::with_capacity(case.records));
     let mut split_records = 0usize;
-    let mut completions = Vec::with_capacity(LAN_RECORDS);
+    let mut completions = Vec::with_capacity(case.records);
     let mut resources = Resources::new()?;
     let mut bytes = 0u64;
     let recycle = RefCell::new(Vec::new());
@@ -458,7 +462,7 @@ async fn viewer_case(
                 let result = (|| -> Result<()> {
                     let index = completions.len();
                     ensure!(
-                        index < LAN_RECORDS
+                        index < case.records
                             && frame.sequence == index + 1
                             && frame.config == config
                             && frame.binding == Some(expected_binding),
@@ -549,9 +553,9 @@ async fn viewer_case(
     let elapsed = start.elapsed();
     let cpu = resources.read()?.saturating_sub(resources.start_cpu_ms);
     ensure!(
-        stats.frames == LAN_RECORDS
+        stats.frames == case.records
             && stats.media_bytes == bytes
-            && completions.len() == LAN_RECORDS
+            && completions.len() == case.records
             && stats.repeats == 0
             && stats.no_updates == 0,
         "Incomplete LAN receive"
@@ -595,7 +599,7 @@ async fn viewer_case(
         if case.policy.parallel { "v14" } else { "v13" },
         case.policy.limit.get(),
         case.trial,
-        (LAN_RECORDS - 1) as f64 / active.as_secs_f64()
+        (case.records - 1) as f64 / active.as_secs_f64()
     );
     Ok(())
 }
@@ -637,6 +641,7 @@ async fn bound_jpeg_bilateral_lan_comparison() -> Result<()> {
         address: settings.local,
         port: settings.port,
         precise: settings.precise,
+        adaptive_comparison: settings.adaptive_comparison,
         visual: frames.as_ref().map_or_else(Vec::new, |f| reference(&f[0])),
         dense: frames.as_ref().map_or_else(Vec::new, |f| reference(&f[1])),
     };
@@ -644,7 +649,7 @@ async fn bound_jpeg_bilateral_lan_comparison() -> Result<()> {
         publish_card(&settings.directory, &card)?;
         let peer = await_peer(&settings, identities).await?;
         let peer_ids = validate_peer(&settings, identities, &peer)?;
-        for case in cases(settings.precise) {
+        for case in cases(settings.precise, settings.adaptive_comparison) {
             let index = usize::from(case.policy.parallel);
             let peer_id = peer_ids[index];
             let endpoint = if case.policy.parallel {
@@ -686,8 +691,14 @@ async fn bound_jpeg_bilateral_lan_comparison() -> Result<()> {
     parallel.close().await;
     result?;
     println!(
-        "BOUND_LAN_PASS role={:?} cases=20 records=1200 scope=generated_preencoded_jpeg_not_physical_kvm",
-        settings.role
+        "BOUND_LAN_PASS role={:?} cases={} records={} scope=generated_preencoded_jpeg_not_physical_kvm",
+        settings.role,
+        if settings.adaptive_comparison { 12 } else { 20 },
+        if settings.adaptive_comparison {
+            12 * ADAPTIVE_RECORDS
+        } else {
+            20 * LAN_RECORDS
+        }
     );
     Ok(())
 }
@@ -700,6 +711,7 @@ fn lan_public_card_pins_distinct_protocol_identities_and_exact_route() -> Result
         remote: Ipv4Addr::new(192, 168, 10, 2),
         port: 45940,
         precise: false,
+        adaptive_comparison: false,
         directory: PathBuf::new(),
     };
     let local = [
@@ -716,6 +728,7 @@ fn lan_public_card_pins_distinct_protocol_identities_and_exact_route() -> Result
         address: settings.remote,
         port: settings.port,
         precise: settings.precise,
+        adaptive_comparison: settings.adaptive_comparison,
         visual: Vec::new(),
         dense: Vec::new(),
     };

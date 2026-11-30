@@ -90,6 +90,9 @@ pub(crate) struct Args {
     /// Local maximum unacknowledged v14 records (1-8); default preserves wire ceiling.
     #[arg(long, requires = "parallel_media", value_parser=clap::value_parser!(u8).range(1..=8))]
     media_window: Option<u8>,
+    /// Opt in to measured v14 credit adaptation (starts at two, never exceeds --media-window).
+    #[arg(long, requires = "parallel_media")]
+    adaptive_media_window: bool,
     /// Use a private native high-resolution timer (Windows wgc-preview).
     #[arg(long, requires = "parallel_media")]
     precise_pacing: bool,

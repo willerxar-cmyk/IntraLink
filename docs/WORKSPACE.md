@@ -209,3 +209,15 @@ restart_preflight_comparison compares actual prior ordering and new
 ordering on the same real generated JPEG, verifies every decoded
 pixel, and reports eliminated header timing separately from total
 decode. No claim of entropy decode acceleration from preflight alone.
+
+## Explicit adaptive receipt window
+
+The combined CLIENT offers an experimental --adaptive-media-window
+only with direct bound v14 JPEG, visible review and ceiling >=2.
+The local sender may admit fewer records and reserves maximum payload
+extent. The BASE requires no new wire negotiation; the existing
+decode-before-ACK fence remains. Fixed limits, input/3 authority,
+capture lease, stop and join behavior remain. A local reduction never
+invalidates previously sent records or causes speculative ACKs.
+Direct screen transport selection is separated from native capture
+and input ownership to keep modules small.

@@ -24,6 +24,7 @@ impl Args {
             bound_display: true,
             parallel_media: false,
             media_window: None,
+            adaptive_media_window: false,
             precise_pacing: false,
             capture: CaptureBackend::Wgc,
             seconds: 300,
@@ -59,6 +60,10 @@ impl Args {
             .map(LocalCreditLimit::new)
             .unwrap_or(Some(LocalCreditLimit::MAX))
             .context("Invalid local media window")?;
+        ensure!(
+            !self.adaptive_media_window || (self.parallel_media && window.get() >= 2),
+            "Adaptive media window requires parallel media and a maximum of at least two"
+        );
         ensure!(
             !self.parallel_media
                 || (self.bound_display
@@ -149,6 +154,7 @@ impl Args {
                 binding: None,
                 parallel_media: self.parallel_media,
                 window,
+                adaptive_window: self.adaptive_media_window,
                 precise_pacing: self.precise_pacing,
                 identity,
                 config,
@@ -209,8 +215,13 @@ impl Args {
             },
             if self.parallel_media {
                 format!(
-                    " / WIN {}{}",
+                    " / WIN {}{}{}",
                     window.get(),
+                    if self.adaptive_media_window {
+                        " AUTO (2-MAX)"
+                    } else {
+                        ""
+                    },
                     if self.precise_pacing {
                         " / PRECISE"
                     } else {

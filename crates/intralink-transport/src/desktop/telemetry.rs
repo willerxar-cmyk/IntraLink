@@ -67,6 +67,7 @@ impl Timing {
 /// or physical rendering. QUIC RTT is sampled separately.
 #[derive(Debug, Default, Clone, PartialEq, Eq)]
 pub struct HostMediaTelemetry {
+    pub adaptive: Option<AdaptiveCreditSummary>,
     pub records: usize,
     pub acknowledgments: usize,
     pub peak_outstanding_records: usize,
@@ -96,6 +97,7 @@ struct Pending {
 
 #[derive(Default)]
 pub(super) struct Monitor {
+    adaptive: Option<adaptive_credit::Controller>,
     pending: VecDeque<Pending>,
     bytes: usize,
     records: usize,
@@ -118,6 +120,38 @@ pub(super) struct Monitor {
 }
 
 impl Monitor {
+    pub(super) fn enable_adaptive(&mut self, approved: usize, fps: u32) -> Result<()> {
+        ensure!(
+            self.records == 0 && self.adaptive.is_none(),
+            "Adaptive policy must start before capture"
+        );
+        self.adaptive = Some(
+            adaptive_credit::Controller::new(
+                approved,
+                fps,
+                intralink_core::desktop::MAX_FRAME_BYTES,
+            )
+            .context("Invalid adaptive media window")?,
+        );
+        Ok(())
+    }
+
+    pub(super) fn adaptive_enabled(&self) -> bool {
+        self.adaptive.is_some()
+    }
+
+    pub(super) fn allows(&self, credit: &CreditWindow) -> bool {
+        self.adaptive
+            .as_ref()
+            .is_none_or(|policy| policy.allows(credit.outstanding(), self.bytes))
+    }
+
+    pub(super) fn freeze_adaptive(&mut self) {
+        if let Some(policy) = &mut self.adaptive {
+            policy.freeze();
+        }
+    }
+
     pub(super) fn sent(
         &mut self,
         issued: Instant,
@@ -139,6 +173,16 @@ impl Monitor {
             .observe(captured.saturating_duration_since(issued));
         self.write
             .observe(written.saturating_duration_since(writing));
+        if let Some(policy) = &self.adaptive {
+            ensure!(
+                policy.allows(self.pending.len(), self.bytes),
+                "Adaptive admission exceeded"
+            );
+            ensure!(
+                bytes <= intralink_core::desktop::MAX_FRAME_BYTES,
+                "Adaptive payload reservation exceeded"
+            );
+        }
         self.bytes += bytes;
         self.pending.push_back(Pending {
             issued,
@@ -166,6 +210,16 @@ impl Monitor {
         );
         self.bytes -= pending.bytes;
         self.acks += 1;
+        if let Some(policy) = &mut self.adaptive {
+            let age = arrived
+                .and_then(|t| t.checked_duration_since(pending.writing))
+                .map(|d| d.as_micros().min(u64::MAX as u128) as u64);
+            policy.ack(
+                credit.priority() == ViewPriority::Foreground,
+                pending.bytes != 0,
+                age,
+            );
+        }
         let Some(arrived) = arrived else {
             self.anomalies += 1;
             return Ok(());
@@ -186,7 +240,13 @@ impl Monitor {
     }
 
     pub(super) fn waited(&mut self, start: Instant) {
-        self.credit_wait.observe(start.elapsed());
+        let elapsed = start.elapsed();
+        self.credit_wait.observe(elapsed);
+        if let Some(policy) = &mut self.adaptive
+            && policy.record_limited(self.pending.len(), self.bytes)
+        {
+            policy.waited(elapsed.as_micros().min(u64::MAX as u128) as u64);
+        }
     }
 
     /// Only the unique selected IP path contributes. Never infer counter
@@ -201,6 +261,15 @@ impl Monitor {
                 None
             }
         });
+        if let Some(policy) = &mut self.adaptive {
+            let changed = self
+                .previous_path
+                .is_some_and(|(old, _)| sample.is_none_or(|(id, _)| id != old));
+            policy.path(
+                sample.map(|(_, stats)| stats.rtt.as_micros().min(u64::MAX as u128) as u64),
+                changed,
+            );
+        }
         if let Some((id, stats)) = sample {
             self.rtt.observe(stats.rtt);
             if let Some((previous_id, old)) = self.previous_path {
@@ -234,6 +303,10 @@ impl Monitor {
             "Observed receipts were not fully drained"
         );
         Ok(HostMediaTelemetry {
+            adaptive: self
+                .adaptive
+                .as_ref()
+                .map(adaptive_credit::Controller::summary),
             records: self.records,
             acknowledgments: self.acks,
             peak_outstanding_records: self.peak_records,
@@ -351,7 +424,7 @@ mod tests {
     {
         use intralink_core::display_geometry::Display;
         use intralink_core::media::JPEG_TAG;
-        for parallel in [false, true] {
+        for (parallel, adaptive) in [(false, false), (true, false), (true, true)] {
             let host_key = SecretKey::generate();
             let viewer_key = SecretKey::generate();
             let host = if parallel {
@@ -377,7 +450,7 @@ mod tests {
                 },
             )
             .unwrap();
-            let limit = if parallel {
+            let limit = if parallel && !adaptive {
                 LocalCreditLimit::new(2).unwrap()
             } else {
                 LocalCreditLimit::MAX
@@ -386,11 +459,15 @@ mod tests {
                 binding,
                 parallel,
                 limit,
+                adaptive,
             };
             let (source, mut requests) = mpsc::channel::<CaptureRequest>(1);
             let producer = async {
                 for seq in 1..=12 {
                     let request = requests.recv().await.context("Missing capture")?;
+                    if adaptive {
+                        assert_eq!(request.receipt_pressure, ReceiptPressure::Neutral);
+                    }
                     let capture = if seq == 2 {
                         Capture::Repeat(Vec::new())
                     } else if seq == 3 {
@@ -455,11 +532,89 @@ mod tests {
             assert!(report.issue_to_ack_read.max_us >= 100_000);
             assert!(report.quic_rtt.count > 0);
             assert_eq!(report.timing_anomalies, 0);
+            if adaptive {
+                let policy = report.adaptive.context("Missing adaptive result")?;
+                assert_eq!(policy.approved, 8);
+                assert_eq!(policy.final_limit, 2);
+                assert_eq!(policy.increases, 0);
+                assert_eq!(report.peak_outstanding_records, 2);
+                assert!(report.peak_outstanding_payload_bytes <= policy.byte_ceiling);
+            } else {
+                assert!(report.adaptive.is_none());
+            }
             if parallel {
                 assert_eq!(report.peak_outstanding_records, 2);
                 assert!(report.credit_wait.count > 0);
             }
         }
+        Ok(())
+    }
+    #[test]
+    fn adaptive_reduction_preserves_valid_outstanding_receipts() -> Result<()> {
+        let mut credit = CreditWindow::default();
+        let mut monitor = Monitor::default();
+        monitor.enable_adaptive(8, 60)?;
+        let policy = monitor.adaptive.as_mut().unwrap();
+        policy.path(Some(10_000), false);
+        for _ in 0..32 {
+            policy.waited(6_000);
+            policy.ack(true, true, Some(20_000));
+        }
+        assert_eq!(policy.summary().final_limit, 3);
+        let now = Instant::now();
+        for _ in 0..3 {
+            assert!(monitor.allows(&credit));
+            assert!(credit.record_sent());
+            monitor.sent(now, now, now, now, 100, &credit)?;
+        }
+        assert!(!monitor.allows(&credit));
+        monitor.adaptive.as_mut().unwrap().path(None, true);
+        assert_eq!(credit.outstanding(), 3);
+        assert!(!monitor.allows(&credit));
+        assert!(
+            receipts::acknowledge(
+                &mut credit,
+                receipts::Receipt {
+                    bytes: ack(2).unwrap(),
+                    arrived: Some(now),
+                },
+                Some(&mut monitor)
+            )
+            .is_err()
+        );
+        assert_eq!(credit.outstanding(), 3);
+        receipts::acknowledge(
+            &mut credit,
+            receipts::Receipt {
+                bytes: ack(1).unwrap(),
+                arrived: Some(now),
+            },
+            Some(&mut monitor),
+        )?;
+        assert_eq!(credit.outstanding(), 2);
+        assert!(!monitor.allows(&credit));
+        receipts::acknowledge(
+            &mut credit,
+            receipts::Receipt {
+                bytes: ack(2).unwrap(),
+                arrived: Some(now),
+            },
+            Some(&mut monitor),
+        )?;
+        assert!(monitor.allows(&credit));
+        receipts::acknowledge(
+            &mut credit,
+            receipts::Receipt {
+                bytes: ack(3).unwrap(),
+                arrived: Some(now),
+            },
+            Some(&mut monitor),
+        )?;
+        let report = monitor.finish()?;
+        assert_eq!(report.records, 3);
+        assert_eq!(report.acknowledgments, 3);
+        assert_eq!(report.peak_outstanding_payload_bytes, 300);
+        assert_eq!(report.adaptive.unwrap().path_resets, 1);
         Ok(())
     }
 }

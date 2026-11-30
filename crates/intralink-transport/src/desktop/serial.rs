@@ -31,11 +31,15 @@ pub(super) async fn stream<W: PacerWait>(
     let mut stats = Stats::default();
     let mut buffer = Vec::new();
     let mut credit = CreditWindow::with_limit(binding.map_or(Default::default(), |b| b.limit));
+    let adaptive = monitor.as_ref().is_some_and(|m| m.adaptive_enabled());
     while stats.records() < config.max_frames() && Instant::now() < deadline {
         crate::native_peer::check(admission, connection)?;
         receipts::drain(&mut credit, receipt_rx, monitor.as_deref_mut())?;
-        let credit_wait = !credit.has_credit();
-        if credit_wait {
+        let allowed = |credit: &CreditWindow, monitor: Option<&telemetry::Monitor>| {
+            credit.has_credit() && monitor.is_none_or(|m| m.allows(credit))
+        };
+        let credit_wait = !allowed(&credit, monitor.as_deref());
+        while !allowed(&credit, monitor.as_deref()) {
             let wait_started = monitor.as_ref().map(|_| Instant::now());
             let remaining = deadline.saturating_duration_since(Instant::now());
             if remaining.is_zero() {
@@ -47,15 +51,23 @@ pub(super) async fn stream<W: PacerWait>(
                 .await
                 .context("Desktop receipt window stalled")?
                 .context("Desktop receipt stream closed")?;
-            receipts::acknowledge(&mut credit, received, monitor.as_deref_mut())?;
             if let (Some(monitor), Some(started)) = (monitor.as_deref_mut(), wait_started) {
                 monitor.waited(started);
             }
+            receipts::acknowledge(&mut credit, received, monitor.as_deref_mut())?;
             receipts::drain(&mut credit, receipt_rx, monitor.as_deref_mut())?;
         }
         // A full window remains a pressure observation, but a newer
         // background receipt overrides quality adaptation.
-        let receipt_pressure = receipts::pressure(&credit, credit_wait);
+        if !allowed(&credit, monitor.as_deref()) {
+            break;
+        }
+        let receipt_pressure = if adaptive {
+            // Deliberate admission throttling must not train codec quality.
+            ReceiptPressure::Neutral
+        } else {
+            receipts::pressure(&credit, credit_wait)
+        };
         let started = Instant::now();
         let remaining = deadline.saturating_duration_since(started);
         if remaining.is_zero() {

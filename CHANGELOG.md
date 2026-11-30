@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased - Explicit adaptive v14 local credit admission
+
+- Add opt-in adaptive credit admission for direct bound v14 JPEG CLIENTs on Windows/X11, retaining the original ordered ledger, reviewed maximum, byte reservation, decode fence and fixed defaults.
+- Use bounded local ACK/RTT and record-limited wait evidence with hysteresis, path/background reset and final drain freeze.
+- Extend the real bilateral JPEG diagnostic with longer fixed8/fixed2/adaptive8 comparisons and controller summaries.
+
 ## Unreleased - Observe ordered media receipts and refine checked JPEG decode
 
 - Add opt-in local v13/v14 host receipt, queue, credit, transfer and selected-path RTT/counter metrics, without changing wire or authority.

@@ -64,6 +64,9 @@ pub(crate) struct Args {
     /// Local maximum unacknowledged v14 records (1-8); default preserves wire ceiling.
     #[arg(long, requires = "parallel_media", value_parser=clap::value_parser!(u8).range(1..=8))]
     media_window: Option<u8>,
+    /// Opt in to measured v14 credit adaptation (starts at two, never exceeds --media-window).
+    #[arg(long, requires = "parallel_media")]
+    adaptive_media_window: bool,
     /// Snapshot uses the verified native X11 root, not an alternate backend.
     #[arg(long, value_enum, default_value = "snapshot")]
     capture: CaptureBackend,
@@ -405,6 +408,7 @@ impl Args {
             bound_display: true,
             parallel_media: false,
             media_window: None,
+            adaptive_media_window: false,
             capture: CaptureBackend::Snapshot,
             seconds: 300,
             fps: 60,
@@ -432,6 +436,10 @@ impl Args {
             .map(LocalCreditLimit::new)
             .unwrap_or(Some(LocalCreditLimit::MAX))
             .context("Invalid local media window")?;
+        ensure!(
+            !self.adaptive_media_window || (self.parallel_media && window.get() >= 2),
+            "Adaptive media window requires parallel media and a maximum of at least two"
+        );
         ensure!(
             !self.parallel_media
                 || (self.bound_display
@@ -568,7 +576,15 @@ impl Args {
                     },
                     portal.label(),
                     if self.parallel_media {
-                        format!(" / WIN {}", window.get())
+                        format!(
+                            " / WIN {}{}",
+                            window.get(),
+                            if self.adaptive_media_window {
+                                " AUTO (2-MAX)"
+                            } else {
+                                ""
+                            }
+                        )
                     } else {
                         String::new()
                     }
@@ -605,6 +621,7 @@ impl Args {
             binding: Some(binding),
             parallel_media: self.parallel_media,
             window,
+            adaptive_window: self.adaptive_media_window,
             precise_pacing: false,
             config,
             protocol: ViewProtocol::Bounded,

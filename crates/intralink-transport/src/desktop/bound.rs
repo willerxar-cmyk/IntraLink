@@ -7,6 +7,7 @@ pub(super) struct BoundSession<'a> {
     pub binding: DisplayBinding,
     pub parallel: bool,
     pub limit: LocalCreditLimit,
+    pub adaptive: bool,
     pub observation: Option<&'a std::sync::Mutex<Option<HostMediaTelemetry>>>,
 }
 
@@ -94,6 +95,7 @@ pub async fn serve_parallel_bound_view_with_waiter<W: PacerWait>(
             binding,
             parallel: true,
             limit,
+            adaptive: false,
             observation: None,
         }),
     ))
@@ -120,6 +122,7 @@ pub struct BoundHostPolicy {
     pub binding: DisplayBinding,
     pub parallel: bool,
     pub limit: LocalCreditLimit,
+    pub adaptive: bool,
 }
 
 /// Return bounded host timing and path observations only after successful End.
@@ -149,6 +152,10 @@ pub async fn serve_bound_view_observed_with_waiter<W: PacerWait>(
     policy: BoundHostPolicy,
     waiter: &mut W,
 ) -> Result<(Stats, HostMediaTelemetry)> {
+    ensure!(
+        !policy.adaptive || (policy.parallel && policy.limit.get() >= 2),
+        "Adaptive media window requires parallel media and a maximum of at least two"
+    );
     if policy.parallel {
         require_parallel_host(endpoint, config)?;
     } else {
@@ -169,6 +176,7 @@ pub async fn serve_bound_view_observed_with_waiter<W: PacerWait>(
             binding: policy.binding,
             parallel: policy.parallel,
             limit: policy.limit,
+            adaptive: policy.adaptive,
             observation: Some(&observation),
         }),
     ))
@@ -214,6 +222,7 @@ pub async fn serve_bound_view_with_waiter<W: PacerWait>(
             binding,
             parallel: false,
             limit: LocalCreditLimit::MAX,
+            adaptive: false,
             observation: None,
         }),
     ))
@@ -240,6 +249,7 @@ pub async fn serve_bound_connection(
             binding,
             parallel: false,
             limit: LocalCreditLimit::MAX,
+            adaptive: false,
             observation: None,
         }),
     ))

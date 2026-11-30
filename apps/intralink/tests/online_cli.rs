@@ -621,7 +621,31 @@ fn local_parallel_media_window_is_explicit_bounded_and_unattended_review_fails()
     assert!(help.status.success());
     let help = String::from_utf8_lossy(&help.stdout);
     assert!(help.contains("--media-window"));
+    assert!(help.contains("--adaptive-media-window"));
     let mut cases = vec![
+        (vec!["--adaptive-media-window"], "--parallel-media"),
+        (
+            vec![
+                "--parallel-media",
+                "--adaptive-media-window",
+                "--media-window",
+                "1",
+            ],
+            "maximum of at least two",
+        ),
+        (
+            vec![
+                "--parallel-media",
+                "--adaptive-media-window",
+                "--media-window",
+                "2",
+            ],
+            "interactive graphical terminal",
+        ),
+        (
+            vec!["--parallel-media", "--adaptive-media-window"],
+            "interactive graphical terminal",
+        ),
         (vec!["--media-window", "2"], "--parallel-media"),
         (
             vec!["--parallel-media", "--media-window", "0"],

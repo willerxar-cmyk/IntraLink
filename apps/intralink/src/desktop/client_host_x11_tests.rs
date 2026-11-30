@@ -145,6 +145,7 @@ async fn scenario(input_first: bool, routed: bool, parallel: bool) -> Result<()>
         } else {
             LocalCreditLimit::MAX
         },
+        adaptive_window: parallel,
         precise_pacing: false,
         observed,
         binding: Some(binding),

@@ -183,6 +183,7 @@ async fn scenario(
             } else {
                 LocalCreditLimit::MAX
             },
+            adaptive_window: precise,
             precise_pacing: precise,
             observed,
             binding,

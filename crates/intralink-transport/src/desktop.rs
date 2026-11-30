@@ -113,11 +113,13 @@ pub use bound::{
 };
 mod parallel_media;
 pub use parallel_media::PARALLEL_VIEW_ALPN;
+mod adaptive_credit;
 mod handshake;
 mod pipeline;
 mod profile;
 mod receipts;
 mod serial;
+pub use adaptive_credit::AdaptiveCreditSummary;
 mod telemetry;
 pub use profile::ViewMode;
 use profile::{MediaFrame, RequestedMode, SessionProfile};
@@ -360,6 +362,18 @@ async fn serve_media_connection<W: PacerWait>(
         let stream = async {
             crate::native_peer::check(admission, &connection)?;
             let mut monitor = observed.then(telemetry::Monitor::default);
+            if let Some(bound) = binding.filter(|b| b.adaptive) {
+                monitor
+                    .as_mut()
+                    .context("Missing adaptive observation")?
+                    .enable_adaptive(
+                        bound.limit.get(),
+                        config
+                            .desktop_config()
+                            .context("Missing desktop profile")?
+                            .fps(),
+                    )?;
+            }
             if let Some(monitor) = &mut monitor {
                 monitor.sample_path(&connection);
             }
@@ -387,6 +401,9 @@ async fn serve_media_connection<W: PacerWait>(
                 )
                 .await?
             };
+            if let Some(monitor) = &mut monitor {
+                monitor.freeze_adaptive();
+            }
             // No new capture after the deadline. Drain the remaining receipts
             // under a single cleanup budget rather than one timeout per record.
             // Keep the local capture channel alive until transport cleanup ends.

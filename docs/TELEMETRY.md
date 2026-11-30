@@ -205,3 +205,28 @@ A zero field can mean a skipped stage or sub-microsecond operation;
 full-header zero in recognized split mode is expected. These are not
 GPU or native rendering times. Preserve raw logs and compare repeated
 same-direction cases.
+
+## Adaptive local credit summary
+
+The observed bound host API returns an optional AdaptiveCreditSummary
+for adaptive sessions: immutable approved cap, initial/final/min/max
+limits, logical byte ceiling, increase/decrease counts, path and
+background reset observations, valid training samples and completed
+epochs. Fixed sessions return None. Counts are local, bounded memory,
+and finalized before End drain can train the policy. The host
+records only validated ordered receipts. Path change and missing RTT
+reset confidence; selected-path estimates are distinct from ACK age.
+The adaptive policy uses an additional byte reservation gate; waiting
+for bytes alone never trains record-window growth.
+
+The bilateral generated JPEG diagnostic supports
+INTRALINK_LAN_ADAPTIVE_COMPARISON=1 on both peers. The public card
+validates this selection. This replaces the old 60-record matrix
+with fixed8, fixed2, adaptive max8, all v14, 180 changed records per
+case, two workloads and two reversed repetitions, 12 cases and 2160
+records per direction. BOUND_LAN_ADAPTIVE reports the controller summary
+only for adaptive trials; BOUND_LAN_RESULT includes adaptive=true/false.
+Existing per-case host and viewer telemetry, byte/sequence validation,
+CPU/RSS and complete-second reporting remain. Compare same direction,
+workload and pacing; no native capture/presentation or claim about
+general Internet performance. Both sides must use matching fresh cards.
