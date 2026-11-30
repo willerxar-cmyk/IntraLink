@@ -12,6 +12,9 @@ use tokio::time::Instant;
 #[path = "recovery_v15_alpn_tests.rs"]
 mod alpn_tests;
 #[cfg(test)]
+#[path = "recovery_v15_continuous_lab.rs"]
+mod continuous_lab;
+#[cfg(test)]
 #[path = "recovery_v15_quic.rs"]
 mod quic;
 #[path = "recovery_v15_receive.rs"]
