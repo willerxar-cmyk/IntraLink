@@ -961,3 +961,8 @@ The test-only asynchronous striped profile 0x1527 owns independent secondary rea
 ### 2026-11-30 — asynchronous retirement boundary and copy ownership
 
 Test-only profile 0x1529 observes an actual secondary boundary FIN/reset, joins both lane workers, validates exact context-bound retirement and echo, permits only assigned missing secondary repairs after primary completion, and never reactivates the secondary. Local fault injection waits for prior pair receipts; partial framing remains terminal, and the sender distinguishes local boundary loss from partial payload. Independent hostile-peer/long-loss/resource containment gates remain open. RAII copied-payload limits exclude metadata, headers, allocator/QUIC/OS/RSS. No production ALPN, codec or permission change.
+
+
+### 2026-11-30 — observed STOP hostile-peer gate (experimental)
+
+Profile 0x152c requires both independently observed exact secondary QUIC STOP and an exact context-bound retirement at an admitted full-window pair boundary. Independent raw peers verify terminal rejection of early retirement, wrong receipt/context/oldest/lane/mask/epoch, duplicate repair, repeated retirement, partial data, primary reset, wrong retirement echo and corrupt repair. Valid first repair is not replayed; corrupt bytes never receive a validated receipt. These are bounded generated fixture scenarios, not comprehensive hostile product qualification or proof of arbitrary physical failure recovery. See benchmarks/desktop-wan-v15-adversarial-20261130.txt. No production ALPN or grant change.

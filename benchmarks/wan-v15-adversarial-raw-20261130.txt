@@ -1,0 +1,188 @@
+# Raw RDC output: observed v15 hostile-peer qualification, a4b8a89dfc02ab7d78a7d3be03cd5d453a567f50
+Ephemeral endpoint IDs and command lines omitted. All timestamps local per role.
+
+## Linux targeted PID=1104483
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 21.47s
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 30.73s
+test recovery_v15::async_striped::adversary::async_striped_independent_receiver_rejects_hostile_feedback ... ASYNC_RAW_FEEDBACK_REJECT EarlyStop receipts=0 repairs=0 reason=Observed retirement outside admitted pair boundary
+ASYNC_RAW_FEEDBACK_REJECT WrongReceipt receipts=0 repairs=0 reason=Wrong async ordered receipt
+ASYNC_RAW_FEEDBACK_REJECT PartialReceipt receipts=0 repairs=0 reason=stream finished early (17 bytes read)
+ASYNC_RAW_FEEDBACK_REJECT SilentReceipt receipts=0 repairs=0 reason=Async receipt or repair deadline: deadline has elapsed
+ASYNC_RAW_FEEDBACK_REJECT WrongContext receipts=7 repairs=0 reason=Invalid v15 wire envelope or session
+ASYNC_RAW_FEEDBACK_REJECT WrongOldest receipts=7 repairs=0 reason=Invalid v15 wire envelope or session
+ASYNC_RAW_FEEDBACK_REJECT WrongLane receipts=7 repairs=0 reason=Invalid v15 wire envelope or session
+ASYNC_RAW_FEEDBACK_REJECT WrongMask receipts=7 repairs=0 reason=Wrong asynchronous selective repair request
+ASYNC_RAW_FEEDBACK_REJECT WrongEpoch receipts=7 repairs=0 reason=Wrong asynchronous selective repair request
+ASYNC_RAW_FEEDBACK_REJECT DuplicateRepair receipts=7 repairs=1 reason=Invalid or repeated v15 repair request
+ASYNC_RAW_FEEDBACK_REJECT RepeatedRetirement receipts=7 repairs=0 reason=Unexpected or repeated asynchronous retirement
+test recovery_v15::async_striped::adversary::async_striped_independent_sender_rejects_hostile_data ... ASYNC_RAW_DATA_REJECT WrongPrimaryContext receipts=0 repairs=0 reason=Invalid v15 wire envelope or session
+ASYNC_RAW_DATA_REJECT PrimaryReset receipts=0 repairs=0 reason=stream reset by peer: error 19
+ASYNC_RAW_DATA_REJECT WrongSecondaryIndex receipts=1 repairs=0 reason=connection lost: closed
+ASYNC_RAW_DATA_REJECT PartialSecondaryHeader receipts=1 repairs=0 reason=connection lost: closed
+ASYNC_RAW_DATA_REJECT PartialSecondaryPayload receipts=1 repairs=0 reason=connection lost: closed
+ASYNC_RAW_DATA_REJECT WrongRetirementEcho receipts=7 repairs=0 reason=Wrong asynchronous retirement echo
+ASYNC_RAW_DATA_REJECT WrongRepairPayload receipts=7 repairs=1 reason=Exact ordered codec fixture validation
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 218 filtered out; finished in 3.93s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 7 filtered out; finished in 0.00s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 2 filtered out; finished in 0.00s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 3 filtered out; finished in 0.00s
+✅ Process completed with exit code 0 (runtime: 60.21s)
+
+## Windows targeted PID=12932
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 11.64s
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 39.20s
+test recovery_v15::async_striped::adversary::async_striped_independent_receiver_rejects_hostile_feedback ... ASYNC_RAW_FEEDBACK_REJECT EarlyStop receipts=0 repairs=0 reason=Observed retirement outside admitted pair boundary
+ASYNC_RAW_FEEDBACK_REJECT WrongReceipt receipts=0 repairs=0 reason=Wrong async ordered receipt
+ASYNC_RAW_FEEDBACK_REJECT PartialReceipt receipts=0 repairs=0 reason=stream finished early (17 bytes read)
+ASYNC_RAW_FEEDBACK_REJECT SilentReceipt receipts=0 repairs=0 reason=Async receipt or repair deadline: deadline has elapsed
+ASYNC_RAW_FEEDBACK_REJECT WrongContext receipts=7 repairs=0 reason=Invalid v15 wire envelope or session
+ASYNC_RAW_FEEDBACK_REJECT WrongOldest receipts=7 repairs=0 reason=Invalid v15 wire envelope or session
+ASYNC_RAW_FEEDBACK_REJECT WrongLane receipts=7 repairs=0 reason=Invalid v15 wire envelope or session
+ASYNC_RAW_FEEDBACK_REJECT WrongMask receipts=7 repairs=0 reason=Wrong asynchronous selective repair request
+ASYNC_RAW_FEEDBACK_REJECT WrongEpoch receipts=7 repairs=0 reason=Wrong asynchronous selective repair request
+ASYNC_RAW_FEEDBACK_REJECT DuplicateRepair receipts=7 repairs=1 reason=Invalid or repeated v15 repair request
+ASYNC_RAW_FEEDBACK_REJECT RepeatedRetirement receipts=7 repairs=0 reason=Unexpected or repeated asynchronous retirement
+test recovery_v15::async_striped::adversary::async_striped_independent_sender_rejects_hostile_data ... ASYNC_RAW_DATA_REJECT WrongPrimaryContext receipts=0 repairs=0 reason=Invalid v15 wire envelope or session
+ASYNC_RAW_DATA_REJECT PrimaryReset receipts=0 repairs=0 reason=stream reset by peer: error 19
+ASYNC_RAW_DATA_REJECT WrongSecondaryIndex receipts=1 repairs=0 reason=Secondary worker ended early
+ASYNC_RAW_DATA_REJECT PartialSecondaryHeader receipts=1 repairs=0 reason=Lane queue closed
+ASYNC_RAW_DATA_REJECT PartialSecondaryPayload receipts=1 repairs=0 reason=Secondary worker ended early
+ASYNC_RAW_DATA_REJECT WrongRetirementEcho receipts=7 repairs=0 reason=Wrong asynchronous retirement echo
+ASYNC_RAW_DATA_REJECT WrongRepairPayload receipts=7 repairs=1 reason=Exact ordered codec fixture validation
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 218 filtered out; finished in 3.56s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 7 filtered out; finished in 0.00s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 2 filtered out; finished in 0.00s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 3 filtered out; finished in 0.00s
+✅ Process completed with exit code 0 (runtime: 55.20s)
+
+## Linux full v15 PID=1106571
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.41s
+test recovery_v15::async_striped::adversary::async_striped_independent_receiver_rejects_hostile_feedback ... ASYNC_RAW_FEEDBACK_REJECT EarlyStop receipts=0 repairs=0 reason=Observed retirement outside admitted pair boundary
+ASYNC_RAW_FEEDBACK_REJECT WrongReceipt receipts=0 repairs=0 reason=Wrong async ordered receipt
+ASYNC_RAW_FEEDBACK_REJECT PartialReceipt receipts=0 repairs=0 reason=stream finished early (17 bytes read)
+ASYNC_RAW_FEEDBACK_REJECT SilentReceipt receipts=0 repairs=0 reason=Async receipt or repair deadline: deadline has elapsed
+ASYNC_RAW_FEEDBACK_REJECT WrongContext receipts=7 repairs=0 reason=Invalid v15 wire envelope or session
+ASYNC_RAW_FEEDBACK_REJECT WrongOldest receipts=7 repairs=0 reason=Invalid v15 wire envelope or session
+ASYNC_RAW_FEEDBACK_REJECT WrongLane receipts=7 repairs=0 reason=Invalid v15 wire envelope or session
+ASYNC_RAW_FEEDBACK_REJECT WrongMask receipts=7 repairs=0 reason=Wrong asynchronous selective repair request
+ASYNC_RAW_FEEDBACK_REJECT WrongEpoch receipts=7 repairs=0 reason=Wrong asynchronous selective repair request
+ASYNC_RAW_FEEDBACK_REJECT DuplicateRepair receipts=7 repairs=1 reason=Invalid or repeated v15 repair request
+ASYNC_RAW_FEEDBACK_REJECT RepeatedRetirement receipts=7 repairs=0 reason=Unexpected or repeated asynchronous retirement
+test recovery_v15::async_striped::adversary::async_striped_independent_sender_rejects_hostile_data ... ASYNC_RAW_DATA_REJECT WrongPrimaryContext receipts=0 repairs=0 reason=Invalid v15 wire envelope or session
+ASYNC_RAW_DATA_REJECT PrimaryReset receipts=0 repairs=0 reason=stream reset by peer: error 19
+ASYNC_RAW_DATA_REJECT WrongSecondaryIndex receipts=1 repairs=0 reason=connection lost: closed
+ASYNC_RAW_DATA_REJECT PartialSecondaryHeader receipts=1 repairs=0 reason=connection lost: closed
+ASYNC_RAW_DATA_REJECT PartialSecondaryPayload receipts=1 repairs=0 reason=connection lost: closed
+ASYNC_RAW_DATA_REJECT WrongRetirementEcho receipts=7 repairs=0 reason=Wrong asynchronous retirement echo
+ASYNC_RAW_DATA_REJECT WrongRepairPayload receipts=7 repairs=1 reason=Exact ordered codec fixture validation
+test recovery_v15::async_striped::tests::async_striped_1200_records_bound_live_copies_and_keep_credit ... ASYNC_STRIPED_LONG records=1200 refills=1195 reordered=599 sender_copy_peak=65570 receiver_copy_peak=32785 copy_limit=196608 receiver_scratch=32768 logical_credit=131140 copies_released=true elapsed_ms=9086
+test recovery_v15::async_striped::tests::async_striped_boundary_fin_and_reset_repair_without_draining ... ASYNC_RECOVERY fault=FinAt(9) retired_at=8 repaired=4 repair_bytes=65570 post_retire_refills=13 receipts=24 joined=true
+ASYNC_RECOVERY fault=ResetAt(15) retired_at=14 repaired=4 repair_bytes=65570 post_retire_refills=7 receipts=24 joined=true
+test recovery_v15::async_striped::tests::async_striped_long_boundary_recovery_preserves_full_credit_and_exact_receipts ... ASYNC_LONG_RECOVERY fault=FinAt(101) records=1200 retired_at=100 repair_bytes=65570 post_retire_refills=1097 sender_copy_peak=65570 receiver_copy_peak=32785 elapsed_ms=8398
+ASYNC_LONG_RECOVERY fault=ResetAt(601) records=1200 retired_at=600 repair_bytes=65570 post_retire_refills=597 sender_copy_peak=65570 receiver_copy_peak=32785 elapsed_ms=8258
+ASYNC_LONG_RECOVERY fault=FinAt(1195) records=1200 retired_at=1194 repair_bytes=65570 post_retire_refills=3 sender_copy_peak=65570 receiver_copy_peak=32785 elapsed_ms=8088
+test recovery_v15::async_striped::tests::async_striped_long_partial_header_and_payload_remain_terminal ... ASYNC_LONG_TERMINAL fault=PartialHeaderAt(101) receipts=99 joined=true released=true
+ASYNC_LONG_TERMINAL fault=PartialPayloadAt(101) receipts=99 joined=true released=true
+test recovery_v15::async_striped::tests::async_striped_receiver_false_retirement_and_wrong_stop_are_terminal ... ASYNC_OBSERVED_REJECT action=FalseRetirementAt(101) sent_receipts=99 received_receipts=99 joined=true
+ASYNC_OBSERVED_REJECT action=WrongStopAt(101) sent_receipts=98 received_receipts=98 joined=true
+test recovery_v15::async_striped::tests::async_striped_receiver_stop_is_independently_observed_over_quic ... ASYNC_OBSERVED_STOP at=101 receipts=1200 repair_bytes=65570 post_retire_refills=1097 elapsed_ms=8398
+ASYNC_OBSERVED_STOP at=601 receipts=1200 repair_bytes=65570 post_retire_refills=597 elapsed_ms=8322
+ASYNC_OBSERVED_STOP at=1195 receipts=1200 repair_bytes=65570 post_retire_refills=3 elapsed_ms=8364
+test recovery_v15::async_striped::tests::async_striped_worker_failure_and_silence_join_without_success ... ASYNC_STRIPED_TERMINAL fault=WrongSequence sent_receipts=6 received_receipts=6 joined=true injected=true authority_released=true
+ASYNC_STRIPED_TERMINAL fault=Stall sent_receipts=7 received_receipts=7 joined=true injected=true authority_released=true
+test recovery_v15::async_striped::tests::async_striped_workers_reorder_across_records_and_join ... ASYNC_STRIPED_PASS records=24 refills=19 reordered=11 jobs=23 sender_queue_peak=4 receiver_queue_peak=2 joined=true
+test result: ok. 55 passed; 0 failed; 0 ignored; 0 measured; 165 filtered out; finished in 140.36s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 7 filtered out; finished in 0.00s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 2 filtered out; finished in 0.00s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 3 filtered out; finished in 0.00s
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.48s
+    Finished `release` profile [optimized] target(s) in 1m 17s
+224c59c3df835b4491d0ad54e8ec17e17ef2ddf00bd15c650ade54e60470c59b  /home/willer/IntraLink-qualification-pinned-target/release/examples/wan_v15_acceptance
+✅ Process completed with exit code 0 (runtime: 222.93s)
+
+## Windows full v15 PID=27128
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.41s
+test recovery_v15::async_striped::adversary::async_striped_independent_receiver_rejects_hostile_feedback ... ASYNC_RAW_FEEDBACK_REJECT EarlyStop receipts=0 repairs=0 reason=Observed retirement outside admitted pair boundary
+ASYNC_RAW_FEEDBACK_REJECT WrongReceipt receipts=0 repairs=0 reason=Wrong async ordered receipt
+ASYNC_RAW_FEEDBACK_REJECT PartialReceipt receipts=0 repairs=0 reason=stream finished early (17 bytes read)
+ASYNC_RAW_FEEDBACK_REJECT SilentReceipt receipts=0 repairs=0 reason=Async receipt or repair deadline: deadline has elapsed
+ASYNC_RAW_FEEDBACK_REJECT WrongContext receipts=7 repairs=0 reason=Invalid v15 wire envelope or session
+ASYNC_RAW_FEEDBACK_REJECT WrongOldest receipts=7 repairs=0 reason=Invalid v15 wire envelope or session
+ASYNC_RAW_FEEDBACK_REJECT WrongLane receipts=7 repairs=0 reason=Invalid v15 wire envelope or session
+ASYNC_RAW_FEEDBACK_REJECT WrongMask receipts=7 repairs=0 reason=Wrong asynchronous selective repair request
+ASYNC_RAW_FEEDBACK_REJECT WrongEpoch receipts=7 repairs=0 reason=Wrong asynchronous selective repair request
+ASYNC_RAW_FEEDBACK_REJECT DuplicateRepair receipts=7 repairs=1 reason=Invalid or repeated v15 repair request
+ASYNC_RAW_FEEDBACK_REJECT RepeatedRetirement receipts=7 repairs=0 reason=Unexpected or repeated asynchronous retirement
+test recovery_v15::async_striped::adversary::async_striped_independent_sender_rejects_hostile_data ... ASYNC_RAW_DATA_REJECT WrongPrimaryContext receipts=0 repairs=0 reason=Invalid v15 wire envelope or session
+ASYNC_RAW_DATA_REJECT PrimaryReset receipts=0 repairs=0 reason=stream reset by peer: error 19
+ASYNC_RAW_DATA_REJECT WrongSecondaryIndex receipts=1 repairs=0 reason=Secondary worker ended early
+ASYNC_RAW_DATA_REJECT PartialSecondaryHeader receipts=1 repairs=0 reason=connection lost: closed
+ASYNC_RAW_DATA_REJECT PartialSecondaryPayload receipts=1 repairs=0 reason=connection lost: closed
+ASYNC_RAW_DATA_REJECT WrongRetirementEcho receipts=7 repairs=0 reason=Wrong asynchronous retirement echo
+ASYNC_RAW_DATA_REJECT WrongRepairPayload receipts=7 repairs=1 reason=Exact ordered codec fixture validation
+test recovery_v15::async_striped::tests::async_striped_1200_records_bound_live_copies_and_keep_credit ... ASYNC_STRIPED_LONG records=1200 refills=1195 reordered=599 sender_copy_peak=65570 receiver_copy_peak=32785 copy_limit=196608 receiver_scratch=32768 logical_credit=131140 copies_released=true elapsed_ms=4741
+test recovery_v15::async_striped::tests::async_striped_boundary_fin_and_reset_repair_without_draining ... ASYNC_RECOVERY fault=FinAt(9) retired_at=8 repaired=4 repair_bytes=65570 post_retire_refills=13 receipts=24 joined=true
+ASYNC_RECOVERY fault=ResetAt(15) retired_at=14 repaired=4 repair_bytes=65570 post_retire_refills=7 receipts=24 joined=true
+test recovery_v15::async_striped::tests::async_striped_long_boundary_recovery_preserves_full_credit_and_exact_receipts ... ASYNC_LONG_RECOVERY fault=FinAt(101) records=1200 retired_at=100 repair_bytes=65570 post_retire_refills=1097 sender_copy_peak=65570 receiver_copy_peak=32785 elapsed_ms=3825
+ASYNC_LONG_RECOVERY fault=ResetAt(601) records=1200 retired_at=600 repair_bytes=65570 post_retire_refills=597 sender_copy_peak=65570 receiver_copy_peak=32785 elapsed_ms=5041
+ASYNC_LONG_RECOVERY fault=FinAt(1195) records=1200 retired_at=1194 repair_bytes=65570 post_retire_refills=3 sender_copy_peak=65570 receiver_copy_peak=32785 elapsed_ms=3653
+test recovery_v15::async_striped::tests::async_striped_long_partial_header_and_payload_remain_terminal ... ASYNC_LONG_TERMINAL fault=PartialHeaderAt(101) receipts=99 joined=true released=true
+ASYNC_LONG_TERMINAL fault=PartialPayloadAt(101) receipts=99 joined=true released=true
+test recovery_v15::async_striped::tests::async_striped_receiver_false_retirement_and_wrong_stop_are_terminal ... ASYNC_OBSERVED_REJECT action=FalseRetirementAt(101) sent_receipts=99 received_receipts=99 joined=true
+ASYNC_OBSERVED_REJECT action=WrongStopAt(101) sent_receipts=98 received_receipts=98 joined=true
+test recovery_v15::async_striped::tests::async_striped_receiver_stop_is_independently_observed_over_quic ... ASYNC_OBSERVED_STOP at=101 receipts=1200 repair_bytes=65570 post_retire_refills=1097 elapsed_ms=3585
+ASYNC_OBSERVED_STOP at=601 receipts=1200 repair_bytes=65570 post_retire_refills=597 elapsed_ms=3394
+ASYNC_OBSERVED_STOP at=1195 receipts=1200 repair_bytes=65570 post_retire_refills=3 elapsed_ms=3312
+test recovery_v15::async_striped::tests::async_striped_worker_failure_and_silence_join_without_success ... ASYNC_STRIPED_TERMINAL fault=WrongSequence sent_receipts=6 received_receipts=6 joined=true injected=true authority_released=true
+ASYNC_STRIPED_TERMINAL fault=Stall sent_receipts=7 received_receipts=7 joined=true injected=true authority_released=true
+test recovery_v15::async_striped::tests::async_striped_workers_reorder_across_records_and_join ... ASYNC_STRIPED_PASS records=24 refills=19 reordered=11 jobs=23 sender_queue_peak=4 receiver_queue_peak=2 joined=true
+test result: ok. 55 passed; 0 failed; 0 ignored; 0 measured; 165 filtered out; finished in 103.21s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 7 filtered out; finished in 0.00s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 2 filtered out; finished in 0.00s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 3 filtered out; finished in 0.00s
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 11.47s
+    Finished `release` profile [optimized] target(s) in 46.99s
+SHA256          D1E89CEC7E42F21BC0CC2FFFB7832AF489A0F631E97F71D01ABF15535A66FB53       D:\IntraLink-validation-v020\...
+✅ Process completed with exit code 0 (runtime: 164.00s)
+
+## Linux->Windows STOP101
+Role SEND PID=1110587
+V15_WAN_READY role=SEND registration_ms=558
+NATIVE_PEER_DIRECT_READY lane=peer
+V15_WAN_EVIDENCE send=true plan=Observe connected_ms=3116 direct_ms=3225 session_ms=9221 proof=Proof { credit: Evidence { receipts: 1200, peak: 4, peak_bytes: 131140, refills_while_outstanding: 1195, complete: true }, jobs: 102, reordered: 0, queue_peak: 2, joined: true, injected: false, peer_stop_observed: true, receiver_action_reached: false, authority_released: true, copy_peak: 32785, copies_released: true, retired_at: Some(100), retired_before: 104, repair_bytes: 65570, repaired: 4, primary_refills_after_retirement: 1097 }
+V15_WAN_PASS send=true plan=Observe records=1200 payload_bytes=39342000 repair_bytes=65570 copy_peak=32785 joined=true
+	User time (seconds): 1.32
+	System time (seconds): 0.85
+	Percent of CPU this job got: 9%
+	Elapsed (wall clock) time (h:mm:ss or m:ss): 0:22.77
+	Maximum resident set size (kbytes): 14400
+	Swaps: 0
+	Exit status: 0
+✅ Process completed with exit code 0 (runtime: 22.82s)
+Role RECEIVE PID=16344
+V15_WAN_READY role=RECEIVE registration_ms=658
+NATIVE_PEER_DIRECT_READY lane=peer
+V15_WAN_EVIDENCE send=false plan=StopAt(101) connected_ms=1047 direct_ms=1109 session_ms=9218 proof=Proof { credit: Evidence { receipts: 1200, peak: 4, peak_bytes: 131140, refills_while_outstanding: 1195, complete: true }, jobs: 102, reordered: 49, queue_peak: 2, joined: true, injected: false, peer_stop_observed: false, receiver_action_reached: true, authority_released: true, copy_peak: 32802, copies_released: true, retired_at: Some(100), retired_before: 104, repair_bytes: 65570, repaired: 4, primary_refills_after_retirement: 1097 }
+V15_WAN_PASS send=false plan=StopAt(101) records=1200 payload_bytes=39342000 repair_bytes=65570 copy_peak=32802 joined=true
+✅ Process completed with exit code 0 (runtime: 18.25s)
+
+## Windows->Linux STOP1195
+Role SEND PID=26048
+V15_WAN_READY role=SEND registration_ms=638
+NATIVE_PEER_DIRECT_READY lane=peer
+V15_WAN_EVIDENCE send=true plan=Observe connected_ms=89 direct_ms=181 session_ms=11199 proof=Proof { credit: Evidence { receipts: 1200, peak: 4, peak_bytes: 131140, refills_while_outstanding: 1195, complete: true }, jobs: 1196, reordered: 0, queue_peak: 4, joined: true, injected: false, peer_stop_observed: true, receiver_action_reached: false, authority_released: true, copy_peak: 65570, copies_released: true, retired_at: Some(1194), retired_before: 1198, repair_bytes: 65570, repaired: 4, primary_refills_after_retirement: 3 }
+V15_WAN_PASS send=true plan=Observe records=1200 payload_bytes=39342000 repair_bytes=65570 copy_peak=65570 joined=true
+✅ Process completed with exit code 0 (runtime: 19.04s)
+Role RECEIVE PID=1113025
+V15_WAN_READY role=RECEIVE registration_ms=537
+NATIVE_PEER_DIRECT_READY lane=peer
+V15_WAN_EVIDENCE send=false plan=StopAt(1195) connected_ms=2136 direct_ms=2190 session_ms=11198 proof=Proof { credit: Evidence { receipts: 1200, peak: 4, peak_bytes: 131140, refills_while_outstanding: 1195, complete: true }, jobs: 1196, reordered: 596, queue_peak: 2, joined: true, injected: false, peer_stop_observed: false, receiver_action_reached: true, authority_released: true, copy_peak: 65553, copies_released: true, retired_at: Some(1194), retired_before: 1198, repair_bytes: 65570, repaired: 4, primary_refills_after_retirement: 3 }
+V15_WAN_PASS send=false plan=StopAt(1195) records=1200 payload_bytes=39342000 repair_bytes=65570 copy_peak=65553 joined=true
+	User time (seconds): 2.37
+	System time (seconds): 1.27
+	Percent of CPU this job got: 15%
+	Elapsed (wall clock) time (h:mm:ss or m:ss): 0:24.18
+	Maximum resident set size (kbytes): 14400
+	Swaps: 0
+	Exit status: 0
+✅ Process completed with exit code 0 (runtime: 24.24s)
