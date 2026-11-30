@@ -1,11 +1,14 @@
 //! Independent secondary worker and cross-record reorder proof.
-//! Test-only generated QUIC, no retirement/recovery on this separate profile.
+//! Test-only generated QUIC; separate opt-in retirement profile.
 use super::*;
 use std::sync::{
     Arc,
-    atomic::{AtomicBool, Ordering},
+    atomic::{AtomicBool, AtomicUsize, Ordering},
 };
-use tokio::{sync::mpsc, task::JoinSet};
+use tokio::{
+    sync::{Notify, mpsc},
+    task::JoinSet,
+};
 
 #[path = "recovery_v15_async_budget.rs"]
 mod budget;
@@ -22,6 +25,13 @@ const ASYNC: SessionProfile = SessionProfile {
     records: LAST,
 };
 
+const RECOVER: SessionProfile = SessionProfile {
+    alpn: b"intralink/test/recovery-v15-async-repair/1",
+    id: 0x1529,
+    lanes: 2,
+    records: LAST,
+};
+
 const LONG: SessionProfile = SessionProfile {
     alpn: b"intralink/test/recovery-v15-async-striped-long/1",
     id: 0x1528,
@@ -34,6 +44,42 @@ enum Fault {
     None,
     WrongSequence,
     Stall,
+    Fin,
+    Reset,
+    PartialPayload,
+}
+
+#[derive(Default)]
+struct FaultState {
+    injected: AtomicBool,
+    retired: AtomicBool,
+    boundary_loss: AtomicBool,
+    acknowledged: AtomicUsize,
+    receipt_changed: Notify,
+}
+
+impl FaultState {
+    async fn wait_previous_pair(&self, sequence: usize) {
+        while self.acknowledged.load(Ordering::Acquire) < sequence - 2 {
+            self.receipt_changed.notified().await;
+        }
+    }
+
+    fn acknowledged(&self, sequence: usize) {
+        self.acknowledged.store(sequence, Ordering::Release);
+        self.receipt_changed.notify_one();
+    }
+}
+
+enum Event {
+    Fragment(Work),
+    BoundaryLoss(Job),
+}
+
+struct ReceiveConfig {
+    deadline: Instant,
+    budget: ByteBudget,
+    recover: bool,
 }
 
 #[derive(Default, Debug)]
@@ -47,6 +93,11 @@ struct Proof {
     authority_released: bool,
     copy_peak: usize,
     copies_released: bool,
+    retired_at: Option<usize>,
+    retired_before: usize,
+    repair_bytes: usize,
+    repaired: usize,
+    primary_refills_after_retirement: usize,
 }
 
 #[derive(Clone, Copy)]
@@ -146,142 +197,23 @@ async fn secondary(
     Ok((tx, rx))
 }
 
-async fn send_worker(
-    conn: Connection,
-    mut stream: SendStream,
-    wire: WireContext,
-    mut jobs: mpsc::Receiver<Work>,
-    deadline: Instant,
-    fault: Fault,
-    injected: Arc<AtomicBool>,
-) -> Result<()> {
-    let mut guard = Guard {
-        conn: &conn,
-        armed: true,
-    };
-    while let Some(work) = timeout_at(deadline, jobs.recv())
-        .await
-        .context("Secondary job deadline")?
-    {
-        let j = work.job;
-        timeout_at(j.expiry.min(deadline), async {
-            ensure!(
-                work.data.len() == extent(j.index()),
-                "Wrong local secondary extent"
-            );
-            if j.sequence == 9 && fault != Fault::None {
-                injected.store(true, Ordering::Release);
-            }
-            if j.sequence == 9 && fault == Fault::Stall {
-                std::future::pending::<()>().await;
-            }
-            let sequence = if j.sequence == 9 && fault == Fault::WrongSequence {
-                j.sequence - 1
-            } else {
-                j.sequence
-            };
-            fragment(&mut stream, wire, sequence, j.index(), &work.data).await
-        })
-        .await
-        .context("Secondary write deadline")??;
-    }
-    timeout_at(deadline, async {
-        stream.finish()?;
-        ensure!(
-            stream.stopped().await?.is_none(),
-            "Secondary FIN acknowledgement"
-        );
-        Ok::<_, anyhow::Error>(())
-    })
-    .await??;
-    guard.armed = false;
-    Ok(())
-}
+#[path = "recovery_v15_async_workers.rs"]
+mod worker;
+use worker::{abort_workers, join_worker, queue, receive_worker, send_worker};
 
-async fn receive_worker(
-    conn: Connection,
-    mut stream: RecvStream,
-    wire: WireContext,
-    mut jobs: mpsc::Receiver<Job>,
-    events: mpsc::Sender<Work>,
-    deadline: Instant,
-    budget: ByteBudget,
-) -> Result<()> {
-    let mut guard = Guard {
-        conn: &conn,
-        armed: true,
-    };
-    while let Some(job) = timeout_at(deadline, jobs.recv())
-        .await
-        .context("Secondary receive job deadline")?
-    {
-        timeout_at(job.expiry.min(deadline), async {
-            let mut work = Work::zeroed(job, &budget)?;
-            ensure!(
-                read_piece(
-                    &mut stream,
-                    wire,
-                    job.sequence,
-                    job.index(),
-                    &mut work.data,
-                    false
-                )
-                .await?,
-                "Unexpected secondary EOF"
-            );
-            events
-                .send(work)
-                .await
-                .context("Secondary event owner stopped")?;
-            Ok::<_, anyhow::Error>(())
-        })
-        .await
-        .context("Secondary receive/event deadline")??;
-    }
-    timeout_at(deadline, expect_fin(&mut stream)).await??;
-    guard.armed = false;
-    Ok(())
-}
-
-async fn join_worker(
-    workers: &mut JoinSet<Result<()>>,
-    proof: &mut Proof,
-    deadline: Instant,
-) -> Result<()> {
-    timeout_at(deadline, workers.join_next())
-        .await
-        .context("Lane worker join deadline")?
-        .context("Missing lane worker")???;
-    ensure!(workers.is_empty(), "Unexpected extra lane worker");
-    proof.joined = true;
-    Ok(())
-}
-async fn abort_workers(workers: &mut JoinSet<Result<()>>, proof: &mut Proof) -> Result<()> {
-    workers.abort_all();
-    timeout_at(Instant::now() + LIFE, async {
-        while workers.join_next().await.is_some() {}
-    })
-    .await
-    .context("Canceled lane worker join deadline")?;
-    ensure!(workers.is_empty(), "Leaked lane worker");
-    proof.joined = true;
-    Ok(())
-}
-
-async fn queue<T>(
-    tx: &mpsc::Sender<T>,
-    value: T,
-    expiry: Instant,
-    proof: &mut Proof,
-) -> Result<()> {
-    timeout_at(expiry, tx.send(value))
-        .await
-        .context("Lane queue deadline")?
-        .map_err(|_| anyhow::anyhow!("Lane queue closed"))?;
-    proof.queue_peak = proof.queue_peak.max(WINDOW - tx.capacity());
-    ensure!(proof.queue_peak <= WINDOW, "Lane queue over capacity");
-    proof.jobs += 1;
-    Ok(())
+fn retirement_bytes(
+    session: [u8; 16],
+    profile: SessionProfile,
+    oldest: usize,
+) -> Result<[u8; CONTROL_BYTES]> {
+    let mut raw = [0; CONTROL_BYTES];
+    raw[..8].copy_from_slice(b"IL15RET1");
+    raw[8..24].copy_from_slice(&session);
+    raw[24..28].copy_from_slice(&profile.id.to_be_bytes());
+    raw[28..32].copy_from_slice(&u32::try_from(oldest)?.to_be_bytes());
+    raw[32..36].copy_from_slice(&1u32.to_be_bytes());
+    raw[36..40].copy_from_slice(&SECONDARY_ID.to_be_bytes());
+    Ok(raw)
 }
 
 async fn sender(
@@ -294,7 +226,7 @@ async fn sender(
     profile: SessionProfile,
 ) -> Result<()> {
     let mut window = SendWindow::new(WINDOW, WINDOW * LENGTH, F, LIFE)?;
-    let injected = Arc::new(AtomicBool::new(false));
+    let state = Arc::new(FaultState::default());
     let mut workers = JoinSet::new();
     let budget = ByteBudget::new(COPY_LIMIT);
     let last = profile.records;
@@ -307,6 +239,7 @@ async fn sender(
         handshake.armed = false;
         expect_fin(&mut reply).await?;
         let (jobs, secondary_jobs) = mpsc::channel(WINDOW);
+        let mut jobs = Some(jobs);
         workers.spawn(send_worker(
             conn.clone(),
             sec,
@@ -314,7 +247,7 @@ async fn sender(
             secondary_jobs,
             deadline,
             fault,
-            Arc::clone(&injected),
+            Arc::clone(&state),
         ));
         let mut deadlines = VecDeque::with_capacity(WINDOW);
         let mut pending = None;
@@ -322,9 +255,12 @@ async fn sender(
         for receipt in 1..=last {
             let limit = if receipt == 1 { 1 } else { WINDOW };
             while next <= last && window.outstanding() < limit {
-                let mask = assignment(next, false);
+                let mask = assignment(next, window.secondary_retired());
                 if next > INITIAL_LAST && window.outstanding() > 0 {
                     proof.credit.refills_while_outstanding += 1;
+                    if window.secondary_retired() {
+                        proof.primary_refills_after_retirement += 1;
+                    }
                 }
                 let now = Instant::now();
                 ensure!(
@@ -372,23 +308,83 @@ async fn sender(
                     {
                         let data = piece(window.payload(j.sequence, 1, Instant::now())?, j.index());
                         let work = Work::copy(j, data, &budget)?;
-                        queue(&jobs, work, oldest(&deadlines, deadline), proof).await?;
+                        queue(
+                            jobs.as_ref().context("Secondary jobs already closed")?,
+                            work,
+                            oldest(&deadlines, deadline),
+                            proof,
+                        )
+                        .await?;
                     }
                 }
                 next += 1;
             }
-            let actual = timeout_at(oldest(&deadlines, deadline), read_control(&mut rx, wire))
-                .await
-                .context("Async receipt deadline")??;
-            ensure!(
-                actual
-                    == Control::Receipt {
-                        sequence: receipt,
-                        epoch: 1
-                    },
-                "Wrong async ordered receipt"
-            );
+            let expiry = oldest(&deadlines, deadline);
+            timeout_at(expiry, async {
+                loop {
+                    let mut raw = [0; CONTROL_BYTES];
+                    rx.read_exact(&mut raw).await?;
+                    if raw == retirement_bytes(session, profile, receipt)? {
+                        ensure!(
+                            profile.id == RECOVER.id && !window.secondary_retired(),
+                            "Unexpected or repeated asynchronous retirement"
+                        );
+                        drop(jobs.take().context("Missing secondary job owner")?);
+                        join_worker(&mut workers, proof, expiry).await?;
+                        ensure!(
+                            state.boundary_loss.load(Ordering::Acquire) && budget.live() == 0,
+                            "Retirement without local boundary loss or drained copies"
+                        );
+                        pending = None;
+                        window.retire_secondary(Instant::now())?;
+                        proof.retired_at = Some(receipt);
+                        proof.retired_before = next;
+                        tx.write_all(&raw).await?;
+                        continue;
+                    }
+                    match wire.decode_control(&raw)? {
+                        Control::Receipt { sequence, epoch } => {
+                            ensure!(
+                                sequence == receipt && epoch == 1,
+                                "Wrong async ordered receipt"
+                            );
+                            break;
+                        }
+                        Control::Repair {
+                            sequence,
+                            epoch,
+                            mask,
+                        } => {
+                            ensure!(
+                                window.secondary_retired()
+                                    && sequence == receipt
+                                    && sequence < proof.retired_before
+                                    && epoch == 1
+                                    && mask == assignment(sequence, false)
+                                    && mask != 0,
+                                "Wrong asynchronous selective repair request"
+                            );
+                            let repair =
+                                window.request_repair(sequence, epoch, mask, Instant::now())?;
+                            for (index, data) in repair.fragments() {
+                                ensure!(
+                                    data.len() == extent(index),
+                                    "Wrong asynchronous repair extent"
+                                );
+                                fragment(&mut tx, wire, sequence, index, data).await?;
+                                proof.repair_bytes += data.len();
+                            }
+                            proof.repaired += 1;
+                        }
+                        _ => anyhow::bail!("Unexpected asynchronous feedback"),
+                    }
+                }
+                Ok::<_, anyhow::Error>(())
+            })
+            .await
+            .context("Async receipt or repair deadline")??;
             window.acknowledge(receipt, 1, Instant::now())?;
+            state.acknowledged(receipt);
             deadlines.pop_front();
             proof.credit.receipts += 1;
         }
@@ -399,8 +395,10 @@ async fn sender(
                 && deadlines.is_empty(),
             "Undrained async sender"
         );
-        drop(jobs);
-        join_worker(&mut workers, proof, deadline).await?;
+        if let Some(jobs) = jobs.take() {
+            drop(jobs);
+            join_worker(&mut workers, proof, deadline).await?;
+        }
         send_control(&mut tx, wire, Control::End { last, epoch: 1 }).await?;
         tx.finish()?;
         ensure!(
@@ -430,7 +428,7 @@ async fn sender(
     proof.copy_peak = budget.peak();
     ensure!(budget.live() == 0, "Async copied payload leaked");
     proof.copies_released = true;
-    proof.injected = injected.load(Ordering::Acquire);
+    proof.injected = state.injected.load(Ordering::Acquire);
     result
 }
 
@@ -455,6 +453,7 @@ async fn receiver(
         handshake.armed = false;
         reply.finish()?;
         let (jobs, secondary_jobs) = mpsc::channel(WINDOW);
+        let mut jobs = Some(jobs);
         let (events, mut ready) = mpsc::channel(WINDOW);
         workers.spawn(receive_worker(
             conn.clone(),
@@ -462,8 +461,11 @@ async fn receiver(
             wire,
             secondary_jobs,
             events,
-            deadline,
-            budget.clone(),
+            ReceiveConfig {
+                deadline,
+                budget: budget.clone(),
+                recover: profile.id == RECOVER.id,
+            },
         ));
         let mut deadlines = VecDeque::with_capacity(WINDOW);
         let mut complete = VecDeque::with_capacity(WINDOW);
@@ -473,9 +475,12 @@ async fn receiver(
         for receipt in 1..=last {
             let limit = if receipt == 1 { 1 } else { WINDOW };
             while next <= last && window.outstanding() < limit {
-                let mask = assignment(next, false);
+                let mask = assignment(next, window.secondary_retired());
                 if next > INITIAL_LAST && window.outstanding() > 0 {
                     proof.credit.refills_while_outstanding += 1;
+                    if window.secondary_retired() {
+                        proof.primary_refills_after_retirement += 1;
+                    }
                 }
                 timeout_at(oldest(&deadlines, deadline), async {
                     ensure!(
@@ -535,17 +540,56 @@ async fn receiver(
                     .into_iter()
                     .flatten()
                     {
-                        queue(&jobs, j, oldest(&deadlines, deadline), proof).await?;
+                        queue(
+                            jobs.as_ref().context("Secondary jobs already closed")?,
+                            j,
+                            oldest(&deadlines, deadline),
+                            proof,
+                        )
+                        .await?;
                     }
                 }
                 next += 1;
             }
             if receipt > 1 {
-                while !complete.contains(&receipt) {
-                    let work = timeout_at(oldest(&deadlines, deadline), ready.recv())
+                while !window.secondary_retired() && !complete.contains(&receipt) {
+                    let expiry = oldest(&deadlines, deadline);
+                    let event = timeout_at(expiry, ready.recv())
                         .await
                         .context("Secondary event deadline")?
                         .context("Secondary worker ended early")?;
+                    let work = match event {
+                        Event::Fragment(work) => work,
+                        Event::BoundaryLoss(j) => {
+                            ensure!(
+                                profile.id == RECOVER.id
+                                    && j.sequence >= receipt
+                                    && j.sequence < next
+                                    && !complete.contains(&j.sequence),
+                                "Unassigned asynchronous boundary loss"
+                            );
+                            drop(jobs.take().context("Missing secondary reader owner")?);
+                            join_worker(&mut workers, proof, expiry).await?;
+                            ensure!(
+                                ready.recv().await.is_none() && budget.live() == 0,
+                                "Events or copies survived retirement"
+                            );
+                            pending = None;
+                            let request = retirement_bytes(session, profile, receipt)?;
+                            timeout_at(expiry, async {
+                                tx.write_all(&request).await?;
+                                let mut echo = [0; CONTROL_BYTES];
+                                rx.read_exact(&mut echo).await?;
+                                ensure!(echo == request, "Wrong asynchronous retirement echo");
+                                Ok::<_, anyhow::Error>(())
+                            })
+                            .await??;
+                            window.retire_secondary(Instant::now())?;
+                            proof.retired_at = Some(receipt);
+                            proof.retired_before = next;
+                            break;
+                        }
+                    };
                     let j = work.job;
                     ensure!(
                         j.sequence >= receipt
@@ -581,11 +625,51 @@ async fn receiver(
                     );
                     complete.push_back(j.sequence);
                 }
-                let index = complete
-                    .iter()
-                    .position(|&n| n == receipt)
-                    .context("Missing secondary completion")?;
-                complete.remove(index);
+                if let Some(index) = complete.iter().position(|&n| n == receipt) {
+                    complete.remove(index);
+                } else {
+                    ensure!(window.secondary_retired(), "Missing secondary completion");
+                    if receipt < proof.retired_before {
+                        let mask = window.request_repair(receipt, Instant::now())?;
+                        ensure!(
+                            mask == assignment(receipt, false) && mask != 0,
+                            "Wrong asynchronous missing secondary mask"
+                        );
+                        let index = if mask == 1 { 0 } else { 1 };
+                        timeout_at(oldest(&deadlines, deadline), async {
+                            send_control(
+                                &mut tx,
+                                wire,
+                                Control::Repair {
+                                    sequence: receipt,
+                                    epoch: 1,
+                                    mask,
+                                },
+                            )
+                            .await?;
+                            ensure!(
+                                read_piece(&mut rx, wire, receipt, index, &mut scratch, false)
+                                    .await?,
+                                "Missing asynchronous repair fragment"
+                            );
+                            ensure!(
+                                window.insert(
+                                    Lane::Repair,
+                                    receipt,
+                                    1,
+                                    index,
+                                    &scratch[..extent(index)],
+                                    Instant::now()
+                                )? == Insertion::Accepted,
+                                "Asynchronous repair replay"
+                            );
+                            Ok::<_, anyhow::Error>(())
+                        })
+                        .await??;
+                        proof.repair_bytes += extent(index);
+                        proof.repaired += 1;
+                    }
+                }
             }
             publish(&mut window, receipt)?;
             let expiry = deadlines.pop_front().context("Missing receiver deadline")?;
@@ -611,8 +695,10 @@ async fn receiver(
                 && deadlines.is_empty(),
             "Undrained async receiver"
         );
-        drop(jobs);
-        join_worker(&mut workers, proof, deadline).await?;
+        if let Some(jobs) = jobs.take() {
+            drop(jobs);
+            join_worker(&mut workers, proof, deadline).await?;
+        }
         ensure!(
             ready.recv().await.is_none(),
             "Unexpected extra secondary event"
@@ -649,87 +735,6 @@ async fn receiver(
     proof.copy_peak = budget.peak();
     ensure!(budget.live() == 0, "Async copied payload leaked");
     proof.copies_released = true;
-    result
-}
-
-async fn exercise(
-    fault: Fault,
-    profile: SessionProfile,
-) -> Result<(Result<()>, Result<()>, Proof, Proof)> {
-    ensure!(
-        profile.records >= 4 && profile.records.is_multiple_of(2),
-        "Invalid fixture record count"
-    );
-    let deadline = Instant::now() + SESSION;
-    let host = timeout_at(
-        deadline,
-        crate::bind_for_protocol(
-            SecretKey::generate(),
-            "127.0.0.1:0".parse()?,
-            Some(profile.alpn),
-        ),
-    )
-    .await??;
-    let result = async {
-        let client = timeout_at(
-            deadline,
-            crate::bind_for_protocol(SecretKey::generate(), "127.0.0.1:0".parse()?, None),
-        )
-        .await??;
-        let result = async {
-            let addr = address(&host)?;
-            address(&client)?;
-            let (out, inc) = timeout_at(deadline, async {
-                tokio::try_join!(
-                    async {
-                        Ok::<_, anyhow::Error>(
-                            client
-                                .connect(
-                                    EndpointAddr::new(host.id()).with_ip_addr(addr),
-                                    profile.alpn,
-                                )
-                                .await?,
-                        )
-                    },
-                    async {
-                        Ok::<_, anyhow::Error>(
-                            host.accept().await.context("Listener closed")?.await?,
-                        )
-                    }
-                )
-            })
-            .await??;
-            let mut sent = Proof::default();
-            let mut received = Proof::default();
-            let (a, b) = tokio::join!(
-                sender(
-                    &out,
-                    client.id(),
-                    host.id(),
-                    deadline,
-                    fault,
-                    &mut sent,
-                    profile
-                ),
-                receiver(
-                    &inc,
-                    host.id(),
-                    client.id(),
-                    deadline,
-                    &mut received,
-                    profile
-                )
-            );
-            out.close(0u32.into(), b"async done");
-            inc.close(0u32.into(), b"async done");
-            Ok::<_, anyhow::Error>((a, b, sent, received))
-        }
-        .await;
-        timeout_at(Instant::now() + LIFE, client.close()).await?;
-        result
-    }
-    .await;
-    timeout_at(Instant::now() + LIFE, host.close()).await?;
     result
 }
 

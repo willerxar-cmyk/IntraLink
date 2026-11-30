@@ -1,5 +1,86 @@
 use super::*;
 
+async fn exercise(
+    fault: Fault,
+    profile: SessionProfile,
+) -> Result<(Result<()>, Result<()>, Proof, Proof)> {
+    ensure!(
+        profile.records >= 4 && profile.records.is_multiple_of(2),
+        "Invalid fixture record count"
+    );
+    let deadline = Instant::now() + SESSION;
+    let host = timeout_at(
+        deadline,
+        crate::bind_for_protocol(
+            SecretKey::generate(),
+            "127.0.0.1:0".parse()?,
+            Some(profile.alpn),
+        ),
+    )
+    .await??;
+    let result = async {
+        let client = timeout_at(
+            deadline,
+            crate::bind_for_protocol(SecretKey::generate(), "127.0.0.1:0".parse()?, None),
+        )
+        .await??;
+        let result = async {
+            let addr = address(&host)?;
+            address(&client)?;
+            let (out, inc) = timeout_at(deadline, async {
+                tokio::try_join!(
+                    async {
+                        Ok::<_, anyhow::Error>(
+                            client
+                                .connect(
+                                    EndpointAddr::new(host.id()).with_ip_addr(addr),
+                                    profile.alpn,
+                                )
+                                .await?,
+                        )
+                    },
+                    async {
+                        Ok::<_, anyhow::Error>(
+                            host.accept().await.context("Listener closed")?.await?,
+                        )
+                    }
+                )
+            })
+            .await??;
+            let mut sent = Proof::default();
+            let mut received = Proof::default();
+            let (a, b) = tokio::join!(
+                sender(
+                    &out,
+                    client.id(),
+                    host.id(),
+                    deadline,
+                    fault,
+                    &mut sent,
+                    profile
+                ),
+                receiver(
+                    &inc,
+                    host.id(),
+                    client.id(),
+                    deadline,
+                    &mut received,
+                    profile
+                )
+            );
+            out.close(0u32.into(), b"async done");
+            inc.close(0u32.into(), b"async done");
+            Ok::<_, anyhow::Error>((a, b, sent, received))
+        }
+        .await;
+        timeout_at(Instant::now() + LIFE, client.close()).await?;
+        result
+    }
+    .await;
+    timeout_at(Instant::now() + LIFE, host.close()).await?;
+    result
+}
+
 #[tokio::test]
 async fn async_striped_workers_reorder_across_records_and_join() -> Result<()> {
     let (a, b, sent, received) = exercise(Fault::None, ASYNC).await?;
@@ -106,5 +187,62 @@ async fn async_striped_1200_records_bound_live_copies_and_keep_credit() -> Resul
         WINDOW * LENGTH,
         started.elapsed().as_millis()
     );
+    Ok(())
+}
+
+#[tokio::test]
+async fn async_striped_boundary_fin_and_reset_repair_without_draining() -> Result<()> {
+    for fault in [Fault::Fin, Fault::Reset] {
+        let (a, b, sent, received) = exercise(fault, RECOVER).await?;
+        a?;
+        b?;
+        let expected = if fault == Fault::Fin { 8 } else { 14 };
+        assert!(sent.injected);
+        for p in [&sent, &received] {
+            assert_eq!(p.retired_at, Some(expected));
+            assert_eq!(p.retired_before, expected + WINDOW);
+            assert_eq!(p.repaired, WINDOW);
+            assert_eq!(
+                (p.credit.peak, p.credit.peak_bytes),
+                (WINDOW, WINDOW * LENGTH)
+            );
+            assert!(p.jobs <= p.retired_before - 2);
+
+            assert_eq!(p.repair_bytes, 2 * LENGTH);
+            assert_eq!(p.credit.receipts, LAST);
+            assert_eq!(p.credit.refills_while_outstanding, LAST - INITIAL_LAST);
+            assert!(p.primary_refills_after_retirement > 0);
+            assert!(p.joined && p.credit.complete && p.authority_released && p.copies_released);
+            assert!((F..=COPY_LIMIT).contains(&p.copy_peak));
+        }
+        assert_eq!(sent.jobs, received.jobs);
+        assert!(received.reordered > 0);
+        assert_eq!(
+            sent.primary_refills_after_retirement,
+            received.primary_refills_after_retirement
+        );
+        println!(
+            "ASYNC_RECOVERY fault={fault:?} retired_at={expected} repaired={} repair_bytes={} post_retire_refills={} receipts={} joined=true",
+            sent.repaired,
+            sent.repair_bytes,
+            sent.primary_refills_after_retirement,
+            sent.credit.receipts
+        );
+    }
+    Ok(())
+}
+
+#[tokio::test]
+async fn async_striped_partial_payload_stays_terminal() -> Result<()> {
+    let (a, b, sent, received) = exercise(Fault::PartialPayload, RECOVER).await?;
+    assert!(a.is_err() && b.is_err());
+    assert!(sent.injected);
+    for p in [&sent, &received] {
+        assert!(p.joined && p.authority_released && p.copies_released);
+        assert!(p.retired_at.is_none());
+        assert_eq!(p.repaired, 0);
+        assert!(!p.credit.complete);
+        assert_eq!(p.credit.receipts, 7);
+    }
     Ok(())
 }
