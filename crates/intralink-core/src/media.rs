@@ -244,8 +244,39 @@ fn apply_validated(
     data: &[u8],
     pixels: &mut [u32],
 ) -> Result<(), DeltaError> {
+    // Limit row reuse to complete-grid updates. Sparse updates retain
+    // the original application path, including its cost per tile.
+    if compact_enabled
+        && data
+            .get(1..3)
+            .is_some_and(|count| count == (grid.count as u16).to_be_bytes())
+    {
+        apply_rows::<true>(grid, compact_enabled, tag, data, pixels)
+    } else {
+        apply_rows::<false>(grid, compact_enabled, tag, data, pixels)
+    }
+}
+
+fn apply_rows<const REUSE: bool>(
+    grid: Grid,
+    compact_enabled: bool,
+    tag: u8,
+    data: &[u8],
+    pixels: &mut [u32],
+) -> Result<(), DeltaError> {
     let mut scratch = [0u32; TILE_EDGE * TILE_EDGE];
     walk(grid, compact_enabled, tag, data, |tile, mode, colors| {
+        if REUSE && mode == compact::PALETTE && tile.width == TILE_EDGE {
+            let start = tile.y * grid.width + tile.x;
+            let end = start + (tile.height - 1) * grid.width + tile.width;
+            if compact::try_decode_repeated_palette_rows(
+                colors,
+                &mut pixels[start..end],
+                grid.width,
+            ) {
+                return;
+            }
+        }
         if matches!(mode, compact::PALETTE | compact::RUNS) {
             compact::decode(mode, colors, &mut scratch[..tile.width * tile.height]);
             for row in 0..tile.height {

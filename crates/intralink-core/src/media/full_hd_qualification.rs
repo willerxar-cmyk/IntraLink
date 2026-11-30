@@ -247,3 +247,173 @@ fn compact_full_hd_pipeline_release() {
         run(scene, 120);
     }
 }
+
+// Frozen pre-change canvas application, including both validation passes.
+// Decode each compressed tile into contiguous scratch before copying its rows.
+fn reference_apply(config: VideoConfig, data: &[u8], pixels: &mut [u32]) -> Result<(), DeltaError> {
+    let grid = Grid::new(config);
+    assert_eq!(pixels.len(), grid.pixels());
+    walk(grid, true, TILE_TAG, data, |_, _, _| {})?;
+    let mut scratch = [0u32; TILE_EDGE * TILE_EDGE];
+    walk(grid, true, TILE_TAG, data, |tile, mode, colors| {
+        if matches!(mode, compact::PALETTE | compact::RUNS) {
+            compact::decode(mode, colors, &mut scratch[..tile.width * tile.height]);
+            for row in 0..tile.height {
+                let start = (tile.y + row) * grid.width + tile.x;
+                let offset = row * tile.width;
+                pixels[start..start + tile.width]
+                    .copy_from_slice(&scratch[offset..offset + tile.width]);
+            }
+            return;
+        }
+        for row in 0..tile.height {
+            let start = (tile.y + row) * grid.width + tile.x;
+            let target = &mut pixels[start..start + tile.width];
+            if mode == SOLID {
+                target.fill(rgb32(colors));
+            } else {
+                let offset = row * tile.width * 3;
+                for (pixel, color) in target
+                    .iter_mut()
+                    .zip(colors[offset..offset + tile.width * 3].chunks_exact(3))
+                {
+                    *pixel = rgb32(color);
+                }
+            }
+        }
+    })
+}
+
+fn canvas_pair(config: VideoConfig, scene: Scene, frames: usize, trial: usize) -> [f64; 2] {
+    use std::hint::black_box;
+    let grid = Grid::new(config);
+    let mut previous = vec![0; grid.pixels() * 3];
+    let mut current = previous.clone();
+    let mut encoded = Vec::with_capacity(MAX_DELTA_BYTES);
+    let mut surfaces = [vec![0; grid.pixels()], vec![0; grid.pixels()]];
+    let mut elapsed = [Duration::ZERO; 2];
+    let mut bytes = 0usize;
+    for frame in 1..=frames {
+        generate(grid, &previous, &mut current, scene, frame as u8);
+        assert_eq!(
+            encode_delta(config, &previous, &current, &mut encoded, MAX_DELTA_BYTES),
+            Ok(Delta::Encoded)
+        );
+        bytes += encoded.len();
+        // Alternate implementation order per frame and trial.
+        for fast in [
+            (frame + trial).is_multiple_of(2),
+            !(frame + trial).is_multiple_of(2),
+        ] {
+            let canvas = &mut surfaces[usize::from(fast)];
+            let clock = Instant::now();
+            let result = if fast {
+                apply_delta(config, black_box(&encoded), black_box(canvas))
+            } else {
+                reference_apply(config, black_box(&encoded), black_box(canvas))
+            };
+            elapsed[usize::from(fast)] += clock.elapsed();
+            result.unwrap();
+            exact_pixels(&current, canvas);
+        }
+        std::mem::swap(&mut previous, &mut current);
+    }
+    let times = elapsed.map(millis);
+    println!(
+        "COMPACT_CANVAS_TRIAL scene={scene:?} height={} trial={trial} frames={frames} bytes={bytes} checked_pixels={} reference_ms={:.3} optimized_ms={:.3}",
+        config.height(),
+        frames * grid.pixels() * 2,
+        times[0],
+        times[1]
+    );
+    times
+}
+
+#[test]
+fn compact_canvas_application_preserves_full_and_partial_rows() {
+    for height in [540, 720, 1080] {
+        let config = VideoConfig::new(height, 60, 75, 120)
+            .unwrap()
+            .with_mode(CodecMode::Compact);
+        for scene in [Scene::DenseRuns, Scene::DensePalette, Scene::Mixed] {
+            canvas_pair(config, scene, 2, 0);
+            let grid = Grid::new(config);
+            let prior = vec![0; grid.pixels() * 3];
+            let mut rgb = prior.clone();
+            generate(grid, &prior, &mut rgb, scene, 1);
+            let mut data = Vec::new();
+            assert!(encode_keyframe(config, &rgb, &mut data, MAX_DELTA_BYTES).unwrap());
+            let mut canvas = vec![u32::MAX; grid.pixels()];
+            apply_keyframe(config, &data, &mut canvas).unwrap();
+            exact_pixels(&rgb, &canvas);
+        }
+    }
+}
+
+#[test]
+#[ignore = "explicit same-input local canvas application comparison"]
+fn compact_canvas_apply_ab() {
+    const FRAMES: usize = 60;
+    for scene in SCENES {
+        let trials: [[f64; 2]; 3] =
+            std::array::from_fn(|trial| canvas_pair(config(), scene, FRAMES, trial));
+        let medians: [f64; 2] = std::array::from_fn(|index| {
+            let mut values = trials.map(|trial| trial[index]);
+            values.sort_by(f64::total_cmp);
+            values[1]
+        });
+        println!(
+            "COMPACT_CANVAS_AB scene={scene:?} frames={FRAMES} reference_ms={:.3} optimized_ms={:.3} exact_pixels=true",
+            medians[0], medians[1]
+        );
+    }
+}
+
+#[test]
+fn compact_repeated_palette_rows_and_late_different_rows_preserve_canvas() {
+    // All supported packed index widths, full tiles and clipped bottom edges.
+    // A changed final row must fall back rather than copying the early pattern.
+    for height in [540, 720, 1080] {
+        let config = VideoConfig::new(height, 60, 75, 120)
+            .unwrap()
+            .with_mode(CodecMode::Compact);
+        let grid = Grid::new(config);
+        let mut previous = vec![0; grid.pixels() * 3];
+        let mut canvas = vec![0; grid.pixels()];
+        let mut data = Vec::new();
+        for count in [2, 3, 5, 16] {
+            for different_last in [false, true] {
+                let mut current = previous.clone();
+                for index in [0, grid.count - 1] {
+                    let tile = grid.tile(index);
+                    for row in 0..tile.height {
+                        for x in 0..tile.width {
+                            let shift = usize::from(different_last && row + 1 == tile.height);
+                            let color = ((x + row % 2 + shift) % count) as u8;
+                            let start = ((tile.y + row) * grid.width + tile.x + x) * 3;
+                            current[start..start + 3].copy_from_slice(&[color, count as u8, 193]);
+                        }
+                    }
+                }
+                assert_eq!(
+                    encode_delta(config, &previous, &current, &mut data, MAX_DELTA_BYTES),
+                    Ok(Delta::Encoded)
+                );
+                assert_eq!(u16::from_be_bytes([data[1], data[2]]), 2);
+                walk(grid, true, TILE_TAG, &data, |_, mode, _| {
+                    assert_eq!(mode, compact::PALETTE);
+                })
+                .unwrap();
+                apply_delta(config, &data, &mut canvas).unwrap();
+                exact_pixels(&current, &canvas);
+                // Complete-grid coverage must exercise the row-reuse path
+                // for this same tile pattern, including a different last row.
+                assert!(encode_keyframe(config, &current, &mut data, MAX_DELTA_BYTES).unwrap());
+                canvas.fill(u32::MAX);
+                apply_keyframe(config, &data, &mut canvas).unwrap();
+                exact_pixels(&current, &canvas);
+                previous = current;
+            }
+        }
+    }
+}

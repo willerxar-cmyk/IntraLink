@@ -368,6 +368,54 @@ pub(super) fn decode(mode: u8, data: &[u8], pixels: &mut [u32]) {
     }
 }
 
+// Only reuse rows after proving that every packed row repeats one of the
+// first two rows in order. Other palettes retain the contiguous decoder.
+// The caller has already validated the entire record and tile geometry.
+pub(super) fn try_decode_repeated_palette_rows(
+    data: &[u8],
+    pixels: &mut [u32],
+    stride: usize,
+) -> bool {
+    let count = usize::from(data[0]);
+    let width = bits(count);
+    let offset = 1 + count * 3;
+    let packed = &data[offset..];
+    let bytes_per_row = TILE_EDGE * width / 8;
+    // Do not probe very short tiles, where reuse cannot save much work.
+    if packed.len() < 8 * bytes_per_row {
+        return false;
+    }
+    let first = &packed[..bytes_per_row];
+    let second = &packed[bytes_per_row..2 * bytes_per_row];
+    if !packed
+        .chunks_exact(bytes_per_row)
+        .enumerate()
+        .all(|(i, row)| row == if i.is_multiple_of(2) { first } else { second })
+    {
+        return false;
+    }
+    let mut colors = [0; MAX_COLORS];
+    for (target, rgb) in colors[..count]
+        .iter_mut()
+        .zip(data[1..offset].chunks_exact(3))
+    {
+        *target = rgb32(rgb);
+    }
+    let mut rows = [[0u32; TILE_EDGE]; 2];
+    for (packed_row, row) in [first, second].into_iter().zip(&mut rows) {
+        match width {
+            1 => unpack::<1, 8>(packed_row, &colors, row),
+            2 => unpack::<2, 4>(packed_row, &colors, row),
+            4 => unpack::<4, 2>(packed_row, &colors, row),
+            _ => unreachable!("validated palette width"),
+        }
+    }
+    for (i, target) in pixels.chunks_mut(stride).enumerate() {
+        target[..TILE_EDGE].copy_from_slice(&rows[i % 2]);
+    }
+    true
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
