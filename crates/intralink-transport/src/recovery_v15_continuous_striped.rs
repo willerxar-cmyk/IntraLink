@@ -2,6 +2,9 @@
 use super::*;
 use iroh::endpoint::{ReadError, ReadExactError};
 
+#[path = "recovery_v15_steady_striped.rs"]
+mod steady;
+
 const STRIPED: SessionProfile = SessionProfile {
     alpn: b"intralink/test/recovery-v15-continuous-striped/1",
     id: 0x1525,
