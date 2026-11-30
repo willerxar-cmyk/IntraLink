@@ -1,176 +1,171 @@
 # SUPER PROMPT INTRALINK — CANONICAL CONTINUATION
-Data: 30/11/2026. Continue o trabalho existente; não reinicie a arquitetura.
+Updated 2026-11-30. Continue the existing Rust project; do not restart.
 
-## Missão
-Evoluir o IntraLink (Rust) para KVM universal Windows/Linux/Android, P2P seguro,
-transporte adaptativo multicanal com reconstrução assíncrona e recuperação seletiva.
-Meta: 1080p60 sustentado, latência e recursos medidos, não presumidos. Android
-temporariamente indisponível. Use Remote Desktop Commander e Superpowers; explore
-paralelismo de agentes independentes quando efetivamente disponíveis, sem contar
-comandos concorrentes como agentes. Documente os bloqueios de revisão.
+## Mission and authority
+Build a universal secure P2P KVM for Windows/Linux first, Android when
+available, eventually macOS/iOS where supported. Aim for sustained adaptive
+1080p60, low latency, fidelity, asynchronous multi-channel reconstruction,
+selective recovery and up to eight independently authorized devices.
+Measure rather than assume throughput, frame age, CPU/GPU/RSS and loss.
 
-## Autoridade, repositório e máquinas
-- Repo https://github.com/willerxar-cmyk/IntraLink
-- Branch qualification/tile-recycle-20261130. Último commit de código qualificado:
-  cc976700bc7f3a4d2afb4041c8938f7e9e032675; árvore 1d957972c2a538325c850827bab306959d2d8666.
-  HEAD documental pode ser posterior; obtenha o HEAD remoto e local antes de agir.
-- i9 Windows: af27c91c-6f94-4f61-a934-0c3dc3c2c0a6,
-  D:\IntraLink-tile-recycle-qualification-20261130.
-- ProLiant Linux: 35d2c0ff-211b-412e-ac91-6829d0083f96,
-  ~/IntraLink-tile-recycle-qualification-20261130.
-- Xeon Windows: 36e9979f-ec21-4842-8a40-7aaf5d702737; verificar disponibilidade
-  e builds concorrentes. Não alterar nem copiar para projetos alheios.
-- Main em D:\IntraLink: 47823624a906719ce049e00065ad2f95502223fa,
-  dirty preexistente crates/intralink-core/src/media/compact.rs: preservar.
-- Não criar checkout, não reset/clean/stash, não merge main, não force-push,
-  não mudar serviços/firewall/VPN/rede/credenciais, não matar processos alheios.
-  Captura/input reais somente com consentimento local independente.
-- Leia docs/HANDOFF.md, SECURITY.md, STRIPED-TRANSPORT.md, BUILD-VALIDATION.md,
-  PARALLEL-MEDIA.md. Consulte também KVM-EXPERIENCE.md, INPUT-SHARING.md, ENROLLMENT.md, ANDROID.md, WORKSPACE.md, DISPLAY-BINDING.md, APP-VALIDATION.md, README.md, CHANGELOG.md e benchmarks pertinentes.
+Repository https://github.com/willerxar-cmyk/IntraLink
+Branch qualification/tile-recycle-20261130. Latest qualified code:
+f7f1c232511fa25cb1fe1f5351d9a82d1507c0a1, tree
+be0f5ffb35a3670e2524bddfbc01c87c0ec936f5. A documentation commit may follow.
+Windows i9 RDC af27c91c-6f94-4f61-a934-0c3dc3c2c0a6,
+D:\IntraLink-tile-recycle-qualification-20261130.
+Linux ProLiant RDC 35d2c0ff-211b-412e-ac91-6829d0083f96,
+~/IntraLink-tile-recycle-qualification-20261130.
+Windows Xeon RTX3090 RDC 36e9979f-ec21-4842-8a40-7aaf5d702737;
+inspect concurrent builds before use. Main D:\IntraLink at
+47823624a906719ce049e00065ad2f95502223fa; preserve existing dirty
+crates/intralink-core/src/media/compact.rs. No new checkout, reset/clean/stash,
+main merge, force-push, other project interference, network/firewall/VPN,
+service/privilege/credential modifications or third-party process termination.
+Inspect devices, Git status/HEAD/worktrees/ls-remote, Cargo/rustc/FFmpeg
+processes and locks first. Real capture/presentation/input only with
+separate owner-local consent. Use Remote Desktop Commander and Superpowers,
+real independent agents when available, disjoint tasks and verified review.
+Codex gpt-6.2-astra and gpt-5.3-codex unavailable in recent attempts;
+zero completed independent agents this cycle. Coordinator self-reviewed.
 
-## Evidência do ciclo
-cc97670 adiciona apenas testes: recovery_v15_terminal_adversary.rs (188 linhas)
-e +18 linhas em recovery_v15_observed_adversary.rs (757 linhas). Sem alterações
-runtime, ALPN, dependências, Cargo.lock, defaults. Oito cenários independentes:
-End/EndReceipt sequência inválida, envelope parcial 17/52 bytes, trailing byte
-antes do FIN, ausência de FIN mantendo peer vivo, ambos os sentidos.
-Cada um confirma 1200 registros válidos, pico de crédito 4, zero reparos,
-zero retirement, sem complete, workers joined, autoridade/cópias liberadas;
-End inválido não emite EndReceipt. Caracterização de comportamento existente,
-não alegar correção runtime nem RED-GREEN. Agora 39 cenários adversariais em seis
-testes Rust por SO; full V15 59/59 por SO (118 instâncias). Targeted 2/2 ambos.
-Windows PID28612 targeted 45.52s, PID18056 full 137.56s; Linux PID1139392
-targeted 76.85s, PID1139766 full 226.43s (tempos da fase de testes).
-Fmt, clippy estrito, check no-default, Release fixture passaram em ambos.
-Release SHA256 inalterado:
-Windows d1e89cec7e42f21bc0cc2fffb7832af489a0f631e97f71d01abf15535a66fb53
+## Permanent document policy
+This is the sole active super prompt. Update this exact file in place, never
+generate dated copies or restore obsolete prompt files to the working tree.
+45 obsolete prompts were removed from the qualification branch in d8e9e86.
+All historical versions, including the former 813-line master, remain in Git
+at 8458148a045df089ec3d3a3aa76f53e2512c8f96. Retrieve with
+git show 8458148a045df089ec3d3a3aa76f53e2512c8f96:docs/<filename>.
+References in historical reports point to that historical source; do not
+follow obsolete main-branch instructions. Preserve benchmarks, raw logs,
+release artifacts, prior commits and other worktrees. Read current
+HANDOFF.md, SECURITY.md, STRIPED-TRANSPORT.md, BUILD-VALIDATION.md,
+PARALLEL-MEDIA.md, KVM-EXPERIENCE.md, INPUT-SHARING.md, ENROLLMENT.md,
+ANDROID.md, WORKSPACE.md, DISPLAY-BINDING.md, APP-VALIDATION.md, README.md
+and CHANGELOG.md, plus relevant benchmarks; AGENTS.md if present.
+
+## Current evidence
+f7f1c23 test-only: 20 independently serialized terminal cases in both roles
+(clean and recovered), 12 new since cc97670. Wrong sequence, partial terminal
+envelope, trailing byte, missing FIN and wholly silent control. Every case
+confirms 1200 valid ordered records. Recovered cases: actual STOP9, retirement
+oldest8 before12, four exact repairs65570B, 1189 primary refills, peak credit4.
+No successful terminal completion, no invalid terminal feedback byte accepted
+by raw sender, workers joined, authority/copies released. Peer kept alive for
+silence. This verifies existing behavior; no runtime defect fix/RED-GREEN claim.
+51 adversarial scenarios in eight Rust tests per OS; not extra test counts.
+Windows PID8844 4/4 targeted (161.98s), PID20524 57/57 remaining (99.67s).
+Linux PID1156911 4/4 targeted (222.90s), PID1165570 57/57 remaining (157.29s).
+Disjoint filters, exact identical source: 61/61 V15 per OS, 122 instances.
+Both platforms fmt, strict transport clippy all-targets wan-v15-fixture,
+no-default check, Release fixture all exit0. No runtime, ALPN, dependency,
+Cargo.lock or default-feature change. Staged patch SHA256 identical:
+fb934d48a518179b15a8bb392d4af3839ae591ab830cc63f944837fff0e7bf79.
+Release SHA256 unchanged Windows
+d1e89cec7e42f21bc0cc2fffb7832af489a0f631e97f71d01abf15535a66fb53;
 Linux 224c59c3df835b4491d0ad54e8ec17e17ef2ddf00bd15c650ade54e60470c59b.
-Patch staged idêntico em ambos: SHA256
-0e52c6a5d41eede915d71f094460b688038a0d94fd9c00dffad82b2fabf6ac4e.
-Logs: benchmarks/wan-v15-terminal-raw-20261130.txt;
-resumo: benchmarks/wan-v15-terminal-report-20261130.txt.
-STOP loopback 101/601/1195: Windows 2528/2552/2668ms, Linux 8398/8377/8167ms,
-1200 registros exatos cada, 65570 bytes reparo, refills 1097/597/3.
-Sem novos dados WAN/media neste ciclo. Resultados anteriores a4b8a89: STOP101
-Linux->Windows 9221/9218ms; STOP1195 inverso 11199/11198ms; direct-ready;
-2400 registros, 78684000 bytes lógicos, 131140 reparo adicional; copied max65570,
-RSS Linux 14400KiB, RSS Windows não medido. Não confundir duração com latência.
-Compact histórico: dense59.176/58.639, mixed59.440/58.550 FPS; piores segundos
-56/58/58/58; startup 3.29–6.26s; regressão de paleta possível. Não afirmar 60
-sustentados ou captura/gráficos reais.
+Positive STOP loopback 101/601/1195 Windows 4323/4268/2856ms, Linux
+10394/8296/9089ms, each 1200 records, 65570B repair, refills 1097/597/3.
+These are local fixture durations, not WAN latency. Raw logs and report:
+benchmarks/wan-v15-recovered-terminal-raw-20261130.txt;
+benchmarks/wan-v15-recovered-terminal-report-20261130.txt.
+Earlier ordinary cc97670 workspace: Windows PID21908 exit0 356 passed/8 ignored;
+Linux PID1140833 exit0 364 passed/15 ignored. No failures; not rerun at new
+test-only source. CI 46485452300 queued at observation; new exact code CI
+46488513418 dispatched. Query jobs, not assume green. Earlier a4b8a89/fef3952
+runs 46476259712/46479962857: 15 success, macOS media-core cancelled, overall
+failure, cause unresolved.
 
-## CI e testes ordinários
-CI 46485452300, head cc97670, queued na observação; reconsultar.
-Runs anteriores 46476259712 e 46479962857: 15 jobs success cada, único
-media-core (macos-latest) cancelled, overall failure, causa não determinada
-(log da última indisponível). Não classificar CI como verde.
-Ordinary cargo test --locked --workspace -- --test-threads=1 iniciado em
-Windows PID21908 e Linux PID1140833; consultar saída, status e logs antes de
-repetir e registrar resultados reais:
-Windows %TEMP%\intralink-v15-terminal-ordinary-20261130.log
-Linux /tmp/intralink-v15-terminal-ordinary-20261130.log.
-Não alegar aprovação integral antes de exit0. Codex CLI gpt-6.2-astra
-indisponível na conta; nenhum agente independente completou revisão neste ciclo.
-Coordenador fez autorrevisão. Não contar tentativas como agentes.
+Historical security/WAN: observed profile 0x152c, ALPN test-only
+intralink/test/recovery-v15-async-observed-stop/1, opt-in wan-v15-fixture.
+Pinned TLS exporter context, actual QUIC STOP0x1530, four global credits
+131140 logical bytes, copied cap196608B per authority, scratch32768B separate,
+2s per-admission/15s session, zero retained. Prior a4b8a89 direct WAN STOP101
+Linux->Windows 9221/9218ms; reverse STOP1195 11199/11198ms; 2400 exact records,
+78684000 logical bytes and 131140 repair bytes; copied peak<=65570B, Linux RSS
+14400KiB, Windows RSS not measured. Synthetic, one connection/two streams,
+not video, spontaneous physical failure or zero-relay-byte proof.
+Compact historical synthetic dense59.176/58.639, mixed59.440/58.550 FPS,
+worst seconds56/58/58/58; reverse startup3.29–6.26s; palette possible +3.6%
+median regression. No sustained60/scanout/capture/production certification.
+No new WAN or real media this cycle.
 
-## P0 — próximos testes e engenharia
-1. End/EndReceipt e FIN após STOP observado, recuperação seletiva e finalização
-   da lane secundária: mesmo rigor do peer independente, não usar codec
-   de produção para fabricar seus próprios vetores. Silêncio integral do
-   terminal, parcial, trailing, sequence mismatch, FIN tardio/ausente. Assert
-   no invalid ACK, no successful complete, no repair indevido, no retained
-   authority e joins. Testar ambos os papéis, limites e tempos reais.
-2. Malformed sender-side admission/echo/secondary FIN, cross-session
-   control/data/retirement replay após admissão; matriz bounded de extent,
-   mask, ordem, versão, terminal e parser/property. Quando houver defeito,
-   demonstrar RED e GREEN, com regressão específica. Não alterar runtime
-   sem evidência; manter arquivos abaixo de 800 linhas.
-3. Separar identidade autenticada de autorização/admissão por rota e lane;
-   fail-closed, ligação segura sessão/peer/rota, sem reutilização de autoridade.
-   Aproveitar striped_fixture.rs, stripe_adaptive.rs, stripe_path_metrics.rs,
-   native_peer.rs e testes v15 existentes. Medir bytes, cópias, créditos,
-   fila global, reordenação bounded, tempo de recuperação e peak RSS por SO.
-   Não chamar streams da mesma conexão, nem duas conexões no mesmo uplink,
-   de multipath físico.
-4. Inventário somente leitura: i9 apenas Wi-Fi ativo (408 Mbps link rate),
-   ProLiant apenas eno3 carrier/default, Xeon apenas Ethernet ativo (100 Mbps
-   link rate), Ethernet2 desconectado. Não há segundo uplink físico confirmado.
-   Não modificar rede. Se houver caminhos realmente independentes disponíveis,
-   documentar interfaces/rotas/pares, bind verificável e falhas independentes,
-   provar uso simultâneo e fusão assíncrona, medir throughput/latência/loss,
-   validar fallback e isolamento. Caso contrário, continuar qualificação
-   lógica explicitamente rotulada e registrar impedimento físico.
-5. Coorte de três máquinas: verificar build concorrente do Xeon, binário
-   correspondente ao mesmo HEAD, hash e configuração autorizada. Executar
-   somente quando viável sem interferir. Sem alegar coorte antes de evidência.
+## P0 next in dependency order
+1. Sender-side malformed opening/echo/secondary binding/FIN; independently
+   serialized control, data and retirement replay between already admitted
+   live connections with same pins and distinct exporter context. Verify no
+   invalid publication/ACK, no new repair after terminal, no leaked credit,
+   copies or workers; healthy connection remains usable. Add bounded,
+   reproducible extent/mask/epoch/order/parser/property coverage. Do not
+   manufacture vectors with tested encoders. If defect found, show RED then
+   GREEN and regression; do not alter runtime merely to add coverage.
+2. Multipath: separate identity/auth from route admission. Use existing
+   striped_fixture.rs, stripe_adaptive.rs, stripe_path_metrics.rs and
+   native_peer.rs as grounded references. New experimental independent
+   connection/path profile, distinct authenticated bindings, global credit
+   authority, bounded reorder, adaptive selection, selective failover;
+   fail closed, no replay/overlap. Measure actual memory incl QUIC/OS/headers/
+   allocator/RSS on both OS, not just logical credits.
+3. Physical environment prior inventory: i9 only Wi-Fi up 408 Mbps link,
+   ProLiant only eno3 carrier/default, Xeon only Ethernet up 100 Mbps.
+   No second verified independent physical uplink; no network changes to
+   manufacture one. Test logical separate connections transparently if
+   necessary; actual physical multipath requires measured distinct routes,
+   owner-approved isolated route failure, simultaneous use and reconstruction.
+   Never describe two streams or same-uplink connections as physical multipath.
+4. Three-device WAN cohort with compatible same-source fixture hashes,
+   independent concurrent sessions, isolation and local stop. Verify Xeon
+   artifact and concurrent jobs without touching unrelated projects. Then
+   qualify up to eight devices. Public Iroh relay bootstrap allowed only for
+   generated fixture with ephemeral IDs; operator sees metadata. Owner-
+   controlled trusted rendezvous is a production gate. No silent relay fallback.
 
-## P1 — mídia e produto
-Separar teste sintético de captura/apresentação reais. Medir pacing, GPU/CPU,
-copy overhead, jitter, percentis, estabilidade e piores segundos em 1080p60.
-Manter consentimento local para captura/input. Completar ordinary workspace,
-scalar/native/product, strict Clippy, release de produto Windows/Linux,
-compatibilidade Android quando disponível. Não declarar produção sem todos
-os gates. Preservar funcionalidade existente e alterações concorrentes.
+## P0 media and P1 product
+Instrument local registration, QUIC/TLS connect, direct selected route,
+application negotiation, first validated frame. Never subtract clocks on
+different machines as RTT. Repeat precise pacing reversed A/B, UI/mixed/dense
+1200 and higher entropy, exact Compact bytes/pixels, Linux decode vs verify,
+palette under controlled load. CPU/GPU/RSS, p50/p95/p99/worst full second/frame
+age; no increased credit, FPS ceiling or deadlines to hide failures.
+GBR historical 120 FullHD51.05fps CPU reference/CUVID/native submission, not
+scanout; UI1200 memory discard70.105/74.547fps, mixed27.472/43.863. Eliminate
+file relay, bounded owned buffers, one-variable comparisons, actual-consumed
+bytes, parser/caps/license/containment before remote HEVC. Keep production
+v5/v14; no experimental ALPN enabled without full gates and explicit approval.
+Ordinary/strict/scalar/native/product Release Windows/Linux, exact version/help/
+hash/ldd/notice provenance. Preserve all builds. Android unavailable; no
+device access/install/build/test until owner makes available; preserve Preview.25.
+No production promotion before signing, security, physical GUI/input/capture,
+interoperability, licensing and CI qualification.
 
-## Comandos e metodologia
-Rust +1.96.0, --locked. Windows CARGO_TARGET_DIR=D:\IntraLink-validation-v020\target.
+## Stable product requirements
+BASE/CLIENT and explicit Hybrid; Screen only/Input only/Both, signed enrollment,
+full pinned peer identity, short-lived QR, independent consent, visible local
+stop/revocation. LAN discovery is a hint, not trust. One graphical workflow
+for nontechnical users; up to eight independently authorized CLIENTs and
+single active input owner. Ordered deactivate/activate ACKs, bound screen/input,
+mixed DPI/orientation, no cursor jumps over gaps, visible cursor and safe return.
+Preserve existing spatial KVM, portal animation and portable software path.
+GPU optional. No global input capture, covert access, privilege bypass, unsafe
+credential storage, arbitrary remote shell, production ADB or silent fallback.
+Review enum-assoc1.4.2 and drm-fourcc2.2.0 notices before distribution.
+
+## Commands and delivery
+Rust +1.96.0 locked. Windows CARGO_TARGET_DIR=D:\IntraLink-validation-v020\target.
 Linux source ~/IntraLink-qualification-sysroot-20261128/env.sh;
 export CARGO_TARGET_DIR=$HOME/IntraLink-qualification-pinned-target.
-Consultar git status, rev-parse, worktree list, processos e locks antes de editar.
 - cargo +1.96.0 fmt --all -- --check
 - cargo +1.96.0 clippy --locked -p intralink-transport --features wan-v15-fixture --all-targets -- -D warnings
 - cargo +1.96.0 check --locked -p intralink-transport --no-default-features
-- cargo +1.96.0 test --locked -p intralink-transport --features wan-v15-fixture recovery_v15 -- --nocapture --test-threads=1
-- cargo +1.96.0 build --locked -p intralink-transport --features wan-v15-fixture --example wan_v15_acceptance --release
+- cargo +1.96.0 test --locked -p intralink-transport --features wan-v15-fixture async_striped_independent_terminal -- --nocapture --test-threads=1
+- cargo +1.96.0 test --locked -p intralink-transport --features wan-v15-fixture recovery_v15 -- --nocapture --test-threads=1 --skip async_striped_independent_terminal
+- cargo +1.96.0 build --locked --release -p intralink-transport --features wan-v15-fixture --example wan_v15_acceptance
 - cargo +1.96.0 test --locked --workspace -- --test-threads=1
-Verifique código de saída, não confunda stderr progress do Cargo no PowerShell
-com falha real. Compare arquivos Git/staged patch e árvores antes de commit.
-Commit normal na branch qualification, push, fast-forward seguro no outro SO.
-Mantenha docs/HANDOFF.md, SECURITY.md, relatórios com logs brutos, super prompt.
-Não invente medições nem prometa processamento futuro.
-
-## Atualização posterior à coleta inicial
-Windows ordinary workspace PID21908 terminou exit0 em 397.69s (processo):
-356 aprovados, zero falhas, 8 ignorados, 23 grupos de resultados.
-Linux ordinary PID1140833 ainda em execução na última observação; recuperar
-resultado antes de repetir. CI 46485452300 ainda queued na última consulta.
-Commit documental inicial 435da2a64d185f92a8eaedf40c23f11326e5b438; outro HEAD
-somente documental pode existir. O código qualificado permanece cc97670.
-
-## Permanent continuation policy
-Only this file is the current super prompt. Update it in place at every
-checkpoint; never generate dated prompt copies. Preserve technical records,
-raw logs, benchmark files, previous release artifacts and normal Git history.
-45 superseded prompt files were retired from the qualification branch.
-The full historical versions, including the former 813-line master,
-remain accessible at commit 8458148a045df089ec3d3a3aa76f53e2512c8f96.
-Historical references in reports identify documents at that revision, not
-additional current instructions. Recover a specific historical file with
-git show 8458148a045df089ec3d3a3aa76f53e2512c8f96:docs/<filename>.
-Do not restore obsolete prompts to the working tree or apply their stale
-main-branch instructions. This qualification branch is authoritative.
-
-## Stable product requirements
-- BASE, CLIENT and explicit Hybrid roles; Screen only, Input only, Both;
-  signed enrollment, reviewed full peer identity, short-lived QR pairing,
-  independent consent, visible local stop, revocation and no covert access.
-  LAN discovery is a route hint, not trust.
-- One GUI for ordinary users, without IP/ports/terminal knowledge. Up to
-  eight independently authorized CLIENTs and a single active input owner;
-  ordered deactivate/activate ACKs, bound screen/input identity, safe return,
-  no cursor jumps over gaps, mixed DPI/orientation and visible cursor.
-- Preserve the existing spatial KVM, portal animation and portable software
-  fallback. GPU acceleration optional, never mandatory. Preserve Android
-  Preview.25 and prior signed/unsigned candidate distinctions; Android
-  remains unavailable for now. No production ADB, global input capture,
-  permission bypass, insecure storage, arbitrary remote shell, or automatic
-  public-relay fallback.
-- Production signing and license review still require qualification.
-  Preserve all earlier release artifacts. Review enum-assoc 1.4.2 and
-  drm-fourcc 2.2.0 notices before distribution. Native input, capture and
-  presentation tests require separate owner-local consent.
-- English UTF-8 code and technical documentation, no mocks in production,
-  no hardcoded route/credential, no unnecessary dependencies or lint
-  suppression, files under 800 lines. Treat legacy prompt text as history.
-- Work on the authorized qualification branch, not main. Respect unrelated
-  changes, existing worktrees and running jobs.
+WAN fixture SEND|RECEIVE HTTPS_ORIGIN FRESH_PEER_ID_FILE observe(SEND)|stop:ODD(RECEIVE), valid odd9..1195; earlier clean|fin:ODD|reset:ODD same plan on both sides. Exchange ephemeral public IDs only via authorized RDC fresh files absent at startup; explicit https://euc1-1.relay.n0.iroh.link/ for generated fixture only. Verify direct-ready, both exit0, exact bytes/counts and hashes/logs.
+English UTF-8 code/technical docs, files below 800 lines, no mocks in production,
+no hardcoded secrets/routes, no unneeded dependencies/unsafe/lint suppression,
+Cargo.lock unchanged unless justified. Verify exit codes and identical normalized
+Git blobs/staged patch/tree. Commit via configured Windows author; Linux
+fast-forward only on exact staged tree. Normal qualification push; no main merge.
+Record evidence in HANDOFF/SECURITY/benchmarks and update this canonical file
+only. No new dated prompts, false claims or background promises.

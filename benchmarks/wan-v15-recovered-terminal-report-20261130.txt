@@ -1,0 +1,20 @@
+IntraLink V15 recovered terminal qualification — 2026-11-30
+Code commit f7f1c232511fa25cb1fe1f5351d9a82d1507c0a1; tree be0f5ffb35a3670e2524bddfbc01c87c0ec936f5.
+Base d8e9e866b042dc1e77f7c7ebe482f0b2c7163319 (canonical prompt consolidation only).
+Test-only changes: recovery_v15_terminal_adversary.rs 282 lines and recovery_v15_observed_adversary.rs 765 lines; 143 insertions/41 deletions.
+Independent raw peer completes 1200 valid ordered records in all 20 terminal scenarios, five faults x two roles x clean/recovered. Twelve new scenarios: completely silent End and EndReceipt in clean sessions; ten post-recovery cases. STOP at odd9, retirement oldest8 before12, exact four assigned repairs (65570B), 1189 primary-only refills, credit peak4, no successful terminal completion, workers joined and authority/copies released. The raw receiving peer verifies exact repair bytes; the raw sending peer observes actual STOP and verifies ordered receipts. No invalid EndReceipt byte accepted by raw sender. Existing runtime behavior characterized, not a defect correction or RED-GREEN claim.
+Windows targeted PID8844: 4/4, 161.98s test phase, process exit0.
+Linux targeted PID1156911: 4/4, 222.90s test phase, process exit0.
+Windows remaining V15 PID20524: 57/57, 99.67s test phase, process exit0.
+Linux remaining V15 PID1165570: 57/57, 157.29s test phase, process exit0.
+Same source, disjoint filters: 61/61 V15 tests per OS, 122 instances. 51 adversarial scenarios in eight tests per OS; scenarios not additional Rust tests.
+Both platforms fmt, strict Clippy --all-targets with wan-v15-fixture, no-default check, Release fixture build exit0.
+Git blobs observed 2bca145fd478ec0898da25b561d6195f18200175; terminal 04585d7fe3374ba9145760713baeca1effc2209e.
+Staged patch SHA256 identical fb934d48a518179b15a8bb392d4af3839ae591ab830cc63f944837fff0e7bf79; trees identical; Linux fast-forward after verifying staged tree.
+Unchanged release fixture SHA256 Windows d1e89cec7e42f21bc0cc2fffb7832af489a0f631e97f71d01abf15535a66fb53; Linux 224c59c3df835b4491d0ad54e8ec17e17ef2ddf00bd15c650ade54e60470c59b.
+Loopback positive STOP regression 101/601/1195 Windows 4323/4268/2856ms, Linux 10394/8296/9089ms; 1200 receipts, 65570B repair and 1097/597/3 primary refills each. Elapsed local fixture time, not WAN latency.
+Earlier ordinary workspace at cc97670: Windows 356 passed, 0 failed, 8 ignored (PID21908 exit0); Linux 364 passed, 0 failed, 15 ignored (PID1140833 exit0, 822.96s process). Not rerun at new test-only source; no product Release claim.
+Previous CI 46485452300 queued at last inspection; new exact code run 46488513418 dispatched. Prior macOS cancellation remains unresolved.
+Codex reviewer alternate model gpt-5.3-codex unavailable (PID29040 exit1); no independent agent completed. Coordinator self-review only. No new WAN, real media, physical multipath, third-machine cohort or Android validation.
+45 obsolete prompt files retired in d8e9e86, one canonical docs/SUPER_PROMPT_INTRALINK.md; all former documents recoverable from Git 8458148. Main and preexisting dirty compact.rs untouched.
+Raw evidence: benchmarks/wan-v15-recovered-terminal-raw-20261130.txt.
