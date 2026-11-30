@@ -30,7 +30,7 @@ PHASE_DIGESTS = (
     "2e90074a20603e36", "fb9b8d7d76d33d36",
 )
 QPS = (18, 12, 0)
-QUALIFIED_QPS = (0, 12, 18, 24, 30, 36, 42)
+QUALIFIED_QPS = (0, 12, 18, 24, 30, 36, 38, 39, 40, 41, 42)
 QUALIFIED_PRESETS = ("ultrafast", "veryfast", "fast")
 HISTORIC_JPEG_Q75 = {"rgb_psnr_db": 29.422, "payload_bytes": 31034970}
 HISTORIC_JPEG_Q75_TOLERANCE = {"rgb_psnr_db": 0.0005, "payload_bytes": 0}
@@ -194,6 +194,10 @@ def historic_jpeg_q75_comparison(rgb_psnr_db, payload_bytes):
     }
 
 
+def selected_qps(qps):
+    return tuple(dict.fromkeys(qps or QPS))
+
+
 def ffprobe_json(ffprobe, arguments):
     output, _ = run([ffprobe, "-v", "error", *arguments, "-of", "json"])
     return json.loads(output)
@@ -331,7 +335,8 @@ def build_parser():
     parser.add_argument("--output", type=Path, required=True, help="New JSON report path")
     parser.add_argument(
         "--qp", dest="qps", type=int, choices=QUALIFIED_QPS, action="append",
-        help="QP to run; repeat to select from 0, 12, 18, 24, 30, 36, or 42 (default: 18, 12, 0)",
+        help=("QP to run; repeat to select from 0, 12, 18, 24, 30, 36, 38, 39, 40, 41, or 42 "
+              "(default: 18, 12, 0)"),
     )
     parser.add_argument(
         "--preset", choices=QUALIFIED_PRESETS, default="ultrafast",
@@ -347,7 +352,7 @@ def build_parser():
 def main():
     parser = build_parser()
     args = parser.parse_args()
-    qps = tuple(dict.fromkeys(args.qps or QPS))
+    qps = selected_qps(args.qps)
     if args.output.exists():
         parser.error("Refusing to overwrite report")
     if not args.output.parent.is_dir():

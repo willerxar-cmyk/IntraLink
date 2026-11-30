@@ -1,0 +1,635 @@
+{
+  "scope": "external generated RGB only; no runtime dependency, capture, network, or display",
+  "ffmpeg": "ffmpeg version 8.1.1-full_build-www.gyan.dev Copyright (c) 2000-2026 the FFmpeg developers",
+  "width": 1920,
+  "height": 1080,
+  "fps": 60,
+  "frames": 60,
+  "source_phase_digests": [
+    "159480d24fdc8836",
+    "39c7f22fdccdaf36",
+    "2e90074a20603e36",
+    "fb9b8d7d76d33d36"
+  ],
+  "quality_modes": "libx264rgb constant QP; lower is higher quality; QP 0 is lossless when the verified profile is available",
+  "selected_qps": [
+    38,
+    39,
+    40,
+    41
+  ],
+  "selected_preset": "ultrafast",
+  "results": [
+    {
+      "encoder": "libx264rgb",
+      "qp": 38,
+      "preset": "ultrafast",
+      "input_pixel_format": "rgb24",
+      "expected_coded_pixel_format": "gbrp",
+      "expected_profile": "High 4:4:4 Predictive",
+      "options": [
+        "-c:v",
+        "libx264rgb",
+        "-preset",
+        "ultrafast",
+        "-tune",
+        "zerolatency",
+        "-qp",
+        "38",
+        "-g",
+        "60",
+        "-keyint_min",
+        "60",
+        "-bf",
+        "0",
+        "-profile:v",
+        "high444",
+        "-x264-params",
+        "scenecut=0:open-gop=0"
+      ],
+      "status": "ok",
+      "stream": {
+        "codec_name": "h264",
+        "profile": "High 4:4:4 Predictive",
+        "width": 1920,
+        "height": 1080,
+        "pix_fmt": "gbrp",
+        "nb_read_frames": "60",
+        "nb_read_packets": "60"
+      },
+      "rgb_psnr_db": 30.42584386232752,
+      "rgb_mae": 4.297580228159293,
+      "rgb_channel_psnr_db": {
+        "r": 30.203511811551106,
+        "g": 27.662796611593624,
+        "b": 42.77985643212826
+      },
+      "rgb_channel_mae": {
+        "r": 4.999270857445988,
+        "g": 6.629589891975309,
+        "b": 1.2638799350565844
+      },
+      "payload_bytes": 28854004,
+      "actual_payload_bps": 230832032.0,
+      "exact_rgb": false,
+      "phase_results": [
+        {
+          "phase": 0,
+          "frames": 15,
+          "payload_bytes": 7824532,
+          "rgb_psnr_db": 30.712874621017185,
+          "rgb_mae": 4.170682366683813,
+          "rgb_channel_psnr_db": {
+            "r": 30.491863013248626,
+            "g": 27.96806454756274,
+            "b": 42.49161008218791
+          },
+          "rgb_channel_mae": {
+            "r": 4.8111442901234565,
+            "g": 6.383646701388889,
+            "b": 1.3172561085390946
+          }
+        },
+        {
+          "phase": 1,
+          "frames": 15,
+          "payload_bytes": 5137160,
+          "rgb_psnr_db": 29.989672514114744,
+          "rgb_mae": 4.584379168810013,
+          "rgb_channel_psnr_db": {
+            "r": 29.83578728897388,
+            "g": 27.182400767752117,
+            "b": 42.56418733948099
+          },
+          "rgb_channel_mae": {
+            "r": 5.328051150977366,
+            "g": 7.122495434670782,
+            "b": 1.302590920781893
+          }
+        },
+        {
+          "phase": 2,
+          "frames": 15,
+          "payload_bytes": 7746617,
+          "rgb_psnr_db": 30.180150945267282,
+          "rgb_mae": 4.314600212191358,
+          "rgb_channel_psnr_db": {
+            "r": 29.86401350600675,
+            "g": 27.449558046441286,
+            "b": 43.25685975728004
+          },
+          "rgb_channel_mae": {
+            "r": 5.087176890432099,
+            "g": 6.67963872813786,
+            "b": 1.1769850180041153
+          }
+        },
+        {
+          "phase": 3,
+          "frames": 15,
+          "payload_bytes": 8145695,
+          "rgb_psnr_db": 30.882925625856647,
+          "rgb_mae": 4.120659164951989,
+          "rgb_channel_psnr_db": {
+            "r": 30.68736657267575,
+            "g": 28.11754172738602,
+            "b": 42.84778493812055
+          },
+          "rgb_channel_mae": {
+            "r": 4.770711098251029,
+            "g": 6.332578703703704,
+            "b": 1.2586876929012345
+          }
+        }
+      ],
+      "encode_wall_ms": 635.301,
+      "decode_wall_ms": 756.552,
+      "historic_jpeg_q75_comparison": {
+        "reference": {
+          "rgb_psnr_db": 29.422,
+          "payload_bytes": 31034970
+        },
+        "tolerance": {
+          "rgb_psnr_db": 0.0005,
+          "payload_bytes": 0
+        },
+        "actual": {
+          "rgb_psnr_db": 30.42584386232752,
+          "payload_bytes": 28854004
+        },
+        "delta": {
+          "rgb_psnr_db": 1.0038438623275177,
+          "payload_bytes": -2180966
+        },
+        "equal_within_tolerance": false,
+        "quality_match_tolerance_db": 0.5,
+        "quality_match_within_db": false,
+        "payload_ratio_to_jpeg": 0.9297255321980333,
+        "quality_at_least_jpeg": true,
+        "status": "not_equal"
+      }
+    },
+    {
+      "encoder": "libx264rgb",
+      "qp": 39,
+      "preset": "ultrafast",
+      "input_pixel_format": "rgb24",
+      "expected_coded_pixel_format": "gbrp",
+      "expected_profile": "High 4:4:4 Predictive",
+      "options": [
+        "-c:v",
+        "libx264rgb",
+        "-preset",
+        "ultrafast",
+        "-tune",
+        "zerolatency",
+        "-qp",
+        "39",
+        "-g",
+        "60",
+        "-keyint_min",
+        "60",
+        "-bf",
+        "0",
+        "-profile:v",
+        "high444",
+        "-x264-params",
+        "scenecut=0:open-gop=0"
+      ],
+      "status": "ok",
+      "stream": {
+        "codec_name": "h264",
+        "profile": "High 4:4:4 Predictive",
+        "width": 1920,
+        "height": 1080,
+        "pix_fmt": "gbrp",
+        "nb_read_frames": "60",
+        "nb_read_packets": "60"
+      },
+      "rgb_psnr_db": 29.906466899368635,
+      "rgb_mae": 4.458894528570816,
+      "rgb_channel_psnr_db": {
+        "r": 30.25621692615399,
+        "g": 26.835516533252832,
+        "b": 42.98249415542753
+      },
+      "rgb_channel_mae": {
+        "r": 4.927189477237654,
+        "g": 7.244944830246913,
+        "b": 1.2045492782278806
+      },
+      "payload_bytes": 27927518,
+      "actual_payload_bps": 223420144.0,
+      "exact_rgb": false,
+      "phase_results": [
+        {
+          "phase": 0,
+          "frames": 15,
+          "payload_bytes": 7583625,
+          "rgb_psnr_db": 30.241467651737114,
+          "rgb_mae": 4.319607392403978,
+          "rgb_channel_psnr_db": {
+            "r": 30.56998222931581,
+            "g": 27.196973690777536,
+            "b": 42.679364710839096
+          },
+          "rgb_channel_mae": {
+            "r": 4.739307934670782,
+            "g": 6.959704925411523,
+            "b": 1.2598093171296296
+          }
+        },
+        {
+          "phase": 1,
+          "frames": 15,
+          "payload_bytes": 4929236,
+          "rgb_psnr_db": 29.393317527831123,
+          "rgb_mae": 4.790053380058299,
+          "rgb_channel_psnr_db": {
+            "r": 29.847253612198475,
+            "g": 26.269117217713024,
+            "b": 42.756433873934455
+          },
+          "rgb_channel_mae": {
+            "r": 5.271111432613169,
+            "g": 7.8541747363683125,
+            "b": 1.2448739711934156
+          }
+        },
+        {
+          "phase": 2,
+          "frames": 15,
+          "payload_bytes": 7509900,
+          "rgb_psnr_db": 29.662676062562664,
+          "rgb_mae": 4.4702092764060355,
+          "rgb_channel_psnr_db": {
+            "r": 29.89369073385115,
+            "g": 26.630565821195404,
+            "b": 43.45779404363732
+          },
+          "rgb_channel_mae": {
+            "r": 5.021873231738683,
+            "g": 7.26923521090535,
+            "b": 1.119519386574074
+          }
+        },
+        {
+          "phase": 3,
+          "frames": 15,
+          "payload_bytes": 7904757,
+          "rgb_psnr_db": 30.407321395071946,
+          "rgb_mae": 4.255708065414952,
+          "rgb_channel_psnr_db": {
+            "r": 30.79219663960191,
+            "g": 27.33074101215668,
+            "b": 43.07935797474662
+          },
+          "rgb_channel_mae": {
+            "r": 4.676465309927983,
+            "g": 6.896664448302469,
+            "b": 1.1939944380144032
+          }
+        }
+      ],
+      "encode_wall_ms": 528.89,
+      "decode_wall_ms": 746.207,
+      "historic_jpeg_q75_comparison": {
+        "reference": {
+          "rgb_psnr_db": 29.422,
+          "payload_bytes": 31034970
+        },
+        "tolerance": {
+          "rgb_psnr_db": 0.0005,
+          "payload_bytes": 0
+        },
+        "actual": {
+          "rgb_psnr_db": 29.906466899368635,
+          "payload_bytes": 27927518
+        },
+        "delta": {
+          "rgb_psnr_db": 0.4844668993686341,
+          "payload_bytes": -3107452
+        },
+        "equal_within_tolerance": false,
+        "quality_match_tolerance_db": 0.5,
+        "quality_match_within_db": true,
+        "payload_ratio_to_jpeg": 0.8998725631118702,
+        "quality_at_least_jpeg": true,
+        "status": "not_equal"
+      }
+    },
+    {
+      "encoder": "libx264rgb",
+      "qp": 40,
+      "preset": "ultrafast",
+      "input_pixel_format": "rgb24",
+      "expected_coded_pixel_format": "gbrp",
+      "expected_profile": "High 4:4:4 Predictive",
+      "options": [
+        "-c:v",
+        "libx264rgb",
+        "-preset",
+        "ultrafast",
+        "-tune",
+        "zerolatency",
+        "-qp",
+        "40",
+        "-g",
+        "60",
+        "-keyint_min",
+        "60",
+        "-bf",
+        "0",
+        "-profile:v",
+        "high444",
+        "-x264-params",
+        "scenecut=0:open-gop=0"
+      ],
+      "status": "ok",
+      "stream": {
+        "codec_name": "h264",
+        "profile": "High 4:4:4 Predictive",
+        "width": 1920,
+        "height": 1080,
+        "pix_fmt": "gbrp",
+        "nb_read_frames": "60",
+        "nb_read_packets": "60"
+      },
+      "rgb_psnr_db": 29.005258847799055,
+      "rgb_mae": 4.963895375192902,
+      "rgb_channel_psnr_db": {
+        "r": 29.296457494825265,
+        "g": 25.948153987400442,
+        "b": 42.65228771753553
+      },
+      "rgb_channel_mae": {
+        "r": 5.485635585455247,
+        "g": 8.126516163515946,
+        "b": 1.2795343766075102
+      },
+      "payload_bytes": 25520928,
+      "actual_payload_bps": 204167424.0,
+      "exact_rgb": false,
+      "phase_results": [
+        {
+          "phase": 0,
+          "frames": 15,
+          "payload_bytes": 6983813,
+          "rgb_psnr_db": 29.328220092173254,
+          "rgb_mae": 4.809982542438272,
+          "rgb_channel_psnr_db": {
+            "r": 29.597110261021978,
+            "g": 26.29600266393071,
+            "b": 42.345680196146766
+          },
+          "rgb_channel_mae": {
+            "r": 5.300184413580247,
+            "g": 7.799396444187243,
+            "b": 1.3303667695473251
+          }
+        },
+        {
+          "phase": 1,
+          "frames": 15,
+          "payload_bytes": 4384983,
+          "rgb_psnr_db": 28.5157117060881,
+          "rgb_mae": 5.326712191358025,
+          "rgb_channel_psnr_db": {
+            "r": 28.938842649146153,
+            "g": 25.393832793524442,
+            "b": 42.41082108141608
+          },
+          "rgb_channel_mae": {
+            "r": 5.815871302726338,
+            "g": 8.845834008487655,
+            "b": 1.3184312628600823
+          }
+        },
+        {
+          "phase": 2,
+          "frames": 15,
+          "payload_bytes": 6873277,
+          "rgb_psnr_db": 28.80444457975257,
+          "rgb_mae": 4.953155746313443,
+          "rgb_channel_psnr_db": {
+            "r": 28.952244641636888,
+            "g": 25.801641477384972,
+            "b": 43.133111140187275
+          },
+          "rgb_channel_mae": {
+            "r": 5.5717656893004115,
+            "g": 8.090755144032922,
+            "b": 1.1969464056069958
+          }
+        },
+        {
+          "phase": 3,
+          "frames": 15,
+          "payload_bytes": 7278855,
+          "rgb_psnr_db": 29.43867343763889,
+          "rgb_mae": 4.765731020661866,
+          "rgb_channel_psnr_db": {
+            "r": 29.760922197374363,
+            "g": 26.374382510022045,
+            "b": 42.764559659859586
+          },
+          "rgb_channel_mae": {
+            "r": 5.2547209362139915,
+            "g": 7.770079057355967,
+            "b": 1.272393068415638
+          }
+        }
+      ],
+      "encode_wall_ms": 584.76,
+      "decode_wall_ms": 765.366,
+      "historic_jpeg_q75_comparison": {
+        "reference": {
+          "rgb_psnr_db": 29.422,
+          "payload_bytes": 31034970
+        },
+        "tolerance": {
+          "rgb_psnr_db": 0.0005,
+          "payload_bytes": 0
+        },
+        "actual": {
+          "rgb_psnr_db": 29.005258847799055,
+          "payload_bytes": 25520928
+        },
+        "delta": {
+          "rgb_psnr_db": -0.4167411522009452,
+          "payload_bytes": -5514042
+        },
+        "equal_within_tolerance": false,
+        "quality_match_tolerance_db": 0.5,
+        "quality_match_within_db": true,
+        "payload_ratio_to_jpeg": 0.8223281027821197,
+        "quality_at_least_jpeg": false,
+        "status": "not_equal"
+      }
+    },
+    {
+      "encoder": "libx264rgb",
+      "qp": 41,
+      "preset": "ultrafast",
+      "input_pixel_format": "rgb24",
+      "expected_coded_pixel_format": "gbrp",
+      "expected_profile": "High 4:4:4 Predictive",
+      "options": [
+        "-c:v",
+        "libx264rgb",
+        "-preset",
+        "ultrafast",
+        "-tune",
+        "zerolatency",
+        "-qp",
+        "41",
+        "-g",
+        "60",
+        "-keyint_min",
+        "60",
+        "-bf",
+        "0",
+        "-profile:v",
+        "high444",
+        "-x264-params",
+        "scenecut=0:open-gop=0"
+      ],
+      "status": "ok",
+      "stream": {
+        "codec_name": "h264",
+        "profile": "High 4:4:4 Predictive",
+        "width": 1920,
+        "height": 1080,
+        "pix_fmt": "gbrp",
+        "nb_read_frames": "60",
+        "nb_read_packets": "60"
+      },
+      "rgb_psnr_db": 28.33663841919241,
+      "rgb_mae": 5.232740561235425,
+      "rgb_channel_psnr_db": {
+        "r": 29.31462455608915,
+        "g": 24.980616459244708,
+        "b": 42.78378975231747
+      },
+      "rgb_channel_mae": {
+        "r": 5.4767602237654325,
+        "g": 8.96016628890175,
+        "b": 1.2612951710390947
+      },
+      "payload_bytes": 24426058,
+      "actual_payload_bps": 195408464.0,
+      "exact_rgb": false,
+      "phase_results": [
+        {
+          "phase": 0,
+          "frames": 15,
+          "payload_bytes": 6682591,
+          "rgb_psnr_db": 28.685889709770812,
+          "rgb_mae": 5.06734564686214,
+          "rgb_channel_psnr_db": {
+            "r": 29.66104381339104,
+            "g": 25.34301776222799,
+            "b": 42.45933315848703
+          },
+          "rgb_channel_mae": {
+            "r": 5.295653131430041,
+            "g": 8.591683931327161,
+            "b": 1.314699877829218
+          }
+        },
+        {
+          "phase": 1,
+          "frames": 15,
+          "payload_bytes": 4266106,
+          "rgb_psnr_db": 27.955376037715425,
+          "rgb_mae": 5.574771058384774,
+          "rgb_channel_psnr_db": {
+            "r": 28.942006107575576,
+            "g": 24.59389816028018,
+            "b": 42.541987958463785
+          },
+          "rgb_channel_mae": {
+            "r": 5.812576967592593,
+            "g": 9.611180716306585,
+            "b": 1.300555491255144
+          }
+        },
+        {
+          "phase": 2,
+          "frames": 15,
+          "payload_bytes": 6524359,
+          "rgb_psnr_db": 28.00904937928763,
+          "rgb_mae": 5.272839045353224,
+          "rgb_channel_psnr_db": {
+            "r": 28.942696279874205,
+            "g": 24.656904710280863,
+            "b": 43.287960913072
+          },
+          "rgb_channel_mae": {
+            "r": 5.5681652520576135,
+            "g": 9.071144290123456,
+            "b": 1.1792075938786009
+          }
+        },
+        {
+          "phase": 3,
+          "frames": 15,
+          "payload_bytes": 6953002,
+          "rgb_psnr_db": 28.759780550611463,
+          "rgb_mae": 5.016006494341564,
+          "rgb_channel_psnr_db": {
+            "r": 29.783471543432185,
+            "g": 25.392381424359314,
+            "b": 42.89473175079272
+          },
+          "rgb_channel_mae": {
+            "r": 5.230645543981481,
+            "g": 8.566656217849793,
+            "b": 1.2507177211934157
+          }
+        }
+      ],
+      "encode_wall_ms": 581.899,
+      "decode_wall_ms": 779.521,
+      "historic_jpeg_q75_comparison": {
+        "reference": {
+          "rgb_psnr_db": 29.422,
+          "payload_bytes": 31034970
+        },
+        "tolerance": {
+          "rgb_psnr_db": 0.0005,
+          "payload_bytes": 0
+        },
+        "actual": {
+          "rgb_psnr_db": 28.33663841919241,
+          "payload_bytes": 24426058
+        },
+        "delta": {
+          "rgb_psnr_db": -1.0853615808075894,
+          "payload_bytes": -6608912
+        },
+        "equal_within_tolerance": false,
+        "quality_match_tolerance_db": 0.5,
+        "quality_match_within_db": false,
+        "payload_ratio_to_jpeg": 0.7870495122115472,
+        "quality_at_least_jpeg": false,
+        "status": "not_equal"
+      }
+    }
+  ],
+  "nvenc_444": {
+    "status": "not_tested",
+    "reason": "This tool makes no NVENC 4:4:4 support or quality claim without a separate explicit capability qualification."
+  },
+  "historic_jpeg_q75": {
+    "reference": {
+      "rgb_psnr_db": 29.422,
+      "payload_bytes": 31034970
+    },
+    "tolerance": {
+      "rgb_psnr_db": 0.0005,
+      "payload_bytes": 0
+    },
+    "note": "Historical PSNR-only quality match within 0.5 dB; not perceptual equivalence. Payload ratio is independent. Exact equality uses the stricter tolerances."
+  }
+}
