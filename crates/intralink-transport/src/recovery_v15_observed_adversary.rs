@@ -6,6 +6,9 @@ use iroh::{EndpointAddr, EndpointId, SecretKey};
 #[path = "recovery_v15_admission_adversary.rs"]
 mod admission;
 use admission::{HandshakeAttack, hostile_handshake};
+#[path = "recovery_v15_terminal_adversary.rs"]
+mod terminal;
+use terminal::{TerminalAttack, hostile_terminal};
 
 const RAW_PROFILE: u32 = 0x152c;
 const RAW_STOP: u32 = 0x1530;
@@ -454,6 +457,7 @@ enum Attack {
     Feedback(FeedbackAttack),
     Data(DataAttack),
     Handshake(HandshakeAttack),
+    Terminal(TerminalAttack),
 }
 
 async fn run(attack: Attack) -> Result<(anyhow::Error, Proof)> {
@@ -503,6 +507,20 @@ async fn run(attack: Attack) -> Result<(anyhow::Error, Proof)> {
             admission: None,
         };
         let (actual, hostile) = match attack {
+            Attack::Terminal(a @ TerminalAttack::Feedback(_)) => tokio::join!(
+                sender(send, Fault::None, &mut proof),
+                timeout_at(
+                    deadline + LIFE,
+                    hostile_terminal(&inc, host.id(), client.id(), a)
+                )
+            ),
+            Attack::Terminal(a @ TerminalAttack::Data(_)) => tokio::join!(
+                receiver(receive, ReceiverAction::None, &mut proof),
+                timeout_at(
+                    deadline + LIFE,
+                    hostile_terminal(&out, client.id(), host.id(), a)
+                )
+            ),
             Attack::Feedback(a) => tokio::join!(
                 sender(send, Fault::None, &mut proof),
                 timeout_at(
