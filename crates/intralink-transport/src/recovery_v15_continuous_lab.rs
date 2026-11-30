@@ -25,6 +25,22 @@ const LIFE: Duration = Duration::from_secs(2);
 const SESSION: Duration = Duration::from_secs(15);
 const OPEN: usize = 176;
 
+#[path = "recovery_v15_continuous_striped.rs"]
+mod striped;
+
+#[derive(Clone, Copy)]
+struct SessionProfile {
+    alpn: &'static [u8],
+    id: u32,
+    lanes: u32,
+}
+
+const PRIMARY_PROFILE: SessionProfile = SessionProfile {
+    alpn: ALPN,
+    id: PROFILE,
+    lanes: 1,
+};
+
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum Fault {
     None,
@@ -72,7 +88,12 @@ fn payload(sequence: usize) -> Vec<u8> {
     (0..LENGTH).map(|i| byte(sequence, i)).collect()
 }
 
-fn opening(ids: [iroh::EndpointId; 2], first: [u8; 32], second: [u8; 32]) -> [u8; OPEN] {
+fn opening(
+    profile: SessionProfile,
+    ids: [iroh::EndpointId; 2],
+    first: [u8; 32],
+    second: [u8; 32],
+) -> [u8; OPEN] {
     let mut raw = [0; OPEN];
     raw[..8].copy_from_slice(b"IL15CON1");
     raw[8] = if second == [0; 32] { 1 } else { 2 };
@@ -82,14 +103,14 @@ fn opening(ids: [iroh::EndpointId; 2], first: [u8; 32], second: [u8; 32]) -> [u8
     raw[80..112].copy_from_slice(&first);
     raw[112..144].copy_from_slice(&second);
     for (slot, value) in raw[144..].chunks_exact_mut(4).zip([
-        PROFILE,
+        profile.id,
         F as u32,
         LENGTH as u32,
         WINDOW as u32,
         (WINDOW * LENGTH) as u32,
         LAST as u32,
         LIFE.as_millis() as u32,
-        1,
+        profile.lanes,
     ]) {
         slot.copy_from_slice(&value.to_be_bytes());
     }
@@ -101,10 +122,22 @@ async fn negotiate(
     remote: iroh::EndpointId,
     initiator: bool,
 ) -> Result<(WireContext, SendStream, RecvStream)> {
+    let (wire, _, tx, rx) =
+        negotiate_profile(conn, local, remote, initiator, PRIMARY_PROFILE).await?;
+    Ok((wire, tx, rx))
+}
+
+async fn negotiate_profile(
+    conn: &Connection,
+    local: iroh::EndpointId,
+    remote: iroh::EndpointId,
+    initiator: bool,
+    profile: SessionProfile,
+) -> Result<(WireContext, [u8; 16], SendStream, RecvStream)> {
     ensure!(
         conn.remote_id() == remote
             && local != remote
-            && conn.alpn() == ALPN
+            && conn.alpn() == profile.alpn
             && conn.side()
                 == if initiator {
                     Side::Client
@@ -123,6 +156,7 @@ async fn negotiate(
     } else {
         conn.accept_bi().await?
     };
+    let mut guard = Guard { conn, armed: true };
     ensure!(
         tx.id() == rx.id() && u64::from(tx.id()) == 0,
         "Primary stream identity"
@@ -131,11 +165,11 @@ async fn negotiate(
     ensure!(nonce != [0; 32], "Zero nonce");
     let mut raw = [0; OPEN];
     let transcript = if initiator {
-        tx.write_all(&opening(ids, nonce, [0; 32])).await?;
+        tx.write_all(&opening(profile, ids, nonce, [0; 32])).await?;
         rx.read_exact(&mut raw).await?;
         let second: [u8; 32] = raw[112..144].try_into()?;
         ensure!(
-            second != [0; 32] && second != nonce && raw == opening(ids, nonce, second),
+            second != [0; 32] && second != nonce && raw == opening(profile, ids, nonce, second),
             "Exact SessionOpen reply"
         );
         tx.write_all(&raw).await?;
@@ -144,10 +178,10 @@ async fn negotiate(
         rx.read_exact(&mut raw).await?;
         let first: [u8; 32] = raw[80..112].try_into()?;
         ensure!(
-            first != [0; 32] && first != nonce && raw == opening(ids, first, [0; 32]),
+            first != [0; 32] && first != nonce && raw == opening(profile, ids, first, [0; 32]),
             "Exact SessionOpen offer"
         );
-        let answer = opening(ids, first, nonce);
+        let answer = opening(profile, ids, first, nonce);
         tx.write_all(&answer).await?;
         rx.read_exact(&mut raw).await?;
         ensure!(raw == answer, "Exact SessionOpen echo");
@@ -160,11 +194,11 @@ async fn negotiate(
         &transcript,
     )
     .map_err(|error| anyhow::anyhow!("TLS exporter: {error:?}"))?;
-    let wire = WireContext::new(session, PROFILE, F)?;
+    let wire = WireContext::new(session, profile.id, F)?;
     let mut bind = [0; 32];
     bind[..8].copy_from_slice(b"IL15CBN1");
     bind[8..24].copy_from_slice(&session);
-    bind[24..28].copy_from_slice(&PROFILE.to_be_bytes());
+    bind[24..28].copy_from_slice(&profile.id.to_be_bytes());
     let mut echo = [0; 32];
     if initiator {
         rx.read_exact(&mut echo).await?;
@@ -175,7 +209,8 @@ async fn negotiate(
         rx.read_exact(&mut echo).await?;
         ensure!(echo == bind, "Exact primary binding echo");
     }
-    Ok((wire, tx, rx))
+    guard.armed = false;
+    Ok((wire, session, tx, rx))
 }
 
 async fn send_control(tx: &mut SendStream, wire: WireContext, control: Control) -> Result<()> {
