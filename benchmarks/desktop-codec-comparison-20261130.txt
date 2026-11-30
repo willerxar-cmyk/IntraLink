@@ -1,0 +1,187 @@
+# Compact palette and ordered codec comparison qualification - 2026-11-30
+
+Base 47823624a906719ce049e00065ad2f95502223fa, D:/IntraLink main initially clean and matching origin/main. Windows main reached the first Compact core change and passed 19 media tests (PID34740 exit0). Subsequently the Windows main device stopped responding to Remote Desktop Commander; later start_process/read_file calls timed out. Do not infer the content of the failed writes; inspect D:/IntraLink before applying any changes. Linux fresh detached worktree ~/IntraLink-codec-comparison-qualification-20261130 contains all final sources. Prior dirty worktrees and candidates preserved. No autonomous subagent tool; independent work on three devices. Linux and primary Windows Rust1.96.0, second Windows standalone Rust1.95.0. No personal capture/input, vault, firewall, route changes.
+
+## Production change
+Compact absolute palette validation: full palette count 2/4/16 has no impossible encoded index; 3 colors uses bit-mask rejection of 0b11; 5..15 checks each nibble. Exact low padding retained. Fixed-width unpack over validated byte groups avoids dynamic per-pixel division/modulo. No changed wire encoding, additional allocation or unsafe code. Entire record still validated before mutation. Exhaustive scalar-equivalence regression enumerates every byte for every palette cardinality and partial tail; valid decoded colors checked. Core media 19 tests passed on Windows PID34740 and Linux PID858766.
+
+Exact baseline compact.rs SHA256 bb76b46b2793cd34cd6c0985b6e6f8c8cdbaabb6af8a7d8bfaccde9f5b388381; candidate ad61bedbf9e330a18ea38bbff31908e0124d1182b710de9a34df891e6d9896e5. Independent 30,000 operations per trial, six palette counts, three alternating trials per implementation, full exact encoded bytes and decoded pixels checked. Linux PID867000 exit0; second Windows PID16288 exit0 with exact source hashes. Linux medians ms for 2/3/4/5/8/16 colors before 254.264/248.631/255.720/251.237/248.899/269.671; after 76.081/104.973/96.268/120.363/119.783/95.561. Second Windows before 135.651/134.051/134.404/134.108/134.301/133.649; after 35.349/53.286/48.686/57.373/57.352/46.709. Isolated validation+unpack only, not full decode or FPS. Reproducer tools/compact_palette_compare.rs.
+
+## Ordered codec diagnostic
+Explicit paired private LAN diagnostic and separate local authenticated QUIC diagnostic, three deterministic workloads and real production Encoder/Decoder state. Static palette-heavy document, moving 32x24 overlay on stable document, full-scene dense variation preserving marker. 60 ordered records, 2 alternating repetitions per profile/workload, 24 cases. v13 JPEG/Tiles/Compact and v14 JPEG, fixed eight credits, 1080p60 ceiling and JPEG Q75, same pacing within direction. Bounded deduplicated dictionaries, exact expected tag/extent/sequence/binding, payload fingerprint and repeated payload bytes, full decoded canvas fingerprint, retained snapshot samples. Fingerprint is not cryptographic authentication. Source fidelity measured offline from generated scenes, lossless chain exact, lossy error measured. Repeat validated by observer with diagnostic failure at next changed record or End; observer cannot reject ACK directly. Loopback roles share process and same task: block_in_place decode can pause other joined future; CPU/RSS overlap; no physical LAN timing inference. Preencoding and separate local stage timings, not live capture/presentation. Initial compilation found private Stats.records and unused import; corrected without exposing new API. First fixture visual chart forced JPEG fallback at 540; replaced chart texture with flat palette-heavy UI to exercise actual lossless keyframes, preserving marker checks. Final targeted Release test confirms exact 60 static records at 540 (PID872657 initial phase). Clippy strict passed. Loopback PID868630 exit0 24/24, 1440 total records, 968 changed and 472 repeats, 286776058 matched logical bytes. All 24 host/viewer counters matched, full changed-canvas references matched; no physical LAN run this cycle due main Windows unavailable.
+
+1080p source plan data:
+Static JPEG/Tiles 143528 bytes (1 JPEG,59 repeats); Compact 127620 bytes (1 lossless,59 repeats, exact).
+Local JPEG 8657565 bytes (60 JPEG), Tiles 1187427 bytes (1 JPEG +59 tiles; PSNR44.096), Compact 187388 bytes (1 lossless +59 tiles, all 60 source records exact; no JPEG). Compact ~97.8% lower payload than JPEG, ~84.2% below Tiles. Median active record FPS JPEG v13 54.9845, Tiles v13 56.3345, Compact v13 56.1965, JPEG v14 55.7345. Median ACK p95 us 22848.5/12576/12526/20753. Hash and snapshot checks are diagnostic overhead; no physical display claim.
+Dense all modes 31034970 bytes (60 JPEG; source PSNR29.422), all fallback to same JPEG representation. Active FPS ~25.9-26.3 in loopback with full-canvas checking; encode and decode costs and volume remain limitations. Static active record rate ~16.8/s includes 59 repeat records by deliberate idle pacing, not changed FPS. No claim general superiority.
+
+## Independent H264 hardware/software capability
+Second Windows DESKTOP-453E44T, RTX3090 driver 610.88, installed FFmpeg8.1.1. Generated testsrc2=1920x1080:rate=60, 120 frames, H264 NVENC p4 tune ull CBR8M maxrate8M bufsize1M GOP60 bf0 yuv420p and x264 ultrafast zerolatency 8M/maxrate8M bufsize1M GOP60 bf0 threads4. No personal media. Both actual encoded bitstreams strict software decode (-xerror) succeeded, ffprobe confirmed 120 frames 1920x1080 H264, 2 I +118 P +0 B each. NVENC 2015208 bytes, PSNR average42.217795 dB; x264 1994231 bytes, PSNR39.373347 dB. x264 isolated wall846ms including process startup, not native capture or full pipeline. NVENC initial run not timed. PID23168 exit0, follow-up PSNR PID26476 exit0; initial PowerShell stderr handling failed before quality probe, rerun Python subprocess succeeded. Scratch D:/IntraLink-temporal-codec-capability-20261130. This source differs from the dense JPEG fixture; no direct compression ratio or cross-codec PSNR superiority claim. Native H264 v9 diagnostic remains isolated. Linux render node present, VAAPI availability not established; no driver permission changes.
+
+## Raw measurements
+PID 867000
+PALETTE_COMPARE colors=2 optimized=false trial=1 tiles=30000 elapsed_ms=254.264 bytes_exact=true pixels_exact=true
+PALETTE_COMPARE colors=2 optimized=true trial=2 tiles=30000 elapsed_ms=76.081 bytes_exact=true pixels_exact=true
+PALETTE_COMPARE colors=2 optimized=true trial=3 tiles=30000 elapsed_ms=76.754 bytes_exact=true pixels_exact=true
+PALETTE_COMPARE colors=2 optimized=false trial=4 tiles=30000 elapsed_ms=254.951 bytes_exact=true pixels_exact=true
+PALETTE_COMPARE colors=2 optimized=false trial=5 tiles=30000 elapsed_ms=252.279 bytes_exact=true pixels_exact=true
+PALETTE_COMPARE colors=2 optimized=true trial=6 tiles=30000 elapsed_ms=70.142 bytes_exact=true pixels_exact=true
+PALETTE_COMPARE colors=3 optimized=false trial=1 tiles=30000 elapsed_ms=248.577 bytes_exact=true pixels_exact=true
+PALETTE_COMPARE colors=3 optimized=true trial=2 tiles=30000 elapsed_ms=104.580 bytes_exact=true pixels_exact=true
+PALETTE_COMPARE colors=3 optimized=true trial=3 tiles=30000 elapsed_ms=104.973 bytes_exact=true pixels_exact=true
+PALETTE_COMPARE colors=3 optimized=false trial=4 tiles=30000 elapsed_ms=249.456 bytes_exact=true pixels_exact=true
+PALETTE_COMPARE colors=3 optimized=false trial=5 tiles=30000 elapsed_ms=248.631 bytes_exact=true pixels_exact=true
+PALETTE_COMPARE colors=3 optimized=true trial=6 tiles=30000 elapsed_ms=112.225 bytes_exact=true pixels_exact=true
+PALETTE_COMPARE colors=4 optimized=false trial=1 tiles=30000 elapsed_ms=253.843 bytes_exact=true pixels_exact=true
+PALETTE_COMPARE colors=4 optimized=true trial=2 tiles=30000 elapsed_ms=95.410 bytes_exact=true pixels_exact=true
+PALETTE_COMPARE colors=4 optimized=true trial=3 tiles=30000 elapsed_ms=101.595 bytes_exact=true pixels_exact=true
+PALETTE_COMPARE colors=4 optimized=false trial=4 tiles=30000 elapsed_ms=255.720 bytes_exact=true pixels_exact=true
+PALETTE_COMPARE colors=4 optimized=false trial=5 tiles=30000 elapsed_ms=259.112 bytes_exact=true pixels_exact=true
+PALETTE_COMPARE colors=4 optimized=true trial=6 tiles=30000 elapsed_ms=96.268 bytes_exact=true pixels_exact=true
+PALETTE_COMPARE colors=5 optimized=false trial=1 tiles=30000 elapsed_ms=254.306 bytes_exact=true pixels_exact=true
+PALETTE_COMPARE colors=5 optimized=true trial=2 tiles=30000 elapsed_ms=120.363 bytes_exact=true pixels_exact=true
+PALETTE_COMPARE colors=5 optimized=true trial=3 tiles=30000 elapsed_ms=121.062 bytes_exact=true pixels_exact=true
+PALETTE_COMPARE colors=5 optimized=false trial=4 tiles=30000 elapsed_ms=248.610 bytes_exact=true pixels_exact=true
+PALETTE_COMPARE colors=5 optimized=false trial=5 tiles=30000 elapsed_ms=251.237 bytes_exact=true pixels_exact=true
+PALETTE_COMPARE colors=5 optimized=true trial=6 tiles=30000 elapsed_ms=119.444 bytes_exact=true pixels_exact=true
+PALETTE_COMPARE colors=8 optimized=false trial=1 tiles=30000 elapsed_ms=248.899 bytes_exact=true pixels_exact=true
+PALETTE_COMPARE colors=8 optimized=true trial=2 tiles=30000 elapsed_ms=121.504 bytes_exact=true pixels_exact=true
+PALETTE_COMPARE colors=8 optimized=true trial=3 tiles=30000 elapsed_ms=119.674 bytes_exact=true pixels_exact=true
+PALETTE_COMPARE colors=8 optimized=false trial=4 tiles=30000 elapsed_ms=249.243 bytes_exact=true pixels_exact=true
+PALETTE_COMPARE colors=8 optimized=false trial=5 tiles=30000 elapsed_ms=248.741 bytes_exact=true pixels_exact=true
+PALETTE_COMPARE colors=8 optimized=true trial=6 tiles=30000 elapsed_ms=119.783 bytes_exact=true pixels_exact=true
+PALETTE_COMPARE colors=16 optimized=false trial=1 tiles=30000 elapsed_ms=250.850 bytes_exact=true pixels_exact=true
+PALETTE_COMPARE colors=16 optimized=true trial=2 tiles=30000 elapsed_ms=95.561 bytes_exact=true pixels_exact=true
+PALETTE_COMPARE colors=16 optimized=true trial=3 tiles=30000 elapsed_ms=96.000 bytes_exact=true pixels_exact=true
+PALETTE_COMPARE colors=16 optimized=false trial=4 tiles=30000 elapsed_ms=269.671 bytes_exact=true pixels_exact=true
+PALETTE_COMPARE colors=16 optimized=false trial=5 tiles=30000 elapsed_ms=291.460 bytes_exact=true pixels_exact=true
+PALETTE_COMPARE colors=16 optimized=true trial=6 tiles=30000 elapsed_ms=94.953 bytes_exact=true pixels_exact=true
+✅ Process completed with exit code 0 (runtime: 7.24s)
+
+PID 16288
+PALETTE_COMPARE colors=2 optimized=false trial=1 tiles=30000 elapsed_ms=188.784 bytes_exact=true pixels_exact=true
+PALETTE_COMPARE colors=2 optimized=true trial=2 tiles=30000 elapsed_ms=36.779 bytes_exact=true pixels_exact=true
+PALETTE_COMPARE colors=2 optimized=true trial=3 tiles=30000 elapsed_ms=35.349 bytes_exact=true pixels_exact=true
+PALETTE_COMPARE colors=2 optimized=false trial=4 tiles=30000 elapsed_ms=134.438 bytes_exact=true pixels_exact=true
+PALETTE_COMPARE colors=2 optimized=false trial=5 tiles=30000 elapsed_ms=135.651 bytes_exact=true pixels_exact=true
+PALETTE_COMPARE colors=2 optimized=true trial=6 tiles=30000 elapsed_ms=34.778 bytes_exact=true pixels_exact=true
+PALETTE_COMPARE colors=3 optimized=false trial=1 tiles=30000 elapsed_ms=134.051 bytes_exact=true pixels_exact=true
+PALETTE_COMPARE colors=3 optimized=true trial=2 tiles=30000 elapsed_ms=53.237 bytes_exact=true pixels_exact=true
+PALETTE_COMPARE colors=3 optimized=true trial=3 tiles=30000 elapsed_ms=53.286 bytes_exact=true pixels_exact=true
+PALETTE_COMPARE colors=3 optimized=false trial=4 tiles=30000 elapsed_ms=133.460 bytes_exact=true pixels_exact=true
+PALETTE_COMPARE colors=3 optimized=false trial=5 tiles=30000 elapsed_ms=134.720 bytes_exact=true pixels_exact=true
+PALETTE_COMPARE colors=3 optimized=true trial=6 tiles=30000 elapsed_ms=53.532 bytes_exact=true pixels_exact=true
+PALETTE_COMPARE colors=4 optimized=false trial=1 tiles=30000 elapsed_ms=133.760 bytes_exact=true pixels_exact=true
+PALETTE_COMPARE colors=4 optimized=true trial=2 tiles=30000 elapsed_ms=48.686 bytes_exact=true pixels_exact=true
+PALETTE_COMPARE colors=4 optimized=true trial=3 tiles=30000 elapsed_ms=48.436 bytes_exact=true pixels_exact=true
+PALETTE_COMPARE colors=4 optimized=false trial=4 tiles=30000 elapsed_ms=134.404 bytes_exact=true pixels_exact=true
+PALETTE_COMPARE colors=4 optimized=false trial=5 tiles=30000 elapsed_ms=136.220 bytes_exact=true pixels_exact=true
+PALETTE_COMPARE colors=4 optimized=true trial=6 tiles=30000 elapsed_ms=48.798 bytes_exact=true pixels_exact=true
+PALETTE_COMPARE colors=5 optimized=false trial=1 tiles=30000 elapsed_ms=134.146 bytes_exact=true pixels_exact=true
+PALETTE_COMPARE colors=5 optimized=true trial=2 tiles=30000 elapsed_ms=57.264 bytes_exact=true pixels_exact=true
+PALETTE_COMPARE colors=5 optimized=true trial=3 tiles=30000 elapsed_ms=57.373 bytes_exact=true pixels_exact=true
+PALETTE_COMPARE colors=5 optimized=false trial=4 tiles=30000 elapsed_ms=134.108 bytes_exact=true pixels_exact=true
+PALETTE_COMPARE colors=5 optimized=false trial=5 tiles=30000 elapsed_ms=133.949 bytes_exact=true pixels_exact=true
+PALETTE_COMPARE colors=5 optimized=true trial=6 tiles=30000 elapsed_ms=58.341 bytes_exact=true pixels_exact=true
+PALETTE_COMPARE colors=8 optimized=false trial=1 tiles=30000 elapsed_ms=134.301 bytes_exact=true pixels_exact=true
+PALETTE_COMPARE colors=8 optimized=true trial=2 tiles=30000 elapsed_ms=57.259 bytes_exact=true pixels_exact=true
+PALETTE_COMPARE colors=8 optimized=true trial=3 tiles=30000 elapsed_ms=57.352 bytes_exact=true pixels_exact=true
+PALETTE_COMPARE colors=8 optimized=false trial=4 tiles=30000 elapsed_ms=134.111 bytes_exact=true pixels_exact=true
+PALETTE_COMPARE colors=8 optimized=false trial=5 tiles=30000 elapsed_ms=136.169 bytes_exact=true pixels_exact=true
+PALETTE_COMPARE colors=8 optimized=true trial=6 tiles=30000 elapsed_ms=57.761 bytes_exact=true pixels_exact=true
+PALETTE_COMPARE colors=16 optimized=false trial=1 tiles=30000 elapsed_ms=133.865 bytes_exact=true pixels_exact=true
+PALETTE_COMPARE colors=16 optimized=true trial=2 tiles=30000 elapsed_ms=46.709 bytes_exact=true pixels_exact=true
+PALETTE_COMPARE colors=16 optimized=true trial=3 tiles=30000 elapsed_ms=46.832 bytes_exact=true pixels_exact=true
+PALETTE_COMPARE colors=16 optimized=false trial=4 tiles=30000 elapsed_ms=133.389 bytes_exact=true pixels_exact=true
+PALETTE_COMPARE colors=16 optimized=false trial=5 tiles=30000 elapsed_ms=133.649 bytes_exact=true pixels_exact=true
+PALETTE_COMPARE colors=16 optimized=true trial=6 tiles=30000 elapsed_ms=46.456 bytes_exact=true pixels_exact=true
+✅ Process completed with exit code 0 (runtime: 6.81s)
+
+PID 868630
+test desktop::codec::bound_benchmark::bilateral_lan::temporal_codec::bound_temporal_codec_loopback_comparison ... CODEC_LOOPBACK_SCOPE shared_process_cpu_rss=true no_physical_lan=true
+CODEC_PLAN workload=Static mode=Jpeg records=60 counts_jpeg_tile_lossless_repeat=[1, 0, 0, 59] bytes=143528 dictionary_bytes=143528 unique=2 encode_us=[4368, 5687, 28021, 28021] decode_us=[22226, 22226, 22226, 22226] exact_records=0 max_rgb_mae=0.74928 psnr_db=44.090
+CODEC_PLAN workload=Static mode=Tiles records=60 counts_jpeg_tile_lossless_repeat=[1, 0, 0, 59] bytes=143528 dictionary_bytes=143528 unique=2 encode_us=[4319, 4592, 26300, 26300] decode_us=[22657, 22657, 22657, 22657] exact_records=0 max_rgb_mae=0.74928 psnr_db=44.090
+CODEC_PLAN workload=Static mode=Compact records=60 counts_jpeg_tile_lossless_repeat=[0, 0, 1, 59] bytes=127620 dictionary_bytes=127620 unique=2 encode_us=[4355, 7002, 29403, 29403] decode_us=[12465, 12465, 12465, 12465] exact_records=60 max_rgb_mae=0.00000 psnr_db=exact
+CODEC_PLAN workload=Local mode=Jpeg records=60 counts_jpeg_tile_lossless_repeat=[60, 0, 0, 0] bytes=8657565 dictionary_bytes=577171 unique=4 encode_us=[28815, 39925, 48639, 48639] decode_us=[9288, 10755, 18268, 18268] exact_records=0 max_rgb_mae=0.75374 psnr_db=43.996
+CODEC_PLAN workload=Local mode=Tiles records=60 counts_jpeg_tile_lossless_repeat=[1, 59, 0, 0] bytes=1187427 dictionary_bytes=248835 unique=7 encode_us=[6133, 6679, 26373, 26373] decode_us=[17, 20, 17264, 17264] exact_records=0 max_rgb_mae=0.75294 psnr_db=44.096
+CODEC_PLAN workload=Local mode=Compact records=60 counts_jpeg_tile_lossless_repeat=[0, 59, 1, 0] bytes=187388 dictionary_bytes=132510 unique=5 encode_us=[6248, 6841, 18143, 18143] decode_us=[42, 44, 3820, 3820] exact_records=60 max_rgb_mae=0.00000 psnr_db=exact
+CODEC_PLAN workload=Dense mode=Jpeg records=60 counts_jpeg_tile_lossless_repeat=[60, 0, 0, 0] bytes=31034970 dictionary_bytes=2068998 unique=4 encode_us=[38830, 52233, 52662, 52662] decode_us=[25276, 32931, 36498, 36498] exact_records=0 max_rgb_mae=3.79462 psnr_db=29.422
+CODEC_PLAN workload=Dense mode=Tiles records=60 counts_jpeg_tile_lossless_repeat=[60, 0, 0, 0] bytes=31034970 dictionary_bytes=2068998 unique=4 encode_us=[39457, 43376, 49456, 49456] decode_us=[25666, 28243, 34507, 34507] exact_records=0 max_rgb_mae=3.79462 psnr_db=29.422
+CODEC_PLAN workload=Dense mode=Compact records=60 counts_jpeg_tile_lossless_repeat=[60, 0, 0, 0] bytes=31034970 dictionary_bytes=2068998 unique=4 encode_us=[40195, 45836, 60225, 60225] decode_us=[25959, 28442, 39128, 39128] exact_records=0 max_rgb_mae=3.79462 psnr_db=29.422
+CODEC_LAN_VIEWER workload=Static mode=Jpeg protocol=v13 trial=1 scope=loopback records=60 frames=1 repeats=59 bytes=143528 wall_ms=3608 record_fps=16.629 changed_per_wall_second=0.277 active_record_fps=16.793 cpu_ms=160 sampled_rss_bytes=79765504 decode_us=[11801, 11801, 11801, 11801] complete_record_seconds=[22, 15, 15] complete_changed_seconds=[1, 0, 0] full_canvas_fingerprints=true
+CODEC_LAN_HOST workload=Static mode=Jpeg protocol=v13 trial=1 scope=loopback records=60 frames=1 repeats=59 bytes=143528 wall_ms=3609 cpu_ms=160 sampled_rss_bytes=79765504 ack_p95_us=863 ack_p99_us=19625 rtt_p50_us=1208 peak_records=2 peak_payload_bytes=143528 lost_packets_delta=0 sent_packets_delta=221
+CODEC_LAN_VIEWER workload=Static mode=Tiles protocol=v13 trial=2 scope=loopback records=60 frames=1 repeats=59 bytes=143528 wall_ms=3614 record_fps=16.600 changed_per_wall_second=0.277 active_record_fps=16.793 cpu_ms=160 sampled_rss_bytes=79990784 decode_us=[15718, 15718, 15718, 15718] complete_record_seconds=[22, 15, 15] complete_changed_seconds=[1, 0, 0] full_canvas_fingerprints=true
+CODEC_LAN_HOST workload=Static mode=Tiles protocol=v13 trial=2 scope=loopback records=60 frames=1 repeats=59 bytes=143528 wall_ms=3616 cpu_ms=160 sampled_rss_bytes=79990784 ack_p95_us=899 ack_p99_us=26836 rtt_p50_us=1262 peak_records=2 peak_payload_bytes=143528 lost_packets_delta=0 sent_packets_delta=222
+CODEC_LAN_VIEWER workload=Static mode=Compact protocol=v13 trial=3 scope=loopback records=60 frames=1 repeats=59 bytes=127620 wall_ms=3601 record_fps=16.658 changed_per_wall_second=0.278 active_record_fps=16.804 cpu_ms=130 sampled_rss_bytes=80056320 decode_us=[6346, 6346, 6346, 6346] complete_record_seconds=[22, 15, 15] complete_changed_seconds=[1, 0, 0] full_canvas_fingerprints=true
+CODEC_LAN_HOST workload=Static mode=Compact protocol=v13 trial=3 scope=loopback records=60 frames=1 repeats=59 bytes=127620 wall_ms=3603 cpu_ms=130 sampled_rss_bytes=80056320 ack_p95_us=805 ack_p99_us=17059 rtt_p50_us=1199 peak_records=2 peak_payload_bytes=127620 lost_packets_delta=0 sent_packets_delta=210
+CODEC_LAN_VIEWER workload=Static mode=Jpeg protocol=v14 trial=4 scope=loopback records=60 frames=1 repeats=59 bytes=143528 wall_ms=3614 record_fps=16.602 changed_per_wall_second=0.277 active_record_fps=16.802 cpu_ms=180 sampled_rss_bytes=80134144 decode_us=[16685, 16685, 16685, 16685] complete_record_seconds=[22, 15, 15] complete_changed_seconds=[1, 0, 0] full_canvas_fingerprints=true
+CODEC_LAN_HOST workload=Static mode=Jpeg protocol=v14 trial=4 scope=loopback records=60 frames=1 repeats=59 bytes=143528 wall_ms=3616 cpu_ms=180 sampled_rss_bytes=80134144 ack_p95_us=766 ack_p99_us=27566 rtt_p50_us=1263 peak_records=2 peak_payload_bytes=143528 lost_packets_delta=0 sent_packets_delta=222
+CODEC_LAN_VIEWER workload=Static mode=Jpeg protocol=v14 trial=5 scope=loopback records=60 frames=1 repeats=59 bytes=143528 wall_ms=3614 record_fps=16.600 changed_per_wall_second=0.277 active_record_fps=16.801 cpu_ms=170 sampled_rss_bytes=80302080 decode_us=[17242, 17242, 17242, 17242] complete_record_seconds=[22, 15, 15] complete_changed_seconds=[1, 0, 0] full_canvas_fingerprints=true
+CODEC_LAN_HOST workload=Static mode=Jpeg protocol=v14 trial=5 scope=loopback records=60 frames=1 repeats=59 bytes=143528 wall_ms=3616 cpu_ms=170 sampled_rss_bytes=80302080 ack_p95_us=812 ack_p99_us=28592 rtt_p50_us=1229 peak_records=2 peak_payload_bytes=143528 lost_packets_delta=0 sent_packets_delta=222
+CODEC_LAN_VIEWER workload=Static mode=Compact protocol=v13 trial=6 scope=loopback records=60 frames=1 repeats=59 bytes=127620 wall_ms=3602 record_fps=16.655 changed_per_wall_second=0.278 active_record_fps=16.803 cpu_ms=140 sampled_rss_bytes=80388096 decode_us=[6119, 6119, 6119, 6119] complete_record_seconds=[22, 15, 15] complete_changed_seconds=[1, 0, 0] full_canvas_fingerprints=true
+CODEC_LAN_HOST workload=Static mode=Compact protocol=v13 trial=6 scope=loopback records=60 frames=1 repeats=59 bytes=127620 wall_ms=3604 cpu_ms=150 sampled_rss_bytes=80388096 ack_p95_us=817 ack_p99_us=17432 rtt_p50_us=1163 peak_records=2 peak_payload_bytes=127620 lost_packets_delta=0 sent_packets_delta=208
+CODEC_LAN_VIEWER workload=Static mode=Tiles protocol=v13 trial=7 scope=loopback records=60 frames=1 repeats=59 bytes=143528 wall_ms=3614 record_fps=16.599 changed_per_wall_second=0.277 active_record_fps=16.792 cpu_ms=150 sampled_rss_bytes=80478208 decode_us=[15421, 15421, 15421, 15421] complete_record_seconds=[22, 15, 15] complete_changed_seconds=[1, 0, 0] full_canvas_fingerprints=true
+CODEC_LAN_HOST workload=Static mode=Tiles protocol=v13 trial=7 scope=loopback records=60 frames=1 repeats=59 bytes=143528 wall_ms=3616 cpu_ms=160 sampled_rss_bytes=80478208 ack_p95_us=913 ack_p99_us=26563 rtt_p50_us=1182 peak_records=2 peak_payload_bytes=143528 lost_packets_delta=0 sent_packets_delta=222
+CODEC_LAN_VIEWER workload=Static mode=Jpeg protocol=v13 trial=8 scope=loopback records=60 frames=1 repeats=59 bytes=143528 wall_ms=3617 record_fps=16.584 changed_per_wall_second=0.276 active_record_fps=16.771 cpu_ms=150 sampled_rss_bytes=80486400 decode_us=[15440, 15440, 15440, 15440] complete_record_seconds=[22, 15, 15] complete_changed_seconds=[1, 0, 0] full_canvas_fingerprints=true
+CODEC_LAN_HOST workload=Static mode=Jpeg protocol=v13 trial=8 scope=loopback records=60 frames=1 repeats=59 bytes=143528 wall_ms=3620 cpu_ms=160 sampled_rss_bytes=80486400 ack_p95_us=1035 ack_p99_us=26404 rtt_p50_us=1161 peak_records=2 peak_payload_bytes=143528 lost_packets_delta=0 sent_packets_delta=222
+CODEC_LAN_VIEWER workload=Local mode=Jpeg protocol=v13 trial=1 scope=loopback records=60 frames=60 repeats=0 bytes=8657565 wall_ms=1110 record_fps=54.046 changed_per_wall_second=54.046 active_record_fps=54.869 cpu_ms=2170 sampled_rss_bytes=80850944 decode_us=[9443, 12696, 15916, 15916] complete_record_seconds=[55] complete_changed_seconds=[55] full_canvas_fingerprints=true
+CODEC_LAN_HOST workload=Local mode=Jpeg protocol=v13 trial=1 scope=loopback records=60 frames=60 repeats=0 bytes=8657565 wall_ms=1112 cpu_ms=2180 sampled_rss_bytes=80850944 ack_p95_us=23151 ack_p99_us=28675 rtt_p50_us=325 peak_records=2 peak_payload_bytes=288677 lost_packets_delta=0 sent_packets_delta=6153
+CODEC_LAN_VIEWER workload=Local mode=Tiles protocol=v13 trial=2 scope=loopback records=60 frames=60 repeats=0 bytes=1187427 wall_ms=1080 record_fps=55.525 changed_per_wall_second=55.525 active_record_fps=56.313 cpu_ms=800 sampled_rss_bytes=80850944 decode_us=[3789, 3881, 12225, 12225] complete_record_seconds=[57] complete_changed_seconds=[57] full_canvas_fingerprints=true
+CODEC_LAN_HOST workload=Local mode=Tiles protocol=v13 trial=2 scope=loopback records=60 frames=60 repeats=0 bytes=1187427 wall_ms=1082 cpu_ms=800 sampled_rss_bytes=80850944 ack_p95_us=12455 ack_p99_us=20765 rtt_p50_us=373 peak_records=2 peak_payload_bytes=162672 lost_packets_delta=0 sent_packets_delta=917
+CODEC_LAN_VIEWER workload=Local mode=Compact protocol=v13 trial=3 scope=loopback records=60 frames=60 repeats=0 bytes=187388 wall_ms=1079 record_fps=55.556 changed_per_wall_second=55.556 active_record_fps=56.200 cpu_ms=770 sampled_rss_bytes=80850944 decode_us=[3843, 4259, 5846, 5846] complete_record_seconds=[57] complete_changed_seconds=[57] full_canvas_fingerprints=true
+CODEC_LAN_HOST workload=Local mode=Compact protocol=v13 trial=3 scope=loopback records=60 frames=60 repeats=0 bytes=187388 wall_ms=1082 cpu_ms=770 sampled_rss_bytes=80850944 ack_p95_us=12499 ack_p99_us=16578 rtt_p50_us=278 peak_records=1 peak_payload_bytes=128517 lost_packets_delta=0 sent_packets_delta=181
+CODEC_LAN_VIEWER workload=Local mode=Jpeg protocol=v14 trial=4 scope=loopback records=60 frames=60 repeats=0 bytes=8657565 wall_ms=1091 record_fps=54.955 changed_per_wall_second=54.955 active_record_fps=55.666 cpu_ms=2140 sampled_rss_bytes=80904192 decode_us=[9376, 11051, 15791, 15791] complete_record_seconds=[56] complete_changed_seconds=[56] full_canvas_fingerprints=true
+CODEC_LAN_HOST workload=Local mode=Jpeg protocol=v14 trial=4 scope=loopback records=60 frames=60 repeats=0 bytes=8657565 wall_ms=1093 cpu_ms=2140 sampled_rss_bytes=80904192 ack_p95_us=19892 ack_p99_us=25327 rtt_p50_us=331 peak_records=2 peak_payload_bytes=288677 lost_packets_delta=0 sent_packets_delta=6153
+CODEC_LAN_VIEWER workload=Local mode=Jpeg protocol=v14 trial=5 scope=loopback records=60 frames=60 repeats=0 bytes=8657565 wall_ms=1083 record_fps=55.383 changed_per_wall_second=55.383 active_record_fps=55.803 cpu_ms=2170 sampled_rss_bytes=80986112 decode_us=[9323, 11637, 12968, 12968] complete_record_seconds=[57] complete_changed_seconds=[57] full_canvas_fingerprints=true
+CODEC_LAN_HOST workload=Local mode=Jpeg protocol=v14 trial=5 scope=loopback records=60 frames=60 repeats=0 bytes=8657565 wall_ms=1084 cpu_ms=2170 sampled_rss_bytes=80986112 ack_p95_us=21614 ack_p99_us=22893 rtt_p50_us=354 peak_records=2 peak_payload_bytes=288677 lost_packets_delta=0 sent_packets_delta=6161
+CODEC_LAN_VIEWER workload=Local mode=Compact protocol=v13 trial=6 scope=loopback records=60 frames=60 repeats=0 bytes=187388 wall_ms=1075 record_fps=55.799 changed_per_wall_second=55.799 active_record_fps=56.193 cpu_ms=750 sampled_rss_bytes=80986112 decode_us=[3811, 3890, 4364, 4364] complete_record_seconds=[57] complete_changed_seconds=[57] full_canvas_fingerprints=true
+CODEC_LAN_HOST workload=Local mode=Compact protocol=v13 trial=6 scope=loopback records=60 frames=60 repeats=0 bytes=187388 wall_ms=1076 cpu_ms=750 sampled_rss_bytes=80986112 ack_p95_us=12553 ack_p99_us=12857 rtt_p50_us=270 peak_records=1 peak_payload_bytes=128517 lost_packets_delta=0 sent_packets_delta=180
+CODEC_LAN_VIEWER workload=Local mode=Tiles protocol=v13 trial=7 scope=loopback records=60 frames=60 repeats=0 bytes=1187427 wall_ms=1086 record_fps=55.248 changed_per_wall_second=55.248 active_record_fps=56.356 cpu_ms=820 sampled_rss_bytes=80986112 decode_us=[3771, 3915, 15090, 15090] complete_record_seconds=[57] complete_changed_seconds=[57] full_canvas_fingerprints=true
+CODEC_LAN_HOST workload=Local mode=Tiles protocol=v13 trial=7 scope=loopback records=60 frames=60 repeats=0 bytes=1187427 wall_ms=1088 cpu_ms=820 sampled_rss_bytes=80986112 ack_p95_us=12697 ack_p99_us=25238 rtt_p50_us=395 peak_records=2 peak_payload_bytes=162672 lost_packets_delta=0 sent_packets_delta=917
+CODEC_LAN_VIEWER workload=Local mode=Jpeg protocol=v13 trial=8 scope=loopback records=60 frames=60 repeats=0 bytes=8657565 wall_ms=1104 record_fps=54.317 changed_per_wall_second=54.317 active_record_fps=55.100 cpu_ms=2150 sampled_rss_bytes=81154048 decode_us=[9411, 11589, 15835, 15835] complete_record_seconds=[56] complete_changed_seconds=[56] full_canvas_fingerprints=true
+CODEC_LAN_HOST workload=Local mode=Jpeg protocol=v13 trial=8 scope=loopback records=60 frames=60 repeats=0 bytes=8657565 wall_ms=1106 cpu_ms=2150 sampled_rss_bytes=81154048 ack_p95_us=22546 ack_p99_us=26515 rtt_p50_us=317 peak_records=2 peak_payload_bytes=288677 lost_packets_delta=0 sent_packets_delta=6156
+CODEC_LAN_VIEWER workload=Dense mode=Jpeg protocol=v13 trial=1 scope=loopback records=60 frames=60 repeats=0 bytes=31034970 wall_ms=2218 record_fps=27.048 changed_per_wall_second=27.048 active_record_fps=27.210 cpu_ms=3780 sampled_rss_bytes=81801216 decode_us=[25156, 27616, 29520, 29520] complete_record_seconds=[28, 27] complete_changed_seconds=[28, 27] full_canvas_fingerprints=true
+CODEC_LAN_HOST workload=Dense mode=Jpeg protocol=v13 trial=1 scope=loopback records=60 frames=60 repeats=0 bytes=31034970 wall_ms=2219 cpu_ms=3780 sampled_rss_bytes=81801216 ack_p95_us=43558 ack_p99_us=46306 rtt_p50_us=324 peak_records=2 peak_payload_bytes=1034704 lost_packets_delta=0 sent_packets_delta=21964
+CODEC_LAN_VIEWER workload=Dense mode=Tiles protocol=v13 trial=2 scope=loopback records=60 frames=60 repeats=0 bytes=31034970 wall_ms=2239 record_fps=26.792 changed_per_wall_second=26.792 active_record_fps=26.905 cpu_ms=3810 sampled_rss_bytes=81940480 decode_us=[25569, 28594, 31153, 31153] complete_record_seconds=[28, 26] complete_changed_seconds=[28, 26] full_canvas_fingerprints=true
+CODEC_LAN_HOST workload=Dense mode=Tiles protocol=v13 trial=2 scope=loopback records=60 frames=60 repeats=0 bytes=31034970 wall_ms=2240 cpu_ms=3810 sampled_rss_bytes=81940480 ack_p95_us=45326 ack_p99_us=48423 rtt_p50_us=311 peak_records=2 peak_payload_bytes=1034704 lost_packets_delta=0 sent_packets_delta=21961
+CODEC_LAN_VIEWER workload=Dense mode=Compact protocol=v13 trial=3 scope=loopback records=60 frames=60 repeats=0 bytes=31034970 wall_ms=2373 record_fps=25.275 changed_per_wall_second=25.275 active_record_fps=25.390 cpu_ms=4040 sampled_rss_bytes=82042880 decode_us=[25791, 30300, 40469, 40469] complete_record_seconds=[25, 26] complete_changed_seconds=[25, 26] full_canvas_fingerprints=true
+CODEC_LAN_HOST workload=Dense mode=Compact protocol=v13 trial=3 scope=loopback records=60 frames=60 repeats=0 bytes=31034970 wall_ms=2375 cpu_ms=4040 sampled_rss_bytes=82042880 ack_p95_us=50863 ack_p99_us=52752 rtt_p50_us=376 peak_records=2 peak_payload_bytes=1034704 lost_packets_delta=0 sent_packets_delta=21961
+CODEC_LAN_VIEWER workload=Dense mode=Jpeg protocol=v14 trial=4 scope=loopback records=60 frames=60 repeats=0 bytes=31034970 wall_ms=2301 record_fps=26.066 changed_per_wall_second=26.066 active_record_fps=26.229 cpu_ms=3970 sampled_rss_bytes=82112512 decode_us=[25450, 28660, 30938, 30938] complete_record_seconds=[26, 27] complete_changed_seconds=[26, 27] full_canvas_fingerprints=true
+CODEC_LAN_HOST workload=Dense mode=Jpeg protocol=v14 trial=4 scope=loopback records=60 frames=60 repeats=0 bytes=31034970 wall_ms=2303 cpu_ms=3970 sampled_rss_bytes=82112512 ack_p95_us=48629 ack_p99_us=53103 rtt_p50_us=368 peak_records=2 peak_payload_bytes=1034704 lost_packets_delta=0 sent_packets_delta=21966
+CODEC_LAN_VIEWER workload=Dense mode=Jpeg protocol=v14 trial=5 scope=loopback records=60 frames=60 repeats=0 bytes=31034970 wall_ms=2303 record_fps=26.046 changed_per_wall_second=26.046 active_record_fps=26.153 cpu_ms=4010 sampled_rss_bytes=82243584 decode_us=[25189, 27125, 30742, 30742] complete_record_seconds=[27, 26] complete_changed_seconds=[27, 26] full_canvas_fingerprints=true
+CODEC_LAN_HOST workload=Dense mode=Jpeg protocol=v14 trial=5 scope=loopback records=60 frames=60 repeats=0 bytes=31034970 wall_ms=2305 cpu_ms=4020 sampled_rss_bytes=82243584 ack_p95_us=49137 ack_p99_us=51799 rtt_p50_us=375 peak_records=2 peak_payload_bytes=1034704 lost_packets_delta=0 sent_packets_delta=21964
+CODEC_LAN_VIEWER workload=Dense mode=Compact protocol=v13 trial=6 scope=loopback records=60 frames=60 repeats=0 bytes=31034970 wall_ms=2251 record_fps=26.644 changed_per_wall_second=26.644 active_record_fps=26.783 cpu_ms=3840 sampled_rss_bytes=82309120 decode_us=[25306, 27850, 28958, 28958] complete_record_seconds=[27, 27] complete_changed_seconds=[27, 27] full_canvas_fingerprints=true
+CODEC_LAN_HOST workload=Dense mode=Compact protocol=v13 trial=6 scope=loopback records=60 frames=60 repeats=0 bytes=31034970 wall_ms=2253 cpu_ms=3840 sampled_rss_bytes=82309120 ack_p95_us=46123 ack_p99_us=50491 rtt_p50_us=324 peak_records=2 peak_payload_bytes=1034704 lost_packets_delta=0 sent_packets_delta=21962
+CODEC_LAN_VIEWER workload=Dense mode=Tiles protocol=v13 trial=7 scope=loopback records=60 frames=60 repeats=0 bytes=31034970 wall_ms=2418 record_fps=24.808 changed_per_wall_second=24.808 active_record_fps=24.885 cpu_ms=4070 sampled_rss_bytes=82374656 decode_us=[27187, 31344, 33685, 33685] complete_record_seconds=[26, 24] complete_changed_seconds=[26, 24] full_canvas_fingerprints=true
+CODEC_LAN_HOST workload=Dense mode=Tiles protocol=v13 trial=7 scope=loopback records=60 frames=60 repeats=0 bytes=31034970 wall_ms=2420 cpu_ms=4070 sampled_rss_bytes=82374656 ack_p95_us=51580 ack_p99_us=53476 rtt_p50_us=372 peak_records=2 peak_payload_bytes=1034704 lost_packets_delta=0 sent_packets_delta=21962
+CODEC_LAN_VIEWER workload=Dense mode=Jpeg protocol=v13 trial=8 scope=loopback records=60 frames=60 repeats=0 bytes=31034970 wall_ms=2384 record_fps=25.168 changed_per_wall_second=25.168 active_record_fps=25.300 cpu_ms=4060 sampled_rss_bytes=82374656 decode_us=[25242, 31810, 33638, 33638] complete_record_seconds=[24, 27] complete_changed_seconds=[24, 27] full_canvas_fingerprints=true
+CODEC_LAN_HOST workload=Dense mode=Jpeg protocol=v13 trial=8 scope=loopback records=60 frames=60 repeats=0 bytes=31034970 wall_ms=2385 cpu_ms=4060 sampled_rss_bytes=82374656 ack_p95_us=53283 ack_p99_us=54984 rtt_p50_us=365 peak_records=2 peak_payload_bytes=1034704 lost_packets_delta=0 sent_packets_delta=21961
+CODEC_LOOPBACK_PASS cases=24 records=1440
+✅ Process completed with exit code 0 (runtime: 368.05s)
+
+PID 23168
+            "nb_read_frames": "120"
+NVENC_GENERATED_ROUNDTRIP_PASS
+X264_WALL_MS=846
+            "nb_read_frames": "120"
+X264_GENERATED_ROUNDTRIP_PASS
+✅ Process completed with exit code 0 (runtime: 6.21s)
+
+PID 26476
+nvenc [Parsed_psnr_2 @ 00000289c5776f00] PSNR y:42.705328 u:41.427057 v:41.336274 average:42.217795 min:41.833731 max:45.802471
+nvenc picture_counts [('I', 2), ('P', 118), ('B', 0)]
+x264 [Parsed_psnr_2 @ 0000022c3a9265c0] PSNR y:39.436360 u:39.333180 v:39.168382 average:39.373347 min:38.317189 max:44.351836
+x264 picture_counts [('I', 2), ('P', 118), ('B', 0)]
+TEMPORAL_FIDELITY_PROBE_PASS
+✅ Process completed with exit code 0 (runtime: 3.31s)
+
+
+## Functional revision and regression evidence
+Functional commit d4154a71b89a5afe8648e047f3b07052aa90df4a in qualification/codec-comparison-20261130. Previous main 47823624a906719ce049e00065ad2f95502223fa CI 46374942226 completed success. Primary Windows DESKTOP-54A9GFC confirmed offline after timeout; do not assume failed writes. Qualification branch is separate, not main. Linux full core 151, transport 165 (including 40 timed striped_fixture cases serial), app 179: 495 regular executions passed, plus native isolated Xvfb v14 JPEG/input3 both stop orders. Final Release targeted fixture test passed (60 exact static records at 540), 24 generated mixed-codec loopback cases passed. Windows initial core media 19 tests passed; third Windows exact standalone before/after 7 tests PID17140 exit0. Do not add overlapping targeted runs to full-suite counts. Rust1.96.0 fmt and strict Clippy core/transport/app passed Linux; standalone third Windows Rust1.95.0 -D warnings. Five changed/new Rust files (including standalone tool) below 800 lines, no Cargo.lock change.
+Normalized SHA256:
+ad61bedbf9e330a18ea38bbff31908e0124d1182b710de9a34df891e6d9896e5 crates/intralink-core/src/media/compact.rs
+a2fac416838a0fd748f30cba05b09f355c79f703ba9fc8c8decb5cd9e04c18b0 apps/intralink/src/desktop/codec_bound_lan.rs
+953b80bf63e38514a8d71e8b130f31454ab80141da620b987f2b07e857088790 apps/intralink/src/desktop/codec_temporal_fixture.rs
+c72ebb48676647d0f04caa659e21e566af3d3a7b85f43db73da5d61e186ae95f apps/intralink/src/desktop/codec_temporal_lan.rs
+5ca0c21d5ccafd0e07d0673a9b91741a176f05ae627c7e72c84570473e0c195d tools/compact_palette_compare.rs
+Final Linux gate PID872657 exit0, 449.79s total, product Release 2m26s. Candidate version 0.22.0, CLI and dynamic links verified. ~/IntraLink-candidates/codec-comparison-qualification-20261130/intralink 21110624 bytes SHA256 4b0855ab69045dedf5eb5e04873f7075cb45cd63c5a41dc29960c659799c8b9d. Exact optimized test executable intralink-codec-tests 19082872 bytes SHA256 794a0592176836e84b9c7a61a6c1944745e51324e8e7670962f05d5c89e8487e. Previous candidates preserved. Linux DRM renderD128 accessible read/write under existing permissions; independent libva initialization probe PID879269 reported va_openDriver -1 opening nvidia_drv_video.so, no successful VAAPI driver initialization or frame processing. No driver/permission modifications. Do not infer lack of hardware support solely from this failure.
