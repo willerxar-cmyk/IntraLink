@@ -142,7 +142,7 @@ async fn async_striped_independent_rejects_malformed_admission() -> Result<()> {
     Ok(())
 }
 
-async fn connect_pair(
+pub(super) async fn connect_pair(
     client: &iroh::Endpoint,
     host: &iroh::Endpoint,
     deadline: Instant,

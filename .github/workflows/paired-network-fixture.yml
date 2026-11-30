@@ -1,10 +1,19 @@
 name: Paired network fixture
 on:
   workflow_dispatch:
+    inputs:
+      fixture:
+        description: Generated diagnostic package
+        type: choice
+        default: paired_network
+        options:
+          - paired_network
+          - wan_v15
 permissions:
   contents: read
 jobs:
   windows:
+    if: inputs.fixture != 'wan_v15'
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
@@ -32,3 +41,34 @@ jobs:
           name: paired-network-fixture-windows-${{ github.sha }}
           path: fixture/
           if-no-files-found: error
+
+  wan-v15-windows:
+    if: inputs.fixture == 'wan_v15'
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@1.96.0
+        with:
+          components: rustfmt
+      - name: Build and verify the generated-only WAN V15 diagnostic
+        shell: pwsh
+        run: |
+          cargo fmt --all -- --check
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          python -B tools/test_verify_wan_v15_fixture.py
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          cargo build --locked --release -p intralink-transport --features wan-v15-fixture --example wan_v15_acceptance
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          New-Item -ItemType Directory -Path wan-v15-fixture | Out-Null
+          Copy-Item target/release/examples/wan_v15_acceptance.exe wan-v15-fixture/
+          $hash = (Get-FileHash wan-v15-fixture/wan_v15_acceptance.exe -Algorithm SHA256).Hash.ToLowerInvariant()
+          Set-Content -Encoding ascii wan-v15-fixture/SHA256SUMS.txt "$hash  wan_v15_acceptance.exe"
+          Set-Content -Encoding ascii wan-v15-fixture/REVISION.txt $env:GITHUB_SHA
+          python -B tools/verify_wan_v15_fixture.py wan-v15-fixture --revision $env:GITHUB_SHA --sha256 $hash
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: wan-v15-fixture-windows-${{ github.sha }}
+          path: wan-v15-fixture/
+          if-no-files-found: error
+          retention-days: 7
