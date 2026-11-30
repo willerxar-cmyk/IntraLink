@@ -169,6 +169,40 @@ fn recycling_records(tiles: usize, count: usize) -> Vec<Vec<u8>> {
         .collect()
 }
 
+#[test]
+fn unique_active_without_history_skips_mask_but_starts_history_when_shared() {
+    let cfg = config(540);
+    let mut surface = PresentationSurface::default();
+    base(&mut surface, cfg, 1, 1);
+    surface.update_tiles(2, cfg, &solid_delta(&[0], 2)).unwrap();
+    surface.update_tiles(3, cfg, &solid_delta(&[1], 3)).unwrap();
+    assert!(surface.spare_dirty.is_none());
+
+    let held = surface.snapshot_after(0).unwrap();
+    surface.update_tiles(4, cfg, &solid_delta(&[2], 4)).unwrap();
+    assert!(surface.spare_dirty.is_some());
+    assert_eq!(held.pixels()[0], 2);
+    assert_eq!(surface.snapshot_after(0).unwrap().pixels()[64], 4);
+}
+
+#[test]
+fn malformed_unique_delta_invalidates_without_partial_pixels_or_history() {
+    let cfg = config(540);
+    let mut surface = PresentationSurface::default();
+    base(&mut surface, cfg, 1, 7);
+    let before = surface.pixels.as_ref().clone();
+    let mut malformed = solid_delta(&[0], 9);
+    malformed.pop();
+
+    assert!(matches!(
+        surface.update_tiles(2, cfg, &malformed),
+        Err(SurfaceError::InvalidDelta(_))
+    ));
+    assert!(surface.is_invalidated());
+    assert!(surface.spare.is_none() && surface.spare_dirty.is_none());
+    assert_eq!(surface.pixels.as_ref(), before.as_slice());
+}
+
 fn recycling_trial(
     records: &[Vec<u8>],
     optimized: bool,

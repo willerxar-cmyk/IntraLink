@@ -57,33 +57,36 @@ impl DirtyTiles {
 pub(crate) struct ValidatedDelta<'a> {
     config: VideoConfig,
     data: &'a [u8],
-    dirty: DirtyTiles,
+    dirty: Option<DirtyTiles>,
 }
 
 impl<'a> ValidatedDelta<'a> {
     pub(crate) fn new(config: VideoConfig, data: &'a [u8]) -> Result<Self, DeltaError> {
-        if !config.mode().supports_tiles() {
-            return Err(DeltaError::Mode);
-        }
-        let grid = Grid::new(config);
         let mut dirty = DirtyTiles([0; WORDS]);
-        walk(
-            grid,
-            config.mode().supports_compact(),
-            TILE_TAG,
-            data,
-            |tile, _, _| {
-                dirty.insert(tile.y / TILE_EDGE * grid.columns + tile.x / TILE_EDGE);
-            },
-        )?;
+        let columns = (config.width() as usize).div_ceil(TILE_EDGE);
+        validate(config, data, |tile, _, _| {
+            dirty.insert(tile.y / TILE_EDGE * columns + tile.x / TILE_EDGE);
+        })?;
         Ok(Self {
             config,
             data,
-            dirty,
+            dirty: Some(dirty),
         })
     }
 
-    pub(crate) fn dirty(&self) -> DirtyTiles {
+    pub(crate) fn new_without_dirty(
+        config: VideoConfig,
+        data: &'a [u8],
+    ) -> Result<Self, DeltaError> {
+        validate(config, data, |_, _, _| {})?;
+        Ok(Self {
+            config,
+            data,
+            dirty: None,
+        })
+    }
+
+    pub(crate) fn dirty(&self) -> Option<DirtyTiles> {
         self.dirty
     }
 
@@ -100,4 +103,23 @@ impl<'a> ValidatedDelta<'a> {
             pixels,
         )
     }
+}
+
+fn validate(
+    config: VideoConfig,
+    data: &[u8],
+    visit: impl FnMut(Tile, u8, &[u8]),
+) -> Result<(), DeltaError> {
+    if !config.mode().supports_tiles() {
+        return Err(DeltaError::Mode);
+    }
+    let grid = Grid::new(config);
+    walk(
+        grid,
+        config.mode().supports_compact(),
+        TILE_TAG,
+        data,
+        visit,
+    )?;
+    Ok(())
 }

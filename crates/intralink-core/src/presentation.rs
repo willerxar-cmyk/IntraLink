@@ -187,13 +187,22 @@ impl PresentationSurface {
     }
 
     fn apply_tiles(&mut self, config: VideoConfig, data: &[u8]) -> Result<(), SurfaceError> {
-        let delta = ValidatedDelta::new(config, data).map_err(SurfaceError::InvalidDelta)?;
-        let dirty = delta.dirty();
+        let active_shared = Arc::strong_count(&self.pixels) != 1;
+        let needs_dirty = active_shared || self.spare_dirty.is_some();
+        let delta = if needs_dirty {
+            ValidatedDelta::new(config, data)
+        } else {
+            ValidatedDelta::new_without_dirty(config, data)
+        }
+        .map_err(SurfaceError::InvalidDelta)?;
         let extent = (config.width() * config.height()) as usize;
         if self.pixels.len() != extent {
             return Err(SurfaceError::InvalidPixelCount);
         }
-        if Arc::strong_count(&self.pixels) != 1 {
+        if active_shared {
+            let dirty = delta
+                .dirty()
+                .expect("Shared active canvas requires dirty history");
             let changes = self.spare_dirty.take();
             let reusable = self.spare.take().filter(|old| {
                 Arc::strong_count(old) == 1 && old.capacity() <= MAX_WIDTH * MAX_HEIGHT
@@ -215,7 +224,11 @@ impl PresentationSurface {
                 self.spare_dirty = Some(dirty);
             }
         } else if let Some(changes) = &mut self.spare_dirty {
-            changes.union(dirty);
+            changes.union(
+                delta
+                    .dirty()
+                    .expect("Tracked spare history requires dirty history"),
+            );
         }
         let pixels = Arc::get_mut(&mut self.pixels).expect("Private active canvas");
         delta.apply(pixels).map_err(SurfaceError::InvalidDelta)

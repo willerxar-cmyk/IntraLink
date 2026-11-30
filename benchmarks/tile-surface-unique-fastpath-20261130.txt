@@ -1,0 +1,231 @@
+# Windows i9 sequential baseline/candidate Release density benchmark PID23860
+# baseline previous release core test binary, SHA256 AF457C64053BC99978BA190F165D0490B628C84CE159BB635A17EEAA3ED7F2F3
+# first 84 baseline, next 84 candidate; each 120 updates with all pixels exact.
+TILE_SURFACE_COMPARE source=generated width=1920 height=1080 tiles_per_record=1 optimized=false held_snapshots=0 trial=1 records=120 elapsed_ms=0.163 pixels_exact=all_records_and_held scope=surface_update_only elapsed=sum_per_update first_allocation=included
+TILE_SURFACE_COMPARE source=generated width=1920 height=1080 tiles_per_record=1 optimized=true held_snapshots=0 trial=2 records=120 elapsed_ms=0.249 pixels_exact=all_records_and_held scope=surface_update_only elapsed=sum_per_update first_allocation=included
+TILE_SURFACE_COMPARE source=generated width=1920 height=1080 tiles_per_record=1 optimized=false held_snapshots=0 trial=3 records=120 elapsed_ms=0.121 pixels_exact=all_records_and_held scope=surface_update_only elapsed=sum_per_update first_allocation=included
+TILE_SURFACE_COMPARE source=generated width=1920 height=1080 tiles_per_record=1 optimized=true held_snapshots=0 trial=4 records=120 elapsed_ms=0.098 pixels_exact=all_records_and_held scope=surface_update_only elapsed=sum_per_update first_allocation=included
+TILE_SURFACE_COMPARE source=generated width=1920 height=1080 tiles_per_record=1 optimized=false held_snapshots=0 trial=5 records=120 elapsed_ms=0.100 pixels_exact=all_records_and_held scope=surface_update_only elapsed=sum_per_update first_allocation=included
+TILE_SURFACE_COMPARE source=generated width=1920 height=1080 tiles_per_record=1 optimized=true held_snapshots=0 trial=6 records=120 elapsed_ms=0.105 pixels_exact=all_records_and_held scope=surface_update_only elapsed=sum_per_update first_allocation=included
+TILE_SURFACE_COMPARE source=generated width=1920 height=1080 tiles_per_record=1 optimized=false held_snapshots=1 trial=1 records=120 elapsed_ms=189.947 pixels_exact=all_records_and_held scope=surface_update_only elapsed=sum_per_update first_allocation=included
+TILE_SURFACE_COMPARE source=generated width=1920 height=1080 tiles_per_record=1 optimized=true held_snapshots=1 trial=2 records=120 elapsed_ms=1.837 pixels_exact=all_records_and_held scope=surface_update_only elapsed=sum_per_update first_allocation=included
+TILE_SURFACE_COMPARE source=generated width=1920 height=1080 tiles_per_record=1 optimized=false held_snapshots=1 trial=3 records=120 elapsed_ms=177.869 pixels_exact=all_records_and_held scope=surface_update_only elapsed=sum_per_update first_allocation=included
+TILE_SURFACE_COMPARE source=generated width=1920 height=1080 tiles_per_record=1 optimized=true held_snapshots=1 trial=4 records=120 elapsed_ms=1.686 pixels_exact=all_records_and_held scope=surface_update_only elapsed=sum_per_update first_allocation=included
+TILE_SURFACE_COMPARE source=generated width=1920 height=1080 tiles_per_record=1 optimized=false held_snapshots=1 trial=5 records=120 elapsed_ms=177.946 pixels_exact=all_records_and_held scope=surface_update_only elapsed=sum_per_update first_allocation=included
+TILE_SURFACE_COMPARE source=generated width=1920 height=1080 tiles_per_record=1 optimized=true held_snapshots=1 trial=6 records=120 elapsed_ms=1.801 pixels_exact=all_records_and_held scope=surface_update_only elapsed=sum_per_update first_allocation=included
+TILE_SURFACE_COMPARE source=generated width=1920 height=1080 tiles_per_record=16 optimized=false held_snapshots=0 trial=1 records=120 elapsed_ms=0.529 pixels_exact=all_records_and_held scope=surface_update_only elapsed=sum_per_update first_allocation=included
+TILE_SURFACE_COMPARE source=generated width=1920 height=1080 tiles_per_record=16 optimized=true held_snapshots=0 trial=2 records=120 elapsed_ms=0.522 pixels_exact=all_records_and_held scope=surface_update_only elapsed=sum_per_update first_allocation=included
+TILE_SURFACE_COMPARE source=generated width=1920 height=1080 tiles_per_record=16 optimized=false held_snapshots=0 trial=3 records=120 elapsed_ms=0.593 pixels_exact=all_records_and_held scope=surface_update_only elapsed=sum_per_update first_allocation=included
+TILE_SURFACE_COMPARE source=generated width=1920 height=1080 tiles_per_record=16 optimized=true held_snapshots=0 trial=4 records=120 elapsed_ms=0.545 pixels_exact=all_records_and_held scope=surface_update_only elapsed=sum_per_update first_allocation=included
+TILE_SURFACE_COMPARE source=generated width=1920 height=1080 tiles_per_record=16 optimized=false held_snapshots=0 trial=5 records=120 elapsed_ms=0.550 pixels_exact=all_records_and_held scope=surface_update_only elapsed=sum_per_update first_allocation=included
+TILE_SURFACE_COMPARE source=generated width=1920 height=1080 tiles_per_record=16 optimized=true held_snapshots=0 trial=6 records=120 elapsed_ms=0.521 pixels_exact=all_records_and_held scope=surface_update_only elapsed=sum_per_update first_allocation=included
+TILE_SURFACE_COMPARE source=generated width=1920 height=1080 tiles_per_record=16 optimized=false held_snapshots=1 trial=1 records=120 elapsed_ms=183.814 pixels_exact=all_records_and_held scope=surface_update_only elapsed=sum_per_update first_allocation=included
+TILE_SURFACE_COMPARE source=generated width=1920 height=1080 tiles_per_record=16 optimized=true held_snapshots=1 trial=2 records=120 elapsed_ms=2.928 pixels_exact=all_records_and_held scope=surface_update_only elapsed=sum_per_update first_allocation=included
+TILE_SURFACE_COMPARE source=generated width=1920 height=1080 tiles_per_record=16 optimized=false held_snapshots=1 trial=3 records=120 elapsed_ms=188.846 pixels_exact=all_records_and_held scope=surface_update_only elapsed=sum_per_update first_allocation=included
+TILE_SURFACE_COMPARE source=generated width=1920 height=1080 tiles_per_record=16 optimized=true held_snapshots=1 trial=4 records=120 elapsed_ms=3.701 pixels_exact=all_records_and_held scope=surface_update_only elapsed=sum_per_update first_allocation=included
+TILE_SURFACE_COMPARE source=generated width=1920 height=1080 tiles_per_record=16 optimized=false held_snapshots=1 trial=5 records=120 elapsed_ms=193.627 pixels_exact=all_records_and_held scope=surface_update_only elapsed=sum_per_update first_allocation=included
+TILE_SURFACE_COMPARE source=generated width=1920 height=1080 tiles_per_record=16 optimized=true held_snapshots=1 trial=6 records=120 elapsed_ms=3.055 pixels_exact=all_records_and_held scope=surface_update_only elapsed=sum_per_update first_allocation=included
+TILE_SURFACE_COMPARE source=generated width=1920 height=1080 tiles_per_record=128 optimized=false held_snapshots=0 trial=1 records=120 elapsed_ms=4.479 pixels_exact=all_records_and_held scope=surface_update_only elapsed=sum_per_update first_allocation=included
+TILE_SURFACE_COMPARE source=generated width=1920 height=1080 tiles_per_record=128 optimized=true held_snapshots=0 trial=2 records=120 elapsed_ms=4.779 pixels_exact=all_records_and_held scope=surface_update_only elapsed=sum_per_update first_allocation=included
+TILE_SURFACE_COMPARE source=generated width=1920 height=1080 tiles_per_record=128 optimized=false held_snapshots=0 trial=3 records=120 elapsed_ms=4.419 pixels_exact=all_records_and_held scope=surface_update_only elapsed=sum_per_update first_allocation=included
+TILE_SURFACE_COMPARE source=generated width=1920 height=1080 tiles_per_record=128 optimized=true held_snapshots=0 trial=4 records=120 elapsed_ms=4.342 pixels_exact=all_records_and_held scope=surface_update_only elapsed=sum_per_update first_allocation=included
+TILE_SURFACE_COMPARE source=generated width=1920 height=1080 tiles_per_record=128 optimized=false held_snapshots=0 trial=5 records=120 elapsed_ms=4.062 pixels_exact=all_records_and_held scope=surface_update_only elapsed=sum_per_update first_allocation=included
+TILE_SURFACE_COMPARE source=generated width=1920 height=1080 tiles_per_record=128 optimized=true held_snapshots=0 trial=6 records=120 elapsed_ms=4.374 pixels_exact=all_records_and_held scope=surface_update_only elapsed=sum_per_update first_allocation=included
+TILE_SURFACE_COMPARE source=generated width=1920 height=1080 tiles_per_record=128 optimized=false held_snapshots=1 trial=1 records=120 elapsed_ms=186.005 pixels_exact=all_records_and_held scope=surface_update_only elapsed=sum_per_update first_allocation=included
+TILE_SURFACE_COMPARE source=generated width=1920 height=1080 tiles_per_record=128 optimized=true held_snapshots=1 trial=2 records=120 elapsed_ms=17.286 pixels_exact=all_records_and_held scope=surface_update_only elapsed=sum_per_update first_allocation=included
+TILE_SURFACE_COMPARE source=generated width=1920 height=1080 tiles_per_record=128 optimized=false held_snapshots=1 trial=3 records=120 elapsed_ms=194.620 pixels_exact=all_records_and_held scope=surface_update_only elapsed=sum_per_update first_allocation=included
+TILE_SURFACE_COMPARE source=generated width=1920 height=1080 tiles_per_record=128 optimized=true held_snapshots=1 trial=4 records=120 elapsed_ms=18.523 pixels_exact=all_records_and_held scope=surface_update_only elapsed=sum_per_update first_allocation=included
+TILE_SURFACE_COMPARE source=generated width=1920 height=1080 tiles_per_record=128 optimized=false held_snapshots=1 trial=5 records=120 elapsed_ms=187.690 pixels_exact=all_records_and_held scope=surface_update_only elapsed=sum_per_update first_allocation=included
+TILE_SURFACE_COMPARE source=generated width=1920 height=1080 tiles_per_record=128 optimized=true held_snapshots=1 trial=6 records=120 elapsed_ms=18.851 pixels_exact=all_records_and_held scope=surface_update_only elapsed=sum_per_update first_allocation=included
+TILE_SURFACE_COMPARE source=generated width=1920 height=1080 tiles_per_record=512 optimized=false held_snapshots=0 trial=1 records=120 elapsed_ms=19.209 pixels_exact=all_records_and_held scope=surface_update_only elapsed=sum_per_update first_allocation=included
+TILE_SURFACE_COMPARE source=generated width=1920 height=1080 tiles_per_record=512 optimized=true held_snapshots=0 trial=2 records=120 elapsed_ms=19.915 pixels_exact=all_records_and_held scope=surface_update_only elapsed=sum_per_update first_allocation=included
+TILE_SURFACE_COMPARE source=generated width=1920 height=1080 tiles_per_record=512 optimized=false held_snapshots=0 trial=3 records=120 elapsed_ms=20.687 pixels_exact=all_records_and_held scope=surface_update_only elapsed=sum_per_update first_allocation=included
+TILE_SURFACE_COMPARE source=generated width=1920 height=1080 tiles_per_record=512 optimized=true held_snapshots=0 trial=4 records=120 elapsed_ms=19.761 pixels_exact=all_records_and_held scope=surface_update_only elapsed=sum_per_update first_allocation=included
+TILE_SURFACE_COMPARE source=generated width=1920 height=1080 tiles_per_record=512 optimized=false held_snapshots=0 trial=5 records=120 elapsed_ms=20.256 pixels_exact=all_records_and_held scope=surface_update_only elapsed=sum_per_update first_allocation=included
+TILE_SURFACE_COMPARE source=generated width=1920 height=1080 tiles_per_record=512 optimized=true held_snapshots=0 trial=6 records=120 elapsed_ms=18.438 pixels_exact=all_records_and_held scope=surface_update_only elapsed=sum_per_update first_allocation=included
+TILE_SURFACE_COMPARE source=generated width=1920 height=1080 tiles_per_record=512 optimized=false held_snapshots=1 trial=1 records=120 elapsed_ms=235.842 pixels_exact=all_records_and_held scope=surface_update_only elapsed=sum_per_update first_allocation=included
+TILE_SURFACE_COMPARE source=generated width=1920 height=1080 tiles_per_record=512 optimized=true held_snapshots=1 trial=2 records=120 elapsed_ms=70.500 pixels_exact=all_records_and_held scope=surface_update_only elapsed=sum_per_update first_allocation=included
+TILE_SURFACE_COMPARE source=generated width=1920 height=1080 tiles_per_record=512 optimized=false held_snapshots=1 trial=3 records=120 elapsed_ms=208.051 pixels_exact=all_records_and_held scope=surface_update_only elapsed=sum_per_update first_allocation=included
+TILE_SURFACE_COMPARE source=generated width=1920 height=1080 tiles_per_record=512 optimized=true held_snapshots=1 trial=4 records=120 elapsed_ms=58.544 pixels_exact=all_records_and_held scope=surface_update_only elapsed=sum_per_update first_allocation=included
+TILE_SURFACE_COMPARE source=generated width=1920 height=1080 tiles_per_record=512 optimized=false held_snapshots=1 trial=5 records=120 elapsed_ms=205.350 pixels_exact=all_records_and_held scope=surface_update_only elapsed=sum_per_update first_allocation=included
+TILE_SURFACE_COMPARE source=generated width=1920 height=1080 tiles_per_record=512 optimized=true held_snapshots=1 trial=6 records=120 elapsed_ms=57.940 pixels_exact=all_records_and_held scope=surface_update_only elapsed=sum_per_update first_allocation=included
+TILE_SURFACE_COMPARE source=generated width=1920 height=1080 tiles_per_record=1020 optimized=false held_snapshots=0 trial=1 records=120 elapsed_ms=25.825 pixels_exact=all_records_and_held scope=surface_update_only elapsed=sum_per_update first_allocation=included
+TILE_SURFACE_COMPARE source=generated width=1920 height=1080 tiles_per_record=1020 optimized=true held_snapshots=0 trial=2 records=120 elapsed_ms=27.035 pixels_exact=all_records_and_held scope=surface_update_only elapsed=sum_per_update first_allocation=included
+TILE_SURFACE_COMPARE source=generated width=1920 height=1080 tiles_per_record=1020 optimized=false held_snapshots=0 trial=3 records=120 elapsed_ms=28.426 pixels_exact=all_records_and_held scope=surface_update_only elapsed=sum_per_update first_allocation=included
+TILE_SURFACE_COMPARE source=generated width=1920 height=1080 tiles_per_record=1020 optimized=true held_snapshots=0 trial=4 records=120 elapsed_ms=28.660 pixels_exact=all_records_and_held scope=surface_update_only elapsed=sum_per_update first_allocation=included
+TILE_SURFACE_COMPARE source=generated width=1920 height=1080 tiles_per_record=1020 optimized=false held_snapshots=0 trial=5 records=120 elapsed_ms=27.552 pixels_exact=all_records_and_held scope=surface_update_only elapsed=sum_per_update first_allocation=included
+TILE_SURFACE_COMPARE source=generated width=1920 height=1080 tiles_per_record=1020 optimized=true held_snapshots=0 trial=6 records=120 elapsed_ms=26.092 pixels_exact=all_records_and_held scope=surface_update_only elapsed=sum_per_update first_allocation=included
+TILE_SURFACE_COMPARE source=generated width=1920 height=1080 tiles_per_record=1020 optimized=false held_snapshots=1 trial=1 records=120 elapsed_ms=231.704 pixels_exact=all_records_and_held scope=surface_update_only elapsed=sum_per_update first_allocation=included
+TILE_SURFACE_COMPARE source=generated width=1920 height=1080 tiles_per_record=1020 optimized=true held_snapshots=1 trial=2 records=120 elapsed_ms=95.358 pixels_exact=all_records_and_held scope=surface_update_only elapsed=sum_per_update first_allocation=included
+TILE_SURFACE_COMPARE source=generated width=1920 height=1080 tiles_per_record=1020 optimized=false held_snapshots=1 trial=3 records=120 elapsed_ms=234.139 pixels_exact=all_records_and_held scope=surface_update_only elapsed=sum_per_update first_allocation=included
+TILE_SURFACE_COMPARE source=generated width=1920 height=1080 tiles_per_record=1020 optimized=true held_snapshots=1 trial=4 records=120 elapsed_ms=109.496 pixels_exact=all_records_and_held scope=surface_update_only elapsed=sum_per_update first_allocation=included
+TILE_SURFACE_COMPARE source=generated width=1920 height=1080 tiles_per_record=1020 optimized=false held_snapshots=1 trial=5 records=120 elapsed_ms=222.041 pixels_exact=all_records_and_held scope=surface_update_only elapsed=sum_per_update first_allocation=included
+TILE_SURFACE_COMPARE source=generated width=1920 height=1080 tiles_per_record=1020 optimized=true held_snapshots=1 trial=6 records=120 elapsed_ms=97.566 pixels_exact=all_records_and_held scope=surface_update_only elapsed=sum_per_update first_allocation=included
+TILE_SURFACE_COMPARE source=generated width=1920 height=1080 tiles_per_record=1021 optimized=false held_snapshots=0 trial=1 records=120 elapsed_ms=27.715 pixels_exact=all_records_and_held scope=surface_update_only elapsed=sum_per_update first_allocation=included
+TILE_SURFACE_COMPARE source=generated width=1920 height=1080 tiles_per_record=1021 optimized=true held_snapshots=0 trial=2 records=120 elapsed_ms=24.916 pixels_exact=all_records_and_held scope=surface_update_only elapsed=sum_per_update first_allocation=included
+TILE_SURFACE_COMPARE source=generated width=1920 height=1080 tiles_per_record=1021 optimized=false held_snapshots=0 trial=3 records=120 elapsed_ms=24.904 pixels_exact=all_records_and_held scope=surface_update_only elapsed=sum_per_update first_allocation=included
+TILE_SURFACE_COMPARE source=generated width=1920 height=1080 tiles_per_record=1021 optimized=true held_snapshots=0 trial=4 records=120 elapsed_ms=26.078 pixels_exact=all_records_and_held scope=surface_update_only elapsed=sum_per_update first_allocation=included
+TILE_SURFACE_COMPARE source=generated width=1920 height=1080 tiles_per_record=1021 optimized=false held_snapshots=0 trial=5 records=120 elapsed_ms=27.000 pixels_exact=all_records_and_held scope=surface_update_only elapsed=sum_per_update first_allocation=included
+TILE_SURFACE_COMPARE source=generated width=1920 height=1080 tiles_per_record=1021 optimized=true held_snapshots=0 trial=6 records=120 elapsed_ms=26.045 pixels_exact=all_records_and_held scope=surface_update_only elapsed=sum_per_update first_allocation=included
+TILE_SURFACE_COMPARE source=generated width=1920 height=1080 tiles_per_record=1021 optimized=false held_snapshots=1 trial=1 records=120 elapsed_ms=233.760 pixels_exact=all_records_and_held scope=surface_update_only elapsed=sum_per_update first_allocation=included
+TILE_SURFACE_COMPARE source=generated width=1920 height=1080 tiles_per_record=1021 optimized=true held_snapshots=1 trial=2 records=120 elapsed_ms=130.181 pixels_exact=all_records_and_held scope=surface_update_only elapsed=sum_per_update first_allocation=included
+TILE_SURFACE_COMPARE source=generated width=1920 height=1080 tiles_per_record=1021 optimized=false held_snapshots=1 trial=3 records=120 elapsed_ms=246.135 pixels_exact=all_records_and_held scope=surface_update_only elapsed=sum_per_update first_allocation=included
+TILE_SURFACE_COMPARE source=generated width=1920 height=1080 tiles_per_record=1021 optimized=true held_snapshots=1 trial=4 records=120 elapsed_ms=114.575 pixels_exact=all_records_and_held scope=surface_update_only elapsed=sum_per_update first_allocation=included
+TILE_SURFACE_COMPARE source=generated width=1920 height=1080 tiles_per_record=1021 optimized=false held_snapshots=1 trial=5 records=120 elapsed_ms=256.165 pixels_exact=all_records_and_held scope=surface_update_only elapsed=sum_per_update first_allocation=included
+TILE_SURFACE_COMPARE source=generated width=1920 height=1080 tiles_per_record=1021 optimized=true held_snapshots=1 trial=6 records=120 elapsed_ms=126.666 pixels_exact=all_records_and_held scope=surface_update_only elapsed=sum_per_update first_allocation=included
+TILE_SURFACE_COMPARE source=generated width=1920 height=1080 tiles_per_record=2040 optimized=false held_snapshots=0 trial=1 records=120 elapsed_ms=45.090 pixels_exact=all_records_and_held scope=surface_update_only elapsed=sum_per_update first_allocation=included
+TILE_SURFACE_COMPARE source=generated width=1920 height=1080 tiles_per_record=2040 optimized=true held_snapshots=0 trial=2 records=120 elapsed_ms=39.490 pixels_exact=all_records_and_held scope=surface_update_only elapsed=sum_per_update first_allocation=included
+TILE_SURFACE_COMPARE source=generated width=1920 height=1080 tiles_per_record=2040 optimized=false held_snapshots=0 trial=3 records=120 elapsed_ms=42.061 pixels_exact=all_records_and_held scope=surface_update_only elapsed=sum_per_update first_allocation=included
+TILE_SURFACE_COMPARE source=generated width=1920 height=1080 tiles_per_record=2040 optimized=true held_snapshots=0 trial=4 records=120 elapsed_ms=37.152 pixels_exact=all_records_and_held scope=surface_update_only elapsed=sum_per_update first_allocation=included
+TILE_SURFACE_COMPARE source=generated width=1920 height=1080 tiles_per_record=2040 optimized=false held_snapshots=0 trial=5 records=120 elapsed_ms=33.471 pixels_exact=all_records_and_held scope=surface_update_only elapsed=sum_per_update first_allocation=included
+TILE_SURFACE_COMPARE source=generated width=1920 height=1080 tiles_per_record=2040 optimized=true held_snapshots=0 trial=6 records=120 elapsed_ms=35.592 pixels_exact=all_records_and_held scope=surface_update_only elapsed=sum_per_update first_allocation=included
+TILE_SURFACE_COMPARE source=generated width=1920 height=1080 tiles_per_record=2040 optimized=false held_snapshots=1 trial=1 records=120 elapsed_ms=267.621 pixels_exact=all_records_and_held scope=surface_update_only elapsed=sum_per_update first_allocation=included
+TILE_SURFACE_COMPARE source=generated width=1920 height=1080 tiles_per_record=2040 optimized=true held_snapshots=1 trial=2 records=120 elapsed_ms=132.066 pixels_exact=all_records_and_held scope=surface_update_only elapsed=sum_per_update first_allocation=included
+TILE_SURFACE_COMPARE source=generated width=1920 height=1080 tiles_per_record=2040 optimized=false held_snapshots=1 trial=3 records=120 elapsed_ms=239.170 pixels_exact=all_records_and_held scope=surface_update_only elapsed=sum_per_update first_allocation=included
+TILE_SURFACE_COMPARE source=generated width=1920 height=1080 tiles_per_record=2040 optimized=true held_snapshots=1 trial=4 records=120 elapsed_ms=116.837 pixels_exact=all_records_and_held scope=surface_update_only elapsed=sum_per_update first_allocation=included
+TILE_SURFACE_COMPARE source=generated width=1920 height=1080 tiles_per_record=2040 optimized=false held_snapshots=1 trial=5 records=120 elapsed_ms=264.844 pixels_exact=all_records_and_held scope=surface_update_only elapsed=sum_per_update first_allocation=included
+TILE_SURFACE_COMPARE source=generated width=1920 height=1080 tiles_per_record=2040 optimized=true held_snapshots=1 trial=6 records=120 elapsed_ms=112.055 pixels_exact=all_records_and_held scope=surface_update_only elapsed=sum_per_update first_allocation=included
+# candidate
+TILE_SURFACE_COMPARE source=generated width=1920 height=1080 tiles_per_record=1 optimized=false held_snapshots=0 trial=1 records=120 elapsed_ms=0.102 pixels_exact=all_records_and_held scope=surface_update_only elapsed=sum_per_update first_allocation=included
+TILE_SURFACE_COMPARE source=generated width=1920 height=1080 tiles_per_record=1 optimized=true held_snapshots=0 trial=2 records=120 elapsed_ms=0.143 pixels_exact=all_records_and_held scope=surface_update_only elapsed=sum_per_update first_allocation=included
+TILE_SURFACE_COMPARE source=generated width=1920 height=1080 tiles_per_record=1 optimized=false held_snapshots=0 trial=3 records=120 elapsed_ms=0.083 pixels_exact=all_records_and_held scope=surface_update_only elapsed=sum_per_update first_allocation=included
+TILE_SURFACE_COMPARE source=generated width=1920 height=1080 tiles_per_record=1 optimized=true held_snapshots=0 trial=4 records=120 elapsed_ms=0.141 pixels_exact=all_records_and_held scope=surface_update_only elapsed=sum_per_update first_allocation=included
+TILE_SURFACE_COMPARE source=generated width=1920 height=1080 tiles_per_record=1 optimized=false held_snapshots=0 trial=5 records=120 elapsed_ms=0.073 pixels_exact=all_records_and_held scope=surface_update_only elapsed=sum_per_update first_allocation=included
+TILE_SURFACE_COMPARE source=generated width=1920 height=1080 tiles_per_record=1 optimized=true held_snapshots=0 trial=6 records=120 elapsed_ms=0.076 pixels_exact=all_records_and_held scope=surface_update_only elapsed=sum_per_update first_allocation=included
+TILE_SURFACE_COMPARE source=generated width=1920 height=1080 tiles_per_record=1 optimized=false held_snapshots=1 trial=1 records=120 elapsed_ms=160.462 pixels_exact=all_records_and_held scope=surface_update_only elapsed=sum_per_update first_allocation=included
+TILE_SURFACE_COMPARE source=generated width=1920 height=1080 tiles_per_record=1 optimized=true held_snapshots=1 trial=2 records=120 elapsed_ms=1.453 pixels_exact=all_records_and_held scope=surface_update_only elapsed=sum_per_update first_allocation=included
+TILE_SURFACE_COMPARE source=generated width=1920 height=1080 tiles_per_record=1 optimized=false held_snapshots=1 trial=3 records=120 elapsed_ms=165.598 pixels_exact=all_records_and_held scope=surface_update_only elapsed=sum_per_update first_allocation=included
+TILE_SURFACE_COMPARE source=generated width=1920 height=1080 tiles_per_record=1 optimized=true held_snapshots=1 trial=4 records=120 elapsed_ms=1.450 pixels_exact=all_records_and_held scope=surface_update_only elapsed=sum_per_update first_allocation=included
+TILE_SURFACE_COMPARE source=generated width=1920 height=1080 tiles_per_record=1 optimized=false held_snapshots=1 trial=5 records=120 elapsed_ms=162.179 pixels_exact=all_records_and_held scope=surface_update_only elapsed=sum_per_update first_allocation=included
+TILE_SURFACE_COMPARE source=generated width=1920 height=1080 tiles_per_record=1 optimized=true held_snapshots=1 trial=6 records=120 elapsed_ms=1.456 pixels_exact=all_records_and_held scope=surface_update_only elapsed=sum_per_update first_allocation=included
+TILE_SURFACE_COMPARE source=generated width=1920 height=1080 tiles_per_record=16 optimized=false held_snapshots=0 trial=1 records=120 elapsed_ms=0.425 pixels_exact=all_records_and_held scope=surface_update_only elapsed=sum_per_update first_allocation=included
+TILE_SURFACE_COMPARE source=generated width=1920 height=1080 tiles_per_record=16 optimized=true held_snapshots=0 trial=2 records=120 elapsed_ms=0.416 pixels_exact=all_records_and_held scope=surface_update_only elapsed=sum_per_update first_allocation=included
+TILE_SURFACE_COMPARE source=generated width=1920 height=1080 tiles_per_record=16 optimized=false held_snapshots=0 trial=3 records=120 elapsed_ms=0.409 pixels_exact=all_records_and_held scope=surface_update_only elapsed=sum_per_update first_allocation=included
+TILE_SURFACE_COMPARE source=generated width=1920 height=1080 tiles_per_record=16 optimized=true held_snapshots=0 trial=4 records=120 elapsed_ms=0.401 pixels_exact=all_records_and_held scope=surface_update_only elapsed=sum_per_update first_allocation=included
+TILE_SURFACE_COMPARE source=generated width=1920 height=1080 tiles_per_record=16 optimized=false held_snapshots=0 trial=5 records=120 elapsed_ms=0.418 pixels_exact=all_records_and_held scope=surface_update_only elapsed=sum_per_update first_allocation=included
+TILE_SURFACE_COMPARE source=generated width=1920 height=1080 tiles_per_record=16 optimized=true held_snapshots=0 trial=6 records=120 elapsed_ms=0.388 pixels_exact=all_records_and_held scope=surface_update_only elapsed=sum_per_update first_allocation=included
+TILE_SURFACE_COMPARE source=generated width=1920 height=1080 tiles_per_record=16 optimized=false held_snapshots=1 trial=1 records=120 elapsed_ms=162.646 pixels_exact=all_records_and_held scope=surface_update_only elapsed=sum_per_update first_allocation=included
+TILE_SURFACE_COMPARE source=generated width=1920 height=1080 tiles_per_record=16 optimized=true held_snapshots=1 trial=2 records=120 elapsed_ms=2.901 pixels_exact=all_records_and_held scope=surface_update_only elapsed=sum_per_update first_allocation=included
+TILE_SURFACE_COMPARE source=generated width=1920 height=1080 tiles_per_record=16 optimized=false held_snapshots=1 trial=3 records=120 elapsed_ms=184.653 pixels_exact=all_records_and_held scope=surface_update_only elapsed=sum_per_update first_allocation=included
+TILE_SURFACE_COMPARE source=generated width=1920 height=1080 tiles_per_record=16 optimized=true held_snapshots=1 trial=4 records=120 elapsed_ms=3.151 pixels_exact=all_records_and_held scope=surface_update_only elapsed=sum_per_update first_allocation=included
+TILE_SURFACE_COMPARE source=generated width=1920 height=1080 tiles_per_record=16 optimized=false held_snapshots=1 trial=5 records=120 elapsed_ms=184.014 pixels_exact=all_records_and_held scope=surface_update_only elapsed=sum_per_update first_allocation=included
+TILE_SURFACE_COMPARE source=generated width=1920 height=1080 tiles_per_record=16 optimized=true held_snapshots=1 trial=6 records=120 elapsed_ms=2.835 pixels_exact=all_records_and_held scope=surface_update_only elapsed=sum_per_update first_allocation=included
+TILE_SURFACE_COMPARE source=generated width=1920 height=1080 tiles_per_record=128 optimized=false held_snapshots=0 trial=1 records=120 elapsed_ms=4.420 pixels_exact=all_records_and_held scope=surface_update_only elapsed=sum_per_update first_allocation=included
+TILE_SURFACE_COMPARE source=generated width=1920 height=1080 tiles_per_record=128 optimized=true held_snapshots=0 trial=2 records=120 elapsed_ms=4.450 pixels_exact=all_records_and_held scope=surface_update_only elapsed=sum_per_update first_allocation=included
+TILE_SURFACE_COMPARE source=generated width=1920 height=1080 tiles_per_record=128 optimized=false held_snapshots=0 trial=3 records=120 elapsed_ms=4.043 pixels_exact=all_records_and_held scope=surface_update_only elapsed=sum_per_update first_allocation=included
+TILE_SURFACE_COMPARE source=generated width=1920 height=1080 tiles_per_record=128 optimized=true held_snapshots=0 trial=4 records=120 elapsed_ms=3.958 pixels_exact=all_records_and_held scope=surface_update_only elapsed=sum_per_update first_allocation=included
+TILE_SURFACE_COMPARE source=generated width=1920 height=1080 tiles_per_record=128 optimized=false held_snapshots=0 trial=5 records=120 elapsed_ms=3.676 pixels_exact=all_records_and_held scope=surface_update_only elapsed=sum_per_update first_allocation=included
+TILE_SURFACE_COMPARE source=generated width=1920 height=1080 tiles_per_record=128 optimized=true held_snapshots=0 trial=6 records=120 elapsed_ms=3.678 pixels_exact=all_records_and_held scope=surface_update_only elapsed=sum_per_update first_allocation=included
+TILE_SURFACE_COMPARE source=generated width=1920 height=1080 tiles_per_record=128 optimized=false held_snapshots=1 trial=1 records=120 elapsed_ms=165.440 pixels_exact=all_records_and_held scope=surface_update_only elapsed=sum_per_update first_allocation=included
+TILE_SURFACE_COMPARE source=generated width=1920 height=1080 tiles_per_record=128 optimized=true held_snapshots=1 trial=2 records=120 elapsed_ms=14.647 pixels_exact=all_records_and_held scope=surface_update_only elapsed=sum_per_update first_allocation=included
+TILE_SURFACE_COMPARE source=generated width=1920 height=1080 tiles_per_record=128 optimized=false held_snapshots=1 trial=3 records=120 elapsed_ms=165.615 pixels_exact=all_records_and_held scope=surface_update_only elapsed=sum_per_update first_allocation=included
+TILE_SURFACE_COMPARE source=generated width=1920 height=1080 tiles_per_record=128 optimized=true held_snapshots=1 trial=4 records=120 elapsed_ms=14.539 pixels_exact=all_records_and_held scope=surface_update_only elapsed=sum_per_update first_allocation=included
+TILE_SURFACE_COMPARE source=generated width=1920 height=1080 tiles_per_record=128 optimized=false held_snapshots=1 trial=5 records=120 elapsed_ms=170.655 pixels_exact=all_records_and_held scope=surface_update_only elapsed=sum_per_update first_allocation=included
+TILE_SURFACE_COMPARE source=generated width=1920 height=1080 tiles_per_record=128 optimized=true held_snapshots=1 trial=6 records=120 elapsed_ms=15.729 pixels_exact=all_records_and_held scope=surface_update_only elapsed=sum_per_update first_allocation=included
+TILE_SURFACE_COMPARE source=generated width=1920 height=1080 tiles_per_record=512 optimized=false held_snapshots=0 trial=1 records=120 elapsed_ms=21.262 pixels_exact=all_records_and_held scope=surface_update_only elapsed=sum_per_update first_allocation=included
+TILE_SURFACE_COMPARE source=generated width=1920 height=1080 tiles_per_record=512 optimized=true held_snapshots=0 trial=2 records=120 elapsed_ms=20.842 pixels_exact=all_records_and_held scope=surface_update_only elapsed=sum_per_update first_allocation=included
+TILE_SURFACE_COMPARE source=generated width=1920 height=1080 tiles_per_record=512 optimized=false held_snapshots=0 trial=3 records=120 elapsed_ms=16.732 pixels_exact=all_records_and_held scope=surface_update_only elapsed=sum_per_update first_allocation=included
+TILE_SURFACE_COMPARE source=generated width=1920 height=1080 tiles_per_record=512 optimized=true held_snapshots=0 trial=4 records=120 elapsed_ms=18.199 pixels_exact=all_records_and_held scope=surface_update_only elapsed=sum_per_update first_allocation=included
+TILE_SURFACE_COMPARE source=generated width=1920 height=1080 tiles_per_record=512 optimized=false held_snapshots=0 trial=5 records=120 elapsed_ms=16.189 pixels_exact=all_records_and_held scope=surface_update_only elapsed=sum_per_update first_allocation=included
+TILE_SURFACE_COMPARE source=generated width=1920 height=1080 tiles_per_record=512 optimized=true held_snapshots=0 trial=6 records=120 elapsed_ms=15.896 pixels_exact=all_records_and_held scope=surface_update_only elapsed=sum_per_update first_allocation=included
+TILE_SURFACE_COMPARE source=generated width=1920 height=1080 tiles_per_record=512 optimized=false held_snapshots=1 trial=1 records=120 elapsed_ms=185.120 pixels_exact=all_records_and_held scope=surface_update_only elapsed=sum_per_update first_allocation=included
+TILE_SURFACE_COMPARE source=generated width=1920 height=1080 tiles_per_record=512 optimized=true held_snapshots=1 trial=2 records=120 elapsed_ms=56.197 pixels_exact=all_records_and_held scope=surface_update_only elapsed=sum_per_update first_allocation=included
+TILE_SURFACE_COMPARE source=generated width=1920 height=1080 tiles_per_record=512 optimized=false held_snapshots=1 trial=3 records=120 elapsed_ms=188.109 pixels_exact=all_records_and_held scope=surface_update_only elapsed=sum_per_update first_allocation=included
+TILE_SURFACE_COMPARE source=generated width=1920 height=1080 tiles_per_record=512 optimized=true held_snapshots=1 trial=4 records=120 elapsed_ms=56.945 pixels_exact=all_records_and_held scope=surface_update_only elapsed=sum_per_update first_allocation=included
+TILE_SURFACE_COMPARE source=generated width=1920 height=1080 tiles_per_record=512 optimized=false held_snapshots=1 trial=5 records=120 elapsed_ms=191.246 pixels_exact=all_records_and_held scope=surface_update_only elapsed=sum_per_update first_allocation=included
+TILE_SURFACE_COMPARE source=generated width=1920 height=1080 tiles_per_record=512 optimized=true held_snapshots=1 trial=6 records=120 elapsed_ms=52.659 pixels_exact=all_records_and_held scope=surface_update_only elapsed=sum_per_update first_allocation=included
+TILE_SURFACE_COMPARE source=generated width=1920 height=1080 tiles_per_record=1020 optimized=false held_snapshots=0 trial=1 records=120 elapsed_ms=22.712 pixels_exact=all_records_and_held scope=surface_update_only elapsed=sum_per_update first_allocation=included
+TILE_SURFACE_COMPARE source=generated width=1920 height=1080 tiles_per_record=1020 optimized=true held_snapshots=0 trial=2 records=120 elapsed_ms=21.327 pixels_exact=all_records_and_held scope=surface_update_only elapsed=sum_per_update first_allocation=included
+TILE_SURFACE_COMPARE source=generated width=1920 height=1080 tiles_per_record=1020 optimized=false held_snapshots=0 trial=3 records=120 elapsed_ms=23.578 pixels_exact=all_records_and_held scope=surface_update_only elapsed=sum_per_update first_allocation=included
+TILE_SURFACE_COMPARE source=generated width=1920 height=1080 tiles_per_record=1020 optimized=true held_snapshots=0 trial=4 records=120 elapsed_ms=24.196 pixels_exact=all_records_and_held scope=surface_update_only elapsed=sum_per_update first_allocation=included
+TILE_SURFACE_COMPARE source=generated width=1920 height=1080 tiles_per_record=1020 optimized=false held_snapshots=0 trial=5 records=120 elapsed_ms=25.375 pixels_exact=all_records_and_held scope=surface_update_only elapsed=sum_per_update first_allocation=included
+TILE_SURFACE_COMPARE source=generated width=1920 height=1080 tiles_per_record=1020 optimized=true held_snapshots=0 trial=6 records=120 elapsed_ms=24.710 pixels_exact=all_records_and_held scope=surface_update_only elapsed=sum_per_update first_allocation=included
+TILE_SURFACE_COMPARE source=generated width=1920 height=1080 tiles_per_record=1020 optimized=false held_snapshots=1 trial=1 records=120 elapsed_ms=216.811 pixels_exact=all_records_and_held scope=surface_update_only elapsed=sum_per_update first_allocation=included
+TILE_SURFACE_COMPARE source=generated width=1920 height=1080 tiles_per_record=1020 optimized=true held_snapshots=1 trial=2 records=120 elapsed_ms=81.068 pixels_exact=all_records_and_held scope=surface_update_only elapsed=sum_per_update first_allocation=included
+TILE_SURFACE_COMPARE source=generated width=1920 height=1080 tiles_per_record=1020 optimized=false held_snapshots=1 trial=3 records=120 elapsed_ms=211.121 pixels_exact=all_records_and_held scope=surface_update_only elapsed=sum_per_update first_allocation=included
+TILE_SURFACE_COMPARE source=generated width=1920 height=1080 tiles_per_record=1020 optimized=true held_snapshots=1 trial=4 records=120 elapsed_ms=88.851 pixels_exact=all_records_and_held scope=surface_update_only elapsed=sum_per_update first_allocation=included
+TILE_SURFACE_COMPARE source=generated width=1920 height=1080 tiles_per_record=1020 optimized=false held_snapshots=1 trial=5 records=120 elapsed_ms=209.533 pixels_exact=all_records_and_held scope=surface_update_only elapsed=sum_per_update first_allocation=included
+TILE_SURFACE_COMPARE source=generated width=1920 height=1080 tiles_per_record=1020 optimized=true held_snapshots=1 trial=6 records=120 elapsed_ms=76.504 pixels_exact=all_records_and_held scope=surface_update_only elapsed=sum_per_update first_allocation=included
+TILE_SURFACE_COMPARE source=generated width=1920 height=1080 tiles_per_record=1021 optimized=false held_snapshots=0 trial=1 records=120 elapsed_ms=23.130 pixels_exact=all_records_and_held scope=surface_update_only elapsed=sum_per_update first_allocation=included
+TILE_SURFACE_COMPARE source=generated width=1920 height=1080 tiles_per_record=1021 optimized=true held_snapshots=0 trial=2 records=120 elapsed_ms=23.724 pixels_exact=all_records_and_held scope=surface_update_only elapsed=sum_per_update first_allocation=included
+TILE_SURFACE_COMPARE source=generated width=1920 height=1080 tiles_per_record=1021 optimized=false held_snapshots=0 trial=3 records=120 elapsed_ms=22.941 pixels_exact=all_records_and_held scope=surface_update_only elapsed=sum_per_update first_allocation=included
+TILE_SURFACE_COMPARE source=generated width=1920 height=1080 tiles_per_record=1021 optimized=true held_snapshots=0 trial=4 records=120 elapsed_ms=22.850 pixels_exact=all_records_and_held scope=surface_update_only elapsed=sum_per_update first_allocation=included
+TILE_SURFACE_COMPARE source=generated width=1920 height=1080 tiles_per_record=1021 optimized=false held_snapshots=0 trial=5 records=120 elapsed_ms=23.909 pixels_exact=all_records_and_held scope=surface_update_only elapsed=sum_per_update first_allocation=included
+TILE_SURFACE_COMPARE source=generated width=1920 height=1080 tiles_per_record=1021 optimized=true held_snapshots=0 trial=6 records=120 elapsed_ms=23.697 pixels_exact=all_records_and_held scope=surface_update_only elapsed=sum_per_update first_allocation=included
+TILE_SURFACE_COMPARE source=generated width=1920 height=1080 tiles_per_record=1021 optimized=false held_snapshots=1 trial=1 records=120 elapsed_ms=217.352 pixels_exact=all_records_and_held scope=surface_update_only elapsed=sum_per_update first_allocation=included
+TILE_SURFACE_COMPARE source=generated width=1920 height=1080 tiles_per_record=1021 optimized=true held_snapshots=1 trial=2 records=120 elapsed_ms=96.977 pixels_exact=all_records_and_held scope=surface_update_only elapsed=sum_per_update first_allocation=included
+TILE_SURFACE_COMPARE source=generated width=1920 height=1080 tiles_per_record=1021 optimized=false held_snapshots=1 trial=3 records=120 elapsed_ms=209.467 pixels_exact=all_records_and_held scope=surface_update_only elapsed=sum_per_update first_allocation=included
+TILE_SURFACE_COMPARE source=generated width=1920 height=1080 tiles_per_record=1021 optimized=true held_snapshots=1 trial=4 records=120 elapsed_ms=94.404 pixels_exact=all_records_and_held scope=surface_update_only elapsed=sum_per_update first_allocation=included
+TILE_SURFACE_COMPARE source=generated width=1920 height=1080 tiles_per_record=1021 optimized=false held_snapshots=1 trial=5 records=120 elapsed_ms=206.308 pixels_exact=all_records_and_held scope=surface_update_only elapsed=sum_per_update first_allocation=included
+TILE_SURFACE_COMPARE source=generated width=1920 height=1080 tiles_per_record=1021 optimized=true held_snapshots=1 trial=6 records=120 elapsed_ms=95.121 pixels_exact=all_records_and_held scope=surface_update_only elapsed=sum_per_update first_allocation=included
+TILE_SURFACE_COMPARE source=generated width=1920 height=1080 tiles_per_record=2040 optimized=false held_snapshots=0 trial=1 records=120 elapsed_ms=32.279 pixels_exact=all_records_and_held scope=surface_update_only elapsed=sum_per_update first_allocation=included
+TILE_SURFACE_COMPARE source=generated width=1920 height=1080 tiles_per_record=2040 optimized=true held_snapshots=0 trial=2 records=120 elapsed_ms=31.439 pixels_exact=all_records_and_held scope=surface_update_only elapsed=sum_per_update first_allocation=included
+TILE_SURFACE_COMPARE source=generated width=1920 height=1080 tiles_per_record=2040 optimized=false held_snapshots=0 trial=3 records=120 elapsed_ms=28.508 pixels_exact=all_records_and_held scope=surface_update_only elapsed=sum_per_update first_allocation=included
+TILE_SURFACE_COMPARE source=generated width=1920 height=1080 tiles_per_record=2040 optimized=true held_snapshots=0 trial=4 records=120 elapsed_ms=28.759 pixels_exact=all_records_and_held scope=surface_update_only elapsed=sum_per_update first_allocation=included
+TILE_SURFACE_COMPARE source=generated width=1920 height=1080 tiles_per_record=2040 optimized=false held_snapshots=0 trial=5 records=120 elapsed_ms=29.396 pixels_exact=all_records_and_held scope=surface_update_only elapsed=sum_per_update first_allocation=included
+TILE_SURFACE_COMPARE source=generated width=1920 height=1080 tiles_per_record=2040 optimized=true held_snapshots=0 trial=6 records=120 elapsed_ms=44.223 pixels_exact=all_records_and_held scope=surface_update_only elapsed=sum_per_update first_allocation=included
+TILE_SURFACE_COMPARE source=generated width=1920 height=1080 tiles_per_record=2040 optimized=false held_snapshots=1 trial=1 records=120 elapsed_ms=218.366 pixels_exact=all_records_and_held scope=surface_update_only elapsed=sum_per_update first_allocation=included
+TILE_SURFACE_COMPARE source=generated width=1920 height=1080 tiles_per_record=2040 optimized=true held_snapshots=1 trial=2 records=120 elapsed_ms=95.287 pixels_exact=all_records_and_held scope=surface_update_only elapsed=sum_per_update first_allocation=included
+TILE_SURFACE_COMPARE source=generated width=1920 height=1080 tiles_per_record=2040 optimized=false held_snapshots=1 trial=3 records=120 elapsed_ms=213.114 pixels_exact=all_records_and_held scope=surface_update_only elapsed=sum_per_update first_allocation=included
+TILE_SURFACE_COMPARE source=generated width=1920 height=1080 tiles_per_record=2040 optimized=true held_snapshots=1 trial=4 records=120 elapsed_ms=96.586 pixels_exact=all_records_and_held scope=surface_update_only elapsed=sum_per_update first_allocation=included
+TILE_SURFACE_COMPARE source=generated width=1920 height=1080 tiles_per_record=2040 optimized=false held_snapshots=1 trial=5 records=120 elapsed_ms=215.529 pixels_exact=all_records_and_held scope=surface_update_only elapsed=sum_per_update first_allocation=included
+TILE_SURFACE_COMPARE source=generated width=1920 height=1080 tiles_per_record=2040 optimized=true held_snapshots=1 trial=6 records=120 elapsed_ms=96.220 pixels_exact=all_records_and_held scope=surface_update_only elapsed=sum_per_update first_allocation=included
+# medians
+{
+  "baseline/1/0/false": 0.121,
+  "baseline/1/0/true": 0.105,
+  "baseline/1/1/false": 177.946,
+  "baseline/1/1/true": 1.801,
+  "baseline/16/0/false": 0.55,
+  "baseline/16/0/true": 0.522,
+  "baseline/16/1/false": 188.846,
+  "baseline/16/1/true": 3.055,
+  "baseline/128/0/false": 4.419,
+  "baseline/128/0/true": 4.374,
+  "baseline/128/1/false": 187.69,
+  "baseline/128/1/true": 18.523,
+  "baseline/512/0/false": 20.256,
+  "baseline/512/0/true": 19.761,
+  "baseline/512/1/false": 208.051,
+  "baseline/512/1/true": 58.544,
+  "baseline/1020/0/false": 27.552,
+  "baseline/1020/0/true": 27.035,
+  "baseline/1020/1/false": 231.704,
+  "baseline/1020/1/true": 97.566,
+  "baseline/1021/0/false": 27,
+  "baseline/1021/0/true": 26.045,
+  "baseline/1021/1/false": 246.135,
+  "baseline/1021/1/true": 126.666,
+  "baseline/2040/0/false": 42.061,
+  "baseline/2040/0/true": 37.152,
+  "baseline/2040/1/false": 264.844,
+  "baseline/2040/1/true": 116.837,
+  "candidate/1/0/false": 0.083,
+  "candidate/1/0/true": 0.141,
+  "candidate/1/1/false": 162.179,
+  "candidate/1/1/true": 1.453,
+  "candidate/16/0/false": 0.418,
+  "candidate/16/0/true": 0.401,
+  "candidate/16/1/false": 184.014,
+  "candidate/16/1/true": 2.901,
+  "candidate/128/0/false": 4.043,
+  "candidate/128/0/true": 3.958,
+  "candidate/128/1/false": 165.615,
+  "candidate/128/1/true": 14.647,
+  "candidate/512/0/false": 16.732,
+  "candidate/512/0/true": 18.199,
+  "candidate/512/1/false": 188.109,
+  "candidate/512/1/true": 56.197,
+  "candidate/1020/0/false": 23.578,
+  "candidate/1020/0/true": 24.196,
+  "candidate/1020/1/false": 211.121,
+  "candidate/1020/1/true": 81.068,
+  "candidate/1021/0/false": 23.13,
+  "candidate/1021/0/true": 23.697,
+  "candidate/1021/1/false": 209.467,
+  "candidate/1021/1/true": 95.121,
+  "candidate/2040/0/false": 29.396,
+  "candidate/2040/0/true": 31.439,
+  "candidate/2040/1/false": 215.529,
+  "candidate/2040/1/true": 96.22
+}
