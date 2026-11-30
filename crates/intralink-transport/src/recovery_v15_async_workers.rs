@@ -123,6 +123,8 @@ pub(super) async fn receive_worker(
         deadline,
         budget,
         recover,
+        action,
+        action_reached,
     } = config;
     let mut retired = false;
     let mut guard = Guard {
@@ -137,6 +139,24 @@ pub(super) async fn receive_worker(
             continue;
         }
         timeout_at(job.expiry.min(deadline), async {
+            if action.at() == Some(job.sequence) {
+                // At a record boundary, before consuming even the first header byte.
+                match action {
+                    ReceiverAction::StopAt(_) => stream.stop(STOP_CODE.into())?,
+                    #[cfg(test)]
+                    ReceiverAction::WrongStopAt(_) => stream.stop(0u32.into())?,
+                    #[cfg(test)]
+                    ReceiverAction::FalseRetirementAt(_) => {}
+                    ReceiverAction::None => unreachable!(),
+                }
+                action_reached.store(true, Ordering::Release);
+                retired = true;
+                events
+                    .send(Event::BoundaryLoss(job))
+                    .await
+                    .context("Secondary event owner stopped")?;
+                return Ok::<_, anyhow::Error>(());
+            }
             let mut work = Work::zeroed(job, &budget)?;
             let present = read_piece(
                 &mut stream,

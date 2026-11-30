@@ -154,15 +154,18 @@ impl RelayRoute {
         &self,
         secret: SecretKey,
         receive: bool,
+        observed: bool,
     ) -> Result<Endpoint> {
         ensure!(
             self.is_native(),
             "Generated WAN v15 requires direct admission"
         );
-        let alpns = receive
-            .then(|| crate::recovery_v15::wan::ALPN.to_vec())
-            .into_iter()
-            .collect();
+        let alpn = if observed {
+            crate::recovery_v15::wan::OBSERVED_ALPN
+        } else {
+            crate::recovery_v15::wan::ALPN
+        };
+        let alpns = receive.then(|| alpn.to_vec()).into_iter().collect();
         self.bind_alpns(secret, alpns, None).await
     }
 

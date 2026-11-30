@@ -36,7 +36,7 @@ async fn peer_file(path: &Path, local: EndpointId) -> Result<EndpointId> {
 #[tokio::main]
 async fn main() -> Result<()> {
     let mut args = std::env::args().skip(1);
-    let role = args.next().context("Usage: wan_v15_acceptance SEND|RECEIVE HTTPS_ORIGIN FRESH_PEER_FILE clean|fin:ODD|reset:ODD")?;
+    let role = args.next().context("Usage: wan_v15_acceptance SEND|RECEIVE HTTPS_ORIGIN FRESH_PEER_FILE clean|fin:ODD|reset:ODD|observe(SEND)|stop:ODD(RECEIVE)")?;
     ensure!(
         matches!(role.as_str(), "SEND" | "RECEIVE"),
         "Invalid generated role"
@@ -59,7 +59,7 @@ async fn main() -> Result<()> {
     io::stdout().flush()?;
     let peer = peer_file(&path, id).await?;
     let started = Instant::now();
-    let endpoint = wan::bind(&route, secret, !send).await?;
+    let endpoint = wan::bind(&route, secret, !send, plan).await?;
     println!(
         "V15_WAN_READY role={role} registration_ms={}",
         started.elapsed().as_millis()

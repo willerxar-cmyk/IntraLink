@@ -5,6 +5,14 @@ async fn exercise(
     fault: Fault,
     profile: SessionProfile,
 ) -> Result<(Result<()>, Result<()>, Proof, Proof)> {
+    exercise_receiver(fault, profile, ReceiverAction::None).await
+}
+
+async fn exercise_receiver(
+    fault: Fault,
+    profile: SessionProfile,
+    action: ReceiverAction,
+) -> Result<(Result<()>, Result<()>, Proof, Proof)> {
     ensure!(
         profile.records >= 4 && profile.records.is_multiple_of(2),
         "Invalid fixture record count"
@@ -72,6 +80,7 @@ async fn exercise(
                         profile,
                         admission: None,
                     },
+                    action,
                     &mut received
                 )
             );
@@ -321,6 +330,82 @@ async fn async_striped_long_partial_header_and_payload_remain_terminal() -> Resu
             assert_eq!(p.credit.receipts, 99);
         }
         println!("ASYNC_LONG_TERMINAL fault={fault:?} receipts=99 joined=true released=true");
+    }
+    Ok(())
+}
+
+#[tokio::test]
+async fn async_striped_receiver_stop_is_independently_observed_over_quic() -> Result<()> {
+    for at in [101, 601, 1195] {
+        let start = Instant::now();
+        let (a, b, sent, received) =
+            exercise_receiver(Fault::None, OBSERVE_STOP, ReceiverAction::StopAt(at)).await?;
+        a?;
+        b?;
+        assert!(sent.peer_stop_observed && received.receiver_action_reached);
+        assert!(!sent.injected && !received.injected);
+        for p in [&sent, &received] {
+            assert!(p.credit.complete && p.joined && p.copies_released && p.authority_released);
+            assert_eq!(p.credit.receipts, OBSERVE_STOP.records);
+            assert_eq!(
+                p.credit.refills_while_outstanding,
+                OBSERVE_STOP.records - INITIAL_LAST
+            );
+            assert_eq!(
+                (p.credit.peak, p.credit.peak_bytes),
+                (WINDOW, WINDOW * LENGTH)
+            );
+            assert_eq!(p.retired_at, Some(at - 1));
+            assert_eq!(p.retired_before, at - 1 + WINDOW);
+            assert_eq!((p.repaired, p.repair_bytes), (WINDOW, 2 * LENGTH));
+            assert!((F..=COPY_LIMIT).contains(&p.copy_peak));
+        }
+        println!(
+            "ASYNC_OBSERVED_STOP at={at} receipts={} repair_bytes={} post_retire_refills={} elapsed_ms={}",
+            sent.credit.receipts,
+            sent.repair_bytes,
+            sent.primary_refills_after_retirement,
+            start.elapsed().as_millis()
+        );
+    }
+    Ok(())
+}
+
+#[tokio::test]
+async fn async_striped_receiver_false_retirement_and_wrong_stop_are_terminal() -> Result<()> {
+    for action in [
+        ReceiverAction::FalseRetirementAt(101),
+        ReceiverAction::WrongStopAt(101),
+    ] {
+        let (a, b, sent, received) = exercise_receiver(Fault::None, OBSERVE_STOP, action).await?;
+        assert!(a.is_err() && b.is_err(), "{action:?}");
+        assert!(received.receiver_action_reached);
+        for p in [&sent, &received] {
+            assert!(!p.credit.complete && p.joined && p.copies_released && p.authority_released);
+            assert!(p.retired_at.is_none());
+            assert_eq!(p.repaired, 0);
+            assert!(!p.peer_stop_observed);
+        }
+        println!(
+            "ASYNC_OBSERVED_REJECT action={action:?} sent_receipts={} received_receipts={} joined=true",
+            sent.credit.receipts, received.credit.receipts
+        );
+    }
+    Ok(())
+}
+
+#[tokio::test]
+async fn async_striped_observed_profile_clean_does_not_invent_retirement() -> Result<()> {
+    let (a, b, sent, received) =
+        exercise_receiver(Fault::None, OBSERVE_STOP, ReceiverAction::None).await?;
+    a?;
+    b?;
+    for p in [&sent, &received] {
+        assert!(p.credit.complete && p.joined && p.copies_released && p.authority_released);
+        assert_eq!(p.credit.receipts, OBSERVE_STOP.records);
+        assert!(!p.peer_stop_observed && !p.receiver_action_reached);
+        assert_eq!(p.retired_at, None);
+        assert_eq!(p.repaired, 0);
     }
     Ok(())
 }
