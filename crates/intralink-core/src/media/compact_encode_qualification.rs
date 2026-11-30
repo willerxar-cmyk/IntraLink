@@ -202,3 +202,137 @@ fn compact_short_run_release_comparison() {
         );
     }
 }
+
+// Generated, local-only diagnostic. The expected pixels are packed directly
+// from the source RGB rather than obtained from the decoder under test.
+struct DecodeTile {
+    mode: u8,
+    encoded: Vec<u8>,
+    expected: Vec<u32>,
+    output: Vec<u32>,
+}
+
+fn decode_phase_corpus(colors: Option<usize>) -> Vec<DecodeTile> {
+    (0usize..128)
+        .map(|tile| {
+            let pixels = if tile.is_multiple_of(17) {
+                767
+            } else if tile.is_multiple_of(19) {
+                1023
+            } else {
+                MAX_PIXELS
+            };
+            let rgb: Vec<u8> = (0..pixels)
+                .flat_map(|i| {
+                    let index = colors.map_or(i / 256, |count| (i + i / 32) % count);
+                    color(tile * 17 + index)
+                })
+                .collect();
+            let expected: Vec<u32> = rgb
+                .chunks_exact(3)
+                .map(|p| u32::from_be_bytes([0, p[0], p[1], p[2]]))
+                .collect();
+            let mut encoded = Vec::new();
+            let mode = encode(&rgb, &mut encoded, MAX_PIXELS * 3).unwrap();
+            assert_eq!(mode, if colors.is_some() { PALETTE } else { RUNS });
+            DecodeTile {
+                mode,
+                encoded,
+                expected,
+                output: vec![u32::MAX; pixels],
+            }
+        })
+        .collect()
+}
+
+fn measure_decode_phases(colors: Option<usize>, count: usize) -> [f64; 4] {
+    use std::{
+        hint::black_box,
+        time::{Duration, Instant},
+    };
+    let mut corpus = decode_phase_corpus(colors);
+    let mut times = [Duration::ZERO; 4];
+    let mut total_pixels = 0usize;
+    let mut total_bytes = 0usize;
+    let mut checked_tiles = 0usize;
+    let batch_size = corpus.len();
+    for start in (0..count).step_by(batch_size) {
+        let n = (count - start).min(batch_size);
+        let batch = &mut corpus[..n];
+
+        let clock = Instant::now();
+        for tile in batch.iter() {
+            assert_eq!(
+                validate(
+                    black_box(tile.mode),
+                    black_box(&tile.encoded),
+                    tile.expected.len()
+                ),
+                Some(tile.encoded.len())
+            );
+        }
+        times[0] += clock.elapsed();
+
+        let clock = Instant::now();
+        for tile in batch.iter_mut() {
+            // Prevent an omitted decoder write from inheriting valid pixels
+            // from an earlier batch. Track clearing separately.
+            black_box(&mut tile.output).fill(u32::MAX);
+        }
+        times[1] += clock.elapsed();
+
+        let clock = Instant::now();
+        for tile in batch.iter_mut() {
+            decode(
+                black_box(tile.mode),
+                black_box(&tile.encoded),
+                black_box(&mut tile.output),
+            );
+        }
+        times[2] += clock.elapsed();
+
+        let clock = Instant::now();
+        for tile in batch.iter() {
+            assert_eq!(black_box(tile.output.as_slice()), tile.expected.as_slice());
+            total_pixels += tile.expected.len();
+            total_bytes += tile.encoded.len();
+            checked_tiles += 1;
+        }
+        times[3] += clock.elapsed();
+    }
+    assert_eq!(checked_tiles, count);
+    assert!(total_pixels >= count && total_bytes >= count);
+    let ms = times.map(|t| t.as_secs_f64() * 1000.0);
+    println!(
+        "COMPACT_DECODE_PHASE colors={colors:?} tiles={checked_tiles} pixels={total_pixels} encoded_bytes={total_bytes} validate_ms={:.3} clear_ms={:.3} decode_ms={:.3} compare_ms={:.3} exact_pixels=true",
+        ms[0], ms[1], ms[2], ms[3]
+    );
+    ms
+}
+
+#[test]
+fn compact_decode_phase_exact_corpus() {
+    // Includes a partial final batch and partial packed palette bytes.
+    for colors in [None, Some(2), Some(3), Some(4), Some(8), Some(16)] {
+        measure_decode_phases(colors, 129);
+    }
+}
+
+#[test]
+#[ignore = "explicit optimized local decode phase benchmark"]
+fn compact_decode_phase_release_comparison() {
+    const TILES: usize = 30_600;
+    for colors in [None, Some(2), Some(3), Some(4), Some(8), Some(16)] {
+        let trials: [[f64; 4]; 3] = std::array::from_fn(|_| measure_decode_phases(colors, TILES));
+        let mut median = [0.0; 4];
+        for (index, value) in median.iter_mut().enumerate() {
+            let mut phase = trials.map(|trial| trial[index]);
+            phase.sort_by(f64::total_cmp);
+            *value = phase[1];
+        }
+        println!(
+            "COMPACT_DECODE_MEDIAN colors={colors:?} tiles={TILES} trials=3 validate_ms={:.3} clear_ms={:.3} decode_ms={:.3} compare_ms={:.3}",
+            median[0], median[1], median[2], median[3]
+        );
+    }
+}

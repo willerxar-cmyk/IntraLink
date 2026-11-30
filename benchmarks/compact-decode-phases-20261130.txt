@@ -1,0 +1,17 @@
+IntraLink Compact local decode phase qualification — 2026-11-30
+Base: 6939907ef0f5e3c5bf6eb84dbd495fb01655e9f1 (code baseline d1878b3).
+Only test code in crates/intralink-core/src/media/compact_encode_qualification.rs.
+Normalized source blob 05ed4028807602112dbce9d8301348c7f4ef1d51.
+Transferred patch SHA256 0ef12142a8b35bef85b798e6be0bb8a66059ddca747b1db097d819ab600d249e, verified before Windows apply.
+Linux repeat of existing optimized encoder comparison: 122400 tiles per trial, exact mode and byte parity.
+Banded reference trials ms 1420.688,1104.811,1094.885; optimized 297.324,287.535,232.999; median 1104.811/287.535; 2172600 bytes.
+Palette reference trials ms 1517.929,1727.542,1523.822; optimized 1514.983,1739.644,1518.783; median 1523.822/1518.783; 64749600 bytes. Single repeat, not proof of no regression.
+New generated local diagnostic: 128-tile corpus, varied partial edges 767/1023 pixels and full tiles, independent RGB-to-u32 expected values, sentinel clearing before every decode; exact prefix validation and all output comparisons. No network, native capture or input. 30600 tiles and 30841325 pixels per trial; six workloads, three trials each, 555143850 pixel comparisons, zero mismatches.
+All times ms (validate, clear, decode, compare), three trials then independent phase medians:
+Runs: (0.536,8.778,10.164,15.430); (0.511,8.589,9.861,15.039); (0.634,10.675,12.124,18.887); median (0.536,8.778,10.164,15.430); 543148 bytes per trial.
+Palette2: (0.894,10.775,89.224,18.714); (0.724,8.687,72.526,14.883); (0.708,8.640,71.743,14.971); median (0.724,8.687,72.526,14.971); 4069784 bytes.
+Palette3: (11.165,8.564,95.638,14.792); (11.167,8.907,95.142,14.828); (11.251,8.533,96.150,14.835); median (11.167,8.564,95.638,14.828); 8017168 bytes.
+Palette4: (0.740,8.563,95.483,14.612); (0.750,8.656,95.754,14.870); (0.739,8.621,96.031,14.985); median (0.740,8.621,95.754,14.870); 8108968 bytes.
+Palette8: (26.486,8.600,104.121,14.824); (25.946,8.562,103.720,14.712); (26.313,8.653,104.054,15.182); median (26.313,8.600,104.054,14.824); 16187336 bytes.
+Palette16: (0.763,8.634,104.728,15.300); (0.751,8.713,104.326,14.751); (0.777,8.630,104.250,14.812); median (0.763,8.634,104.326,14.812); 16921736 bytes.
+Linux PID1189536 prior benchmark exit0; PID1190378 targeted test, strict Core Clippy and Release benchmark exit0. PID1190932 rustfmt check and ordinary Core 174 passed/3 ignored, exit0 (12.99s test phase). Windows PID21824 fmt/strict Core Clippy/ordinary Core 174 passed/3 ignored, exit0 (6.05s test phase). Windows patch verified same normalized blob. Windows performance intentionally not compared under concurrent unrelated builds. No new dependencies, runtime or wire changes. No full workspace/product Release or new WAN/physical test. Prior exact f7f1c23 CI 46488513418 success; d1878b3 packaging run 46492154757 success; exact Rust checks 46492148662 queued at latest query. Main unchanged. Local codec microbenchmark is not 1080p60, application throughput, physical presentation or total RSS proof.

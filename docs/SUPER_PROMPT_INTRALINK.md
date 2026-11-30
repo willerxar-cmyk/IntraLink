@@ -139,6 +139,9 @@ No new WAN or real media this cycle.
    IDs; operator sees metadata. Owner-controlled trusted rendezvous is a
    production gate. No silent relay fallback or network changes.
 
+## Local Compact decode qualification (2026-11-30)
+Test-only local generated RGB diagnostic in compact_encode_qualification.rs. Linux repeat 122400-tile banded encoder median reference/optimized 1104.811/287.535 ms; palette 1523.822/1518.783 ms; exact bytes. Six decode workloads (runs, 2/3/4/8/16 colors), 30600 tiles each, three trials, 555143850 exact pixel comparisons. Median decode times 10.164/72.526/95.638/95.754/104.054/104.326 ms. Palette8 validation 26.313 ms; comparison ~15 ms. Sentinel clearing measured separately. Core 174 passed/3 ignored both platforms, fmt and strict Clippy passed. Windows performance not compared during unrelated builds. No runtime/wire/dependencies or WAN/physical claims. Report benchmarks/compact-decode-phases-20261130.txt. Next compare a single safe local palette decode optimization against identical generated input, retain byte/pixel parity and full validation, repeat both platforms under controlled load.
+
 ## P0 media and P1 product
 Instrument local registration, QUIC/TLS connect, direct selected route,
 application negotiation, first validated frame. Never subtract clocks on
