@@ -4,6 +4,8 @@ use crate::desktop::{MAX_FRAME_BYTES, VideoConfig};
 
 mod compact;
 mod replay;
+#[cfg(test)]
+mod temporal_selection_fixture;
 pub(crate) use replay::{DirtyTiles, ValidatedDelta};
 
 pub const JPEG_TAG: u8 = 0;
