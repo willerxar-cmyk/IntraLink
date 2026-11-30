@@ -2135,3 +2135,6 @@ Qualification commit fef3952303027bf5df62f050548e53a3bcf12594 expands the indepe
 - Only one active physical interface verified per machine. Physical multipath, third-device cohort, media and production qualification remain open. No completed independent agent (configured Codex model unavailable); coordinator self-review only. Follow `docs/SUPER_PROMPT_CONTINUIDADE_V15_TERMINAL_20261130.md`.
 
 Follow-up, same tested code cc97670: Windows ordinary workspace PID21908 completed exit0 in 397.69s process time; 356 passed, 0 failed, 8 ignored across 23 result groups. Linux ordinary PID1140833 still in progress at observation. Do not equate this with native/product release qualification.
+
+## Canonical continuation document policy (2026-11-30)
+At the owner's request, retired 45 superseded standalone prompt files from this qualification branch and consolidated active instructions into docs/SUPER_PROMPT_INTRALINK.md. Historical references in this handoff and benchmark records refer to the preserved versions in Git at 8458148a045df089ec3d3a3aa76f53e2512c8f96. Keep future continuity updates in the canonical file; do not generate dated duplicates. No benchmark or release artifact was removed.

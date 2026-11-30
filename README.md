@@ -263,7 +263,7 @@ For a Windows/X11 software desktop build, use `desktop-preview` rather than `wgc
 - `intralink-input-win`: isolated, optional Windows input application boundary.
 - `apps/intralink`: foreground CLI and native preview windows.
 
-See [latest validation](docs/APP-VALIDATION.md), [performance](docs/PERFORMANCE.md), [architecture](docs/ARCHITECTURE.md), [changelog](CHANGELOG.md), [security](docs/SECURITY.md), and [contributor handoff](docs/NEXT-MODEL-PROMPT.md). Raw measurements are preserved in `benchmarks/`. The fixed 1080p60 setting is a ceiling, not a promise; capture, delivered frames and presentation are different measurements.
+See [latest validation](docs/APP-VALIDATION.md), [performance](docs/PERFORMANCE.md), [architecture](docs/ARCHITECTURE.md), [changelog](CHANGELOG.md), [security](docs/SECURITY.md), and [contributor handoff](docs/SUPER_PROMPT_INTRALINK.md). Raw measurements are preserved in `benchmarks/`. The fixed 1080p60 setting is a ceiling, not a promise; capture, delivered frames and presentation are different measurements.
 
 ## License
 
