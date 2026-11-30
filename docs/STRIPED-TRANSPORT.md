@@ -403,3 +403,26 @@ connection with two persistent streams and no per-record admission echo.
 It is separate from all 21 laboratory modes and is not an adoption of
 v5 multipath scoring or repair. See PARALLEL-MEDIA.md for wire and
 consent boundaries. The laboratory remains opt-in and unchanged.
+
+
+## Experimental v15 sender/receiver authority and binary grammar (2026-11-30)
+
+Separate lan-fixture code now pairs SendWindow with ReceiveWindow, using the
+existing Window for payload storage, a bounded immutable lane assignment,
+one secondary repair bitmap, ordered publication, irreversible retirement,
+and exact drained epoch/first-validated-keyframe barriers. Old fragments are
+terminal in this v15 model because no committed-record tombstones are retained;
+the driver must discard cancelled retired streams rather than feed their bytes.
+Existing v5 and product v14 wire and policy remain unchanged.
+
+WireContext is an experimental version-1 fixed grammar, not an advertised
+protocol: 52-byte controls (Admit keyframe/delta, Receipt, Repair, EpochOpen,
+End, EndReceipt) and 40-byte fragment headers. All include the selected
+session/profile, epoch, sequence, and canonical reserved fields. Fragments do
+not carry a trusted lane label. The receiver checks actual per-manifest extent
+and lane; decoding alone does not grant publication. No session negotiation,
+retirement handshake, live I/O/deadline owner or FIN verification exists yet.
+Read SECURITY.md before integrating a driver. Do not introduce a production
+ALPN until the independent security/compatibility review, authenticated
+generated fault-injection transport, complete bounded resource accounting and
+physical qualification gates pass.

@@ -1,0 +1,64 @@
+# Desktop v15 receiver, external RGB quality and surface-density qualification — 2026-11-30
+
+Branch qualification/tile-recycle-20261130, initial HEAD 62084d1b362c1ccc7ffc76a46ac1d70c08778777. Windows i9 worktree D:/IntraLink-tile-recycle-qualification-20261130, Linux corresponding worktree. Permanent Windows D:/IntraLink main at 47823624a906719ce049e00065ad2f95502223fa with preexisting dirty compact.rs preserved; no main merge. Published:
+6a29987e3bdaccc6b00dad81cbdec4e6d044f419 receiver authority and canonical experimental grammar
+155448e273cdd31137f4e08c9fc92947abb07f4a surface density benchmark/regression
+fb5039db5cfea63c27f97d50b0274166e5489bcc external RGB QP matrix
+No new runtime dependencies, Cargo.lock changes, production ALPN or v14 modification.
+
+## Autonomous work and audit
+Four real Codex CLI agents, accessible models verified via catalog (gpt-5.6-sol, gpt-5.6-terra, gpt-5.6-luna, gpt-6-astra), restricted independent tasks, no agent commits or pushes. All completed exit0: audit PID24556, codec PID25356, v15 review PID18788, surface PID26160. Central reviewed source, strengthened lossless/metric checks, applied receiver/wire implementation and validated. Audit read all HANDOFF lines 1–2050 contiguously, reread truncated ranges 423–434,807–825,926–945; both prompts (40 and162 lines), SECURITY1–895, STRIPED1–405, PARALLEL1–302 complete; BUILD-VALIDATION1–150 and757–1073, skipped historical packaging151–756. Earlier benchmark read fully in preceding turn and new report read. Do not claim complete read of every ancillary historical document.
+CI 46406208763 completed SUCCESS at 831903531907069835c2f58117dedbced2be98cf. New workflow dispatched at fb5039d: 46410211071. See closing status below; never infer hosted success before it completes.
+
+## LAN topology observations
+Windows i9 Wi-Fi 192.168.1.134/24 DHCP, up 360 Mbps reported link speed (not measured throughput), network Public; Linux eno3 192.168.1.152/24, link up. Both DHCP server and gateway report 192.168.1.1; ping to each local gateway 2/2, but to other endpoint 0/2 in both directions. Windows ARP for peer incomplete (zero link-layer address); Linux INCOMPLETE/FAILED. Gateway MAC differs: Windows 18:b0:a4:b1:1c:3a, Linux a0:18:42:e7:24:cf. Linux old .151 STALE entry has same MAC as i9 Wi-Fi (74:04:f1:fb:ec:e9). Indicates likely layer-2 segmentation or intermediation; exact device/configuration cause unproven. Linux filtered ARP tcpdump failed "Operation not permitted" (PID910642), no privilege escalation. Previous cycle's pinned QUIC and independent UDP probes failed bilateral; no need to repeat 24-case media matrix while neighbor path fails. No firewall, network, router, routes, service or privilege changes. Next owner verifies both interfaces connect to same physical gateway/broadcast domain, then rerun minimum pinned probes and physical media matrix only upon success.
+
+## v15 experimental scope
+ReceiveWindow (lan-fixture) reuses Window's one bounded payload allocation per admission; fixed-size lane metadata, validated first keyframe before further admission, sequence/epoch ordered publication, immutable lane masks, verified secondary retirement and complete primary prerequisite to one selective repair, stale replay terminal without retained evidence, exact last committed barrier, fail closed on wrong lane/duplicate conflicts/expiry/codec error/stop. WireContext fixed v1 52-byte controls and 40-byte fragment headers: magic, version, zero-reserved, explicit context session/profile, sequence, epoch, extent/mask checks; rejects cross-context and noncanonical fields, no remote lane label. No SessionOpen/echo or retirement control exchange, actual I/O driver, real pinned lane binding, watchdog/cancel owner, actual FIN verification, or new ALPN yet. Session IDs are not authentication. No product v15/physical multichannel claim.
+13 targeted v15 tests Windows PID30532 exit0, all pass (3 previous +10 new); strict transport Clippy. Independent v15 review informed exact drained barrier, terminal stale without proof and context grammar. Threat and next driver requirements appended SECURITY and STRIPED docs.
+
+## Surface density 1080p
+Windows i9 PID25832 strict core Clippy, 157 passed, 1 ignored regular, then explicit optimized benchmark passed (20.95s test; process exit0 runtime37.65s). 84 trials x120 updates=10080 updates, 7 densities x2 snapshot regimes x6 alternating baseline/optimized; all current and retained pixels equal reference outside timed update. Raw evidence benchmarks/tile-surface-density-20261130.txt. Median held1 baseline->optimized ms:
+1: 169.957 -> 1.752; 16: 165.765 -> 3.368; 128: 212.734 -> 22.745; 512: 210.092 -> 81.067; 1020: 227.322 -> 105.807; 1021: 196.261 -> 96.472; 2040: 220.598 -> 111.031.
+Held0 baseline->optimized: 0.146->0.192; 0.549->0.554; 5.279->5.300; 21.273->18.832; 31.812->32.064; 23.600->23.845; 32.158->35.536. Some no-snapshot overhead; do not claim universal improvement. Per-update clock and untimed full pixel checks affect cache; microbenchmark, not end-to-end FPS. No changes to production surface code, no claim of native eight workspaces.
+
+## External RGB H264 quality
+Second Windows Xeon/RTX3090 workstation; CPU libx264rgb, FFmpeg 8.1.1, NumPy optional exact reduction. Generated 60 RGB frames 1920x1080, four matched source digests, strict decode extent and 1I+59P, 3 QP profiles, 180 total frames. PID28536 exit0 48.65s. Central Python unit tests PID7256 2 passed. JSON SHA256 561C217BD80182BE27D6FF7C17773791F2CD6190966AB55860216ECA391A7011 on i9. Script normalized SHA256 d3aab4c8982d5eb67b0aeddcf18595abda18c5033ff656888d75b009825d7d05 matched both Windows.
+QP | aggregate RGB PSNR dB | MAE | bytes per 60 records | actual payload bit/s | encode/decode wall ms:
+18 | 48.0313268828 | 0.6102459544 | 81750275 | 654002200 | 697.393/918.152
+12 | 55.2459529251 | 0.1467042261 | 100753503 | 806028024 | 639.630/888.252
+0 | infinite (exact) | 0 | 158762102 | 1270096816 | 805.234/1136.347
+All four phases QP0 exactly reconstructed. Historical same-source JPEG Q75 31034970 bytes/29.422 dB; not quality-matched. H264 RGB quality succeeds at much higher bitrate. CPU encoder, no new NVENC quality claim, no runtime/transport/capture, no production promotion. Compare quality-matched higher QP and other presets/encoders next.
+
+## Cross-platform gates at fb5039d
+Rust1.96.0 locked. Windows core157/transport178 pass (166 unit +7 display binding +2 dual capability +3 multi host); Windows strict core/transport/native app Clippy and fmt. Linux core157/transport178 pass (PID916639 exit0 runtime205.23s), strict core/transport Clippy and fmt. 670 combined ordinary test executions, zero failures, one ignored per core/transport suite. Targeted and benchmark executions separate. Previous CI SUCCESS; new CI status below. Linux native app Clippy and Release PID912204 exit0 (179.41s) at exact BASE 62084d1, version0.22.0 21161928 bytes SHA256 baa3ede0012ee318720494ef5294373f3b56ca728ff28707b2589b0388adf45e preserved in ~/IntraLink-candidates/lan-hifi-v15-base-20261130/intralink. New Linux product Release not claimed unless closing evidence says otherwise. Windows candidate/natively generated benchmark status below.
+
+## Closing Windows Release and native generated-window loopback
+PID27552 completed exit0 in 250.56s: full transport178, strict native app Clippy, Release (1m46s), version and explicit WGC staged precise 1200-record diagnostic all pass. Exact source fb5039db5cfea63c27f97d50b0274166e5489bcc. Candidate D:/IntraLink/dist/lan-hifi-v15-receiver-qualification-20261130/intralink.exe, version0.22.0, 18281472 bytes, SHA256 CF86FD57604CE929049D3CC739DE716C2209E0DA6858AD0D344DBE66C61D1E08 independently rechecked along with CLI help PID19332. No overwritten prior candidate. This is local build, not signed public release.
+Raw stage metrics:
+capture_pacing=private_waitable_timer
+pipeline=true, bounded_lock_wait=false, staged_readback=true, records=1200, changed=1178, repeats=21, no_updates=1, native_samples=1199, overlapping_captures=543, elapsed_s=20.705, records_fps=57.96, changed_fps=56.90, capture_ms=13201.495, encode_ms=7820.962, media_bytes=207073160
+validated_changed_decode_fps=56.89, receiver_elapsed_s=20.705, decoded_per_complete_second=[47, 57, 56, 58, 59, 58, 59, 58, 58, 60, 55, 57, 56, 57, 57, 56, 58, 58, 55, 58], min=Some(47), scope=local_loopback_decode_not_presentation
+stage=capture_to_validated_decode, samples=1178, p50_ms=21.210, p95_ms=26.767, p99_ms=29.378, worst_ms=82.802
+stage=planned_wait, samples=1200, p50_ms=16.571, p95_ms=16.655, p99_ms=16.660, worst_ms=16.662
+stage=start_lateness, samples=1200, p50_ms=0.399, p95_ms=0.726, p99_ms=2.331, worst_ms=85.842
+stage=staged_wake_lateness, samples=8577, p50_ms=0.513, p95_ms=0.851, p99_ms=0.970, worst_ms=2.817
+stage=actual_capture_cadence, samples=1199, p50_ms=17.070, p95_ms=17.424, p99_ms=19.922, worst_ms=75.825
+stage=native_capture, samples=1200, p50_ms=10.248, p95_ms=16.098, p99_ms=18.986, worst_ms=67.624
+stage=encoder_queue, samples=1200, p50_ms=0.049, p95_ms=0.122, p99_ms=0.140, worst_ms=0.176
+stage=encode, samples=1200, p50_ms=6.506, p95_ms=7.380, p99_ms=8.453, worst_ms=9.906
+stage=publication_delay, samples=1200, p50_ms=0.064, p95_ms=0.246, p99_ms=0.430, worst_ms=0.587
+stage=local_delivery, samples=1178, p50_ms=0.929, p95_ms=1.121, p99_ms=1.223, worst_ms=1.354
+stage=viewer_decode, samples=1178, p50_ms=3.176, p95_ms=3.672, p99_ms=4.042, worst_ms=5.760
+capture_contention_polls=9, affected_attempts=9
+staged_map_polls=6486, staged_wait_ms=9935.575
+stage=staged_interpoll_wait, samples=1200, p50_ms=8.036, p95_ms=10.079, p99_ms=10.926, worst_ms=12.313
+stage=generation_notification_wait, samples=1200, p50_ms=0.000, p95_ms=6.176, p99_ms=9.147, worst_ms=17.421
+stage=callback_contention_wait, samples=1200, p50_ms=0.000, p95_ms=0.000, p99_ms=0.000, worst_ms=1.797
+stage=native_consume, samples=1200, p50_ms=1.357, p95_ms=2.170, p99_ms=2.559, worst_ms=45.565
+stage=scale_submission, samples=1199, p50_ms=0.326, p95_ms=0.805, p99_ms=1.156, worst_ms=6.421
+stage=copy_submission, samples=1199, p50_ms=0.103, p95_ms=0.255, p99_ms=0.767, worst_ms=1.138
+stage=map_wait, samples=1199, p50_ms=0.141, p95_ms=0.629, p99_ms=1.040, worst_ms=1.376
+stage=cpu_row_copy_unmap, samples=1199, p50_ms=0.646, p95_ms=1.052, p99_ms=1.256, worst_ms=1.711
+extended_pipeline_check=passed; generated owned window and authenticated QUIC loopback only.
+20.705s, 1200 records, 1178 changed, 21 repeats, 1 no-update. 57.96 records/s, 56.89 validated changed decode FPS, worst complete second 47, capture-to-validated-decode p50/p95/p99/max 21.210/26.767/29.378/82.802ms. Generated owned window + authenticated QUIC loopback, not physical desktop/remote LAN or presentation FPS; below sustained 60. No current LAN qualification. Exact Linux product Release at fb5039d, final app ordinary suite and native stop-order full regression on this revision remain pending; previous CI and base Linux release only. Local core/transport fully passed both OS. New hosted CI observed: {"conclusion":"","headSha":"fb5039db5cfea63c27f97d50b0274166e5489bcc","status":"in_progress","url":"https://github.com/willerxar-cmyk/IntraLink/actions/runs/46410211071"}

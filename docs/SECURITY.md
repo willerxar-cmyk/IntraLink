@@ -893,3 +893,34 @@ geometry; arbitrary decoder writes and keyframes invalidate it. The
 original order, config checks, native input geometry epoch and v14 ACK
 fence are unchanged. No unsafe code, additional peer capabilities,
 or changes to transport or permissions.
+
+
+## Experimental v15 receiver and canonical grammar boundaries
+
+The lan-fixture-only receiver authority wraps the existing bounded reassembler;
+it does not allocate a second payload buffer. Its fixed-size per-record metadata
+binds the admitted fragment mask to the locally authenticated lane, enforces a
+validated first keyframe before another admission, and gates epoch changes on
+the exact last committed sequence and an empty window. An invalid control,
+wrong lane, unsolicited/conflicting fragment, stale replay (no retained proof),
+codec failure, primary loss or deadline is terminal. One repair is limited to
+missing secondary-assigned fragments after irreversible secondary retirement;
+the original primary transfer must be complete. Credit is released only by
+ordered codec validation, not by a completed later record or repair.
+
+The experimental fixed binary grammar is version 1, 52-byte controls and
+40-byte fragment headers. Every envelope includes an explicit session identifier
+and profile identifier, fixed version/magic, reserved zero fields, sequence and
+epoch; manifest lengths and masks are canonical before allocation. Actual lane
+identity is deliberately absent from peer-controlled fragment headers. Session
+and profile identifiers are local comparison context, not authentication, proof
+of a grant, or cryptographic connection binding. No new ALPN or product mode is
+advertised. No I/O driver, timer/cancel owner, actual lane FIN proof, SessionOpen
+or explicit retirement exchange is implemented by this grammar. A future
+driver must pin both endpoint identities, bind a fresh authenticated session and
+approved profile, verify direction, stream ownership and exact echoes, enforce
+absolute deadlines even when no input arrives, and abort/join all owned work on
+primary loss, ambiguous ACK, malformed input, cancellation or stop. Do not
+alter v14, enable fallback, or accept untrusted codec bytes on the basis of
+structural framing alone. Generated local tests are not physical LAN, production
+security, or remote KVM qualification.
