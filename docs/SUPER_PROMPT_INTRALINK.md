@@ -10,8 +10,8 @@ Measure rather than assume throughput, frame age, CPU/GPU/RSS and loss.
 
 Repository https://github.com/willerxar-cmyk/IntraLink
 Branch qualification/tile-recycle-20261130. Latest qualified code:
-f7f1c232511fa25cb1fe1f5351d9a82d1507c0a1, tree
-be0f5ffb35a3670e2524bddfbc01c87c0ec936f5. A documentation commit may follow.
+d1878b3ad34eef20872956ebfb3e13b8f6dd9b59, tree
+5ffc5a1d04246768c81a19689043b317d753d70d. A documentation commit may follow.
 Windows i9 RDC af27c91c-6f94-4f61-a934-0c3dc3c2c0a6,
 D:\IntraLink-tile-recycle-qualification-20261130.
 Linux ProLiant RDC 35d2c0ff-211b-412e-ac91-6829d0083f96,
@@ -45,36 +45,44 @@ ANDROID.md, WORKSPACE.md, DISPLAY-BINDING.md, APP-VALIDATION.md, README.md
 and CHANGELOG.md, plus relevant benchmarks; AGENTS.md if present.
 
 ## Current evidence
-f7f1c23 test-only: 20 independently serialized terminal cases in both roles
-(clean and recovered), 12 new since cc97670. Wrong sequence, partial terminal
-envelope, trailing byte, missing FIN and wholly silent control. Every case
-confirms 1200 valid ordered records. Recovered cases: actual STOP9, retirement
-oldest8 before12, four exact repairs65570B, 1189 primary refills, peak credit4.
-No successful terminal completion, no invalid terminal feedback byte accepted
-by raw sender, workers joined, authority/copies released. Peer kept alive for
-silence. This verifies existing behavior; no runtime defect fix/RED-GREEN claim.
-51 adversarial scenarios in eight Rust tests per OS; not extra test counts.
-Windows PID8844 4/4 targeted (161.98s), PID20524 57/57 remaining (99.67s).
-Linux PID1156911 4/4 targeted (222.90s), PID1165570 57/57 remaining (157.29s).
-Disjoint filters, exact identical source: 61/61 V15 per OS, 122 instances.
-Both platforms fmt, strict transport clippy all-targets wan-v15-fixture,
-no-default check, Release fixture all exit0. No runtime, ALPN, dependency,
-Cargo.lock or default-feature change. Staged patch SHA256 identical:
-fb934d48a518179b15a8bb392d4af3839ae591ab830cc63f944837fff0e7bf79.
-Release SHA256 unchanged Windows
-d1e89cec7e42f21bc0cc2fffb7832af489a0f631e97f71d01abf15535a66fb53;
+d1878b3: 14 independent malformed responder replies/bindings/FIN rejected
+before any credit/receipts/copies/jobs/repair. Six admitted replay cases
+(Admit, primary Fragment, SecondaryFragment, Receipt, Retirement, Repair)
+reuse actual first-session bytes on a second live authenticated connection
+with identical pins and distinct exporter context. Rejected session retains
+1 or 7 valid earlier receipts, no invalid ACK/repair; original progresses
+after rejection to 3 or 9 receipts, two repairs32785B in retirement/repair
+cases. Both release authority/copies and join workers. Secondary worker
+abort can surface as lane cancellation, not its internal decoder error.
+Test-only characterization; no runtime, ALPN, dependencies, Cargo.lock,
+or default feature changes. 71 adversarial scenarios in 11 Rust tests per
+OS (not extra Rust test counts). Windows PID14340 targeted 3/3, PID25032
+remaining61/61 (262.27s); Linux PID1168651 targeted3/3, PID1173492
+remaining61/61 (396.61s). Exact disjoint filters: 64/64 each OS, 128 instances.
+Both strict transport Clippy, rustfmt, no-default check and Release pass.
+Patch SHA256 048fbfec91dc0126ea1e638583a47b97d75760ebe427a95e39d1738b3aec0624.
+Release SHA256 unchanged Windows d1e89cec7e42f21bc0cc2fffb7832af489a0f631e97f71d01abf15535a66fb53;
 Linux 224c59c3df835b4491d0ad54e8ec17e17ef2ddf00bd15c650ade54e60470c59b.
-Positive STOP loopback 101/601/1195 Windows 4323/4268/2856ms, Linux
-10394/8296/9089ms, each 1200 records, 65570B repair, refills 1097/597/3.
-These are local fixture durations, not WAN latency. Raw logs and report:
-benchmarks/wan-v15-recovered-terminal-raw-20261130.txt;
-benchmarks/wan-v15-recovered-terminal-report-20261130.txt.
-Earlier ordinary cc97670 workspace: Windows PID21908 exit0 356 passed/8 ignored;
-Linux PID1140833 exit0 364 passed/15 ignored. No failures; not rerun at new
-test-only source. CI 46485452300 completed failure (14 success; macOS workspace/resource-monitor cancelled). New exact code CI
-46488513418 in progress (4 success, 12 incomplete at observation). Query jobs; do not assume green. Earlier a4b8a89/fef3952
-runs 46476259712/46479962857: 15 success, macOS media-core cancelled, overall
-failure, cause unresolved.
+STOP loopback101/601/1195 Windows3562/2874/3029ms, Linux10366/10329/9991ms;
+1200 receipts,65570B repair,1097/597/3 refills each. Local elapsed, not RTT.
+Earlier f7f1c23 terminal matrix: 20 clean/recovered cases with 1200 exact
+records each; recovered STOP9/retirement8 before12/four repairs65570B/1189
+primary refills; no successful invalid termination, released resources.
+Ordinary cc97670 workspace: Windows356 passed/8 ignored, Linux364 passed/15
+ignored, zero failures; not rerun at new test-only source. Previous exact
+f7f1c23 CI 46488513418 all16 jobs success incl macOS. New exact d1878b3
+CI 46492148662 dispatched, 2 successful and 14 incomplete at observation.
+Package run 46492154757 in progress, legacy job skipped. Recheck both.
+
+Package verifier tools/verify_wan_v15_fixture.py and ten tests per OS pass.
+Exact prior f7f1c23 Windows exe verified 10279424B, SHA above. Workflow
+paired-network-fixture.yml supports manual fixture=wan_v15; legacy default
+unchanged. Exact Git revision, SHA manifest, bounded regular 3-file package,
+verification before upload, 7-day retention. Artifact not yet confirmed.
+Integrity alone is not publisher authenticity; pin revision and trusted hash.
+Reports: benchmarks/wan-v15-admitted-replay-report-20261130.txt;
+benchmarks/wan-v15-admitted-replay-raw-20261130.txt; earlier terminal reports.
+No independent reviewer completed; coordinator self-reviewed.
 
 Historical security/WAN: observed profile 0x152c, ALPN test-only
 intralink/test/recovery-v15-async-observed-stop/1, opt-in wan-v15-fixture.
@@ -91,14 +99,13 @@ median regression. No sustained60/scanout/capture/production certification.
 No new WAN or real media this cycle.
 
 ## P0 next in dependency order
-1. Sender-side malformed opening/echo/secondary binding/FIN; independently
-   serialized control, data and retirement replay between already admitted
-   live connections with same pins and distinct exporter context. Verify no
-   invalid publication/ACK, no new repair after terminal, no leaked credit,
-   copies or workers; healthy connection remains usable. Add bounded,
-   reproducible extent/mask/epoch/order/parser/property coverage. Do not
-   manufacture vectors with tested encoders. If defect found, show RED then
-   GREEN and regression; do not alter runtime merely to add coverage.
+1. Sender-side admission and admitted control/data/retirement/repair replay
+   gates above passed. Remaining: bounded reproducible extent/mask/epoch/order
+   and parser/property coverage, terminal-control cross-session replay and
+   any additional uncovered lane cases. Do not repeat qualified scenarios
+   without changed evidence or regression purpose. Independent raw vectors,
+   no invalid publication/ACK, no new repair after terminal, release/join
+   and healthy-session survival. If defect found, show RED then GREEN.
 2. Multipath: separate identity/auth from route admission. Use existing
    striped_fixture.rs, stripe_adaptive.rs, stripe_path_metrics.rs and
    native_peer.rs as grounded references. New experimental independent
@@ -106,19 +113,31 @@ No new WAN or real media this cycle.
    authority, bounded reorder, adaptive selection, selective failover;
    fail closed, no replay/overlap. Measure actual memory incl QUIC/OS/headers/
    allocator/RSS on both OS, not just logical credits.
-3. Physical environment prior inventory: i9 only Wi-Fi up 408 Mbps link,
+3. Physical environment prior inventory: i9 only Wi-Fi up 576 Mbps link,
    ProLiant only eno3 carrier/default, Xeon only Ethernet up 100 Mbps.
    No second verified independent physical uplink; no network changes to
    manufacture one. Test logical separate connections transparently if
    necessary; actual physical multipath requires measured distinct routes,
    owner-approved isolated route failure, simultaneous use and reconstruction.
    Never describe two streams or same-uplink connections as physical multipath.
-4. Three-device WAN cohort with compatible same-source fixture hashes,
-   independent concurrent sessions, isolation and local stop. Verify Xeon
-   artifact and concurrent jobs without touching unrelated projects. Then
-   qualify up to eight devices. Public Iroh relay bootstrap allowed only for
-   generated fixture with ephemeral IDs; operator sees metadata. Owner-
-   controlled trusted rendezvous is a production gate. No silent relay fallback.
+4. Three-device WAN cohort: query exact package run 46492154757 first.
+   On success retrieve trusted hash from verification step log, confirm
+   head d1878b3ad34eef20872956ebfb3e13b8f6dd9b59 and download artifact
+   wan-v15-fixture-windows-d1878b3ad34eef20872956ebfb3e13b8f6dd9b59
+   on both authorized Windows machines using gh run download 46492154757
+   --name <artifact-name> --dir <fresh-approved-dir>. Transfer the exact
+   verifier source via authorized RDC if unavailable on Xeon, verify source
+   against commit. Run python -B tools/verify_wan_v15_fixture.py <dir>
+   --revision <trusted-commit> --sha256 <trusted-hash> on each. Match both
+   Windows hashes, Linux source and locally verified fixture. No execution
+   until verification. Use separate ephemeral IDs and fresh peer files;
+   two concurrently active sessions across three machines (Linux hub with
+   independent endpoints), one clean and one bounded STOP/repair. Record
+   exact receipt/repair/exit status, overlapping intervals and RSS separately,
+   preserve 15s/2s budgets; no assertion of one identity or physical multipath.
+   Public Iroh relay bootstrap allowed only generated fixture with ephemeral
+   IDs; operator sees metadata. Owner-controlled trusted rendezvous is a
+   production gate. No silent relay fallback or network changes.
 
 ## P0 media and P1 product
 Instrument local registration, QUIC/TLS connect, direct selected route,
@@ -157,8 +176,10 @@ export CARGO_TARGET_DIR=$HOME/IntraLink-qualification-pinned-target.
 - cargo +1.96.0 fmt --all -- --check
 - cargo +1.96.0 clippy --locked -p intralink-transport --features wan-v15-fixture --all-targets -- -D warnings
 - cargo +1.96.0 check --locked -p intralink-transport --no-default-features
-- cargo +1.96.0 test --locked -p intralink-transport --features wan-v15-fixture async_striped_independent_terminal -- --nocapture --test-threads=1
-- cargo +1.96.0 test --locked -p intralink-transport --features wan-v15-fixture recovery_v15 -- --nocapture --test-threads=1 --skip async_striped_independent_terminal
+- cargo +1.96.0 test --locked -p intralink-transport --features wan-v15-fixture async_striped_independent_rejects_live_admitted -- --nocapture --test-threads=1
+- cargo +1.96.0 test --locked -p intralink-transport --features wan-v15-fixture async_striped_independent_rejects_malformed_sender_admission -- --nocapture --test-threads=1
+- cargo +1.96.0 test --locked -p intralink-transport --features wan-v15-fixture recovery_v15 -- --nocapture --test-threads=1 --skip async_striped_independent_rejects_live_admitted --skip async_striped_independent_rejects_malformed_sender_admission
+- python -B tools/test_verify_wan_v15_fixture.py
 - cargo +1.96.0 build --locked --release -p intralink-transport --features wan-v15-fixture --example wan_v15_acceptance
 - cargo +1.96.0 test --locked --workspace -- --test-threads=1
 WAN fixture SEND|RECEIVE HTTPS_ORIGIN FRESH_PEER_ID_FILE observe(SEND)|stop:ODD(RECEIVE), valid odd9..1195; earlier clean|fin:ODD|reset:ODD same plan on both sides. Exchange ephemeral public IDs only via authorized RDC fresh files absent at startup; explicit https://euc1-1.relay.n0.iroh.link/ for generated fixture only. Verify direct-ready, both exit0, exact bytes/counts and hashes/logs.
