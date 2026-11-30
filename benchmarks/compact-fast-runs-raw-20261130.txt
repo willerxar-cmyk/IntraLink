@@ -1,0 +1,266 @@
+# Raw RDC measurement output: Compact short-run acceleration, 78a7e4ed2ade999674cd25c94953b1963ef92f3f
+Ephemeral public IDs omitted. Linux /usr/bin/time resource lines retained; peer file and command line excluded.
+
+## initial unguarded Linux PID=1058420
+    Finished `release` profile [optimized] target(s) in 21.02s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 174 filtered out; finished in 0.14s
+    Finished `release` profile [optimized] target(s) in 0.31s
+test media::compact::encode_qualification::compact_short_run_release_comparison ... COMPACT_TILE_TRIAL workload=banded optimized=false trial=0 tiles=122400 bytes=2172600 wall_ms=1359.875
+COMPACT_TILE_TRIAL workload=banded optimized=true trial=0 tiles=122400 bytes=2172600 wall_ms=319.354
+COMPACT_TILE_TRIAL workload=banded optimized=true trial=1 tiles=122400 bytes=2172600 wall_ms=319.286
+COMPACT_TILE_TRIAL workload=banded optimized=false trial=1 tiles=122400 bytes=2172600 wall_ms=1358.188
+COMPACT_TILE_TRIAL workload=banded optimized=false trial=2 tiles=122400 bytes=2172600 wall_ms=1362.280
+COMPACT_TILE_TRIAL workload=banded optimized=true trial=2 tiles=122400 bytes=2172600 wall_ms=320.194
+COMPACT_TILE_COMPARE workload=banded tiles=122400 bytes=2172600 reference_ms=1359.875 optimized_ms=319.354 exact_bytes=true
+COMPACT_TILE_TRIAL workload=palette optimized=false trial=0 tiles=122400 bytes=64749600 wall_ms=1900.603
+COMPACT_TILE_TRIAL workload=palette optimized=true trial=0 tiles=122400 bytes=64749600 wall_ms=1900.257
+COMPACT_TILE_TRIAL workload=palette optimized=true trial=1 tiles=122400 bytes=64749600 wall_ms=1903.857
+COMPACT_TILE_TRIAL workload=palette optimized=false trial=1 tiles=122400 bytes=64749600 wall_ms=1899.590
+COMPACT_TILE_TRIAL workload=palette optimized=false trial=2 tiles=122400 bytes=64749600 wall_ms=1896.734
+COMPACT_TILE_TRIAL workload=palette optimized=true trial=2 tiles=122400 bytes=64749600 wall_ms=1899.787
+COMPACT_TILE_COMPARE workload=palette tiles=122400 bytes=64749600 reference_ms=1899.590 optimized_ms=1900.257 exact_bytes=true
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 174 filtered out; finished in 22.21s
+test result: ok. 173 passed; 0 failed; 2 ignored; 0 measured; 0 filtered out; finished in 12.32s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+    Finished `release` profile [optimized] target(s) in 1m 17s
+a7877dd20e6f67bcc9cbca9136797f962c01484c2897fa8cb6896530f1678bfc  /home/willer/IntraLink-qualification-pinned-target/release/examples/wan_media_acceptance
+✅ Process completed with exit code 0 (runtime: 150.90s)
+
+## initial unguarded Windows PID=26568
+    Finished `release` profile [optimized] target(s) in 14.71s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 174 filtered out; finished in 0.05s
+    Finished `release` profile [optimized] target(s) in 0.14s
+test media::compact::encode_qualification::compact_short_run_release_comparison ... COMPACT_TILE_TRIAL workload=banded optimized=false trial=0 tiles=122400 bytes=2172600 wall_ms=469.495
+COMPACT_TILE_TRIAL workload=banded optimized=true trial=0 tiles=122400 bytes=2172600 wall_ms=115.715
+COMPACT_TILE_TRIAL workload=banded optimized=true trial=1 tiles=122400 bytes=2172600 wall_ms=110.859
+COMPACT_TILE_TRIAL workload=banded optimized=false trial=1 tiles=122400 bytes=2172600 wall_ms=479.412
+COMPACT_TILE_TRIAL workload=banded optimized=false trial=2 tiles=122400 bytes=2172600 wall_ms=509.258
+COMPACT_TILE_TRIAL workload=banded optimized=true trial=2 tiles=122400 bytes=2172600 wall_ms=111.736
+COMPACT_TILE_COMPARE workload=banded tiles=122400 bytes=2172600 reference_ms=479.412 optimized_ms=111.736 exact_bytes=true
+COMPACT_TILE_TRIAL workload=palette optimized=false trial=0 tiles=122400 bytes=64749600 wall_ms=677.781
+COMPACT_TILE_TRIAL workload=palette optimized=true trial=0 tiles=122400 bytes=64749600 wall_ms=820.988
+COMPACT_TILE_TRIAL workload=palette optimized=true trial=1 tiles=122400 bytes=64749600 wall_ms=801.613
+COMPACT_TILE_TRIAL workload=palette optimized=false trial=1 tiles=122400 bytes=64749600 wall_ms=666.959
+COMPACT_TILE_TRIAL workload=palette optimized=false trial=2 tiles=122400 bytes=64749600 wall_ms=692.835
+COMPACT_TILE_TRIAL workload=palette optimized=true trial=2 tiles=122400 bytes=64749600 wall_ms=747.673
+COMPACT_TILE_COMPARE workload=palette tiles=122400 bytes=64749600 reference_ms=677.781 optimized_ms=801.613 exact_bytes=true
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 174 filtered out; finished in 8.20s
+test result: ok. 173 passed; 0 failed; 2 ignored; 0 measured; 0 filtered out; finished in 3.50s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+    Finished `release` profile [optimized] target(s) in 47.58s
+SHA256          2945F6FBE2B0B8275E051ADAB12E1EDC581323678406A909DE1D6BA8C839C3A3       D:\IntraLink-validation-v020\...
+✅ Process completed with exit code 0 (runtime: 84.09s)
+
+## final guarded Linux PID=1061882
+    Finished `release` profile [optimized] target(s) in 22.00s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 174 filtered out; finished in 0.19s
+    Finished `release` profile [optimized] target(s) in 0.29s
+test media::compact::encode_qualification::compact_short_run_release_comparison ... COMPACT_TILE_TRIAL workload=banded optimized=false trial=0 tiles=122400 bytes=2172600 wall_ms=1379.782
+COMPACT_TILE_TRIAL workload=banded optimized=true trial=0 tiles=122400 bytes=2172600 wall_ms=294.672
+COMPACT_TILE_TRIAL workload=banded optimized=true trial=1 tiles=122400 bytes=2172600 wall_ms=302.450
+COMPACT_TILE_TRIAL workload=banded optimized=false trial=1 tiles=122400 bytes=2172600 wall_ms=1380.618
+COMPACT_TILE_TRIAL workload=banded optimized=false trial=2 tiles=122400 bytes=2172600 wall_ms=1392.308
+COMPACT_TILE_TRIAL workload=banded optimized=true trial=2 tiles=122400 bytes=2172600 wall_ms=295.180
+COMPACT_TILE_COMPARE workload=banded tiles=122400 bytes=2172600 reference_ms=1380.618 optimized_ms=295.180 exact_bytes=true
+COMPACT_TILE_TRIAL workload=palette optimized=false trial=0 tiles=122400 bytes=64749600 wall_ms=1918.402
+COMPACT_TILE_TRIAL workload=palette optimized=true trial=0 tiles=122400 bytes=64749600 wall_ms=2087.346
+COMPACT_TILE_TRIAL workload=palette optimized=true trial=1 tiles=122400 bytes=64749600 wall_ms=1988.019
+COMPACT_TILE_TRIAL workload=palette optimized=false trial=1 tiles=122400 bytes=64749600 wall_ms=2025.731
+COMPACT_TILE_TRIAL workload=palette optimized=false trial=2 tiles=122400 bytes=64749600 wall_ms=1915.546
+COMPACT_TILE_TRIAL workload=palette optimized=true trial=2 tiles=122400 bytes=64749600 wall_ms=1911.295
+COMPACT_TILE_COMPARE workload=palette tiles=122400 bytes=64749600 reference_ms=1918.402 optimized_ms=1988.019 exact_bytes=true
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 174 filtered out; finished in 22.52s
+test result: ok. 173 passed; 0 failed; 2 ignored; 0 measured; 0 filtered out; finished in 12.17s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+    Finished `release` profile [optimized] target(s) in 1m 11s
+07708b5fe23242a4949c4419326ed3c19fa2fe8c791425403c0f7d45cbb0918b  /home/willer/IntraLink-qualification-pinned-target/release/examples/wan_media_acceptance
+✅ Process completed with exit code 0 (runtime: 148.82s)
+
+## final guarded Windows PID=27008
+    Finished `release` profile [optimized] target(s) in 13.92s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 174 filtered out; finished in 0.05s
+    Finished `release` profile [optimized] target(s) in 0.14s
+test media::compact::encode_qualification::compact_short_run_release_comparison ... COMPACT_TILE_TRIAL workload=banded optimized=false trial=0 tiles=122400 bytes=2172600 wall_ms=445.749
+COMPACT_TILE_TRIAL workload=banded optimized=true trial=0 tiles=122400 bytes=2172600 wall_ms=97.924
+COMPACT_TILE_TRIAL workload=banded optimized=true trial=1 tiles=122400 bytes=2172600 wall_ms=92.431
+COMPACT_TILE_TRIAL workload=banded optimized=false trial=1 tiles=122400 bytes=2172600 wall_ms=427.990
+COMPACT_TILE_TRIAL workload=banded optimized=false trial=2 tiles=122400 bytes=2172600 wall_ms=442.645
+COMPACT_TILE_TRIAL workload=banded optimized=true trial=2 tiles=122400 bytes=2172600 wall_ms=107.320
+COMPACT_TILE_COMPARE workload=banded tiles=122400 bytes=2172600 reference_ms=442.645 optimized_ms=97.924 exact_bytes=true
+COMPACT_TILE_TRIAL workload=palette optimized=false trial=0 tiles=122400 bytes=64749600 wall_ms=573.536
+COMPACT_TILE_TRIAL workload=palette optimized=true trial=0 tiles=122400 bytes=64749600 wall_ms=568.835
+COMPACT_TILE_TRIAL workload=palette optimized=true trial=1 tiles=122400 bytes=64749600 wall_ms=589.967
+COMPACT_TILE_TRIAL workload=palette optimized=false trial=1 tiles=122400 bytes=64749600 wall_ms=619.951
+COMPACT_TILE_TRIAL workload=palette optimized=false trial=2 tiles=122400 bytes=64749600 wall_ms=588.812
+COMPACT_TILE_TRIAL workload=palette optimized=true trial=2 tiles=122400 bytes=64749600 wall_ms=643.911
+COMPACT_TILE_COMPARE workload=palette tiles=122400 bytes=64749600 reference_ms=588.812 optimized_ms=589.967 exact_bytes=true
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 174 filtered out; finished in 6.95s
+test result: ok. 173 passed; 0 failed; 2 ignored; 0 measured; 0 filtered out; finished in 3.40s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+    Finished `release` profile [optimized] target(s) in 46.17s
+SHA256          4FEC00B5391B7D2EEA40F4928D79F938807AA17BE3D3A287160EF28434ECCA0D       D:\IntraLink-validation-v020\...
+✅ Process completed with exit code 0 (runtime: 79.98s)
+
+## Dense1200 Linux->Windows
+Role SEND PID=1064791
+WAN_FIXTURE_READY SEND native Dense 1200
+NATIVE_PEER_DIRECT_READY lane=screen
+WAN_TIMING render_encode count=1200 p50_us=15012 p95_us=15402 p99_us=16434 max_us=24365
+WAN_TIMING render_only count=1200 p50_us=6102 p95_us=6203 p99_us=6830 max_us=14573
+WAN_TIMING encode_only count=1200 p50_us=8901 p95_us=9273 p99_us=9683 max_us=11415
+WAN_TIMING demand_gap count=1199 p50_us=16844 p95_us=16864 p99_us=17185 max_us=90491
+WAN_TIMING demand_dispatch_lag count=1200 p50_us=11 p95_us=13 p99_us=27 max_us=199
+WAN_PACING mode=Precise worker_joined=true
+WAN_TIMING pacing_requested count=1194 p50_us=1601 p95_us=6583 p99_us=6862 max_us=6888
+WAN_TIMING pacing_elapsed count=1194 p50_us=1774 p95_us=6710 p99_us=6995 max_us=7060
+WAN_TIMING pacing_overshoot count=1194 p50_us=168 p95_us=181 p99_us=192 max_us=541
+WAN_HOST_TELEMETRY HostMediaTelemetry { adaptive: None, records: 1200, acknowledgments: 1200, peak_outstanding_records: 8, peak_outstanding_payload_bytes: 340824, capture_wait: TimingSummary { count: 1200, sampled: 512, total_us: 16225122, p50_us: 13061, p95_us: 15406, p99_us: 16314, max_us: 24390 }, write: TimingSummary { count: 1200, sampled: 512, total_us: 34941, p50_us: 28, p95_us: 39, p99_us: 65, max_us: 236 }, issue_to_ack_read: TimingSummary { count: 1200, sampled: 512, total_us: 42793228, p50_us: 31928, p95_us: 49181, p99_us: 134188, max_us: 208087 }, write_start_to_ack_read: TimingSummary { count: 1200, sampled: 512, total_us: 26563325, p50_us: 16907, p95_us: 36376, p99_us: 124193, max_us: 198021 }, ack_queue: TimingSummary { count: 1200, sampled: 512, total_us: 3797097, p50_us: 2324, p95_us: 6766, p99_us: 6983, max_us: 15083 }, credit_wait: TimingSummary { count: 1, sampled: 1, total_us: 73682, p50_us: 73682, p95_us: 73682, p99_us: 73682, max_us: 73682 }, quic_rtt: TimingSummary { count: 152, sampled: 152, total_us: 1412220, p50_us: 8255, p95_us: 16522, p99_us: 23055, max_us: 34798 }, quic_sent_packets_delta: 37943, quic_lost_packets_delta: 0, quic_sent_bytes_delta: 52323314, quic_lost_bytes_delta: 0, path_changes: 0, path_gaps: 0, counter_resets: 0, timing_anomalies: 0 }
+WAN_SEND_PASS workload=Dense frames=1200 bytes=51123600
+	User time (seconds): 17.15
+	System time (seconds): 0.69
+	Percent of CPU this job got: 54%
+	Elapsed (wall clock) time (h:mm:ss or m:ss): 0:32.48
+	Maximum resident set size (kbytes): 26112
+	Swaps: 0
+	Exit status: 0
+✅ Process completed with exit code 0 (runtime: 32.53s)
+Role RECEIVE PID=24300
+WAN_FIXTURE_READY RECEIVE native Dense 1200
+NATIVE_PEER_DIRECT_READY lane=screen
+WAN_TIMING decode_verify count=1200 p50_us=2032 p95_us=2769 p99_us=3057 max_us=4292
+WAN_TIMING validated_frame_gap count=1199 p50_us=16292 p95_us=29056 p99_us=34572 max_us=89935
+WAN_RECEIVE_PASS workload=Dense frames=1200 bytes=51123600 max_payload=42603 checked_pixels=2488320000 wall_ms=20530.655 first_validated_ms=266.110 last_validated_ms=20527.569 validated_fps_including_start=58.458 validated_fps_between_first_last=59.176 payload_mbps_including_start=19.924 worst_complete_second=Some(45) worst_post_start_second=Some(56) complete_seconds=[45, 59, 59, 60, 59, 59, 58, 61, 60, 59, 59, 59, 60, 59, 59, 56, 59, 60, 59, 58]
+✅ Process completed with exit code 0 (runtime: 27.90s)
+
+## Dense1200 Windows->Linux
+Role SEND PID=24632
+WAN_FIXTURE_READY SEND native Dense 1200
+NATIVE_PEER_DIRECT_READY lane=screen
+WAN_TIMING render_encode count=1200 p50_us=3382 p95_us=5813 p99_us=6531 max_us=7138
+WAN_TIMING render_only count=1200 p50_us=1122 p95_us=1963 p99_us=2214 max_us=2762
+WAN_TIMING encode_only count=1200 p50_us=2236 p95_us=3935 p99_us=4428 max_us=5249
+WAN_TIMING demand_gap count=1199 p50_us=17064 p95_us=17276 p99_us=17401 max_us=17951
+WAN_TIMING demand_dispatch_lag count=1200 p50_us=7 p95_us=9 p99_us=17 max_us=206
+WAN_PACING mode=Precise worker_joined=true
+WAN_TIMING pacing_requested count=1200 p50_us=13237 p95_us=13672 p99_us=13774 max_us=13899
+WAN_TIMING pacing_elapsed count=1200 p50_us=13643 p95_us=14136 p99_us=14267 max_us=14525
+WAN_TIMING pacing_overshoot count=1200 p50_us=390 p95_us=599 p99_us=723 max_us=1275
+WAN_HOST_TELEMETRY HostMediaTelemetry { adaptive: None, records: 1200, acknowledgments: 1200, peak_outstanding_records: 7, peak_outstanding_payload_bytes: 298221, capture_wait: TimingSummary { count: 1200, sampled: 512, total_us: 4366457, p50_us: 3470, p95_us: 5992, p99_us: 6568, max_us: 7159 }, write: TimingSummary { count: 1200, sampled: 512, total_us: 24459, p50_us: 18, p95_us: 26, p99_us: 57, max_us: 332 }, issue_to_ack_read: TimingSummary { count: 1200, sampled: 512, total_us: 37609451, p50_us: 23340, p95_us: 40865, p99_us: 50688, max_us: 112938 }, write_start_to_ack_read: TimingSummary { count: 1200, sampled: 512, total_us: 33238674, p50_us: 19520, p95_us: 36486, p99_us: 47301, max_us: 107132 }, ack_queue: TimingSummary { count: 1200, sampled: 512, total_us: 12248863, p50_us: 11093, p95_us: 13801, p99_us: 14145, max_us: 14265 }, credit_wait: TimingSummary { count: 0, sampled: 0, total_us: 0, p50_us: 0, p95_us: 0, p99_us: 0, max_us: 0 }, quic_rtt: TimingSummary { count: 152, sampled: 152, total_us: 1385978, p50_us: 7696, p95_us: 15681, p99_us: 33211, max_us: 36435 }, quic_sent_packets_delta: 37946, quic_lost_packets_delta: 193, quic_sent_bytes_delta: 52616061, quic_lost_bytes_delta: 278838, path_changes: 0, path_gaps: 0, counter_resets: 0, timing_anomalies: 0 }
+WAN_SEND_PASS workload=Dense frames=1200 bytes=51123600
+✅ Process completed with exit code 0 (runtime: 30.27s)
+Role RECEIVE PID=1064899
+WAN_FIXTURE_READY RECEIVE native Dense 1200
+NATIVE_PEER_DIRECT_READY lane=screen
+WAN_TIMING decode_verify count=1200 p50_us=9652 p95_us=11473 p99_us=14122 max_us=20560
+WAN_TIMING validated_frame_gap count=1199 p50_us=16580 p95_us=34580 p99_us=47327 max_us=60432
+WAN_RECEIVE_PASS workload=Dense frames=1200 bytes=51123600 max_payload=42603 checked_pixels=2488320000 wall_ms=23745.610 first_validated_ms=3294.487 last_validated_ms=23741.664 validated_fps_including_start=50.544 validated_fps_between_first_last=58.639 payload_mbps_including_start=17.227 worst_complete_second=Some(0) worst_post_start_second=Some(58) complete_seconds=[0, 0, 0, 41, 59, 59, 60, 58, 59, 58, 59, 59, 58, 59, 59, 58, 59, 58, 59, 58, 59, 58, 59]
+	User time (seconds): 15.73
+	System time (seconds): 2.45
+	Percent of CPU this job got: 51%
+	Elapsed (wall clock) time (h:mm:ss or m:ss): 0:35.10
+	Maximum resident set size (kbytes): 22656
+	Swaps: 0
+	Exit status: 0
+✅ Process completed with exit code 0 (runtime: 35.15s)
+
+## Mixed1200 Linux->Windows
+Role SEND PID=1065939
+WAN_FIXTURE_READY SEND native Mixed 1200
+NATIVE_PEER_DIRECT_READY lane=screen
+WAN_TIMING render_encode count=1200 p50_us=9379 p95_us=11574 p99_us=12744 max_us=18137
+WAN_TIMING render_only count=1200 p50_us=5861 p95_us=7018 p99_us=7672 max_us=15090
+WAN_TIMING encode_only count=1200 p50_us=3066 p95_us=4762 p99_us=5712 max_us=7239
+WAN_TIMING demand_gap count=1199 p50_us=16837 p95_us=16890 p99_us=16955 max_us=18186
+WAN_TIMING demand_dispatch_lag count=1200 p50_us=10 p95_us=16 p99_us=29 max_us=215
+WAN_PACING mode=Precise worker_joined=true
+WAN_TIMING pacing_requested count=1197 p50_us=7227 p95_us=10427 p99_us=10569 max_us=10822
+WAN_TIMING pacing_elapsed count=1197 p50_us=7411 p95_us=10566 p99_us=10710 max_us=10975
+WAN_TIMING pacing_overshoot count=1197 p50_us=159 p95_us=205 p99_us=239 max_us=558
+WAN_HOST_TELEMETRY HostMediaTelemetry { adaptive: None, records: 1200, acknowledgments: 1200, peak_outstanding_records: 8, peak_outstanding_payload_bytes: 16101, capture_wait: TimingSummary { count: 1200, sampled: 512, total_us: 10528604, p50_us: 8241, p95_us: 10571, p99_us: 12022, max_us: 18159 }, write: TimingSummary { count: 1200, sampled: 512, total_us: 33361, p50_us: 26, p95_us: 39, p99_us: 70, max_us: 416 }, issue_to_ack_read: TimingSummary { count: 1200, sampled: 512, total_us: 22152299, p50_us: 14719, p95_us: 28784, p99_us: 32980, max_us: 124258 }, write_start_to_ack_read: TimingSummary { count: 1200, sampled: 512, total_us: 11615858, p50_us: 6093, p95_us: 18689, p99_us: 26539, max_us: 117639 }, ack_queue: TimingSummary { count: 1200, sampled: 512, total_us: 4945078, p50_us: 4038, p95_us: 9753, p99_us: 10326, max_us: 11649 }, credit_wait: TimingSummary { count: 0, sampled: 0, total_us: 0, p50_us: 0, p95_us: 0, p99_us: 0, max_us: 0 }, quic_rtt: TimingSummary { count: 152, sampled: 152, total_us: 879464, p50_us: 4834, p95_us: 10575, p99_us: 24884, max_us: 37667 }, quic_sent_packets_delta: 2984, quic_lost_packets_delta: 1, quic_sent_bytes_delta: 1828075, quic_lost_bytes_delta: 1452, path_changes: 0, path_gaps: 0, counter_resets: 0, timing_anomalies: 0 }
+WAN_SEND_PASS workload=Mixed frames=1200 bytes=1741594
+	User time (seconds): 11.32
+	System time (seconds): 0.42
+	Percent of CPU this job got: 36%
+	Elapsed (wall clock) time (h:mm:ss or m:ss): 0:32.44
+	Maximum resident set size (kbytes): 26496
+	Swaps: 0
+	Exit status: 0
+✅ Process completed with exit code 0 (runtime: 32.49s)
+Role RECEIVE PID=27068
+WAN_FIXTURE_READY RECEIVE native Mixed 1200
+NATIVE_PEER_DIRECT_READY lane=screen
+WAN_TIMING decode_verify count=1200 p50_us=1544 p95_us=2567 p99_us=2884 max_us=3863
+WAN_TIMING validated_frame_gap count=1199 p50_us=16780 p95_us=25297 p99_us=33350 max_us=78642
+WAN_RECEIVE_PASS workload=Mixed frames=1200 bytes=1741594 max_payload=13203 checked_pixels=2488320000 wall_ms=20404.696 first_validated_ms=218.125 last_validated_ms=20389.585 validated_fps_including_start=58.854 validated_fps_between_first_last=59.440 payload_mbps_including_start=0.683 worst_complete_second=Some(48) worst_post_start_second=Some(58) complete_seconds=[48, 58, 60, 60, 59, 60, 59, 60, 59, 59, 60, 59, 60, 59, 59, 60, 58, 61, 59, 59]
+✅ Process completed with exit code 0 (runtime: 27.51s)
+
+## Mixed1200 Windows->Linux
+Role SEND PID=27608
+WAN_FIXTURE_READY SEND native Mixed 1200
+NATIVE_PEER_DIRECT_READY lane=screen
+WAN_TIMING render_encode count=1200 p50_us=2118 p95_us=3957 p99_us=4517 max_us=4829
+WAN_TIMING render_only count=1200 p50_us=1126 p95_us=2262 p99_us=2460 max_us=3136
+WAN_TIMING encode_only count=1200 p50_us=953 p95_us=1687 p99_us=2221 max_us=2511
+WAN_TIMING demand_gap count=1199 p50_us=17078 p95_us=17307 p99_us=17422 max_us=21682
+WAN_TIMING demand_dispatch_lag count=1200 p50_us=6 p95_us=10 p99_us=12 max_us=52
+WAN_PACING mode=Precise worker_joined=true
+WAN_TIMING pacing_requested count=1200 p50_us=14495 p95_us=14953 p99_us=15073 max_us=15305
+WAN_TIMING pacing_elapsed count=1200 p50_us=14882 p95_us=15411 p99_us=15618 max_us=19459
+WAN_TIMING pacing_overshoot count=1200 p50_us=404 p95_us=634 p99_us=748 max_us=5006
+WAN_HOST_TELEMETRY HostMediaTelemetry { adaptive: None, records: 1200, acknowledgments: 1200, peak_outstanding_records: 4, peak_outstanding_payload_bytes: 16101, capture_wait: TimingSummary { count: 1200, sampled: 512, total_us: 2760143, p50_us: 2282, p95_us: 4434, p99_us: 4658, max_us: 4853 }, write: TimingSummary { count: 1200, sampled: 512, total_us: 33689, p50_us: 17, p95_us: 26, p99_us: 31, max_us: 478 }, issue_to_ack_read: TimingSummary { count: 1200, sampled: 512, total_us: 17248188, p50_us: 13319, p95_us: 25615, p99_us: 33968, max_us: 53162 }, write_start_to_ack_read: TimingSummary { count: 1200, sampled: 512, total_us: 14485028, p50_us: 10691, p95_us: 22140, p99_us: 30467, max_us: 51315 }, ack_queue: TimingSummary { count: 1200, sampled: 512, total_us: 7545907, p50_us: 4586, p95_us: 14379, p99_us: 15042, max_us: 16895 }, credit_wait: TimingSummary { count: 0, sampled: 0, total_us: 0, p50_us: 0, p95_us: 0, p99_us: 0, max_us: 0 }, quic_rtt: TimingSummary { count: 152, sampled: 152, total_us: 711827, p50_us: 4463, p95_us: 7081, p99_us: 8252, max_us: 9122 }, quic_sent_packets_delta: 3073, quic_lost_packets_delta: 3, quic_sent_bytes_delta: 1833783, quic_lost_bytes_delta: 4356, path_changes: 0, path_gaps: 0, counter_resets: 0, timing_anomalies: 0 }
+WAN_SEND_PASS workload=Mixed frames=1200 bytes=1741594
+✅ Process completed with exit code 0 (runtime: 32.27s)
+Role RECEIVE PID=1068596
+WAN_FIXTURE_READY RECEIVE native Mixed 1200
+NATIVE_PEER_DIRECT_READY lane=screen
+WAN_TIMING decode_verify count=1200 p50_us=7099 p95_us=7309 p99_us=7597 max_us=24271
+WAN_TIMING validated_frame_gap count=1199 p50_us=17027 p95_us=20063 p99_us=41065 max_us=52753
+WAN_RECEIVE_PASS workload=Mixed frames=1200 bytes=1741594 max_payload=13203 checked_pixels=2488320000 wall_ms=26742.832 first_validated_ms=6259.047 last_validated_ms=26737.207 validated_fps_including_start=44.881 validated_fps_between_first_last=58.550 payload_mbps_including_start=0.521 worst_complete_second=Some(0) worst_post_start_second=Some(58) complete_seconds=[0, 0, 0, 0, 0, 0, 45, 58, 58, 59, 58, 59, 58, 59, 58, 59, 59, 58, 59, 59, 58, 59, 58, 59, 58, 59]
+	User time (seconds): 7.83
+	System time (seconds): 0.38
+	Percent of CPU this job got: 21%
+	Elapsed (wall clock) time (h:mm:ss or m:ss): 0:37.49
+	Maximum resident set size (kbytes): 22464
+	Swaps: 0
+	Exit status: 0
+✅ Process completed with exit code 0 (runtime: 37.53s)
+
+## Post-WAN regression Linux PID=1070632
+test wan_media_fixture::pacing::tests::wan_media_pacing_never_early_and_cancellation_does_not_reuse_response ... ok
+test wan_media_fixture::tests::wan_media_profile_limits_and_distinct_binding ... ok
+test wan_media_fixture::tests::wan_media_workloads_roundtrip_exact_and_vary_payload ... ok
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 209 filtered out; finished in 5.98s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 7 filtered out; finished in 0.00s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 2 filtered out; finished in 0.00s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 3 filtered out; finished in 0.00s
+test recovery_v15::continuous_lab::striped::steady::async_striped::tests::async_striped_1200_records_bound_live_copies_and_keep_credit ... ASYNC_STRIPED_LONG records=1200 refills=1195 reordered=599 sender_copy_peak=65570 receiver_copy_peak=32785 copy_limit=196608 receiver_scratch=32768 logical_credit=131140 copies_released=true elapsed_ms=8907
+test recovery_v15::continuous_lab::striped::steady::async_striped::tests::async_striped_boundary_fin_and_reset_repair_without_draining ... ASYNC_RECOVERY fault=Fin retired_at=8 repaired=4 repair_bytes=65570 post_retire_refills=13 receipts=24 joined=true
+ASYNC_RECOVERY fault=Reset retired_at=14 repaired=4 repair_bytes=65570 post_retire_refills=7 receipts=24 joined=true
+test recovery_v15::continuous_lab::striped::steady::async_striped::tests::async_striped_worker_failure_and_silence_join_without_success ... ASYNC_STRIPED_TERMINAL fault=WrongSequence sent_receipts=6 received_receipts=6 joined=true injected=true authority_released=true
+ASYNC_STRIPED_TERMINAL fault=Stall sent_receipts=7 received_receipts=7 joined=true injected=true authority_released=true
+test recovery_v15::continuous_lab::striped::steady::async_striped::tests::async_striped_workers_reorder_across_records_and_join ... ASYNC_STRIPED_PASS records=24 refills=19 reordered=11 jobs=23 sender_queue_peak=4 receiver_queue_peak=2 joined=true
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 206 filtered out; finished in 12.27s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 7 filtered out; finished in 0.00s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 2 filtered out; finished in 0.00s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 3 filtered out; finished in 0.00s
+✅ Process completed with exit code 0 (runtime: 34.56s)
+
+## Post-WAN regression Windows PID=4644
+test wan_media_fixture::pacing::tests::wan_media_pacing_never_early_and_cancellation_does_not_reuse_response ... ok
+test wan_media_fixture::tests::wan_media_profile_limits_and_distinct_binding ... ok
+test wan_media_fixture::tests::wan_media_workloads_roundtrip_exact_and_vary_payload ... ok
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 209 filtered out; finished in 1.50s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 7 filtered out; finished in 0.00s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 2 filtered out; finished in 0.00s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 3 filtered out; finished in 0.00s
+test recovery_v15::continuous_lab::striped::steady::async_striped::tests::async_striped_1200_records_bound_live_copies_and_keep_credit ... ASYNC_STRIPED_LONG records=1200 refills=1195 reordered=599 sender_copy_peak=65570 receiver_copy_peak=32785 copy_limit=196608 receiver_scratch=32768 logical_credit=131140 copies_released=true elapsed_ms=3289
+test recovery_v15::continuous_lab::striped::steady::async_striped::tests::async_striped_boundary_fin_and_reset_repair_without_draining ... ASYNC_RECOVERY fault=Fin retired_at=8 repaired=4 repair_bytes=65570 post_retire_refills=13 receipts=24 joined=true
+ASYNC_RECOVERY fault=Reset retired_at=14 repaired=4 repair_bytes=65570 post_retire_refills=7 receipts=24 joined=true
+test recovery_v15::continuous_lab::striped::steady::async_striped::tests::async_striped_worker_failure_and_silence_join_without_success ... ASYNC_STRIPED_TERMINAL fault=WrongSequence sent_receipts=6 received_receipts=6 joined=true injected=true authority_released=true
+ASYNC_STRIPED_TERMINAL fault=Stall sent_receipts=7 received_receipts=7 joined=true injected=true authority_released=true
+test recovery_v15::continuous_lab::striped::steady::async_striped::tests::async_striped_workers_reorder_across_records_and_join ... ASYNC_STRIPED_PASS records=24 refills=19 reordered=11 jobs=23 sender_queue_peak=4 receiver_queue_peak=2 joined=true
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 206 filtered out; finished in 6.05s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 7 filtered out; finished in 0.00s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 2 filtered out; finished in 0.00s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 3 filtered out; finished in 0.00s
+✅ Process completed with exit code 0 (runtime: 20.95s)
