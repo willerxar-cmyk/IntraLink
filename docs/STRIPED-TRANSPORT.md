@@ -458,3 +458,8 @@ The new test-only steady striped profile uses concurrent per-record two-stream r
 ### 2026-11-30 — independent secondary workers and generated native GBR qualification
 
 The test-only asynchronous striped profile 0x1527 owns independent secondary reader/writer tasks with bounded queues and single sender/receiver authority, deliberately reorders across records and requires exact ordered receipts, terminal FIN and worker joins. The separate steady profile proves late retirement/repair; asynchronous recovery has not been integrated. Logical payload credit is not total queue/QUIC/allocator memory. Fault injection reached and authority release are independently asserted. The opt-in generated GBR adapter and Windows native test accept only a locally generated, explicitly probed stream. Profile data is caller-attested at the converter boundary; no production decoder or transport permission follows. The native test verifies decoded CPU/CUVID bytes, Rust RGB packing and successful window submissions, not physical scanout or remote FPS. No new default features, production ALPN or codec routing.
+
+
+### 2026-11-30 — integrated asynchronous late retirement (test only)
+
+Profile 0x1528 negotiates 1200 generated records; 0x1529 integrates independent bounded secondary workers, exact retirement/echo and selective repair with four global credits. FIN/reset oldest8/14 repairs four assigned missing fragments (65570B) and continues primary-only refill without drain. Partial payload terminal. Both OS six async tests passed; explicit copied-fragment allocation budget196608B per controller, not total memory. Full independent peer, long recovery, physical paths and production qualification remain open. See benchmarks/desktop-v15-async-repair-budget-20261130.txt.
