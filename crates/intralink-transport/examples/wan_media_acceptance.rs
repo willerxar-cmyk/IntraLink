@@ -2,7 +2,7 @@
 use anyhow::{Context, Result, ensure};
 use intralink_transport::{
     online::{RelayRoute, Scopes},
-    wan_media_fixture::{self, Plan, Workload},
+    wan_media_fixture::{self, Plan, WaitMode, Workload},
 };
 use iroh::{EndpointId, SecretKey};
 use std::{
@@ -36,7 +36,7 @@ async fn peer_file(path: &Path, local: EndpointId) -> Result<EndpointId> {
 #[tokio::main]
 async fn main() -> Result<()> {
     let mut args = std::env::args().skip(1);
-    let role = args.next().context("Usage: wan_media_acceptance SEND|RECEIVE native|relay HTTPS_ORIGIN PEER_FILE ui|mixed|dense FRAMES")?;
+    let role = args.next().context("Usage: wan_media_acceptance SEND|RECEIVE native|relay HTTPS_ORIGIN PEER_FILE ui|mixed|dense FRAMES [standard|precise]")?;
     ensure!(
         matches!(role.as_str(), "SEND" | "RECEIVE"),
         "Invalid generated role"
@@ -52,6 +52,11 @@ async fn main() -> Result<()> {
     let workload: Workload = args.next().context("Generated workload")?.parse()?;
     let frames: usize = args.next().context("Generated record count")?.parse()?;
     let plan = Plan::new(workload, frames)?;
+    let pacing: WaitMode = args.next().as_deref().unwrap_or("standard").parse()?;
+    ensure!(
+        role == "SEND" || pacing == WaitMode::Standard,
+        "Pacing is local to SEND"
+    );
     ensure!(
         args.next().is_none() && !path.exists(),
         "Use a fresh peer ID file"
@@ -59,7 +64,9 @@ async fn main() -> Result<()> {
     let send = role == "SEND";
     let secret = SecretKey::generate();
     let id = secret.public();
-    println!("WAN_FIXTURE_ID {id} ROLE={role} MODE={mode} WORKLOAD={workload:?} FRAMES={frames}");
+    println!(
+        "WAN_FIXTURE_ID {id} ROLE={role} MODE={mode} WORKLOAD={workload:?} FRAMES={frames} PACING={pacing:?}"
+    );
     io::stdout().flush()?;
     let peer = peer_file(&path, id).await?;
     let endpoint = route
@@ -75,7 +82,7 @@ async fn main() -> Result<()> {
     io::stdout().flush()?;
     let result = timeout(plan.session_limit(), async {
         if send {
-            wan_media_fixture::send(&endpoint, peer, &route, plan).await
+            wan_media_fixture::send(&endpoint, peer, &route, plan, pacing).await
         } else {
             wan_media_fixture::receive(&endpoint, peer, &route, plan).await
         }

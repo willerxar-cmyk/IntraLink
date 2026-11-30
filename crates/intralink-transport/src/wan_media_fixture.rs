@@ -33,6 +33,11 @@ const COLUMNS: usize = WIDTH.div_ceil(TILE_EDGE);
 const TILES: usize = COLUMNS * HEIGHT.div_ceil(TILE_EDGE);
 const WAIT: Duration = Duration::from_secs(5);
 
+#[path = "wan_media_pacing.rs"]
+mod pacing;
+use pacing::ObservedWaiter;
+pub use pacing::WaitMode;
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Workload {
     Ui,
@@ -227,7 +232,9 @@ pub async fn send(
     peer: EndpointId,
     route: &RelayRoute,
     plan: Plan,
+    mode: WaitMode,
 ) -> Result<()> {
+    let mut waiter = ObservedWaiter::new(mode)?;
     let (mut incoming, router) = dispatch_with_policy(
         endpoint.clone(),
         peer,
@@ -244,13 +251,25 @@ pub async fn send(
             .take()
             .context("Missing generated screen scope")?
             .await?;
-        serve_bound_connection_observed(connection, peer, plan.config(), source, plan.binding())
-            .await
+        serve_bound_connection_observed(
+            connection,
+            peer,
+            plan.config(),
+            source,
+            plan.binding(),
+            &mut waiter,
+        )
+        .await
     };
     let producer = async {
         let mut current = Vec::new();
         let mut previous = Vec::new();
         let mut timings = Samples::default();
+        let mut render = Samples::default();
+        let mut encode = Samples::default();
+        let mut demand_gap = Samples::default();
+        let mut dispatch_lag = Samples::default();
+        let mut previous_issue: Option<Instant> = None;
         for frame in 0..plan.frames {
             let req = timeout(WAIT, requests.recv())
                 .await?
@@ -260,9 +279,26 @@ pub async fn send(
                 "WAN fixture profile changed"
             );
             let start = Instant::now();
+            if let Some(previous) = previous_issue {
+                demand_gap.push(
+                    req.issued_at
+                        .checked_duration_since(previous)
+                        .context("Nonmonotonic generated demand")?,
+                );
+            }
+            previous_issue = Some(req.issued_at);
+            dispatch_lag.push(
+                start
+                    .checked_duration_since(req.issued_at)
+                    .context("Future generated demand")?,
+            );
             plan.render(frame, &mut current);
+            let rendered = Instant::now();
             let mut payload = req.buffer;
             plan.encode(frame, &previous, &current, &mut payload)?;
+            let encoded = Instant::now();
+            render.push(rendered.duration_since(start));
+            encode.push(encoded.duration_since(rendered));
             std::mem::swap(&mut previous, &mut current);
             timings.push(start.elapsed());
             req.reply
@@ -279,9 +315,17 @@ pub async fn send(
             .send(Ok(Capture::End))
             .map_err(|_| anyhow::anyhow!("Generated End canceled"))?;
         timings.report("render_encode");
+        render.report("render_only");
+        encode.report("encode_only");
+        demand_gap.report("demand_gap");
+        dispatch_lag.report("demand_dispatch_lag");
         Ok::<(), anyhow::Error>(())
     };
-    let ((stats, telemetry), (), ()) = tokio::try_join!(serve, producer, router)?;
+    let result = tokio::try_join!(serve, producer, router);
+    let joined = waiter.close();
+    let ((stats, telemetry), (), ()) = result?;
+    joined?;
+    waiter.report();
     exact_stats(&stats, plan)?;
     report_host(&telemetry, plan)?;
     println!(

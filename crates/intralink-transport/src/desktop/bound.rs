@@ -259,12 +259,13 @@ pub async fn serve_bound_connection(
 /// Generated-only WAN qualification hook. Identical bound v13 policy and
 /// native direct admission, with local host telemetry retained after End.
 #[cfg(feature = "lan-fixture")]
-pub(crate) async fn serve_bound_connection_observed(
+pub(crate) async fn serve_bound_connection_observed<W: PacerWait>(
     connection: crate::online::RoutedConnection,
     approved: EndpointId,
     config: VideoConfig,
     source: mpsc::Sender<CaptureRequest>,
     binding: DisplayBinding,
+    waiter: &mut W,
 ) -> Result<(Stats, HostMediaTelemetry)> {
     let observation = std::sync::Mutex::new(None);
     let stats = Box::pin(serve_media_connection(
@@ -272,7 +273,7 @@ pub(crate) async fn serve_bound_connection_observed(
         approved,
         SessionProfile::Desktop(config, ViewProtocol::Bounded),
         source,
-        &mut TokioWait,
+        waiter,
         false,
         Some(BoundSession {
             binding,
