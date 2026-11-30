@@ -13,7 +13,8 @@ async fn async_striped_workers_reorder_across_records_and_join() -> Result<()> {
         );
         assert_eq!(p.credit.refills_while_outstanding, LAST - INITIAL_LAST);
         assert_eq!(p.jobs, LAST - 1);
-        assert!(p.credit.complete && p.joined);
+        assert!(p.credit.complete && p.joined && p.authority_released);
+        assert!(!p.injected);
         assert!((1..=WINDOW).contains(&p.queue_peak));
     }
     assert_eq!(received.reordered, 11);
@@ -35,10 +36,15 @@ async fn async_striped_worker_failure_and_silence_join_without_success() -> Resu
         assert!(a.is_err() && b.is_err(), "{fault:?}: {a:?} {b:?}");
         assert!(!sent.credit.complete && !received.credit.complete);
         assert!(sent.joined && received.joined);
+        assert!(sent.injected, "Requested secondary fault was not injected");
+        assert!(
+            sent.authority_released && received.authority_released,
+            "Authority not released"
+        );
         assert!(sent.credit.receipts >= 5 && sent.credit.receipts < 9);
         assert!(received.credit.receipts >= 5 && received.credit.receipts < 9);
         println!(
-            "ASYNC_STRIPED_TERMINAL fault={fault:?} sent_receipts={} received_receipts={} joined=true",
+            "ASYNC_STRIPED_TERMINAL fault={fault:?} sent_receipts={} received_receipts={} joined=true injected=true authority_released=true",
             sent.credit.receipts, received.credit.receipts
         );
     }

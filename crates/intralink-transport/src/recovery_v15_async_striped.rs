@@ -1,6 +1,10 @@
 //! Independent secondary worker and cross-record reorder proof.
 //! Test-only generated QUIC, no retirement/recovery on this separate profile.
 use super::*;
+use std::sync::{
+    Arc,
+    atomic::{AtomicBool, Ordering},
+};
 use tokio::{sync::mpsc, task::JoinSet};
 
 const ASYNC: SessionProfile = SessionProfile {
@@ -23,6 +27,8 @@ struct Proof {
     reordered: usize,
     queue_peak: usize,
     joined: bool,
+    injected: bool,
+    authority_released: bool,
 }
 
 #[derive(Clone, Copy)]
@@ -106,6 +112,7 @@ async fn send_worker(
     mut jobs: mpsc::Receiver<Work>,
     deadline: Instant,
     fault: Fault,
+    injected: Arc<AtomicBool>,
 ) -> Result<()> {
     let mut guard = Guard {
         conn: &conn,
@@ -121,6 +128,9 @@ async fn send_worker(
                 work.data.len() == extent(j.index()),
                 "Wrong local secondary extent"
             );
+            if j.sequence == 9 && fault != Fault::None {
+                injected.store(true, Ordering::Release);
+            }
             if j.sequence == 9 && fault == Fault::Stall {
                 std::future::pending::<()>().await;
             }
@@ -241,6 +251,7 @@ async fn sender(
     proof: &mut Proof,
 ) -> Result<()> {
     let mut window = SendWindow::new(WINDOW, WINDOW * LENGTH, F, LIFE)?;
+    let injected = Arc::new(AtomicBool::new(false));
     let mut workers = JoinSet::new();
     let result = timeout_at(deadline, async {
         let (wire, session, mut tx, mut rx) =
@@ -258,6 +269,7 @@ async fn sender(
             secondary_jobs,
             deadline,
             fault,
+            Arc::clone(&injected),
         ));
         let mut deadlines = VecDeque::with_capacity(WINDOW);
         let mut pending = None;
@@ -384,9 +396,11 @@ async fn sender(
         abort_workers(&mut workers, proof).await?;
     }
     ensure!(
-        window.is_closed() && window.retained_bytes() == 0,
+        window.is_closed() && window.outstanding() == 0 && window.retained_bytes() == 0,
         "Async sender retained authority"
     );
+    proof.authority_released = true;
+    proof.injected = injected.load(Ordering::Acquire);
     result
 }
 
@@ -605,9 +619,10 @@ async fn receiver(
         abort_workers(&mut workers, proof).await?;
     }
     ensure!(
-        window.is_closed() && window.reserved_bytes() == 0,
+        window.is_closed() && window.outstanding() == 0 && window.reserved_bytes() == 0,
         "Async receiver retained authority"
     );
+    proof.authority_released = true;
     result
 }
 
