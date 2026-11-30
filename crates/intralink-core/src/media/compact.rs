@@ -23,6 +23,45 @@ fn bits(count: usize) -> usize {
 
 impl Palette {
     fn build(rgb: &[u8]) -> Option<Self> {
+        // Only probe long, alternating prefixes. Other palettes retain the
+        // general builder. A later third color falls back without publishing.
+        if rgb.len() >= 96 {
+            let (pixels, _) = rgb.as_chunks::<3>();
+            let first = pixels[0];
+            let second = pixels[1];
+            if first != second
+                && pixels[..8]
+                    .iter()
+                    .enumerate()
+                    .all(|(i, color)| *color == if i % 2 == 0 { first } else { second })
+                && let Some(palette) = Self::build_two(pixels, first, second)
+            {
+                return Some(palette);
+            }
+        }
+        Self::build_general(rgb)
+    }
+
+    fn build_two(pixels: &[[u8; 3]], first: [u8; 3], second: [u8; 3]) -> Option<Self> {
+        let mut palette = Self {
+            colors: [[0; 3]; MAX_COLORS],
+            indices: [0; MAX_PIXELS],
+            count: 2,
+            pixels: pixels.len(),
+        };
+        palette.colors[0] = first;
+        palette.colors[1] = second;
+        for (index, &color) in pixels.iter().enumerate() {
+            if color == second {
+                palette.indices[index] = 1;
+            } else if color != first {
+                return None;
+            }
+        }
+        Some(palette)
+    }
+
+    fn build_general(rgb: &[u8]) -> Option<Self> {
         let mut palette = Self {
             colors: [[0; 3]; MAX_COLORS],
             indices: [0; MAX_PIXELS],
