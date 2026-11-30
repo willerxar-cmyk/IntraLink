@@ -92,10 +92,52 @@ fn for_runs(rgb: &[u8], mut visit: impl FnMut(u8, &[u8]) -> bool) {
     let _ = visit(len_minus_one, color);
 }
 
+// A palette requires at least two colors, a count byte, and one bit per
+// pixel. If a complete run encoding is strictly smaller than that lower
+// bound and RAW, the original selection cannot choose another encoding.
+// Store only a bounded winning prefix; abandon without writing on ties,
+// oversize or budget failure. Dense banded tiles avoid building a palette
+// and scanning their pixels again.
+const SHORT_RUNS: usize = (7 + MAX_PIXELS.div_ceil(8) - 3) / 4;
+
+fn short_runs(rgb: &[u8], out: &mut Vec<u8>, budget: usize) -> bool {
+    let strict_limit = rgb.len().min(7 + (rgb.len() / 3).div_ceil(8));
+    let mut encoded = [[0u8; 4]; SHORT_RUNS];
+    let mut count = 0usize;
+    let mut complete = true;
+    for_runs(rgb, |length, color| {
+        let next = count + 1;
+        let size = 2 + 4 * next;
+        if size >= strict_limit || size > budget || next > SHORT_RUNS {
+            complete = false;
+            return false;
+        }
+        encoded[count] = [length, color[0], color[1], color[2]];
+        count = next;
+        true
+    });
+    if !complete || count == 0 {
+        return false;
+    }
+    out.extend_from_slice(&(count as u16).to_be_bytes());
+    for run in &encoded[..count] {
+        out.extend_from_slice(run);
+    }
+    true
+}
+
 /// Append only the smallest encoding and only if the entire payload fits.
 /// Input is one nonuniform, tightly packed tile from a validated grid.
 pub(super) fn encode(rgb: &[u8], out: &mut Vec<u8>, budget: usize) -> Option<u8> {
     debug_assert!(!rgb.is_empty() && rgb.len() <= MAX_PIXELS * 3 && rgb.len().is_multiple_of(3));
+    // Avoid probing alternating or textured prefixes. This only selects
+    // whether to try the fast path, never the encoding itself.
+    let repeated_prefix = rgb.get(..12).is_some_and(|prefix| {
+        prefix[..3] == prefix[3..6] && prefix[..3] == prefix[6..9] && prefix[..3] == prefix[9..12]
+    });
+    if repeated_prefix && short_runs(rgb, out, budget) {
+        return Some(RUNS);
+    }
     let palette = Palette::build(rgb);
     let mut mode = RAW;
     let mut size = rgb.len();
@@ -351,3 +393,7 @@ mod budget_tests {
         }
     }
 }
+
+#[cfg(test)]
+#[path = "compact_encode_qualification.rs"]
+mod encode_qualification;
