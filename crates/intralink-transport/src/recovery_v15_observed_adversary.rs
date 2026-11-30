@@ -507,15 +507,23 @@ async fn run(attack: Attack) -> Result<(anyhow::Error, Proof)> {
             admission: None,
         };
         let (actual, hostile) = match attack {
-            Attack::Terminal(a @ TerminalAttack::Feedback(_)) => tokio::join!(
+            Attack::Terminal(a @ TerminalAttack::Feedback(..)) => tokio::join!(
                 sender(send, Fault::None, &mut proof),
                 timeout_at(
                     deadline + LIFE,
                     hostile_terminal(&inc, host.id(), client.id(), a)
                 )
             ),
-            Attack::Terminal(a @ TerminalAttack::Data(_)) => tokio::join!(
-                receiver(receive, ReceiverAction::None, &mut proof),
+            Attack::Terminal(a @ TerminalAttack::Data(_, recovered)) => tokio::join!(
+                receiver(
+                    receive,
+                    if recovered {
+                        ReceiverAction::StopAt(9)
+                    } else {
+                        ReceiverAction::None
+                    },
+                    &mut proof
+                ),
                 timeout_at(
                     deadline + LIFE,
                     hostile_terminal(&out, client.id(), host.id(), a)
