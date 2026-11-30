@@ -936,3 +936,8 @@ The single-record generated QUIC fixture now independently negotiates fresh nonc
 ### 2026-11-30 integrated v15 / HEVC fixture boundary
 
 The four-record sliding laboratory binds independent TLS-exporter negotiation, actual stream identities and retirement acknowledgements. Its six synthetic records share a conservative deadline; per-admission expiry and sustained refill are not qualified. Production v15 stays disabled. HEVC Annex B structural preflight is test-only: strict limits, canonical delimiters and NAL shape are not full syntax validation or decoder safety. One explicitly allowed prefix SEI is exercised using a genuine generated NVENC IDR AU; arbitrary media remains unqualified.
+
+
+### 2026-11-30 — continuous credit and codec evidence boundaries
+
+The new test-only primary-stream continuous v15 laboratory independently negotiates an exporter-bound context and validates 24 generated records with four outstanding and oldest per-admission expiry. It is separate from the negotiated six-record two-lane recovery fixture; continuous multichannel repair, aggregate resource accounting and production authorization are unqualified. The synthetic codec selection gate is cfg(test), with explicit evidence and exact keyframe barriers, not an actual encoder or production capability. CUVID planar parity on generated HEVC Rext full-range GBR is verified only for the tested stream profile; its yuv444p output label must not cause an automatic YUV color conversion. Raw plane interpretation is not general HEVC safety. Decoder containment, full syntax/profile limits and explicit negotiation remain mandatory.

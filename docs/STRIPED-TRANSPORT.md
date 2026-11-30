@@ -438,3 +438,8 @@ The single-record generated QUIC fixture now independently negotiates fresh nonc
 ### 2026-11-30 integrated sliding laboratory
 
 The test-only authenticated QUIC four-record window now uses independent exporter-bound negotiation, explicit retirement echo, actual stream IDs, out-of-order completion, exact loss repair, cross-session replay rejection and bounded cancellation under backpressure. Six synthetic records share a three-second deadline; continuous refill and individual admission deadlines remain separate gates. Existing v14/v5 and production routing are unchanged. See benchmarks/desktop-v15-integrated-nonrepeating-20261130.txt.
+
+
+### 2026-11-30 — continuous credit and codec evidence boundaries
+
+The new test-only primary-stream continuous v15 laboratory independently negotiates an exporter-bound context and validates 24 generated records with four outstanding and oldest per-admission expiry. It is separate from the negotiated six-record two-lane recovery fixture; continuous multichannel repair, aggregate resource accounting and production authorization are unqualified. The synthetic codec selection gate is cfg(test), with explicit evidence and exact keyframe barriers, not an actual encoder or production capability. CUVID planar parity on generated HEVC Rext full-range GBR is verified only for the tested stream profile; its yuv444p output label must not cause an automatic YUV color conversion. Raw plane interpretation is not general HEVC safety. Decoder containment, full syntax/profile limits and explicit negotiation remain mandatory.
