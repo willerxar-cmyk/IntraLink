@@ -34,6 +34,15 @@ class PipelineTests(unittest.TestCase):
         self.assertEqual(pipeline.percentile([1,4,3,2], 95), 4)
         self.assertEqual(pipeline.percentile([1,4,3,2], 50), 2)
 
+    def test_available_relay_preserves_exact_bytes_and_bounds_chunks(self):
+        data = bytes(range(256)) * 1000
+        for mode, bound in (("buffered", 1024*1024), ("available", 64*1024)):
+            chunks = list(pipeline.relay_chunks(io.BytesIO(data), mode))
+            self.assertEqual(b"".join(chunks), data)
+            self.assertTrue(all(0 < len(c) <= bound for c in chunks))
+        with self.assertRaises(ValueError):
+            list(pipeline.relay_chunks(io.BytesIO(data), "invalid"))
+
     def test_explicit_decoders_no_automatic_color_conversion(self):
         for name, fmt in (("cpu", "gbrp"), ("cuvid", "yuv444p")):
             args = pipeline.decoder_command("ffmpeg", name, "pipe:0")

@@ -25,6 +25,7 @@ PIXELS = WIDTH * HEIGHT
 FRAME_BYTES = PIXELS * 3
 TIMEOUT = 300
 LOG_CAP = 16384
+RELAY_MODES = ("buffered", "available")
 DECODERS = {"cpu": ("hevc", "gbrp"), "cuvid": ("hevc_cuvid", "yuv444p")}
 
 
@@ -91,7 +92,18 @@ def drain_log(stream, log):
             log.extend(chunk[:remaining])
 
 
-def run_pipeline(ffmpeg, source, encoded, packed_path, frames, qp, decoder):
+def relay_chunks(stream, mode):
+    if mode not in RELAY_MODES:
+        raise ValueError("Invalid relay mode")
+    # read(n) may wait for a full block or EOF; read1(n) returns what
+    # a single buffered/raw pipe read makes available.
+    read = stream.read if mode == "buffered" else stream.read1
+    limit = 1024 * 1024 if mode == "buffered" else 64 * 1024
+    while chunk := read(limit):
+        yield chunk
+
+
+def run_pipeline(ffmpeg, source, encoded, packed_path, frames, qp, decoder, relay_mode):
     errors, arrivals, pack_ms = [], [], []
     logs = [bytearray(), bytearray()]
     children, workers = [], []
@@ -109,12 +121,14 @@ def run_pipeline(ffmpeg, source, encoded, packed_path, frames, qp, decoder):
             def relay():
                 total = 0
                 try:
-                    while chunk := enc.stdout.read(1024 * 1024):
+                    for chunk in relay_chunks(enc.stdout, relay_mode):
                         total += len(chunk)
                         if total > frames * FRAME_BYTES:
                             raise ValueError("Encoded fixture exceeds raw extent bound")
                         bitstream.write(chunk)
                         dec.stdin.write(chunk)
+                        if relay_mode == "available":
+                            dec.stdin.flush()
                 except (OSError, ValueError) as error:
                     errors.append(f"relay: {error}")
                 finally:
@@ -235,6 +249,7 @@ def main():
     parser.add_argument("--workload", choices=fixture.WORKLOADS, default="ui")
     parser.add_argument("--decoder", choices=tuple(DECODERS), action="append")
     parser.add_argument("--qp", type=int, choices=fixture.QPS, default=28)
+    parser.add_argument("--relay-mode", choices=RELAY_MODES, default="buffered")
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args()
     if args.output.exists() or not args.output.parent.is_dir():
@@ -255,7 +270,7 @@ def main():
             row = {"decoder": decoder, "plane_label": DECODERS[decoder][1], "qp": args.qp}
             stage = "pipeline"
             try:
-                row.update(run_pipeline(ffmpeg, source, encoded, packed, args.frames, args.qp, decoder))
+                row.update(run_pipeline(ffmpeg, source, encoded, packed, args.frames, args.qp, decoder, args.relay_mode))
                 stage = "probe"
                 stream, packets = fixture.probe_hevc(ffprobe, encoded, args.frames)
                 row.update(stream=stream, payload_bytes=sum(packets))
@@ -272,6 +287,7 @@ def main():
             rows.append(row)
         report = {"scope": "generated local NVENC encode + explicit host-output decoder + GBR interleave + packed RGB file write; separate CPU byte parity; no network or presentation",
                   "frames": args.frames, "width": WIDTH, "height": HEIGHT, "workload": args.workload,
+                  "relay_mode": args.relay_mode,
                   "source_frame_sha256": source_digests, "results": rows}
     with args.output.open("x", encoding="utf-8", newline="\n") as out:
         json.dump(report, out, indent=2, allow_nan=False)
