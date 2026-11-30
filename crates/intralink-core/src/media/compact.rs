@@ -288,6 +288,25 @@ fn unpack<const WIDTH: usize, const GROUP: usize>(
     }
 }
 
+// Four-pixel groups from a 256-byte stack table. Small tiles and the
+// existing repeated-row path retain the generic expansion.
+#[inline(never)]
+fn unpack_one_bit_nibbles(packed: &[u8], colors: &[u32; MAX_COLORS], pixels: &mut [u32]) {
+    let table: [[u32; 4]; 16] =
+        std::array::from_fn(|n| std::array::from_fn(|i| colors[(n >> (3 - i)) & 1]));
+    let (groups, tail) = pixels.as_chunks_mut::<8>();
+    let full = groups.len();
+    for (&byte, group) in packed.iter().zip(groups) {
+        group[..4].copy_from_slice(&table[usize::from(byte >> 4)]);
+        group[4..].copy_from_slice(&table[usize::from(byte & 15)]);
+    }
+    if !tail.is_empty() {
+        for (i, target) in tail.iter_mut().enumerate() {
+            *target = colors[usize::from((packed[full] >> (7 - i)) & 1)];
+        }
+    }
+}
+
 /// Validate a prefix without allocating; returns its exact consumed length.
 /// The caller validates the complete record before writing to the canvas.
 pub(super) fn validate(mode: u8, data: &[u8], pixels: usize) -> Option<usize> {
@@ -350,6 +369,7 @@ pub(super) fn decode(mode: u8, data: &[u8], pixels: &mut [u32]) {
                 *target = rgb32(rgb);
             }
             match width {
+                1 if pixels.len() >= 256 => unpack_one_bit_nibbles(packed, &colors, pixels),
                 1 => unpack::<1, 8>(packed, &colors, pixels),
                 2 => unpack::<2, 4>(packed, &colors, pixels),
                 4 => unpack::<4, 2>(packed, &colors, pixels),
@@ -534,3 +554,7 @@ mod encode_qualification;
 #[cfg(test)]
 #[path = "compact_varied_qualification.rs"]
 mod varied_qualification;
+
+#[cfg(test)]
+#[path = "compact_one_bit_qualification.rs"]
+pub(super) mod one_bit_qualification;
