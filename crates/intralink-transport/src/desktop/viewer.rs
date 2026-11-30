@@ -18,7 +18,10 @@ where
 {
     let (target, native) = target;
     ensure!(target.id == expected, "View target identity mismatch");
-    let connection = timeout(HANDSHAKE_LIMIT, endpoint.connect(target, mode.alpn())).await??;
+    let connection = timeout(HANDSHAKE_LIMIT, endpoint.connect(target, mode.alpn()))
+        .await
+        .context("Viewer QUIC handshake deadline exceeded")?
+        .context("Viewer QUIC handshake failed")?;
     let guard = ViewConnectionGuard(Some(&connection));
     ensure!(
         connection.remote_id() == expected,
@@ -32,10 +35,19 @@ where
     let admission = admission.as_ref();
     let result = timeout(Duration::from_secs(MAX_SECONDS + 20), async {
         crate::native_peer::check(admission, &connection)?;
-        let (mut tx, mut rx) = timeout(REQUEST_LIMIT, connection.open_bi()).await??;
-        let config = handshake::viewer(&mut tx, &mut rx, mode).await?;
+        let (mut tx, mut rx) = timeout(REQUEST_LIMIT, connection.open_bi())
+            .await
+            .context("Viewer control stream open deadline exceeded")?
+            .context("Viewer control stream open failed")?;
+        let config = handshake::viewer(&mut tx, &mut rx, mode)
+            .await
+            .context("Viewer media profile negotiation failed")?;
         let binding = if matches!(mode,RequestedMode::Desktop(v) if v.bound_display) {
-            Some(handshake::read_binding(&mut tx, &mut rx).await?)
+            Some(
+                handshake::read_binding(&mut tx, &mut rx)
+                    .await
+                    .context("Viewer display binding confirmation failed")?,
+            )
         } else {
             None
         };
@@ -51,7 +63,8 @@ where
                     &connection,
                     binding.context("Missing parallel media binding")?,
                 )
-                .await?,
+                .await
+                .context("Viewer parallel media lane setup failed")?,
             )
         } else {
             None
@@ -62,7 +75,17 @@ where
             timeout(Duration::from_secs(config.seconds() + 10), async {
                 loop {
                     let mut header = [0; 4];
-                    timeout(IO_LIMIT, rx.read_exact(&mut header)).await??;
+                    timeout(IO_LIMIT, rx.read_exact(&mut header))
+                        .await
+                        .with_context(|| {
+                            format!(
+                                "Viewer record {} header deadline exceeded",
+                                stats.records() + 1
+                            )
+                        })?
+                        .with_context(|| {
+                            format!("Viewer record {} header read failed", stats.records() + 1)
+                        })?;
                     let observation = parse_length(header).context("Oversized desktop record")?;
                     if observation != Record::End {
                         crate::native_peer::check(admission, &connection)?;
@@ -70,10 +93,15 @@ where
                     match observation {
                         Record::End => {
                             if let Some(lane) = parallel.take() {
-                                lane.finish().await?;
+                                lane.finish()
+                                    .await
+                                    .context("Viewer parallel media lane FIN failed")?;
                             }
-                            timeout(IO_LIMIT, rx.read_to_end(0)).await??;
-                            tx.finish()?;
+                            timeout(IO_LIMIT, rx.read_to_end(0))
+                                .await
+                                .context("Viewer End FIN deadline exceeded")?
+                                .context("Viewer End FIN read failed")?;
+                            tx.finish().context("Viewer receipt stream FIN failed")?;
                             return Ok::<Stats, anyhow::Error>(stats);
                         }
                         Record::Repeat => {
@@ -94,7 +122,10 @@ where
                             ensure!(stats.records() < config.max_frames(), "Too many frames");
                             let height = if config.is_adaptive() {
                                 let mut bytes = [0; 2];
-                                timeout(IO_LIMIT, rx.read_exact(&mut bytes)).await??;
+                                timeout(IO_LIMIT, rx.read_exact(&mut bytes))
+                                    .await
+                                    .context("Viewer adaptive height deadline exceeded")?
+                                    .context("Viewer adaptive height read failed")?;
                                 Some(u16::from_be_bytes(bytes))
                             } else {
                                 None
@@ -109,7 +140,16 @@ where
                                 }
                                 Ok::<(), anyhow::Error>(())
                             })
-                            .await??;
+                            .await
+                            .with_context(|| {
+                                format!(
+                                    "Viewer record {} payload deadline exceeded",
+                                    stats.records() + 1
+                                )
+                            })?
+                            .with_context(|| {
+                                format!("Viewer record {} payload read failed", stats.records() + 1)
+                            })?;
                             crate::native_peer::check(admission, &connection)?;
                             let frame_profile = media_state.accept(height, &data)?;
                             stats.frames += 1;
@@ -130,7 +170,14 @@ where
                     crate::native_peer::check(admission, &connection)?;
                     let sequence = ack_with_priority(stats.records(), observe(observation))
                         .context("Frame sequence exhausted")?;
-                    timeout(IO_LIMIT, tx.write_all(&sequence)).await??;
+                    timeout(IO_LIMIT, tx.write_all(&sequence))
+                        .await
+                        .with_context(|| {
+                            format!("Viewer receipt {} write deadline exceeded", stats.records())
+                        })?
+                        .with_context(|| {
+                            format!("Viewer receipt {} write failed", stats.records())
+                        })?;
                 }
             })
             .await

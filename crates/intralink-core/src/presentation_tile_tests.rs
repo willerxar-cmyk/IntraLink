@@ -257,3 +257,40 @@ fn real_mixed_compact_records_and_dense_dirty_mask_match_reference() {
         rgb = next;
     }
 }
+
+#[test]
+fn eight_independent_surfaces_preserve_snapshots_across_density_boundaries() {
+    let config = config(540);
+    let width = config.width() as usize;
+    let height = config.height() as usize;
+    let count = width.div_ceil(32) * height.div_ceil(32);
+    let mut states: Vec<_> = (0..8)
+        .map(|slot| {
+            let mut surface = PresentationSurface::default();
+            let value = slot as u32 + 1;
+            base(&mut surface, config, 1, value);
+            let snapshot = surface.snapshot_after(0).unwrap();
+            (surface, vec![value; width * height], snapshot)
+        })
+        .collect();
+    for (step, density) in [1, 16, count / 2, count / 2 + 1, count, 1]
+        .into_iter()
+        .enumerate()
+    {
+        for (slot, (surface, reference, held)) in states.iter_mut().enumerate() {
+            let before = reference.clone();
+            let mut indices: Vec<_> = (0..density)
+                .map(|i| (i + step * 23 + slot * 7) % count)
+                .collect();
+            indices.sort_unstable();
+            let value = 0x10000 + (step as u32) * 256 + slot as u32;
+            let data = solid_delta(&indices, value);
+            media::apply_delta(config, &data, reference).unwrap();
+            surface.update_tiles(2 + step, config, &data).unwrap();
+            assert_eq!(held.pixels(), before.as_slice());
+            let new = surface.snapshot_after(0).unwrap();
+            assert_eq!(new.pixels(), reference.as_slice());
+            *held = new;
+        }
+    }
+}

@@ -21,6 +21,8 @@ mod native_peer;
 pub mod native_probe;
 pub mod online;
 #[cfg(feature = "lan-fixture")]
+pub mod recovery_v15;
+#[cfg(feature = "lan-fixture")]
 pub mod stripe_window;
 #[cfg(feature = "lan-fixture")]
 pub mod striped_fixture;
@@ -75,7 +77,10 @@ pub async fn receive_probe_with_wait(
         .await
         .context("No incoming connection before deadline")?
         .context("Endpoint closed")?;
-    let connection = timeout(HANDSHAKE_LIMIT, async { incoming.await }).await??;
+    let connection = timeout(HANDSHAKE_LIMIT, async { incoming.await })
+        .await
+        .context("Probe host QUIC handshake deadline exceeded")?
+        .context("Probe host QUIC handshake failed")?;
     if connection.remote_id() != authorized {
         connection.close(1u32.into(), b"not authorized");
         bail!("Unrecognized peer; connection rejected");
@@ -184,7 +189,10 @@ pub async fn send_probe_candidates(
         .fold(EndpointAddr::new(expected), |target, addr| {
             target.with_ip_addr(*addr)
         });
-    let connection = timeout(HANDSHAKE_LIMIT, endpoint.connect(target, ALPN)).await??;
+    let connection = timeout(HANDSHAKE_LIMIT, endpoint.connect(target, ALPN))
+        .await
+        .context("Probe controller QUIC handshake deadline exceeded")?
+        .context("Probe controller QUIC handshake failed")?;
     ensure!(
         connection.remote_id() == expected,
         "Remote identity mismatch"

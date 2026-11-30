@@ -283,7 +283,10 @@ async fn serve_media<W: PacerWait>(
         .await
         .context("No incoming view connection before deadline")?
         .context("View endpoint closed")?;
-    let connection = timeout(HANDSHAKE_LIMIT, async { incoming.await }).await??;
+    let connection = timeout(HANDSHAKE_LIMIT, async { incoming.await })
+        .await
+        .context("Host QUIC handshake deadline exceeded")?
+        .context("Host QUIC handshake failed")?;
     serve_media_connection(
         (connection, None),
         approved,
@@ -320,11 +323,18 @@ async fn serve_media_connection<W: PacerWait>(
             "Unexpected media ALPN"
         );
         crate::native_peer::check(admission, &connection)?;
-        let (mut tx, mut rx) = timeout(REQUEST_LIMIT, connection.accept_bi()).await??;
-        let config = handshake::host(&mut tx, &mut rx, config).await?;
+        let (mut tx, mut rx) = timeout(REQUEST_LIMIT, connection.accept_bi())
+            .await
+            .context("Host control stream accept deadline exceeded")?
+            .context("Host control stream accept failed")?;
+        let config = handshake::host(&mut tx, &mut rx, config)
+            .await
+            .context("Host media profile negotiation failed")?;
         crate::native_peer::check(admission, &connection)?;
         if let Some(bound) = binding {
-            handshake::send_binding(&mut tx, &mut rx, bound.binding).await?;
+            handshake::send_binding(&mut tx, &mut rx, bound.binding)
+                .await
+                .context("Host display binding confirmation failed")?;
         }
         let mut parallel = if let Some(bound) = binding.filter(|b| b.parallel) {
             ensure!(
@@ -335,7 +345,11 @@ async fn serve_media_connection<W: PacerWait>(
                         .is_some_and(|c| c.mode() == CodecMode::Jpeg),
                 "Parallel media requires direct bounded JPEG"
             );
-            Some(parallel_media::Sender::open(&connection, bound.binding).await?)
+            Some(
+                parallel_media::Sender::open(&connection, bound.binding)
+                    .await
+                    .context("Host parallel media lane setup failed")?,
+            )
         } else {
             None
         };
@@ -424,10 +438,14 @@ async fn serve_media_connection<W: PacerWait>(
             }
             crate::native_peer::check(admission, &connection)?;
             if let Some(lane) = parallel.take() {
-                lane.finish()?;
+                lane.finish()
+                    .context("Host parallel media lane FIN failed")?;
             }
-            timeout(IO_LIMIT, tx.write_all(&[0; 4])).await??;
-            tx.finish()?;
+            timeout(IO_LIMIT, tx.write_all(&[0; 4]))
+                .await
+                .context("Host End write deadline exceeded")?
+                .context("Host End write failed")?;
+            tx.finish().context("Host control stream FIN failed")?;
             // All expected ACKs were consumed. Do not race the peer's QUIC close
             // against delivery of its send-side FIN. No further messages are handled.
             let _ = timeout(IO_LIMIT, connection.closed()).await;
