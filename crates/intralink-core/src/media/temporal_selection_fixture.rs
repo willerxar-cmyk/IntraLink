@@ -45,11 +45,13 @@ struct Content {
     total: u32,
 }
 
-#[derive(Clone, Copy, Debug)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 struct Measured {
     profile: Profile,
     generation: u64,
     observed_at: u64,
+    first_frame: u64,
+    source_digest: [u8; 32],
     frames: u32,
     payload_bytes: u64,
     psnr_milli_db: u32,
@@ -81,7 +83,10 @@ struct Gate {
     active: Mode,
     epoch: u32,
     last_generation: Option<u64>,
+    last_now: Option<u64>,
     last_observation: Option<u64>,
+    last_pair: Option<(Measured, Measured)>,
+    stopped: bool,
     streak: u8,
     offered: Option<Proposal>,
 }
@@ -114,7 +119,10 @@ impl Gate {
             active: Mode::Compact,
             epoch: 1,
             last_generation: None,
+            last_now: None,
             last_observation: None,
+            last_pair: None,
+            stopped: false,
             streak: 0,
             offered: None,
         })
@@ -126,6 +134,9 @@ impl Gate {
             && m.observed_at <= now
             && now - m.observed_at <= self.limits.fresh_for_records
             && m.frames > 0
+            && m.first_frame > 0
+            && m.first_frame.checked_add(u64::from(m.frames) - 1).is_some()
+            && m.source_digest != [0; 32]
             && m.payload_bytes > 0
             && m.payload_bytes <= self.limits.max_payload_bytes
             && m.psnr_milli_db >= self.limits.min_psnr_milli_db
@@ -136,8 +147,36 @@ impl Gate {
 
     fn reset_evidence(&mut self) {
         self.streak = 0;
-        self.last_observation = None;
+        self.last_pair = None;
         self.offered = None;
+        // A reset or generation change never clears the replay watermark.
+    }
+
+    fn stop_for_exact(&mut self) -> Decision {
+        self.reset_evidence();
+        self.stopped = self.active != Mode::Compact;
+        if self.stopped {
+            Decision::StopForBoundary(Mode::Compact)
+        } else {
+            Decision::Keep(Mode::Compact)
+        }
+    }
+
+    fn advance_clock(&mut self, now: u64) -> Result<()> {
+        if self.last_now.is_some_and(|last| now < last) {
+            self.stop_for_exact();
+            return Err("Local evidence clock moved backwards");
+        }
+        self.last_now = Some(now);
+        Ok(())
+    }
+
+    fn set_temporal_approval(&mut self, approved: bool) {
+        self.temporal_locally_approved = approved;
+        self.reset_evidence();
+        if !approved && self.active == Mode::Temporal {
+            self.stopped = true;
+        }
     }
 
     fn evaluate(
@@ -148,38 +187,56 @@ impl Gate {
         temporal: Option<Measured>,
     ) -> Result<Decision> {
         self.offered = None; // each proposal is tied to current evidence, never cached permission
-        ensure!(
-            content.generation > 0 && content.total > 0 && content.changed <= content.total,
-            "Invalid content sample"
-        );
+        self.advance_clock(now)?;
+        if self.stopped {
+            return Ok(Decision::StopForBoundary(Mode::Compact));
+        }
+        if content.generation == 0 || content.total == 0 || content.changed > content.total {
+            if self.active != Mode::Compact {
+                return Ok(self.stop_for_exact());
+            }
+            self.reset_evidence();
+            return Err("Invalid content sample");
+        }
         if self
             .last_generation
             .is_some_and(|generation| generation > content.generation)
         {
+            if self.active != Mode::Compact {
+                return Ok(self.stop_for_exact());
+            }
             self.reset_evidence();
             return Err("Stale content generation");
         }
         if self.last_generation != Some(content.generation) {
             self.reset_evidence();
             self.last_generation = Some(content.generation);
+            if self.active != Mode::Compact {
+                // A new scene cannot inherit the prior scene's active
+                // lossy authorization. Require a verified exact boundary.
+                return Ok(self.stop_for_exact());
+            }
         }
         let exact = content.exact_required
             || u64::from(content.changed) * 1000
                 <= u64::from(content.total) * u64::from(self.limits.max_sparse_per_mille);
         if exact {
-            self.reset_evidence();
-            return Ok(if self.active == Mode::Compact {
-                Decision::Keep(Mode::Compact)
-            } else {
-                Decision::StopForBoundary(Mode::Compact)
-            });
+            return Ok(self.stop_for_exact());
         }
 
-        let spatial = spatial.filter(|m| self.eligible(*m, content, now));
-        let temporal = temporal.filter(|m| self.eligible(*m, content, now));
+        let spatial = spatial.filter(|m| {
+            self.eligible(*m, content, now)
+                && self.last_observation.is_none_or(|old| m.observed_at >= old)
+        });
+        let temporal = temporal.filter(|m| {
+            self.eligible(*m, content, now)
+                && self.last_observation.is_none_or(|old| m.observed_at >= old)
+        });
         let pair = spatial.zip(temporal).filter(|(s, t)| {
             self.temporal_locally_approved
                 && s.frames == t.frames
+                && s.first_frame == t.first_frame
+                && s.source_digest == t.source_digest
                 && s.observed_at == t.observed_at
                 && t.psnr_milli_db
                     .saturating_add(self.limits.max_quality_loss_milli_db)
@@ -188,14 +245,18 @@ impl Gate {
                     <= u128::from(s.payload_bytes)
                         * u128::from(1000 - self.limits.min_savings_per_mille)
         });
-        if let Some((_, t)) = pair {
-            if self.last_observation.is_some_and(|old| t.observed_at < old) {
-                self.reset_evidence();
-                return Err("Out-of-order measurement");
-            }
-            if self.last_observation != Some(t.observed_at) {
+        if let Some((s, t)) = pair {
+            if self.last_observation == Some(t.observed_at) {
+                // Exact re-reading of a still-valid sample is allowed but
+                // neither it nor a changed sample at the same timestamp
+                // may grant an additional independent observation.
+                if self.last_pair != Some((s, t)) {
+                    return Ok(self.stop_for_exact());
+                }
+            } else {
                 self.streak = self.streak.saturating_add(1);
                 self.last_observation = Some(t.observed_at);
+                self.last_pair = Some((s, t));
             }
             if self.active == Mode::Temporal {
                 return Ok(Decision::Keep(Mode::Temporal));
@@ -213,15 +274,20 @@ impl Gate {
         } else {
             self.reset_evidence();
             if self.active == Mode::Temporal {
-                return Ok(Decision::StopForBoundary(Mode::Compact));
+                return Ok(self.stop_for_exact());
             }
         }
         if self.active == Mode::Spatial && spatial.is_none() {
-            return Ok(Decision::StopForBoundary(Mode::Compact));
+            return Ok(self.stop_for_exact());
         }
         if self.active == Mode::Compact
             && let Some(s) = spatial
         {
+            // A spatial-only offer must not be a replay of a previously
+            // invalidated measurement. Preserve the global watermark.
+            if self.last_observation.is_some_and(|old| s.observed_at < old) {
+                return Ok(Decision::Keep(Mode::Compact));
+            }
             let p = Proposal {
                 mode: Mode::Spatial,
                 generation: content.generation,
@@ -244,8 +310,11 @@ impl Gate {
         drained: bool,
         keyframe_validated: bool,
     ) -> Result<()> {
+        self.advance_clock(now)?;
         ensure!(
-            self.offered == Some(proposal)
+            !self.stopped
+                && (proposal.mode != Mode::Temporal || self.temporal_locally_approved)
+                && self.offered == Some(proposal)
                 && self.last_generation == Some(proposal.generation)
                 && now >= proposal.observed_at
                 && now <= proposal.valid_until
@@ -263,18 +332,22 @@ impl Gate {
 
     fn return_exact(
         &mut self,
+        now: u64,
         next_epoch: u32,
         drained: bool,
         keyframe_validated: bool,
     ) -> Result<()> {
+        self.advance_clock(now)?;
         ensure!(
-            self.active != Mode::Compact
+            self.stopped
+                && self.active != Mode::Compact
                 && self.epoch.checked_add(1) == Some(next_epoch)
                 && drained
                 && keyframe_validated,
             "Invalid exact boundary"
         );
         self.active = Mode::Compact;
+        self.stopped = false;
         self.epoch = next_epoch;
         self.reset_evidence();
         Ok(())
@@ -315,6 +388,8 @@ fn sample(now: u64, bytes: u64) -> Measured {
         profile: profile(),
         generation: 1,
         observed_at: now,
+        first_frame: now.saturating_mul(120).saturating_add(1),
+        source_digest: [u8::try_from(now % 255 + 1).unwrap(); 32],
         frames: 120,
         payload_bytes: bytes,
         psnr_milli_db: 30000,
@@ -386,7 +461,6 @@ fn independent_fresh_measurements_and_drained_epoch_gate_temporal() -> Result<()
     assert!(g.apply(p, 3, 3, false, true).is_err());
     assert!(g.apply(p, 3, 3, true, false).is_err());
     assert!(g.apply(p, 3, 4, true, true).is_err());
-    assert!(g.apply(p, 12, 3, true, true).is_err());
     g.apply(p, 3, 3, true, true)?;
     assert_eq!(
         g.evaluate(dense(), 4, Some(sample(4, 100)), Some(sample(4, 60)))?,
@@ -404,8 +478,8 @@ fn independent_fresh_measurements_and_drained_epoch_gate_temporal() -> Result<()
         )?,
         Decision::StopForBoundary(Mode::Compact)
     );
-    assert!(g.return_exact(4, false, true).is_err());
-    g.return_exact(4, true, true)?;
+    assert!(g.return_exact(5, 4, false, true).is_err());
+    g.return_exact(5, 4, true, true)?;
     assert_eq!(g.active, Mode::Compact);
     Ok(())
 }
@@ -466,5 +540,75 @@ fn invalid_local_limits_and_content_fail_closed() -> Result<()> {
         .is_err()
     );
     assert!(g.apply(p, 2, 2, true, true).is_err());
+    Ok(())
+}
+
+#[test]
+fn revoked_temporal_approval_requires_exact_boundary_even_with_fresh_samples() -> Result<()> {
+    let mut g = Gate::new(profile(), limits(), true)?;
+    let spatial = offer(g.evaluate(dense(), 1, Some(sample(1, 100)), Some(sample(1, 60)))?);
+    g.apply(spatial, 1, 2, true, true)?;
+    g.evaluate(dense(), 2, Some(sample(2, 100)), Some(sample(2, 60)))?;
+    let temporal = offer(g.evaluate(dense(), 3, Some(sample(3, 100)), Some(sample(3, 60)))?);
+    g.apply(temporal, 3, 3, true, true)?;
+    g.set_temporal_approval(false);
+    assert_eq!(
+        g.evaluate(dense(), 4, Some(sample(4, 100)), Some(sample(4, 60)))?,
+        Decision::StopForBoundary(Mode::Compact)
+    );
+    g.set_temporal_approval(true);
+    assert_eq!(
+        g.evaluate(dense(), 5, Some(sample(5, 100)), Some(sample(5, 60)))?,
+        Decision::StopForBoundary(Mode::Compact)
+    );
+    g.return_exact(5, 4, true, true)?;
+    assert_eq!(g.active, Mode::Compact);
+    Ok(())
+}
+
+#[test]
+fn replay_after_reset_and_mismatched_source_cannot_build_streak() -> Result<()> {
+    let mut g = Gate::new(profile(), limits(), true)?;
+    let p = offer(g.evaluate(dense(), 1, Some(sample(1, 100)), Some(sample(1, 60)))?);
+    g.apply(p, 1, 2, true, true)?;
+    let mut wrong = sample(2, 60);
+    wrong.source_digest = [99; 32];
+    assert_eq!(
+        g.evaluate(dense(), 2, Some(sample(2, 100)), Some(wrong))?,
+        Decision::Keep(Mode::Spatial)
+    );
+    assert_eq!(g.streak, 0);
+    // The watermark was not erased by the rejected evidence pair.
+    assert_eq!(
+        g.evaluate(dense(), 2, Some(sample(1, 100)), Some(sample(1, 60)))?,
+        Decision::StopForBoundary(Mode::Compact)
+    );
+    assert!(g.stopped);
+    g.return_exact(2, 3, true, true)?;
+    Ok(())
+}
+
+#[test]
+fn local_clock_and_generation_rollbacks_cannot_reauthorize_active_lossy_mode() -> Result<()> {
+    let mut g = Gate::new(profile(), limits(), true)?;
+    let p = offer(g.evaluate(dense(), 1, Some(sample(1, 100)), Some(sample(1, 60)))?);
+    g.apply(p, 1, 2, true, true)?;
+    assert!(g.evaluate(dense(), 0, None, None).is_err());
+    assert_eq!(
+        g.evaluate(dense(), 2, Some(sample(2, 100)), Some(sample(2, 60)))?,
+        Decision::StopForBoundary(Mode::Compact)
+    );
+    g.return_exact(2, 3, true, true)?;
+    let mut next = dense();
+    next.generation = 2;
+    let mut s = sample(3, 100);
+    s.generation = 2;
+    let p = offer(g.evaluate(next, 3, Some(s), None)?);
+    g.apply(p, 3, 4, true, true)?;
+    assert_eq!(
+        g.evaluate(dense(), 4, Some(sample(4, 100)), None)?,
+        Decision::StopForBoundary(Mode::Compact)
+    );
+    g.return_exact(4, 5, true, true)?;
     Ok(())
 }
