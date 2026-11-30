@@ -21,8 +21,90 @@ fn bits(count: usize) -> usize {
     }
 }
 
+// The probe is only a cost decision. Full membership is checked before
+// acceptance and the reference fallback always remains available.
+fn probe_two_color_pair(rgb: &[u8]) -> Option<([u8; 3], [u8; 3])> {
+    if rgb.len() < 96 {
+        return None;
+    }
+    let (pixels, _) = rgb.as_chunks::<3>();
+    let first = pixels[0];
+    let second = pixels[1..8].iter().copied().find(|&p| p != first)?;
+    pixels[2..16]
+        .iter()
+        .all(|&p| p == first || p == second)
+        .then_some((first, second))
+}
+
+fn init_two_color_palette(pixels: usize, first: [u8; 3], second: [u8; 3]) -> Palette {
+    let mut palette = Palette {
+        colors: [[0; 3]; MAX_COLORS],
+        indices: [0; MAX_PIXELS],
+        count: 2,
+        pixels,
+    };
+    palette.colors[0] = first;
+    palette.colors[1] = second;
+    palette
+}
+
+// Return the length of the exactly classified prefix. Failed groups are
+// never accepted; any speculative indices there are overwritten on fallback.
+#[inline(never)]
+fn classify_two_color_prefix(pixels: &[[u8; 3]], palette: &mut Palette) -> usize {
+    let first = palette.colors[0];
+    let second = palette.colors[1];
+    let mut processed = 0;
+    for (group, indices) in pixels.chunks(32).zip(palette.indices.chunks_mut(32)) {
+        let mut valid = true;
+        for (&pixel, index) in group.iter().zip(indices) {
+            let is_second = pixel == second;
+            valid &= (pixel == first) | is_second;
+            *index = u8::from(is_second);
+        }
+        if !valid {
+            break;
+        }
+        processed += group.len();
+    }
+    processed
+}
+
+#[inline(never)]
+fn build_staged_palette(rgb: &[u8]) -> Option<Palette> {
+    let Some((first, second)) = probe_two_color_pair(rgb) else {
+        return Palette::build_legacy(rgb);
+    };
+    let (pixels, _) = rgb.as_chunks::<3>();
+    let mut palette = init_two_color_palette(pixels.len(), first, second);
+    let processed = classify_two_color_prefix(pixels, &mut palette);
+    // The pair is established in the verified first 16 pixels even if
+    // the first complete group failed; its first-occurrence order is fixed.
+    for (i, &color) in pixels.iter().enumerate().skip(processed) {
+        let index = match palette.colors[..palette.count]
+            .iter()
+            .position(|entry| *entry == color)
+        {
+            Some(index) => index,
+            None if palette.count < MAX_COLORS => {
+                let index = palette.count;
+                palette.colors[index] = color;
+                palette.count += 1;
+                index
+            }
+            None => return None,
+        };
+        palette.indices[i] = index as u8;
+    }
+    Some(palette)
+}
+
 impl Palette {
     fn build(rgb: &[u8]) -> Option<Self> {
+        build_staged_palette(rgb)
+    }
+
+    fn build_legacy(rgb: &[u8]) -> Option<Self> {
         // Only probe long, alternating prefixes. Other palettes retain the
         // general builder. A later third color falls back without publishing.
         if rgb.len() >= 96 {

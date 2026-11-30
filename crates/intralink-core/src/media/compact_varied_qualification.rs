@@ -494,3 +494,6 @@ fn compact_varied_encoder_ab() {
         );
     }
 }
+
+#[path = "compact_staged_qualification.rs"]
+mod staged_qualification;
