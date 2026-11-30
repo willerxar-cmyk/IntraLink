@@ -1,0 +1,42 @@
+# Desktop LAN, high-fidelity temporal codec and v15 qualification — 2026-11-30
+
+Scope: qualification/tile-recycle-20261130 only. Permanent Windows main unchanged at 47823624a906719ce049e00065ad2f95502223fa with existing dirty crates/intralink-core/src/media/compact.rs. Qualification worktree D:/IntraLink-tile-recycle-qualification-20261130. Initial published e046eee4934e905719401cdca04c6d665fa7181d; prior functional 434ae9ec7bfd8ead0f9930f4c5878f7e5d336deb.
+Read full initial continuation prompt and benchmark, and relevant latest HANDOFF sections; full 2045-line historical HANDOFF semantic review was not completed. Final benchmark coverage completed during the round. Do not represent it as full pre-edit HANDOFF review.
+Published normal fast-forward commits:
+6586cccaeb9d9aa4ee988a5d2348b398067b74de — feature-gated presentation geometry setup.
+1cd5beac5a4db5a29a6bd619449cec12caf29a6d — stage-specific QUIC errors, independent surface regression, opt-in v15 SendWindow.
+831903531907069835c2f58117dedbced2be98cf — external H264 matrix with raw JSON.
+No wire/ALPN/default codec or network configuration changes; no release promotion or new production binary.
+
+## Regression gates
+Rust 1.96.0.
+Windows i9: fmt; strict Clippy desktop-preview and combined WGC/JPEG-parallel/input; scalar desktop tests (PID21760 exit 0 on feature fix). Full core final source PID15224: 156 passed, 1 ignored, 0 failed, exit0. Final fmt/strict core+transport Clippy and full transport lan-fixture PID23716 exit0 (122.42s): 156 unit + 7 binding + 2 dual capability + 3 multi host = 168 passed, 1 ignored, 0 failed. Three v15 tests included. Targeted PID28548 strict transport Clippy and v15 tests exit0 (30.31s).
+Linux pinned sysroot fast-forward to 831903531907069835c2f58117dedbced2be98cf: PID907942 exit0 (190.72s), 156 core + 168 transport tests passed, one ignored per suite. Both platforms core+transport = 648 ordinary test executions, 0 failed; no double count of targeted tests. New eight-surface test validates pixel equality and retained snapshots across density transitions in eight independent 540p logical surfaces; not eight simultaneous physical UI windows. No new sustained native benchmark or candidate binary in this round.
+Hosted CI 46391811320 failed at initial head due unused dimensions on non-input compile variants. New Rust checks workflow dispatched for 8319035, run 46406208763, observed queued; not claimed green.
+
+## Physical LAN
+Windows i9 DESKTOP-54A9GFC Wi-Fi 192.168.1.134; Linux ProLiant eno3 192.168.1.152. Explicit peer pin exchange, fresh identities, generated probe only, no private capture. Windows base -> Linux host: Windows PID24364 exited 1 "Probe controller QUIC handshake deadline exceeded" (24.55s); Linux PID906576 exited 1 "No incoming connection before deadline" (39.32s). Reverse Linux base -> Windows host: Linux PID907356 exited 1 "deadline has elapsed" (24.95s, initial Linux source); Windows PID20296 exited 1 "No incoming connection before deadline" (40.02s). No media delivered.
+Independent direct Python UDP control, same endpoint port 45952, 18 seconds, exact synthetic payload and source match:
+Windows PID15864: sent=36 received=0, exit0 (18.42s).
+Linux PID910096: sent=36 received=0, exit0 (18.11s).
+Read-only neighbor and ping observations: Windows Wi-Fi 192.168.1.152 Unreachable; ping sent2 received0. Linux 192.168.1.134 dev eno3 FAILED; ping sent2 received0; route lookup direct eno3 src 192.168.1.152. These establish a reachability/neighbor-resolution failure in the observed path independent of the application's QUIC/media implementation. Exact cause (AP/client isolation, VLAN, firewall, interface, etc.) not proven. No firewall/router/routes/privilege settings modified. Do not claim LAN fixed.
+Next verify physical LAN segment/neighbor path with owner, then repeat authenticated minimal probe in both directions; only then full physical benchmark.
+
+## External H264 fidelity
+RTX3090 second Windows machine, separate subnet; FFmpeg 8.1.1 full build, NumPy 2.4.4. tools/temporal_dense_compare.py --high-fidelity. PID12708 exit0 77.74s. 60 generated 1920x1080 RGB frames at nominal 60fps, matching four historical phase digests; 1 I, 59 P, no B verified for successful profiles. No network, desktop capture, presentation or product codec implementation.
+encoder/pixfmt/nominal Mbps/payload bytes/RGB PSNR dB/RGB MAE:
+h264_nvenc 420 32 4272225 21.811272 11.579510
+libx264    420 32 4198728 20.749997 13.310601
+h264_nvenc 444 16 9529477 20.836858 15.435782
+libx264    444 16 2067963 15.461904 28.571928
+h264_nvenc 444 32 9672704 21.480951 14.530391
+libx264    444 32 4206983 16.789125 23.692476
+h264_nvenc 444 64 10200014 22.378466 12.659575
+libx264    444 64 8443201 19.839715 15.754269
+Historical same generated dense source JPEG Q75 31034970 bytes, PSNR 29.422. None of the new profiles matched JPEG RGB fidelity. NVENC 444 payloads exceed requested nominal rate for 16M and 32M (approximately 76.24 and 77.38 Mbit/s actual one-second payload; 64M profile ~81.6 Mbit/s). These are not equal-bitrate comparisons; no default changes. Raw JSON benchmarks/temporal-dense-hifi-20261130.json SHA256 CF6985B2F45B6F6B52D4C87DFCB6B65E4CD94CA5F81633789C6F55D3410769AE matched both Windows machines. Includes options, probe, channel metrics, payloads, encode/decode wall time. No claim of sustained end-to-end 1080p60.
+
+## Recovery v15
+Feature lan-fixture only; SendWindow + Repair module, local authority model, existing v5 receiver Window interoperability tested at model level. Retained immutable boxed payload; bounded global credit and bytes; one selective repair per record using secondary-mask subset; irrevocable lane retirement; ordered ACK releases once; deadlines and epoch/keyframe barrier; invalid controls fail closed. No new ALPN, wire messages, production sender/receiver integration or real multichannel v15 proof.
+Tests: exact_repair_with_existing_receiver_and_epoch_barrier; global_record_and_byte_credits_and_immutable_assignments; invalid_remote_control_expiry_and_stop_are_terminal. All three on Windows/Linux.
+No usable autonomous agent tool. Attempts to run Codex CLI read-only delegated tasks with gpt-6.2-astra and gpt-5.4 rejected unsupported model; Claude CLI OAuth expired. Three devices used for real parallel work; zero completed autonomous subagent tasks.
+Remaining: diagnose and restore physical LAN, complete physical surfaces/GUI qualification, improve codec quality at measured bitrates, review and implement opt-in v15 wire and fault tests, sustained end-to-end 1200+ records at 1080p60, hosted CI completion, Release builds. Keep main and existing candidates untouched.
