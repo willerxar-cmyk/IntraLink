@@ -2,6 +2,9 @@
 //! Generated-only, independent test ALPN; not independent NICs or product media.
 use super::*;
 
+#[path = "recovery_v15_async_striped.rs"]
+mod async_striped;
+
 const STEADY: SessionProfile = SessionProfile {
     alpn: b"intralink/test/recovery-v15-steady-striped/1",
     id: 0x1526,
