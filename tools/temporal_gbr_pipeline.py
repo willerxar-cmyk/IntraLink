@@ -8,6 +8,7 @@ GBR planes and compares every packed byte. Not a native display or network
 benchmark, and never accepts externally provided media.
 """
 import argparse
+from contextlib import nullcontext
 import hashlib
 import json
 import math
@@ -26,6 +27,7 @@ FRAME_BYTES = PIXELS * 3
 TIMEOUT = 300
 LOG_CAP = 16384
 RELAY_MODES = ("buffered", "available")
+SINK_MODES = ("file", "discard", "digest")
 DECODERS = {"cpu": ("hevc", "gbrp"), "cuvid": ("hevc_cuvid", "yuv444p")}
 
 
@@ -103,8 +105,10 @@ def relay_chunks(stream, mode):
         yield chunk
 
 
-def run_pipeline(ffmpeg, source, encoded, packed_path, frames, qp, decoder, relay_mode):
-    errors, arrivals, pack_ms = [], [], []
+def run_pipeline(ffmpeg, source, encoded, packed_path, frames, qp, decoder, relay_mode, sink_mode="file"):
+    if sink_mode not in SINK_MODES:
+        raise ValueError("Invalid packed RGB sink")
+    errors, arrivals, pack_ms, timed_digests = [], [], [], []
     logs = [bytearray(), bytearray()]
     children, workers = [], []
     start = time.perf_counter()
@@ -117,7 +121,8 @@ def run_pipeline(ffmpeg, source, encoded, packed_path, frames, qp, decoder, rela
                                stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
         children.append(enc)
         assert enc.stdout and enc.stderr and dec.stdin and dec.stdout and dec.stderr
-        with encoded.open("xb") as bitstream, packed_path.open("xb") as packed_file:
+        sink = packed_path.open("xb") if sink_mode == "file" else nullcontext(None)
+        with encoded.open("xb") as bitstream, sink as packed_file:
             def relay():
                 total = 0
                 try:
@@ -146,7 +151,10 @@ def run_pipeline(ffmpeg, source, encoded, packed_path, frames, qp, decoder, rela
                         before = time.perf_counter()
                         pack_gbr(raw, packed, PIXELS)
                         pack_ms.append((time.perf_counter() - before) * 1000)
-                        packed_file.write(packed)
+                        if packed_file is not None:
+                            packed_file.write(packed)
+                        elif sink_mode == "digest":
+                            timed_digests.append(hashlib.sha256(packed).hexdigest())
                         arrivals.append(time.perf_counter() - start)
                     if dec.stdout.read(1):
                         raise ValueError("Unexpected trailing decoded bytes")
@@ -176,16 +184,26 @@ def run_pipeline(ffmpeg, source, encoded, packed_path, frames, qp, decoder, rela
                                    + b"\n".join(logs).decode("utf-8", errors="replace"))
             if time.perf_counter() >= deadline:
                 raise RuntimeError("Generated pipeline deadline exceeded")
-            packed_file.flush()
+            if packed_file is not None:
+                packed_file.flush()
     finally:
         for child in children:
             if child.poll() is None:
                 child.kill()
                 child.wait(timeout=10)
     elapsed = time.perf_counter() - start
-    if len(arrivals) != frames or packed_path.stat().st_size != frames * FRAME_BYTES:
+    if len(arrivals) != frames:
+        raise ValueError("Incorrect decoded frame count")
+    if sink_mode == "file" and packed_path.stat().st_size != frames * FRAME_BYTES:
         raise ValueError("Incorrect decoded extent")
+    if sink_mode != "file" and packed_path.exists():
+        raise ValueError("Unexpected packed file for bounded memory sink")
+    if sink_mode == "digest" and len(timed_digests) != frames:
+        raise ValueError("Incorrect timed digest count")
     return {"wall_ms": round(elapsed * 1000, 3), "fps": round(frames / elapsed, 3),
+            "sink_mode": sink_mode, "timed_packed_bytes": frames * FRAME_BYTES,
+            "packed_file_bytes": frames * FRAME_BYTES if sink_mode == "file" else 0,
+            "timed_frame_sha256": timed_digests,
             "first_packed_ms": round(arrivals[0] * 1000, 3),
             "pack_p50_ms": round(percentile(pack_ms, 50), 3),
             "pack_p95_ms": round(percentile(pack_ms, 95), 3),
@@ -243,6 +261,79 @@ def verify_cpu(ffmpeg, encoded, packed_path, frames):
             "packed_frame_sha256": digests, "verification_ms": round((time.perf_counter()-start)*1000,3)}
 
 
+def verify_redecode(ffmpeg, encoded, decoder, frames, timed_digests):
+    """Independent byte parity of two explicit re-decodes, with fixed frame buffers.
+
+    For discard mode this proves the independent replay, not the contents of
+    the earlier timed output. Digest mode additionally compares each timed
+    output hash against the CPU reference. No decoded frame files are created.
+    """
+    start = time.perf_counter()
+    children, workers, errors, digests = [], [], [], []
+    logs = [bytearray(), bytearray()]
+    try:
+        for index, name in enumerate(("cpu", decoder)):
+            child = subprocess.Popen(decoder_command(ffmpeg, name, encoded),
+                                     stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
+                                     stderr=subprocess.PIPE)
+            children.append(child)
+            assert child.stdout and child.stderr
+            worker = threading.Thread(target=drain_log, args=(child.stderr, logs[index]))
+            worker.start()
+            workers.append(worker)
+
+        def compare():
+            raw = [bytearray(FRAME_BYTES), bytearray(FRAME_BYTES)]
+            packed = [bytearray(FRAME_BYTES), bytearray(FRAME_BYTES)]
+            try:
+                for index in range(frames):
+                    for i, child in enumerate(children):
+                        if not read_frame(child.stdout, raw[i]):
+                            raise ValueError("Missing replay frame")
+                        pack_gbr(raw[i], packed[i], PIXELS)
+                    if packed[0] != packed[1]:
+                        raise ValueError(f"Replay packed RGB mismatch at frame {index}")
+                    digests.append(hashlib.sha256(packed[0]).hexdigest())
+                if any(child.stdout.read(1) for child in children):
+                    raise ValueError("Unexpected replay tail")
+            except (OSError, ValueError, RuntimeError) as error:
+                errors.append(str(error))
+        worker = threading.Thread(target=compare)
+        worker.start()
+        workers.append(worker)
+        while any(child.poll() is None for child in children) or any(t.is_alive() for t in workers):
+            if errors or time.perf_counter() - start >= TIMEOUT:
+                for child in children:
+                    if child.poll() is None:
+                        child.kill()
+                break
+            time.sleep(0.005)
+        for child in children:
+            child.wait(timeout=10)
+        for worker in workers:
+            worker.join(timeout=10)
+        if (errors or any(t.is_alive() for t in workers)
+                or any(c.returncode != 0 for c in children) or len(digests) != frames):
+            raise RuntimeError(f"Replay verification failed: {errors}, codes={[c.returncode for c in children]}")
+        if time.perf_counter() - start >= TIMEOUT:
+            raise RuntimeError("Replay verification deadline exceeded")
+        if timed_digests and timed_digests != digests:
+            raise ValueError("Timed packed frame SHA256 differs from replay reference")
+    finally:
+        for child in children:
+            if child.poll() is None:
+                child.kill()
+                child.wait(timeout=10)
+        for worker in workers:
+            if worker.is_alive():
+                worker.join(timeout=10)
+    return {"exact_packed_cpu_parity": True, "verified_frames": len(digests),
+            "verification_scope": "independent replay exact packed bytes",
+            "timed_output_hash_parity": bool(timed_digests),
+            "packed_frame_sha256": digests,
+            "verification_ms": round((time.perf_counter()-start)*1000,3)}
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--frames", type=int, choices=(120, 1200), default=120)
@@ -250,6 +341,7 @@ def main():
     parser.add_argument("--decoder", choices=tuple(DECODERS), action="append")
     parser.add_argument("--qp", type=int, choices=fixture.QPS, default=28)
     parser.add_argument("--relay-mode", choices=RELAY_MODES, default="buffered")
+    parser.add_argument("--sink", choices=SINK_MODES, default="file")
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args()
     if args.output.exists() or not args.output.parent.is_dir():
@@ -257,7 +349,7 @@ def main():
     ffmpeg, ffprobe = shutil.which("ffmpeg"), shutil.which("ffprobe")
     if not ffmpeg or not ffprobe or fixture.np is None:
         parser.error("Existing FFmpeg, FFprobe and NumPy required")
-    if shutil.disk_usage(tempfile.gettempdir()).free < args.frames * FRAME_BYTES * 3 + 1024**3:
+    if shutil.disk_usage(tempfile.gettempdir()).free < args.frames * FRAME_BYTES * (3 if args.sink == "file" else 2) + 1024**3:
         parser.error("Insufficient bounded temporary disk budget")
     with tempfile.TemporaryDirectory(prefix="intralink-gbr-pipeline-") as directory:
         root = Path(directory)
@@ -270,14 +362,19 @@ def main():
             row = {"decoder": decoder, "plane_label": DECODERS[decoder][1], "qp": args.qp}
             stage = "pipeline"
             try:
-                row.update(run_pipeline(ffmpeg, source, encoded, packed, args.frames, args.qp, decoder, args.relay_mode))
+                row.update(run_pipeline(ffmpeg, source, encoded, packed, args.frames, args.qp, decoder, args.relay_mode, args.sink))
                 stage = "probe"
                 stream, packets = fixture.probe_hevc(ffprobe, encoded, args.frames)
                 row.update(stream=stream, payload_bytes=sum(packets))
                 with encoded.open("rb") as file:
                     row["encoded_sha256"] = hashlib.file_digest(file, "sha256").hexdigest()
                 stage = "verification"
-                row.update(verify_cpu(ffmpeg, encoded, packed, args.frames))
+                timed_digests = row.pop("timed_frame_sha256")
+                if args.sink == "file":
+                    row.update(verify_cpu(ffmpeg, encoded, packed, args.frames))
+                    row["verification_scope"] = "timed packed file exact bytes"
+                else:
+                    row.update(verify_redecode(ffmpeg, encoded, decoder, args.frames, timed_digests))
                 row["status"] = "ok"
             except (OSError, ValueError, RuntimeError, KeyError, subprocess.SubprocessError) as error:
                 row.update(status="failed", failed_stage=stage, error=str(error)[:LOG_CAP])
@@ -285,15 +382,15 @@ def main():
                 encoded.unlink(missing_ok=True)
                 packed.unlink(missing_ok=True)
             rows.append(row)
-        report = {"scope": "generated local NVENC encode + explicit host-output decoder + GBR interleave + packed RGB file write; separate CPU byte parity; no network or presentation",
+        report = {"scope": "generated local NVENC encode + explicit host-output decoder + GBR interleave + selected sink; independent CPU verification; no network or presentation",
                   "frames": args.frames, "width": WIDTH, "height": HEIGHT, "workload": args.workload,
-                  "relay_mode": args.relay_mode,
+                  "relay_mode": args.relay_mode, "sink_mode": args.sink,
                   "source_frame_sha256": source_digests, "results": rows}
     with args.output.open("x", encoding="utf-8", newline="\n") as out:
         json.dump(report, out, indent=2, allow_nan=False)
         out.write("\n")
     for row in rows:
-        print(json.dumps({k:v for k,v in row.items() if k not in ("arrival_ms", "packed_frame_sha256")}))
+        print(json.dumps({k:v for k,v in row.items() if k not in ("arrival_ms", "packed_frame_sha256", "timed_frame_sha256")}))
     return 0 if all(row["status"] == "ok" for row in rows) else 1
 
 

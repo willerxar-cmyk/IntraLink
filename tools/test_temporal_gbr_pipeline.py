@@ -43,6 +43,11 @@ class PipelineTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             list(pipeline.relay_chunks(io.BytesIO(data), "invalid"))
 
+    def test_invalid_sink_rejected_before_starting_any_process(self):
+        with self.assertRaises(ValueError):
+            pipeline.run_pipeline("never-execute", None, None, None, 120, 28,
+                                  "cpu", "available", "unknown")
+
     def test_explicit_decoders_no_automatic_color_conversion(self):
         for name, fmt in (("cpu", "gbrp"), ("cuvid", "yuv444p")):
             args = pipeline.decoder_command("ffmpeg", name, "pipe:0")
