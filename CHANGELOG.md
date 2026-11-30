@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased - Specialize Compact palette decoding and compare ordered codecs
+
+- Specialize validated 1/2/4-bit palette indices without changing the wire or exact decoded pixels.
+- Add generated ordered Compact/Tiles/JPEG v13 and JPEG v14 diagnostic plans with exact per-record reference fingerprints, source fidelity metrics and separate real LAN/loopback modes.
+
 ## Unreleased - Explicit adaptive v14 local credit admission
 
 - Add opt-in adaptive credit admission for direct bound v14 JPEG CLIENTs on Windows/X11, retaining the original ordered ledger, reviewed maximum, byte reservation, decode fence and fixed defaults.

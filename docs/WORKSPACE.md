@@ -221,3 +221,18 @@ capture lease, stop and join behavior remain. A local reduction never
 invalidates previously sent records or causes speculative ACKs.
 Direct screen transport selection is separated from native capture
 and input ownership to keep modules small.
+
+## Compact palette validation and unpacking
+
+Compact retains the same palette wire format, exact RGB values, and
+whole-record validation before mutation. Full palettes of 2, 4, or 16
+colors cannot encode an out-of-range index; unused low padding bits are
+still checked. Three-color palettes reject any packed 0b11 index by a
+byte mask; 5..15-color palettes check both nibbles. Zero padding is legal
+and separately enforced. Decoding uses fixed 1/2/4-bit groups and the
+validated partial final byte. No unsafe code, new wire mode, quality
+change or allocation. A regression enumerates all byte values for
+each palette cardinality and each partial tail, checking decoded pixels
+and exact validation against a scalar reference. The isolated
+tools/compact_palette_compare.rs reproducer measures validation plus
+unpack, not complete desktop performance.

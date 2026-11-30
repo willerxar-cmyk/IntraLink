@@ -745,3 +745,6 @@ fn lan_public_card_pins_distinct_protocol_identities_and_exact_route() -> Result
     assert!(validate_peer(&settings, local, &peer).is_err());
     Ok(())
 }
+
+#[path = "codec_temporal_lan.rs"]
+mod temporal_codec;

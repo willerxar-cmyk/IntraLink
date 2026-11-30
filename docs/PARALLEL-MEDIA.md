@@ -264,3 +264,39 @@ These thresholds are conservative experimental defaults for this
 opt-in local mode, not a general network model. Validate before any
 promotion. A short session can stay at two with zero adjustments;
 this is expected if there is no sufficient growth evidence.
+
+## Ordered mixed-codec comparative diagnostic
+
+The ignored Release diagnostics bound_temporal_codec_lan_comparison
+and bound_temporal_codec_loopback_comparison exercise the actual bound
+v13 JPEG, Tiles and Compact profiles, and v14 JPEG. All use the same
+1080p60 ceiling, quality75, fixed eight-record window and same host
+pacing within a direction. Three generated workloads: static document,
+small moving overlay on that document, and dense full-scene variation
+with an invariant central marker. Each mode uses its own real stateful
+Encoder for a complete 60-record plan. Never repeat a delta independently
+of its preceding ordered state. Two reversed repetitions per workload,
+24 cases and 1440 records per direction. Encoder/decode preparation is
+measured separately from preencoded transport. Static repeats are paced
+by the actual idle CapturePacer; record cadence is not changed FPS.
+
+The per-plan dictionary deduplicates identical payload/reference pairs;
+the ordered plan is bounded to 60 records and at most 128 MiB unique
+payloads. A public card includes lengths, tags and full decoded canvas
+fingerprints plus the exact ordered reference indices; each card is
+bounded to 128 KiB. These noncryptographic hashes only check generated
+fixture integrity; pinned ephemeral QUIC identities authenticate peers.
+All changed frames check sequence, config, binding, payload length/tag,
+first payload fingerprint, repeated byte identity, full decoded canvas
+fingerprint, and retained snapshot samples before ACK. Actual decoder
+and surface update paths distinguish keyframes and ordered deltas.
+The repeat observer records a diagnostic mismatch and fails before the
+next changed ACK or at End; the transport itself rejects illegal
+repeat records. The observer does not grant new permission.
+
+No personal native capture or input. Two independent ephemeral
+identities per ALPN on each role. Physical LAN requires the same
+explicit private routes and paired out-of-band public cards as the
+earlier JPEG diagnostic. Loopback is separate; both roles share one
+process (CPU/RSS overlap), with no physical network claim. Do not
+interpret the preencoded comparison as an end-to-end capture pipeline.

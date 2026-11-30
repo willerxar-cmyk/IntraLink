@@ -230,3 +230,24 @@ Existing per-case host and viewer telemetry, byte/sequence validation,
 CPU/RSS and complete-second reporting remain. Compare same direction,
 workload and pacing; no native capture/presentation or claim about
 general Internet performance. Both sides must use matching fresh cards.
+
+## Ordered codec comparison metrics
+
+CODEC_PLAN reports counts of JPEG, tile, lossless keyframe and repeat
+records, logical payload bytes, deduplicated dictionary storage,
+production encode and changed-decode p50/p95/p99/max, exact source
+record count, maximum per-record RGB MAE and aggregate source PSNR.
+The source is deterministic and generated. Full decoded fingerprints
+validate the expected ordered codec reconstruction, not identity of
+lossy JPEG to the source. Exact lossless chains must have zero source
+error. JPEG and tile-after-JPEG chains report their measured error.
+
+CODEC_LAN_HOST/VIEWER labels include scope, mode, protocol, workload
+and trial. Host uses existing observed receipt/RTT/peak/packet counters.
+Viewer reports total record rate (including repeats), changed-frame
+rate and active record cadence, complete seconds of both counts,
+local decode times, CPU and sampled RSS. Hash and fixture verification
+are additional diagnostic work outside the local decoder timing and
+before ACK; measurements are not native presentation. For loopback,
+process CPU/RSS overlap and host and viewer run within one runtime.
+For physical LAN do not subtract clocks across machines.

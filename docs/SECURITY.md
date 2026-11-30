@@ -871,3 +871,14 @@ Background, invalid timing, and missing/changed path evidence cannot
 grant more credit. The policy never decides routes, input permission,
 lease extension, codec integrity, ACK validity or fail-open fallback.
 The original default and explicit fixed windows remain available.
+
+## Compact and ordered diagnostic boundaries
+
+Compact byte-wise palette validation is equivalent to the scalar
+index rule, retains exact padding checks, and finishes whole-record
+validation before mutation. No unchecked indexing or unvalidated
+decode. The mixed-codec fixture uses explicit pinned ephemeral peers,
+distinct protocol identities, bounded public cards/dictionaries and
+approved mode/geometry. Expected decoded fingerprints and payload
+references are diagnostic checks only, not authentication. No remote
+route, user vault, native input/capture or new production capability.

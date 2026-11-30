@@ -1015,3 +1015,34 @@ QUIC deltas, actual adaptation counts, CPU/RSS and decoder stage
 timings. Do not require a policy increase where the observed workload
 does not justify it. Preserve raw results and do not infer sustained
 60 FPS or superiority from generated JPEGs.
+
+## Mixed-codec comparison and palette A/B
+
+Run cargo test --locked -p intralink-core media:: and strict Clippy.
+For the isolated palette operation, copy the exact before/after
+compact.rs modules to before.rs and after.rs in a new scratch directory,
+copy tools/compact_palette_compare.rs as compare.rs, compile with
+rustc --edition=2024 -O -D warnings compare.rs, and run compare.
+It measures 30000 validation+decode operations per trial, six palette
+cardinalities, three alternating repetitions per implementation.
+Require exact encoded bytes and every output pixel equality.
+
+Run the normal ordered_codec_plan_rejects_invalid_references_and_repeat_state
+test. The ignored Release bound_temporal_codec_loopback_comparison
+uses the actual v13/v14 QUIC transport in a single process. Require
+CODEC_LOOPBACK_PASS cases=24 records=1440; no physical-LAN claim.
+The ignored bound_temporal_codec_lan_comparison uses existing explicit
+INTRALINK_LAN_ROLE/LOCAL/REMOTE/PORT/PRECISE/DIR configuration; do not set
+INTRALINK_LAN_ADAPTIVE_COMPARISON=1. Start both roles with fresh absolute
+scratch directories, transfer exact verified ready.json cards atomically
+to peer.json. Cards have version=1 and a bounded ordered plan dictionary.
+Confirm 24 matching cases, 1440 ordered records and reconciled byte
+counts per direction. Do not modify firewall/routing or reuse stale
+cards. Preserve previous fixed JPEG comparison diagnostics.
+
+External hardware capability checks may use already-installed FFmpeg
+on an authorized device and generated testsrc2 only, separate from
+IntraLink's native H264 diagnostic. A successful NVENC/x264 encode and
+full decode is external codec capability, not native integration or
+sustained physical KVM qualification. Do not compare unlike workloads
+to claim codec superiority.
