@@ -3,6 +3,10 @@
 use super::*;
 use iroh::{EndpointAddr, EndpointId, SecretKey};
 
+#[path = "recovery_v15_admission_adversary.rs"]
+mod admission;
+use admission::{HandshakeAttack, hostile_handshake};
+
 const RAW_PROFILE: u32 = 0x152c;
 const RAW_STOP: u32 = 0x1530;
 const RAW_F: usize = 32768;
@@ -252,6 +256,8 @@ enum FeedbackAttack {
     WrongEpoch,
     DuplicateRepair,
     RepeatedRetirement,
+    RepairBeforeRetirement,
+    StopWithoutRetirement,
 }
 async fn hostile_receiver(
     conn: &Connection,
@@ -267,6 +273,9 @@ async fn hostile_receiver(
             p.tx.write_all(&retirement(p.session, 1)).await?;
         }
         FeedbackAttack::WrongReceipt => p.receipt(2).await?,
+        FeedbackAttack::RepairBeforeRetirement => {
+            p.tx.write_all(&control(p.session, 4, 1, 1)).await?;
+        }
         FeedbackAttack::PartialReceipt => {
             p.tx.write_all(&control(p.session, 3, 1, 0)[..17]).await?;
             p.tx.finish()?;
@@ -291,6 +300,10 @@ async fn hostile_receiver(
                 if oldest < 8 {
                     p.receipt(oldest).await?;
                 }
+            }
+            if attack == FeedbackAttack::StopWithoutRetirement {
+                conn.closed().await;
+                return Ok(());
             }
             let mut retire = retirement(p.session, 8);
             match attack {
@@ -341,6 +354,8 @@ enum DataAttack {
     PartialSecondaryPayload,
     WrongRetirementEcho,
     WrongRepairPayload,
+    SilentRepair,
+    PrimaryResetOutstanding,
 }
 async fn hostile_sender(
     conn: &Connection,
@@ -363,7 +378,9 @@ async fn hostile_sender(
         let mut next = 2;
         if matches!(
             attack,
-            DataAttack::WrongRetirementEcho | DataAttack::WrongRepairPayload
+            DataAttack::WrongRetirementEcho
+                | DataAttack::WrongRepairPayload
+                | DataAttack::SilentRepair
         ) {
             for oldest in 2..=8 {
                 while next < oldest + 4 {
@@ -388,18 +405,29 @@ async fn hostile_sender(
                 echo[8] ^= 1;
             }
             p.tx.write_all(&echo).await?;
-            if attack == DataAttack::WrongRepairPayload {
+            if matches!(
+                attack,
+                DataAttack::WrongRepairPayload | DataAttack::SilentRepair
+            ) {
                 read_eq(&mut p.rx, control(p.session, 4, 8, 1)).await?;
-                p.tx.write_all(&header(p.session, 8, 0)).await?;
-                let mut bad = data(8, 0);
-                bad[0] ^= 1;
-                p.tx.write_all(&bad).await?;
+                if attack == DataAttack::WrongRepairPayload {
+                    p.tx.write_all(&header(p.session, 8, 0)).await?;
+                    let mut bad = data(8, 0);
+                    bad[0] ^= 1;
+                    p.tx.write_all(&bad).await?;
+                }
             }
         } else {
             for seq in 2..=5 {
                 p.write_primary(seq).await?;
             }
             match attack {
+                DataAttack::PrimaryResetOutstanding => {
+                    write_data(&mut p.secondary_tx, p.session, 3, 1).await?;
+                    write_data(&mut p.secondary_tx, p.session, 2, 0).await?;
+                    read_eq(&mut p.rx, control(p.session, 3, 2, 0)).await?;
+                    p.tx.reset(19u32.into())?;
+                }
                 DataAttack::WrongSecondaryIndex => {
                     p.secondary_tx.write_all(&header(p.session, 3, 0)).await?
                 }
@@ -425,6 +453,7 @@ async fn hostile_sender(
 enum Attack {
     Feedback(FeedbackAttack),
     Data(DataAttack),
+    Handshake(HandshakeAttack),
 }
 
 async fn run(attack: Attack) -> Result<(anyhow::Error, Proof)> {
@@ -481,10 +510,19 @@ async fn run(attack: Attack) -> Result<(anyhow::Error, Proof)> {
                     hostile_receiver(&inc, host.id(), client.id(), a)
                 )
             ),
+            Attack::Handshake(a) => tokio::join!(
+                receiver(receive, ReceiverAction::None, &mut proof),
+                timeout_at(
+                    deadline + LIFE,
+                    hostile_handshake(&out, client.id(), host.id(), a)
+                )
+            ),
             Attack::Data(a) => {
                 let action = if matches!(
                     a,
-                    DataAttack::WrongRetirementEcho | DataAttack::WrongRepairPayload
+                    DataAttack::WrongRetirementEcho
+                        | DataAttack::WrongRepairPayload
+                        | DataAttack::SilentRepair
                 ) {
                     ReceiverAction::StopAt(9)
                 } else {
@@ -528,6 +566,8 @@ async fn async_striped_independent_receiver_rejects_hostile_feedback() -> Result
         FeedbackAttack::WrongEpoch,
         FeedbackAttack::DuplicateRepair,
         FeedbackAttack::RepeatedRetirement,
+        FeedbackAttack::RepairBeforeRetirement,
+        FeedbackAttack::StopWithoutRetirement,
     ] {
         let (error, p) = run(Attack::Feedback(attack)).await?;
         let message = format!("{error:#}");
@@ -556,13 +596,25 @@ async fn async_striped_independent_receiver_rejects_hostile_feedback() -> Result
                 message.contains("Unexpected or repeated asynchronous retirement"),
                 "{message}"
             ),
-            FeedbackAttack::SilentReceipt => assert!(message.contains("deadline"), "{message}"),
+            FeedbackAttack::RepairBeforeRetirement => assert!(
+                message.contains("Wrong asynchronous selective repair request"),
+                "{message}"
+            ),
+            FeedbackAttack::SilentReceipt | FeedbackAttack::StopWithoutRetirement => {
+                assert!(message.contains("deadline"), "{message}")
+            }
             FeedbackAttack::PartialReceipt => assert!(
                 message.contains("early")
                     || message.contains("finished")
                     || message.contains("end of stream"),
                 "{message}"
             ),
+        }
+        if attack == FeedbackAttack::StopWithoutRetirement {
+            assert!(
+                p.peer_stop_observed,
+                "STOP must actually reach the sender worker"
+            );
         }
         let retired = matches!(
             attack,
@@ -592,6 +644,7 @@ async fn async_striped_independent_receiver_rejects_hostile_feedback() -> Result
                     | FeedbackAttack::WrongReceipt
                     | FeedbackAttack::PartialReceipt
                     | FeedbackAttack::SilentReceipt
+                    | FeedbackAttack::RepairBeforeRetirement
             ) {
                 0
             } else {
@@ -615,23 +668,56 @@ async fn async_striped_independent_sender_rejects_hostile_data() -> Result<()> {
         DataAttack::PartialSecondaryPayload,
         DataAttack::WrongRetirementEcho,
         DataAttack::WrongRepairPayload,
+        DataAttack::SilentRepair,
+        DataAttack::PrimaryResetOutstanding,
     ] {
         let (error, p) = run(Attack::Data(attack)).await?;
         let message = format!("{error:#}");
         let receipts = match attack {
             DataAttack::WrongPrimaryContext | DataAttack::PrimaryReset => 0,
-            DataAttack::WrongRetirementEcho | DataAttack::WrongRepairPayload => 7,
+            DataAttack::WrongRetirementEcho
+            | DataAttack::WrongRepairPayload
+            | DataAttack::SilentRepair => 7,
+            DataAttack::PrimaryResetOutstanding => 2,
             _ => 1,
         };
         assert_eq!(p.credit.receipts, receipts);
         assert_eq!(
             p.retired_at,
-            (attack == DataAttack::WrongRepairPayload).then_some(8)
+            matches!(
+                attack,
+                DataAttack::WrongRepairPayload | DataAttack::SilentRepair
+            )
+            .then_some(8)
         );
         assert_eq!(
             p.repaired,
             usize::from(attack == DataAttack::WrongRepairPayload)
         );
+        if attack == DataAttack::PrimaryResetOutstanding {
+            assert!(
+                message.contains("stream reset by peer") && message.contains("19"),
+                "{message}"
+            );
+            assert!(
+                p.credit.peak >= 4,
+                "Reset must follow a full outstanding window"
+            );
+        }
+        assert_eq!(
+            p.repair_bytes,
+            if attack == DataAttack::WrongRepairPayload {
+                RAW_F
+            } else {
+                0
+            }
+        );
+        if attack == DataAttack::SilentRepair {
+            assert!(
+                message.contains("deadline") || message.contains("elapsed"),
+                "{message}"
+            );
+        }
         if attack == DataAttack::WrongRetirementEcho {
             assert!(
                 message.contains("Wrong asynchronous retirement echo"),
