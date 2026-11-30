@@ -167,22 +167,24 @@ pub(super) fn start(
                 let mut surface = decode_surface
                     .lock()
                     .map_err(|_| anyhow!("Media surface lock poisoned"))?;
-                let dimensions = (
-                    frame.config.width() as usize,
-                    frame.config.height() as usize,
-                );
                 // Suspend visual input before a new coordinate mapping is decoded.
                 // Ordinary same-geometry frames do not disturb the active region.
                 #[cfg(any(
                     all(target_os = "windows", feature = "input-preview"),
                     all(target_os = "linux", feature = "input-x11-preview")
                 ))]
-                if previous_dimensions != Some(dimensions) {
-                    decoded_epoch.store(0, Ordering::Release);
-                    epoch = epoch
-                        .checked_add(1)
-                        .context("Presentation geometry epoch exhausted")?;
-                    previous_dimensions = Some(dimensions);
+                {
+                    let dimensions = (
+                        frame.config.width() as usize,
+                        frame.config.height() as usize,
+                    );
+                    if previous_dimensions != Some(dimensions) {
+                        decoded_epoch.store(0, Ordering::Release);
+                        epoch = epoch
+                            .checked_add(1)
+                            .context("Presentation geometry epoch exhausted")?;
+                        previous_dimensions = Some(dimensions);
+                    }
                 }
                 let decoding = Instant::now();
                 let result = decoder.decode_surface(
