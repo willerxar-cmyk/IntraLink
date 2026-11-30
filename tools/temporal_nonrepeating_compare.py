@@ -135,12 +135,53 @@ def generated_frame(frame, width=WIDTH, height=HEIGHT):
     return bytes(data)
 
 
-def write_fixture(path, frames, width=WIDTH, height=HEIGHT):
+WORKLOADS = ("dense", "ui", "mixed")
+
+
+def ui_frame(frame, width=WIDTH, height=HEIGHT):
+    """Static panels, sharp grid and a small changing cursor/ticker.
+    This is generated UI-like content, not a screenshot or real desktop.
+    """
+    if frame < 0 or width < 4 or height < 2:
+        raise ValueError("Invalid generated UI extent")
+    data = bytearray()
+    for y in range(height):
+        if y < height // 12:
+            row = bytes((23, 45, 70)) * width
+        elif y % 32 == 0:
+            row = bytes((172, 181, 190)) * width
+        else:
+            left = width // 4
+            row = bytes((38, 51, 65)) * left + bytes((235, 238, 242)) * (width - left)
+        data.extend(row)
+    x0 = (frame * 3) % max(1, width - min(16, width))
+    y0 = height // 2 + (frame // 30) % max(1, height // 4)
+    for y in range(y0, min(height, y0 + 16)):
+        offset = (y * width + x0) * 3
+        data[offset:offset + min(16, width-x0)*3] = bytes((245, 70, 30)) * min(16, width-x0)
+    draw_ticker(data, frame, width, height)
+    # A bounded frame identifier makes even otherwise identical UI frames
+    # distinct; it changes only two pixels and is counted in the metrics.
+    data[-6:-2] = frame.to_bytes(4, "big")
+    return bytes(data)
+
+
+def workload_frame(frame, width, height, workload):
+    if workload == "dense":
+        return generated_frame(frame, width, height)
+    if workload == "ui" or (workload == "mixed" and (frame // FPS) % 2 == 0):
+        return ui_frame(frame, width, height)
+    if workload == "mixed":
+        return generated_frame(frame, width, height)
+    raise ValueError("Unknown workload")
+
+
+def write_fixture(path, frames, width=WIDTH, height=HEIGHT, workload="dense"):
     """Write and hash every frame, rejecting collisions rather than assuming uniqueness."""
     digests = []
     with path.open("xb") as output:
         for frame in range(frames):
-            data = generated_frame(frame, width, height)
+            data = workload_frame(frame, width, height, workload)
             if len(data) != frame_bytes(width, height):
                 raise ValueError("Generated frame extent mismatch")
             digest = hashlib.sha256(data).hexdigest()
@@ -190,7 +231,7 @@ def run(command, timeout=PROCESS_TIMEOUT, output_limit=OUTPUT_LIMIT):
 def ffprobe_json(ffprobe, arguments):
     # At most 1200 picture/packet entries plus one fixed stream record.
     output, _ = run([ffprobe, "-v", "error", *arguments, "-of", "json"],
-                    output_limit=256 * 1024)
+                    output_limit=512 * 1024)
     return json.loads(output)
 
 
@@ -335,8 +376,14 @@ def hevc_options(qp):
 
 
 def probe_hevc(ffprobe, encoded, frames):
-    streams = ffprobe_json(ffprobe, ["-count_frames", "-count_packets", "-select_streams", "v:0", "-show_entries",
-        "stream=codec_name,profile,width,height,pix_fmt,color_space,color_range,nb_read_frames,nb_read_packets", str(encoded)])["streams"]
+    # One demux/decode pass, not three. Counts and entries are still
+    # independently reconciled against the exact generated frame extent.
+    result = ffprobe_json(ffprobe, [
+        "-count_frames", "-count_packets", "-select_streams", "v:0",
+        "-show_packets", "-show_frames", "-show_streams", "-show_entries",
+        "stream=codec_name,profile,width,height,pix_fmt,color_space,color_range,nb_read_frames,nb_read_packets:packet=size:frame=pict_type",
+        str(encoded)])
+    streams = result["streams"]
     if len(streams) != 1:
         raise ValueError("Unexpected stream count")
     stream = streams[0]
@@ -346,12 +393,20 @@ def probe_hevc(ffprobe, encoded, frames):
         raise UnsupportedProfile(f"HEVC RGB Rext full-range mismatch: {stream}")
     if int(stream["nb_read_frames"]) != frames or int(stream["nb_read_packets"]) != frames:
         raise ValueError("HEVC frame or packet count mismatch")
-    pictures = ffprobe_json(ffprobe, ["-select_streams", "v:0", "-show_entries", "frame=pict_type", str(encoded)])["frames"]
+    entries = result["packets_and_frames"]
+    if len(entries) != frames * 2:
+        raise ValueError("HEVC packet/frame entry count mismatch")
+    pictures, sizes = [], []
+    for entry in entries:
+        if entry.get("type") == "frame":
+            pictures.append(entry["pict_type"])
+        elif entry.get("type") == "packet":
+            sizes.append(int(entry["size"]))
+        else:
+            raise ValueError("Unexpected probe entry type")
     expected_pictures = ["I" if frame % FPS == 0 else "P" for frame in range(frames)]
-    if [picture["pict_type"] for picture in pictures] != expected_pictures:
+    if pictures != expected_pictures:
         raise ValueError("Unexpected HEVC GOP/picture order")
-    packets = ffprobe_json(ffprobe, ["-select_streams", "v:0", "-show_entries", "packet=size", str(encoded)])["packets"]
-    sizes = [int(packet["size"]) for packet in packets]
     if len(sizes) != frames or any(size <= 0 for size in sizes) or sum(sizes) != encoded.stat().st_size:
         raise ValueError("HEVC packet sizes do not reconcile with the elementary stream")
     return stream, sizes
@@ -439,17 +494,27 @@ def compare_hevc(ffmpeg, ffprobe, source, directory, frames, digests, qp):
     row = {"encoder": "hevc_nvenc", "preset": "p4", "tune": "ll", "rate_control": "constqp", "qp": qp,
            "options": hevc_options(qp), "input_pixel_format": "rgb24", "expected_profile": "Rext",
            "expected_pixel_format": "gbrp", "expected_color_space": "gbr", "expected_color_range": "pc"}
+    stage = "pipeline"
     try:
-        timing = concurrent_pipe(ffmpeg, source, encoded, decoded, frames, qp)
+        row.update(concurrent_pipe(ffmpeg, source, encoded, decoded, frames, qp))
+        row["pipeline_completed"] = True
+        row["unverified_payload_bytes"] = encoded.stat().st_size
+        stage = "probe"
+        start = time.perf_counter()
         stream, packet_sizes = probe_hevc(ffprobe, encoded, frames)
-        payload = encoded.stat().st_size
+        row["probe_wall_ms"] = round((time.perf_counter() - start) * 1000, 3)
+        stage = "metrics"
+        start = time.perf_counter()
+        metrics = measured_frames(source, decoded, frames, digests)
+        row["metrics_wall_ms"] = round((time.perf_counter() - start) * 1000, 3)
+        payload = row.pop("unverified_payload_bytes")
         return {**row, "status": "ok", "stream": stream, "payload_bytes": payload,
                 "payload_bps": payload * 8 * FPS / frames, "per_frame_payload_bytes": packet_sizes,
-                "metrics": measured_frames(source, decoded, frames, digests), **timing}
+                "metrics": metrics}
     except UnsupportedProfile as error:
-        return {**row, "status": "unsupported", "error": str(error)[:OUTPUT_LIMIT]}
+        return {**row, "status": "unsupported", "failed_stage": stage, "error": str(error)[:OUTPUT_LIMIT]}
     except (CommandError, OSError, ValueError, KeyError, json.JSONDecodeError) as error:
-        return {**row, "status": "failed", "error": str(error)[:OUTPUT_LIMIT]}
+        return {**row, "status": "failed", "failed_stage": stage, "error": str(error)[:OUTPUT_LIMIT]}
     finally:
         encoded.unlink(missing_ok=True)
         decoded.unlink(missing_ok=True)
@@ -461,6 +526,7 @@ def build_parser():
     parser.add_argument("--frames", type=int, choices=FRAME_CHOICES, default=DEFAULT_FRAMES,
                         help="Fixture frames; 1200 is explicitly opt-in and needs substantial temporary disk/time")
     parser.add_argument("--qp", type=int, choices=QPS, action="append", help="NVENC constant QP; repeat to select")
+    parser.add_argument("--workload", choices=WORKLOADS, default="dense")
     return parser
 
 
@@ -480,12 +546,12 @@ def main():
     with tempfile.TemporaryDirectory(prefix="intralink-temporal-nonrepeating-") as temporary:
         directory = Path(temporary)
         source = directory / "nonrepeating.rgb"
-        digests = write_fixture(source, args.frames)
+        digests = write_fixture(source, args.frames, workload=args.workload)
         baseline = jpeg_pillow(source, args.frames, digests) if Image is not None else jpeg_ffmpeg(
             ffmpeg, source, directory, args.frames, digests)
         report = {
             "scope": "external generated RGB only; no runtime dependency, capture, network, or display qualification",
-            "fixture": {"deterministic_generation": "integer RGB formulas plus moving 5x7 ticker, dense texture, motion and 30-frame scene transitions; SHA-256 is checked for every source frame", "numpy_accelerated": np is not None, "width": WIDTH, "height": HEIGHT, "fps": FPS, "frames": args.frames, "frame_sha256": digests},
+            "fixture": {"workload": args.workload, "deterministic_generation": "dense: original RGB formulas; ui: static panels and bounded motion; mixed: alternates 60-frame UI and dense segments; every source frame SHA-256 checked", "numpy_accelerated": np is not None, "width": WIDTH, "height": HEIGHT, "fps": FPS, "frames": args.frames, "frame_sha256": digests},
             "ffmpeg": version.splitlines()[0], "jpeg_baseline": baseline,
             "nvenc_hevc_rgb": [compare_hevc(ffmpeg, ffprobe, source, directory, args.frames, digests, qp) for qp in qps],
         }

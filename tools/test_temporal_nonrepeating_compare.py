@@ -59,6 +59,31 @@ class TemporalNonrepeatingCompareTests(unittest.TestCase):
         self.assertEqual(options[options.index("-g") + 1], "60")
         self.assertEqual(options[options.index("-bf") + 1], "0")
 
+    def test_ui_workload_is_distinct_and_original_default_is_unchanged(self):
+        self.assertEqual(comparison.workload_frame(7, 32, 20, "dense"), comparison.generated_frame(7, 32, 20))
+        self.assertEqual(len({comparison.ui_frame(i, 32, 20) for i in range(120)}), 120)
+        self.assertEqual(comparison.workload_frame(0, 32, 20, "mixed"), comparison.ui_frame(0, 32, 20))
+        self.assertEqual(comparison.workload_frame(60, 32, 20, "mixed"), comparison.generated_frame(60, 32, 20))
+
+    def test_single_probe_requires_exact_counts_gop_and_payload(self):
+        with TemporaryDirectory() as temporary:
+            path = Path(temporary) / "fixture.hevc"
+            path.write_bytes(b"1234567")
+            stream = {"codec_name":"hevc","profile":"Rext","width":1920,"height":1080,"pix_fmt":"gbrp",
+                      "color_space":"gbr","color_range":"pc","nb_read_frames":"2","nb_read_packets":"2"}
+            entries = [{"type":"packet","size":"3"},{"type":"frame","pict_type":"I"},
+                       {"type":"packet","size":"4"},{"type":"frame","pict_type":"P"}]
+            with patch.object(comparison, "ffprobe_json", return_value={"streams":[stream],"packets_and_frames":entries}) as probe:
+                self.assertEqual(comparison.probe_hevc("ffprobe", path, 2), (stream, [3,4]))
+                self.assertEqual(probe.call_count, 1)
+                entries[3]["pict_type"] = "B"
+                with self.assertRaises(ValueError):
+                    comparison.probe_hevc("ffprobe", path, 2)
+                entries[3]["pict_type"] = "P"
+                entries[2]["size"] = "5"
+                with self.assertRaises(ValueError):
+                    comparison.probe_hevc("ffprobe", path, 2)
+
     def test_compare_hevc_reports_verified_payload_and_metrics(self):
         with TemporaryDirectory() as temporary:
             directory = Path(temporary)
