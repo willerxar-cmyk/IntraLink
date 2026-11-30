@@ -424,6 +424,19 @@ async fn sender(peer: Peer<'_>, fault: Fault, proof: &mut Proof) -> Result<()> {
                             recoverable(profile) && !window.secondary_retired(),
                             "Unexpected or repeated asynchronous retirement"
                         );
+                        if profile.id == OBSERVE_STOP.id {
+                            // This profile only permits retirement at the oldest
+                            // member of a complete scheduled pair, with a full
+                            // outstanding window. STOP alone does not grant a
+                            // new assignment or authorize early retirement.
+                            ensure!(
+                                (8..=last - 6).contains(&receipt)
+                                    && receipt.is_multiple_of(2)
+                                    && next == receipt + WINDOW
+                                    && window.outstanding() == WINDOW,
+                                "Observed retirement outside admitted pair boundary"
+                            );
+                        }
                         drop(jobs.take().context("Missing secondary job owner")?);
                         join_worker(&mut workers, proof, expiry).await?;
                         ensure!(
@@ -549,3 +562,7 @@ mod tests;
 #[cfg(feature = "wan-v15-fixture")]
 #[path = "recovery_v15_async_wan.rs"]
 pub mod wan;
+
+#[cfg(test)]
+#[path = "recovery_v15_observed_adversary.rs"]
+mod adversary;
