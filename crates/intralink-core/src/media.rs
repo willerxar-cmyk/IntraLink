@@ -244,8 +244,8 @@ fn apply_validated(
     data: &[u8],
     pixels: &mut [u32],
 ) -> Result<(), DeltaError> {
-    // Limit row reuse to complete-grid updates. Sparse updates retain
-    // the original application path, including its cost per tile.
+    // Limit direct row application and reuse to complete-grid updates.
+    // Sparse updates retain the original path, including its cost per tile.
     if compact_enabled
         && data
             .get(1..3)
@@ -269,11 +269,10 @@ fn apply_rows<const REUSE: bool>(
         if REUSE && mode == compact::PALETTE && tile.width == TILE_EDGE {
             let start = tile.y * grid.width + tile.x;
             let end = start + (tile.height - 1) * grid.width + tile.width;
-            if compact::try_decode_repeated_palette_rows(
-                colors,
-                &mut pixels[start..end],
-                grid.width,
-            ) {
+            let target = &mut pixels[start..end];
+            if compact::try_decode_repeated_palette_rows(colors, target, grid.width)
+                || compact::try_decode_one_bit_rows(tile, colors, target, grid.width)
+            {
                 return;
             }
         }

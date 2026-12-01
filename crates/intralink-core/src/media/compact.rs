@@ -1,5 +1,5 @@
 //! Compact absolute tile encodings. No external codec, heap scratch or unsafe code.
-use super::{RAW, TILE_EDGE, rgb32};
+use super::{RAW, TILE_EDGE, Tile, rgb32};
 
 pub(super) const PALETTE: u8 = 2;
 pub(super) const RUNS: u8 = 3;
@@ -492,6 +492,31 @@ pub(super) fn decode(mode: u8, data: &[u8], pixels: &mut [u32]) {
         }
         _ => unreachable!("validated compact encoding"),
     }
+}
+
+// The caller has already validated the full record and tile geometry.
+// Expand eligible non-repeating one-bit tiles directly into canvas rows.
+#[inline(never)]
+pub(super) fn try_decode_one_bit_rows(
+    tile: Tile,
+    data: &[u8],
+    pixels: &mut [u32],
+    stride: usize,
+) -> bool {
+    if tile.width != TILE_EDGE || tile.height < 8 || data[0] != 2 {
+        return false;
+    }
+    let colors = [rgb32(&data[1..4]), rgb32(&data[4..7])];
+    let table: [[u32; 4]; 16] =
+        std::array::from_fn(|n| std::array::from_fn(|i| colors[(n >> (3 - i)) & 1]));
+    for (row, packed) in pixels.chunks_mut(stride).zip(data[7..].chunks_exact(4)) {
+        let (groups, _) = row[..TILE_EDGE].as_chunks_mut::<8>();
+        for (&byte, group) in packed.iter().zip(groups) {
+            group[..4].copy_from_slice(&table[usize::from(byte >> 4)]);
+            group[4..].copy_from_slice(&table[usize::from(byte & 15)]);
+        }
+    }
+    true
 }
 
 // Only reuse rows after proving that every packed row repeats one of the

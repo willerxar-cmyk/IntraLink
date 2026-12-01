@@ -2285,3 +2285,48 @@ Report benchmarks/compact-direct-canvas-ab-20261201.txt; no new
 endurance/CI/physical/WAN/product qualification. Next: finish Windows
 qualification, integrate only if controls pass, retain both validation
 passes and compare actual full-frame p99 and deadline misses on both OS.
+
+### Integrated guarded one-bit canvas qualification (2026-12-01)
+Base 2c7ac74. Integrated runtime and additional tests were found already
+modified identically on both worktrees; preserved and reviewed. Production
+media.rs blob fdb265f60493328b3a948380c007a27eae7fb51a, compact.rs
+b7dcc574e5a0818824dbfb23ea45e1db5f0adde7. Full-grid, full-width, two-color
+tiles with at least eight rows use direct strided expansion after existing
+repeated-row reuse; sparse, other palettes, runs and edge fallback retained.
+Both validation passes remain. Exact keyframe, malformed atomicity and
+neighbor tests pass. Added encoder-conditioned balanced A/A/B/B test:
+same restored canvas allocation, exact same input and encoder before each
+apply, per-arm bytes/pixels and paired timing; not a cold-cache guarantee.
+Final test source edf6570c58bc508b6ef9a9d839dc9948215d1292. Both Core
+Release 202 passed/0 failed/20 ignored; fmt and strict Clippy pass.
+Windows dependency-free media harness178 passed/0 failed/20 ignored.
+Original candidate repeated warmed-canvas tests recovered on both OS.
+Fresh integrated warmed-canvas A/B varied Full HD mean arm medians
+Linux458.9885->119.1415ms, Windows33.729->20.918ms per60 frames.
+Encoder-conditioned A/B six Full HD scenes, three trials x60 frames/arm:
+17,915,904,000 repeated exact pixel comparisons across OS. Varied palette
+apply Linux580.403->521.1135ms (-10.22%), Windows36.936->21.008ms
+(-43.12%); combined codec Linux1080.0085->1013.332ms (-6.17%),
+Windows178.6055->158.8425ms (-11.07%). Within16.666667ms for target
+Linux72->187/360, Windows360->359/360. Linux dense runs combined +2.38%,
+Windows mixed +5.33% (~0.031ms/frame); neither universally regressed nor
+universally accelerated. Repeat controls before release promotion.
+Fresh Windows endurance 8400/8400 on time, 140/140 windows, varied400.177
+codec FPS, exit0, wall39.00s. Linux earlier integrated 8322/8400 and
+fresh8104/8400, windows121/140 and92/140; fresh misses36 runs/49 repeated/
+170 varied/41 transition, varied62.909 codec FPS p99 21.527ms max30.140ms.
+Linux post-run load6.26/4.25/2.99; fresh RSS41600KiB and wall186.90s.
+All 21 endurance scene summaries match prior corpus evidence, 25200 deltas,
+21 keyframes, 52,298,265,600 repeated pixel comparisons, zero mismatches;
+payload cap, lengths and diagnostic fingerprints unchanged. Separate runs
+not causal A/B; zero-delay qualification remains failed. Source+codec
+4260/8400 on Linux,8400/8400 Windows. No physical/WAN/GPU/product claim.
+Fixed E0432 in standalone snapshot comparators with optional geometry
+adapter and explicit flags, both tools compiled strict and ran on both OS
+using unchanged frozen blobs. Direct-row checks cover all32 heights and
+neighbors. Report benchmarks/compact-direct-runtime-20261201.txt.
+Preserve the runtime as a qualification candidate only; no main merge,
+production certification or claim of eliminating misses. No independent
+agent tool available; coordinator review. Next: isolate encoder-conditioned
+memory pressure and scheduling tails, compare dense runs and mixed controls
+under comparable load; repeat endurance with exact deadline and phase pairs.

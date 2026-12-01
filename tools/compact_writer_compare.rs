@@ -15,6 +15,11 @@ type Encoder = fn(&[u8], &mut Vec<u8>, usize) -> Option<u8>;
 fn rgb32(rgb: &[u8]) -> u32 {
     u32::from(rgb[0]) << 16 | u32::from(rgb[1]) << 8 | u32::from(rgb[2])
 }
+#[cfg(any(before_direct_rows, after_direct_rows))]
+mod compact_snapshot_geometry;
+#[cfg(any(before_direct_rows, after_direct_rows))]
+use compact_snapshot_geometry::{Tile, verify_direct_rows};
+
 #[path = "after.rs"]
 mod after;
 #[path = "before.rs"]
@@ -80,6 +85,10 @@ fn corpus(kind: &str, count: usize) -> Vec<Vec<u8>> {
         .collect()
 }
 fn main() {
+    #[cfg(before_direct_rows)]
+    verify_direct_rows(before::try_decode_one_bit_rows);
+    #[cfg(after_direct_rows)]
+    verify_direct_rows(after::try_decode_one_bit_rows);
     // These local decoder entry points are intentionally not timed here.
     let _ = before::try_decode_repeated_palette_rows;
     let _ = after::try_decode_repeated_palette_rows;
