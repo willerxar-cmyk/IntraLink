@@ -1,0 +1,190 @@
+COMPACT GENERATED FULL HD ENDURANCE — 2026-12-01
+Base: c823cc5fd007132dd8d9e0fb6baccef4c1acd500
+Branch: qualification/tile-recycle-20261130
+Scope: generated local RGB and public Compact codec APIs only, not capture, transport, input or presentation. Existing test-only implementation discovered identically on both worktrees, reviewed and retained. Runtime encoder and decoder unchanged.
+Fresh Core Release 191 passed/0 failed/15 ignored per OS; fmt --check and strict Clippy --locked -p intralink-core --all-targets -- -D warnings passed, exit0. Endurance ordinary tests check deadline boundary/streaks, frame counter wrap, evidence parity for batch 1/4. The ignored release run is 1200 deltas plus one initial keyframe per scene, 7 scenes per OS. Generation, comparison and diagnostics excluded from codec timing. 60-frame fixed non-overlapping windows are workload windows, not measured one-second remote presentation. Capacity is unpaced frames/s, not a paced sustained rate. No deadline is extended and misses are counted, not hidden. No actual remote capture or network tests in this cycle. No independent reviewer available.
+Windows direct test: exit0, elapsed45.95s; sampled peak working set 44584960 bytes and CPU46 seconds (100ms sampling). 8400/8400 codec deadlines, 8399/8400 source+codec deadlines. Linux measurements follow after completion. Diagnostic fingerprint is not a cryptographic proof.
+
+--- Windows direct Release endurance PID22516 ---
+running 1 test
+test media::full_hd_qualification::endurance_qualification::compact_generated_endurance_release ... COMPACT_ENDURANCE_PROGRESS scene=Ui frames=240 codec_on_time=240 exact_pixels=true
+COMPACT_ENDURANCE_PROGRESS scene=Ui frames=480 codec_on_time=480 exact_pixels=true
+COMPACT_ENDURANCE_PROGRESS scene=Ui frames=720 codec_on_time=720 exact_pixels=true
+COMPACT_ENDURANCE_PROGRESS scene=Ui frames=960 codec_on_time=960 exact_pixels=true
+COMPACT_ENDURANCE_PROGRESS scene=Ui frames=1200 codec_on_time=1200 exact_pixels=true
+COMPACT_ENDURANCE scene=Ui frames=1200 batch=4 checked_pixels=2490393600 changed_tiles=14400 payload_bytes=90000 max_payload=75 fingerprint=7c4c53964aff9691 buffer_capacity_bytes=39922688 codec_fps=1478.726 source_codec_fps=944.979 wall_fps=452.680 wall_ms=2650.879 codec_on_time=1200 source_codec_on_time=1200 longest_codec_miss=0 complete_windows=20 all_codec_on_time_windows=20 worst_codec_window_ms=50.524 all_source_codec_on_time_windows=20 worst_source_codec_window_ms=73.684 exact_pixels=true
+COMPACT_ENDURANCE_PHASE scene=Ui phase=source samples=1200 total_ms=458.360 p50_ms=0.412 p95_ms=0.455 p99_ms=0.508 p999_ms=0.581 max_ms=0.601
+COMPACT_ENDURANCE_PHASE scene=Ui phase=encode samples=1200 total_ms=807.705 p50_ms=0.667 p95_ms=0.964 p99_ms=1.128 p999_ms=1.299 max_ms=1.304
+COMPACT_ENDURANCE_PHASE scene=Ui phase=apply samples=1200 total_ms=3.804 p50_ms=0.003 p95_ms=0.004 p99_ms=0.004 p999_ms=0.007 max_ms=0.012
+COMPACT_ENDURANCE_PHASE scene=Ui phase=codec samples=1200 total_ms=811.509 p50_ms=0.670 p95_ms=0.966 p99_ms=1.131 p999_ms=1.303 max_ms=1.308
+COMPACT_ENDURANCE_PHASE scene=Ui phase=source_codec samples=1200 total_ms=1269.869 p50_ms=1.048 p95_ms=1.355 p99_ms=1.548 p999_ms=1.727 max_ms=1.736
+COMPACT_ENDURANCE_PHASE scene=Ui phase=compare samples=1200 total_ms=1359.875 p50_ms=1.076 p95_ms=1.404 p99_ms=1.511 p999_ms=1.613 max_ms=1.623
+COMPACT_ENDURANCE_PROGRESS scene=Mixed frames=240 codec_on_time=240 exact_pixels=true
+COMPACT_ENDURANCE_PROGRESS scene=Mixed frames=480 codec_on_time=480 exact_pixels=true
+COMPACT_ENDURANCE_PROGRESS scene=Mixed frames=720 codec_on_time=720 exact_pixels=true
+COMPACT_ENDURANCE_PROGRESS scene=Mixed frames=960 codec_on_time=960 exact_pixels=true
+COMPACT_ENDURANCE_PROGRESS scene=Mixed frames=1200 codec_on_time=1200 exact_pixels=true
+COMPACT_ENDURANCE scene=Mixed frames=1200 batch=4 checked_pixels=2490393600 changed_tiles=288000 payload_bytes=231609676 max_payload=194403 fingerprint=286a429b6aef2325 buffer_capacity_bytes=39922688 codec_fps=1101.482 source_codec_fps=569.922 wall_fps=312.999 wall_ms=3833.879 codec_on_time=1200 source_codec_on_time=1200 longest_codec_miss=0 complete_windows=20 all_codec_on_time_windows=20 worst_codec_window_ms=69.065 all_source_codec_on_time_windows=20 worst_source_codec_window_ms=128.558 exact_pixels=true
+COMPACT_ENDURANCE_PHASE scene=Mixed phase=source samples=1200 total_ms=1016.110 p50_ms=0.839 p95_ms=1.009 p99_ms=1.439 p999_ms=1.756 max_ms=1.794
+COMPACT_ENDURANCE_PHASE scene=Mixed phase=encode samples=1200 total_ms=992.824 p50_ms=0.808 p95_ms=1.139 p99_ms=1.347 p999_ms=2.155 max_ms=2.452
+COMPACT_ENDURANCE_PHASE scene=Mixed phase=apply samples=1200 total_ms=96.617 p50_ms=0.077 p95_ms=0.099 p99_ms=0.162 p999_ms=0.252 max_ms=0.330
+COMPACT_ENDURANCE_PHASE scene=Mixed phase=codec samples=1200 total_ms=1089.441 p50_ms=0.884 p95_ms=1.223 p99_ms=1.477 p999_ms=2.303 max_ms=2.607
+COMPACT_ENDURANCE_PHASE scene=Mixed phase=source_codec samples=1200 total_ms=2105.551 p50_ms=1.730 p95_ms=2.169 p99_ms=2.621 p999_ms=3.470 max_ms=3.508
+COMPACT_ENDURANCE_PHASE scene=Mixed phase=compare samples=1200 total_ms=1459.513 p50_ms=1.170 p95_ms=1.488 p99_ms=1.919 p999_ms=2.467 max_ms=2.694
+COMPACT_ENDURANCE_PROGRESS scene=DenseRuns frames=240 codec_on_time=240 exact_pixels=true
+COMPACT_ENDURANCE_PROGRESS scene=DenseRuns frames=480 codec_on_time=480 exact_pixels=true
+COMPACT_ENDURANCE_PROGRESS scene=DenseRuns frames=720 codec_on_time=720 exact_pixels=true
+COMPACT_ENDURANCE_PROGRESS scene=DenseRuns frames=960 codec_on_time=960 exact_pixels=true
+COMPACT_ENDURANCE_PROGRESS scene=DenseRuns frames=1200 codec_on_time=1200 exact_pixels=true
+COMPACT_ENDURANCE scene=DenseRuns frames=1200 batch=4 checked_pixels=2490393600 changed_tiles=2448000 payload_bytes=51123600 max_payload=42603 fingerprint=fc262006ec2accb5 buffer_capacity_bytes=39922688 codec_fps=404.391 source_codec_fps=170.612 wall_fps=140.707 wall_ms=8528.354 codec_on_time=1200 source_codec_on_time=1200 longest_codec_miss=0 complete_windows=20 all_codec_on_time_windows=20 worst_codec_window_ms=159.685 all_source_codec_on_time_windows=20 worst_source_codec_window_ms=388.687 exact_pixels=true
+COMPACT_ENDURANCE_PHASE scene=DenseRuns phase=source samples=1200 total_ms=4066.086 p50_ms=3.357 p95_ms=3.668 p99_ms=3.873 p999_ms=6.915 max_ms=9.878
+COMPACT_ENDURANCE_PHASE scene=DenseRuns phase=encode samples=1200 total_ms=2328.819 p50_ms=1.930 p95_ms=2.132 p99_ms=2.276 p999_ms=4.521 max_ms=4.825
+COMPACT_ENDURANCE_PHASE scene=DenseRuns phase=apply samples=1200 total_ms=638.603 p50_ms=0.508 p95_ms=0.658 p99_ms=0.732 p999_ms=0.955 max_ms=1.727
+COMPACT_ENDURANCE_PHASE scene=DenseRuns phase=codec samples=1200 total_ms=2967.422 p50_ms=2.449 p95_ms=2.733 p99_ms=2.942 p999_ms=5.467 max_ms=5.576
+COMPACT_ENDURANCE_PHASE scene=DenseRuns phase=source_codec samples=1200 total_ms=7033.508 p50_ms=5.815 p95_ms=6.338 p99_ms=6.662 p999_ms=12.326 max_ms=12.841
+COMPACT_ENDURANCE_PHASE scene=DenseRuns phase=compare samples=1200 total_ms=1432.017 p50_ms=1.132 p95_ms=1.507 p99_ms=1.686 p999_ms=2.338 max_ms=2.396
+COMPACT_ENDURANCE_PROGRESS scene=DensePalette frames=240 codec_on_time=240 exact_pixels=true
+COMPACT_ENDURANCE_PROGRESS scene=DensePalette frames=480 codec_on_time=480 exact_pixels=true
+COMPACT_ENDURANCE_PROGRESS scene=DensePalette frames=720 codec_on_time=720 exact_pixels=true
+COMPACT_ENDURANCE_PROGRESS scene=DensePalette frames=960 codec_on_time=960 exact_pixels=true
+COMPACT_ENDURANCE_PROGRESS scene=DensePalette frames=1200 codec_on_time=1200 exact_pixels=true
+COMPACT_ENDURANCE scene=DensePalette frames=1200 batch=4 checked_pixels=2490393600 changed_tiles=2448000 payload_bytes=335523600 max_payload=279603 fingerprint=5cad1ec217820675 buffer_capacity_bytes=39922688 codec_fps=393.102 source_codec_fps=168.058 wall_fps=134.640 wall_ms=8912.659 codec_on_time=1200 source_codec_on_time=1200 longest_codec_miss=0 complete_windows=20 all_codec_on_time_windows=20 worst_codec_window_ms=157.286 all_source_codec_on_time_windows=20 worst_source_codec_window_ms=368.108 exact_pixels=true
+COMPACT_ENDURANCE_PHASE scene=DensePalette phase=source samples=1200 total_ms=4087.746 p50_ms=3.406 p95_ms=3.685 p99_ms=3.823 p999_ms=4.027 max_ms=4.412
+COMPACT_ENDURANCE_PHASE scene=DensePalette phase=encode samples=1200 total_ms=2475.388 p50_ms=2.055 p95_ms=2.229 p99_ms=2.304 p999_ms=2.430 max_ms=2.479
+COMPACT_ENDURANCE_PHASE scene=DensePalette phase=apply samples=1200 total_ms=577.253 p50_ms=0.480 p95_ms=0.558 p99_ms=0.601 p999_ms=0.643 max_ms=0.655
+COMPACT_ENDURANCE_PHASE scene=DensePalette phase=codec samples=1200 total_ms=3052.641 p50_ms=2.539 p95_ms=2.760 p99_ms=2.833 p999_ms=2.976 max_ms=3.007
+COMPACT_ENDURANCE_PHASE scene=DensePalette phase=source_codec samples=1200 total_ms=7140.387 p50_ms=5.935 p95_ms=6.376 p99_ms=6.538 p999_ms=6.779 max_ms=7.388
+COMPACT_ENDURANCE_PHASE scene=DensePalette phase=compare samples=1200 total_ms=1401.404 p50_ms=1.122 p95_ms=1.470 p99_ms=1.536 p999_ms=1.597 max_ms=1.690
+COMPACT_ENDURANCE_PROGRESS scene=DenseVariedPalette frames=240 codec_on_time=240 exact_pixels=true
+COMPACT_ENDURANCE_PROGRESS scene=DenseVariedPalette frames=480 codec_on_time=480 exact_pixels=true
+COMPACT_ENDURANCE_PROGRESS scene=DenseVariedPalette frames=720 codec_on_time=720 exact_pixels=true
+COMPACT_ENDURANCE_PROGRESS scene=DenseVariedPalette frames=960 codec_on_time=960 exact_pixels=true
+COMPACT_ENDURANCE_PROGRESS scene=DenseVariedPalette frames=1200 codec_on_time=1200 exact_pixels=true
+COMPACT_ENDURANCE scene=DenseVariedPalette frames=1200 batch=4 checked_pixels=2490393600 changed_tiles=2448000 payload_bytes=335523600 max_payload=279603 fingerprint=d5a5a63030c3417d buffer_capacity_bytes=39922688 codec_fps=271.091 source_codec_fps=124.150 wall_fps=104.244 wall_ms=11511.476 codec_on_time=1200 source_codec_on_time=1199 longest_codec_miss=0 complete_windows=20 all_codec_on_time_windows=20 worst_codec_window_ms=243.279 all_source_codec_on_time_windows=19 worst_source_codec_window_ms=526.593 exact_pixels=true
+COMPACT_ENDURANCE_PHASE scene=DenseVariedPalette phase=source samples=1200 total_ms=5239.167 p50_ms=4.317 p95_ms=4.810 p99_ms=5.703 p999_ms=8.550 max_ms=10.419
+COMPACT_ENDURANCE_PHASE scene=DenseVariedPalette phase=encode samples=1200 total_ms=3658.536 p50_ms=3.009 p95_ms=3.365 p99_ms=4.242 p999_ms=7.077 max_ms=7.599
+COMPACT_ENDURANCE_PHASE scene=DenseVariedPalette phase=apply samples=1200 total_ms=768.018 p50_ms=0.618 p95_ms=0.759 p99_ms=1.048 p999_ms=1.494 max_ms=1.498
+COMPACT_ENDURANCE_PHASE scene=DenseVariedPalette phase=codec samples=1200 total_ms=4426.554 p50_ms=3.637 p95_ms=4.082 p99_ms=4.926 p999_ms=8.131 max_ms=8.697
+COMPACT_ENDURANCE_PHASE scene=DenseVariedPalette phase=source_codec samples=1200 total_ms=9665.722 p50_ms=7.977 p95_ms=8.838 p99_ms=10.175 p999_ms=15.908 max_ms=17.247
+COMPACT_ENDURANCE_PHASE scene=DenseVariedPalette phase=compare samples=1200 total_ms=1467.280 p50_ms=1.146 p95_ms=1.544 p99_ms=1.986 p999_ms=2.869 max_ms=2.973
+COMPACT_ENDURANCE_PROGRESS scene=HighCardinality frames=240 codec_on_time=240 exact_pixels=true
+COMPACT_ENDURANCE_PROGRESS scene=HighCardinality frames=480 codec_on_time=480 exact_pixels=true
+COMPACT_ENDURANCE_PROGRESS scene=HighCardinality frames=720 codec_on_time=720 exact_pixels=true
+COMPACT_ENDURANCE_PROGRESS scene=HighCardinality frames=960 codec_on_time=960 exact_pixels=true
+COMPACT_ENDURANCE_PROGRESS scene=HighCardinality frames=1200 codec_on_time=1200 exact_pixels=true
+COMPACT_ENDURANCE scene=HighCardinality frames=1200 batch=4 checked_pixels=2490393600 changed_tiles=115200 payload_bytes=350778384 max_payload=294435 fingerprint=74d61958c58f7495 buffer_capacity_bytes=39922688 codec_fps=966.793 source_codec_fps=598.413 wall_fps=296.334 wall_ms=4049.481 codec_on_time=1200 source_codec_on_time=1200 longest_codec_miss=0 complete_windows=20 all_codec_on_time_windows=20 worst_codec_window_ms=77.000 all_source_codec_on_time_windows=20 worst_source_codec_window_ms=120.210 exact_pixels=true
+COMPACT_ENDURANCE_PHASE scene=HighCardinality phase=source samples=1200 total_ms=764.087 p50_ms=0.585 p95_ms=1.070 p99_ms=1.551 p999_ms=2.397 max_ms=3.957
+COMPACT_ENDURANCE_PHASE scene=HighCardinality phase=encode samples=1200 total_ms=1157.246 p50_ms=0.877 p95_ms=1.799 p99_ms=2.815 p999_ms=4.786 max_ms=5.006
+COMPACT_ENDURANCE_PHASE scene=HighCardinality phase=apply samples=1200 total_ms=83.971 p50_ms=0.065 p95_ms=0.114 p99_ms=0.149 p999_ms=0.372 max_ms=0.447
+COMPACT_ENDURANCE_PHASE scene=HighCardinality phase=codec samples=1200 total_ms=1241.217 p50_ms=0.941 p95_ms=1.878 p99_ms=2.920 p999_ms=4.855 max_ms=5.123
+COMPACT_ENDURANCE_PHASE scene=HighCardinality phase=source_codec samples=1200 total_ms=2005.304 p50_ms=1.538 p95_ms=2.783 p99_ms=4.200 p999_ms=5.624 max_ms=6.047
+COMPACT_ENDURANCE_PHASE scene=HighCardinality phase=compare samples=1200 total_ms=1606.012 p50_ms=1.225 p95_ms=2.100 p99_ms=2.993 p999_ms=5.973 max_ms=6.655
+COMPACT_ENDURANCE_PROGRESS scene=Transition frames=240 codec_on_time=240 exact_pixels=true
+COMPACT_ENDURANCE_PROGRESS scene=Transition frames=480 codec_on_time=480 exact_pixels=true
+COMPACT_ENDURANCE_PROGRESS scene=Transition frames=720 codec_on_time=720 exact_pixels=true
+COMPACT_ENDURANCE_PROGRESS scene=Transition frames=960 codec_on_time=960 exact_pixels=true
+COMPACT_ENDURANCE_PROGRESS scene=Transition frames=1200 codec_on_time=1200 exact_pixels=true
+COMPACT_ENDURANCE scene=Transition frames=1200 batch=4 checked_pixels=2490393600 changed_tiles=1179360 payload_bytes=206565516 max_payload=294435 fingerprint=3f922a8069f4053b buffer_capacity_bytes=39922688 codec_fps=547.986 source_codec_fps=255.310 wall_fps=188.325 wall_ms=6371.957 codec_on_time=1200 source_codec_on_time=1200 longest_codec_miss=0 complete_windows=20 all_codec_on_time_windows=20 worst_codec_window_ms=241.078 all_source_codec_on_time_windows=20 worst_source_codec_window_ms=530.284 exact_pixels=true
+COMPACT_ENDURANCE_PHASE scene=Transition phase=source samples=1200 total_ms=2510.332 p50_ms=0.883 p95_ms=4.750 p99_ms=5.445 p999_ms=7.288 max_ms=7.522
+COMPACT_ENDURANCE_PHASE scene=Transition phase=encode samples=1200 total_ms=1837.929 p50_ms=1.087 p95_ms=3.293 p99_ms=3.836 p999_ms=5.653 max_ms=5.985
+COMPACT_ENDURANCE_PHASE scene=Transition phase=apply samples=1200 total_ms=351.906 p50_ms=0.084 p95_ms=0.705 p99_ms=0.946 p999_ms=2.063 max_ms=2.188
+COMPACT_ENDURANCE_PHASE scene=Transition phase=codec samples=1200 total_ms=2189.835 p50_ms=1.173 p95_ms=3.991 p99_ms=4.697 p999_ms=6.496 max_ms=6.565
+COMPACT_ENDURANCE_PHASE scene=Transition phase=source_codec samples=1200 total_ms=4700.167 p50_ms=2.043 p95_ms=8.707 p99_ms=9.732 p999_ms=11.537 max_ms=11.790
+COMPACT_ENDURANCE_PHASE scene=Transition phase=compare samples=1200 total_ms=1433.010 p50_ms=1.135 p95_ms=1.485 p99_ms=2.026 p999_ms=3.200 max_ms=3.398
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 205 filtered out; finished in 45.95s
+
+--- Linux direct Release endurance PID1520816 ---
+running 1 test
+test media::full_hd_qualification::endurance_qualification::compact_generated_endurance_release ... COMPACT_ENDURANCE_PROGRESS scene=Ui frames=240 codec_on_time=240 exact_pixels=true
+COMPACT_ENDURANCE_PROGRESS scene=Ui frames=480 codec_on_time=480 exact_pixels=true
+COMPACT_ENDURANCE_PROGRESS scene=Ui frames=720 codec_on_time=720 exact_pixels=true
+COMPACT_ENDURANCE_PROGRESS scene=Ui frames=960 codec_on_time=960 exact_pixels=true
+COMPACT_ENDURANCE_PROGRESS scene=Ui frames=1200 codec_on_time=1200 exact_pixels=true
+COMPACT_ENDURANCE scene=Ui frames=1200 batch=4 checked_pixels=2490393600 changed_tiles=14400 payload_bytes=90000 max_payload=75 fingerprint=7c4c53964aff9691 buffer_capacity_bytes=39922688 codec_fps=407.279 source_codec_fps=222.039 wall_fps=133.612 wall_ms=8981.199 codec_on_time=1200 source_codec_on_time=1200 longest_codec_miss=0 complete_windows=20 all_codec_on_time_windows=20 worst_codec_window_ms=171.263 all_source_codec_on_time_windows=20 worst_source_codec_window_ms=318.639 exact_pixels=true
+COMPACT_ENDURANCE_PHASE scene=Ui phase=source samples=1200 total_ms=2458.078 p50_ms=1.991 p95_ms=2.285 p99_ms=2.835 p999_ms=8.648 max_ms=11.094
+COMPACT_ENDURANCE_PHASE scene=Ui phase=encode samples=1200 total_ms=2907.579 p50_ms=2.367 p95_ms=2.874 p99_ms=3.627 p999_ms=6.836 max_ms=8.345
+COMPACT_ENDURANCE_PHASE scene=Ui phase=apply samples=1200 total_ms=38.805 p50_ms=0.032 p95_ms=0.044 p99_ms=0.053 p999_ms=0.168 max_ms=0.218
+COMPACT_ENDURANCE_PHASE scene=Ui phase=codec samples=1200 total_ms=2946.384 p50_ms=2.395 p95_ms=2.906 p99_ms=3.672 p999_ms=7.003 max_ms=8.563
+COMPACT_ENDURANCE_PHASE scene=Ui phase=source_codec samples=1200 total_ms=5404.462 p50_ms=4.380 p95_ms=5.153 p99_ms=6.511 p999_ms=11.532 max_ms=14.408
+COMPACT_ENDURANCE_PHASE scene=Ui phase=compare samples=1200 total_ms=3573.831 p50_ms=2.838 p95_ms=3.529 p99_ms=4.938 p999_ms=5.625 max_ms=6.907
+COMPACT_ENDURANCE_PROGRESS scene=Mixed frames=240 codec_on_time=240 exact_pixels=true
+COMPACT_ENDURANCE_PROGRESS scene=Mixed frames=480 codec_on_time=480 exact_pixels=true
+COMPACT_ENDURANCE_PROGRESS scene=Mixed frames=720 codec_on_time=720 exact_pixels=true
+COMPACT_ENDURANCE_PROGRESS scene=Mixed frames=960 codec_on_time=960 exact_pixels=true
+COMPACT_ENDURANCE_PROGRESS scene=Mixed frames=1200 codec_on_time=1200 exact_pixels=true
+COMPACT_ENDURANCE scene=Mixed frames=1200 batch=4 checked_pixels=2490393600 changed_tiles=288000 payload_bytes=231609676 max_payload=194403 fingerprint=286a429b6aef2325 buffer_capacity_bytes=39922688 codec_fps=300.664 source_codec_fps=150.459 wall_fps=101.816 wall_ms=11786.014 codec_on_time=1200 source_codec_on_time=1200 longest_codec_miss=0 complete_windows=20 all_codec_on_time_windows=20 worst_codec_window_ms=207.227 all_source_codec_on_time_windows=20 worst_source_codec_window_ms=411.772 exact_pixels=true
+COMPACT_ENDURANCE_PHASE scene=Mixed phase=source samples=1200 total_ms=3984.452 p50_ms=3.309 p95_ms=3.544 p99_ms=3.733 p999_ms=3.895 max_ms=7.983
+COMPACT_ENDURANCE_PHASE scene=Mixed phase=encode samples=1200 total_ms=3158.949 p50_ms=2.613 p95_ms=2.977 p99_ms=3.106 p999_ms=3.316 max_ms=3.337
+COMPACT_ENDURANCE_PHASE scene=Mixed phase=apply samples=1200 total_ms=832.216 p50_ms=0.715 p95_ms=0.902 p99_ms=0.940 p999_ms=1.268 max_ms=1.308
+COMPACT_ENDURANCE_PHASE scene=Mixed phase=codec samples=1200 total_ms=3991.165 p50_ms=3.317 p95_ms=3.743 p99_ms=3.918 p999_ms=4.102 max_ms=4.247
+COMPACT_ENDURANCE_PHASE scene=Mixed phase=source_codec samples=1200 total_ms=7975.617 p50_ms=6.622 p95_ms=7.085 p99_ms=7.303 p999_ms=7.566 max_ms=11.582
+COMPACT_ENDURANCE_PHASE scene=Mixed phase=compare samples=1200 total_ms=3419.001 p50_ms=2.832 p95_ms=2.906 p99_ms=3.231 p999_ms=3.288 max_ms=3.291
+COMPACT_ENDURANCE_PROGRESS scene=DenseRuns frames=240 codec_on_time=239 exact_pixels=true
+COMPACT_ENDURANCE_PROGRESS scene=DenseRuns frames=480 codec_on_time=479 exact_pixels=true
+COMPACT_ENDURANCE_PROGRESS scene=DenseRuns frames=720 codec_on_time=717 exact_pixels=true
+COMPACT_ENDURANCE_PROGRESS scene=DenseRuns frames=960 codec_on_time=957 exact_pixels=true
+COMPACT_ENDURANCE_PROGRESS scene=DenseRuns frames=1200 codec_on_time=1197 exact_pixels=true
+COMPACT_ENDURANCE scene=DenseRuns frames=1200 batch=4 checked_pixels=2490393600 changed_tiles=2448000 payload_bytes=51123600 max_payload=42603 fingerprint=fc262006ec2accb5 buffer_capacity_bytes=39922688 codec_fps=123.721 source_codec_fps=47.366 wall_fps=41.683 wall_ms=28788.861 codec_on_time=1197 source_codec_on_time=0 longest_codec_miss=1 complete_windows=20 all_codec_on_time_windows=18 worst_codec_window_ms=566.063 all_source_codec_on_time_windows=0 worst_source_codec_window_ms=1453.913 exact_pixels=true
+COMPACT_ENDURANCE_PHASE scene=DenseRuns phase=source samples=1200 total_ms=15635.247 p50_ms=12.677 p95_ms=14.794 p99_ms=17.131 p999_ms=21.418 max_ms=22.598
+COMPACT_ENDURANCE_PHASE scene=DenseRuns phase=encode samples=1200 total_ms=6600.350 p50_ms=5.360 p95_ms=6.632 p99_ms=7.958 p999_ms=10.685 max_ms=11.213
+COMPACT_ENDURANCE_PHASE scene=DenseRuns phase=apply samples=1200 total_ms=3098.858 p50_ms=2.468 p95_ms=3.398 p99_ms=4.035 p999_ms=9.017 max_ms=9.397
+COMPACT_ENDURANCE_PHASE scene=DenseRuns phase=codec samples=1200 total_ms=9699.208 p50_ms=7.851 p95_ms=9.496 p99_ms=11.369 p999_ms=18.573 max_ms=18.730
+COMPACT_ENDURANCE_PHASE scene=DenseRuns phase=source_codec samples=1200 total_ms=25334.456 p50_ms=20.772 p95_ms=24.608 p99_ms=27.942 p999_ms=34.386 max_ms=35.904
+COMPACT_ENDURANCE_PHASE scene=DenseRuns phase=compare samples=1200 total_ms=3365.544 p50_ms=2.724 p95_ms=3.370 p99_ms=4.057 p999_ms=5.591 max_ms=5.782
+COMPACT_ENDURANCE_PROGRESS scene=DensePalette frames=240 codec_on_time=239 exact_pixels=true
+COMPACT_ENDURANCE_PROGRESS scene=DensePalette frames=480 codec_on_time=478 exact_pixels=true
+COMPACT_ENDURANCE_PROGRESS scene=DensePalette frames=720 codec_on_time=717 exact_pixels=true
+COMPACT_ENDURANCE_PROGRESS scene=DensePalette frames=960 codec_on_time=957 exact_pixels=true
+COMPACT_ENDURANCE_PROGRESS scene=DensePalette frames=1200 codec_on_time=1193 exact_pixels=true
+COMPACT_ENDURANCE scene=DensePalette frames=1200 batch=4 checked_pixels=2490393600 changed_tiles=2448000 payload_bytes=335523600 max_payload=279603 fingerprint=5cad1ec217820675 buffer_capacity_bytes=39922688 codec_fps=78.354 source_codec_fps=39.226 wall_fps=34.776 wall_ms=34506.108 codec_on_time=1193 source_codec_on_time=0 longest_codec_miss=4 complete_windows=20 all_codec_on_time_windows=16 worst_codec_window_ms=845.121 all_source_codec_on_time_windows=0 worst_source_codec_window_ms=1663.627 exact_pixels=true
+COMPACT_ENDURANCE_PHASE scene=DensePalette phase=source samples=1200 total_ms=15277.138 p50_ms=12.387 p95_ms=13.752 p99_ms=15.440 p999_ms=20.325 max_ms=21.738
+COMPACT_ENDURANCE_PHASE scene=DensePalette phase=encode samples=1200 total_ms=7504.392 p50_ms=6.141 p95_ms=6.634 p99_ms=7.724 p999_ms=12.790 max_ms=13.408
+COMPACT_ENDURANCE_PHASE scene=DensePalette phase=apply samples=1200 total_ms=7810.682 p50_ms=6.362 p95_ms=7.699 p99_ms=8.427 p999_ms=9.622 max_ms=9.963
+COMPACT_ENDURANCE_PHASE scene=DensePalette phase=codec samples=1200 total_ms=15315.075 p50_ms=12.473 p95_ms=14.278 p99_ms=16.143 p999_ms=21.414 max_ms=21.712
+COMPACT_ENDURANCE_PHASE scene=DensePalette phase=source_codec samples=1200 total_ms=30592.213 p50_ms=25.474 p95_ms=27.236 p99_ms=31.364 p999_ms=37.973 max_ms=41.739
+COMPACT_ENDURANCE_PHASE scene=DensePalette phase=compare samples=1200 total_ms=3348.383 p50_ms=2.722 p95_ms=3.110 p99_ms=3.649 p999_ms=5.568 max_ms=6.214
+COMPACT_ENDURANCE_PROGRESS scene=DenseVariedPalette frames=240 codec_on_time=239 exact_pixels=true
+COMPACT_ENDURANCE_PROGRESS scene=DenseVariedPalette frames=480 codec_on_time=477 exact_pixels=true
+COMPACT_ENDURANCE_PROGRESS scene=DenseVariedPalette frames=720 codec_on_time=707 exact_pixels=true
+COMPACT_ENDURANCE_PROGRESS scene=DenseVariedPalette frames=960 codec_on_time=946 exact_pixels=true
+COMPACT_ENDURANCE_PROGRESS scene=DenseVariedPalette frames=1200 codec_on_time=1185 exact_pixels=true
+COMPACT_ENDURANCE scene=DenseVariedPalette frames=1200 batch=4 checked_pixels=2490393600 changed_tiles=2448000 payload_bytes=335523600 max_payload=279603 fingerprint=d5a5a63030c3417d buffer_capacity_bytes=39922688 codec_fps=73.329 source_codec_fps=35.767 wall_fps=32.047 wall_ms=37445.182 codec_on_time=1185 source_codec_on_time=0 longest_codec_miss=3 complete_windows=20 all_codec_on_time_windows=12 worst_codec_window_ms=848.374 all_source_codec_on_time_windows=0 worst_source_codec_window_ms=1734.495 exact_pixels=true
+COMPACT_ENDURANCE_PHASE scene=DenseVariedPalette phase=source samples=1200 total_ms=17186.142 p50_ms=14.012 p95_ms=15.165 p99_ms=17.545 p999_ms=22.985 max_ms=23.402
+COMPACT_ENDURANCE_PHASE scene=DenseVariedPalette phase=encode samples=1200 total_ms=9044.318 p50_ms=7.455 p95_ms=7.868 p99_ms=9.459 p999_ms=13.896 max_ms=14.905
+COMPACT_ENDURANCE_PHASE scene=DenseVariedPalette phase=apply samples=1200 total_ms=7320.208 p50_ms=6.149 p95_ms=7.680 p99_ms=8.107 p999_ms=9.702 max_ms=10.728
+COMPACT_ENDURANCE_PHASE scene=DenseVariedPalette phase=codec samples=1200 total_ms=16364.526 p50_ms=13.606 p95_ms=15.302 p99_ms=16.882 p999_ms=22.481 max_ms=23.246
+COMPACT_ENDURANCE_PHASE scene=DenseVariedPalette phase=source_codec samples=1200 total_ms=33550.668 p50_ms=27.877 p95_ms=29.731 p99_ms=33.896 p999_ms=37.139 max_ms=37.407
+COMPACT_ENDURANCE_PHASE scene=DenseVariedPalette phase=compare samples=1200 total_ms=3335.843 p50_ms=2.736 p95_ms=3.103 p99_ms=3.404 p999_ms=4.452 max_ms=5.485
+COMPACT_ENDURANCE_PROGRESS scene=HighCardinality frames=240 codec_on_time=240 exact_pixels=true
+COMPACT_ENDURANCE_PROGRESS scene=HighCardinality frames=480 codec_on_time=480 exact_pixels=true
+COMPACT_ENDURANCE_PROGRESS scene=HighCardinality frames=720 codec_on_time=720 exact_pixels=true
+COMPACT_ENDURANCE_PROGRESS scene=HighCardinality frames=960 codec_on_time=960 exact_pixels=true
+COMPACT_ENDURANCE_PROGRESS scene=HighCardinality frames=1200 codec_on_time=1200 exact_pixels=true
+COMPACT_ENDURANCE scene=HighCardinality frames=1200 batch=4 checked_pixels=2490393600 changed_tiles=115200 payload_bytes=350778384 max_payload=294435 fingerprint=74d61958c58f7495 buffer_capacity_bytes=39922688 codec_fps=353.642 source_codec_fps=186.971 wall_fps=114.945 wall_ms=10439.741 codec_on_time=1200 source_codec_on_time=1200 longest_codec_miss=0 complete_windows=20 all_codec_on_time_windows=20 worst_codec_window_ms=179.973 all_source_codec_on_time_windows=20 worst_source_codec_window_ms=333.529 exact_pixels=true
+COMPACT_ENDURANCE_PHASE scene=HighCardinality phase=source samples=1200 total_ms=3024.859 p50_ms=2.516 p95_ms=2.698 p99_ms=2.903 p999_ms=3.021 max_ms=3.041
+COMPACT_ENDURANCE_PHASE scene=HighCardinality phase=encode samples=1200 total_ms=3013.815 p50_ms=2.488 p95_ms=2.855 p99_ms=2.930 p999_ms=3.220 max_ms=5.624
+COMPACT_ENDURANCE_PHASE scene=HighCardinality phase=apply samples=1200 total_ms=379.450 p50_ms=0.328 p95_ms=0.358 p99_ms=0.383 p999_ms=0.412 max_ms=0.441
+COMPACT_ENDURANCE_PHASE scene=HighCardinality phase=codec samples=1200 total_ms=3393.265 p50_ms=2.816 p95_ms=3.176 p99_ms=3.277 p999_ms=3.607 max_ms=6.036
+COMPACT_ENDURANCE_PHASE scene=HighCardinality phase=source_codec samples=1200 total_ms=6418.125 p50_ms=5.328 p95_ms=5.658 p99_ms=5.902 p999_ms=6.628 max_ms=8.697
+COMPACT_ENDURANCE_PHASE scene=HighCardinality phase=compare samples=1200 total_ms=3438.408 p50_ms=2.842 p95_ms=2.945 p99_ms=3.242 p999_ms=4.803 max_ms=4.831
+COMPACT_ENDURANCE_PROGRESS scene=Transition frames=240 codec_on_time=240 exact_pixels=true
+COMPACT_ENDURANCE_PROGRESS scene=Transition frames=480 codec_on_time=480 exact_pixels=true
+COMPACT_ENDURANCE_PROGRESS scene=Transition frames=720 codec_on_time=717 exact_pixels=true
+COMPACT_ENDURANCE_PROGRESS scene=Transition frames=960 codec_on_time=956 exact_pixels=true
+COMPACT_ENDURANCE_PROGRESS scene=Transition frames=1200 codec_on_time=1196 exact_pixels=true
+COMPACT_ENDURANCE scene=Transition frames=1200 batch=4 checked_pixels=2490393600 changed_tiles=1179360 payload_bytes=206565516 max_payload=294435 fingerprint=3f922a8069f4053b buffer_capacity_bytes=39922688 codec_fps=150.256 source_codec_fps=71.052 wall_fps=58.203 wall_ms=20617.512 codec_on_time=1196 source_codec_on_time=660 longest_codec_miss=2 complete_windows=20 all_codec_on_time_windows=17 worst_codec_window_ms=820.781 all_source_codec_on_time_windows=11 worst_source_codec_window_ms=1673.209 exact_pixels=true
+COMPACT_ENDURANCE_PHASE scene=Transition phase=source samples=1200 total_ms=8902.768 p50_ms=3.375 p95_ms=14.698 p99_ms=15.086 p999_ms=17.314 max_ms=18.367
+COMPACT_ENDURANCE_PHASE scene=Transition phase=encode samples=1200 total_ms=5063.722 p50_ms=2.841 p95_ms=7.449 p99_ms=7.808 p999_ms=9.894 max_ms=10.417
+COMPACT_ENDURANCE_PHASE scene=Transition phase=apply samples=1200 total_ms=2922.638 p50_ms=0.747 p95_ms=7.373 p99_ms=7.781 p999_ms=8.233 max_ms=10.646
+COMPACT_ENDURANCE_PHASE scene=Transition phase=codec samples=1200 total_ms=7986.360 p50_ms=3.471 p95_ms=13.931 p99_ms=15.079 p999_ms=17.651 max_ms=18.454
+COMPACT_ENDURANCE_PHASE scene=Transition phase=source_codec samples=1200 total_ms=16889.128 p50_ms=6.687 p95_ms=28.142 p99_ms=29.285 p999_ms=31.755 max_ms=34.101
+COMPACT_ENDURANCE_PHASE scene=Transition phase=compare samples=1200 total_ms=3383.937 p50_ms=2.826 p95_ms=2.949 p99_ms=3.228 p999_ms=5.259 max_ms=5.433
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 205 filtered out; finished in 152.82s
+	User time (seconds): 152.57
+	System time (seconds): 0.22
+	Percent of CPU this job got: 99%
+	Elapsed (wall clock) time (h:mm:ss or m:ss): 2:32.82
+	Maximum resident set size (kbytes): 41616
+	Exit status: 0
+
+Linux direct process exit0, elapsed152.82s, user152.57s system0.22s, CPU99%, peak RSS41616KiB. Initial machine load 1.25/1.73/1.82. Windows process exit0 confirmed separately. Both OS 16800 total deltas and 14 initial keyframes; 34865510400 repeated exact pixel comparisons. All seven cross-platform summary rows match frame counts, changed tiles, payload lengths, maximum payloads and diagnostic fingerprints: true. Linux 8371/8400 codec deadlines and 4260/8400 source+codec deadlines; Windows 8400/8400 codec and 8399/8400 source+codec deadlines. Linux misses: dense runs 3, repeated palette 7, varied palette 15, transition 4; 29 total. Linux varied codec p50/p95/p99/p999/max=13.606/15.302/16.882/22.481/23.246ms. 73.329 average isolated codec FPS does NOT certify every-frame 60 FPS. Source+codec time includes synthetic source only, not OS capture; wall includes validation diagnostics and pixel checks. Linux 123/140 fixed 60-frame windows all codec deadlines; Windows 140/140. CI c823cc5 run46518016317 completed failure, 14/16 success; macOS media-core and resource-monitor cancelled with empty step lists, cause not established; prior 7593a7f run46514905603 completed failure, 15/16 success, macOS resource-monitor cancelled. No claim of macOS failure attributable to codec, nor all-platform success. Preserve runtime; acceptance is test harness/evidence only.

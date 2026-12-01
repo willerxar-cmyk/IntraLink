@@ -1,0 +1,313 @@
+//! Bounded, generated-data endurance qualification through the public codec APIs.
+//! Timed codec work excludes generation, diagnostics and pixel verification.
+use super::*;
+use std::hint::black_box;
+
+const LONG_FRAMES: usize = 1200;
+const WINDOW: usize = 60;
+
+#[derive(Clone, Copy, Debug)]
+enum Workload {
+    Ui,
+    Mixed,
+    DenseRuns,
+    DensePalette,
+    DenseVariedPalette,
+    HighCardinality,
+    Transition,
+}
+
+const WORKLOADS: [Workload; 7] = [
+    Workload::Ui,
+    Workload::Mixed,
+    Workload::DenseRuns,
+    Workload::DensePalette,
+    Workload::DenseVariedPalette,
+    Workload::HighCardinality,
+    Workload::Transition,
+];
+
+impl Workload {
+    fn scene(self, frame: usize) -> Scene {
+        match self {
+            Self::Ui => Scene::Ui,
+            Self::Mixed => Scene::Mixed,
+            Self::DenseRuns => Scene::DenseRuns,
+            Self::DensePalette => Scene::DensePalette,
+            Self::DenseVariedPalette => Scene::DenseVariedPalette,
+            Self::HighCardinality => Scene::HighCardinality,
+            Self::Transition => ISOLATED_SCENES[((frame - 1) / WINDOW) % ISOLATED_SCENES.len()],
+        }
+    }
+}
+
+// Use the previous tile's red channel, not a truncated frame counter.
+// Each selected tile therefore changes even across repeated 8-bit wraps.
+// Vary the dense two-color pattern over time as well as over tile ordinal.
+fn generate_long(
+    grid: Grid,
+    prior: &[u8],
+    current: &mut [u8],
+    workload: Workload,
+    frame: usize,
+) -> usize {
+    current.copy_from_slice(prior);
+    let scene = workload.scene(frame);
+    let count = scene.changed(grid);
+    for ordinal in 0..count {
+        let index = if count == grid.count {
+            ordinal
+        } else if ordinal == 0 {
+            grid.count - 1
+        } else {
+            (frame * 17 + ordinal) % (grid.count - 1)
+        };
+        let tile = grid.tile(index);
+        let first = (tile.y * grid.width + tile.x) * 3;
+        let phase = prior[first].wrapping_add(1);
+        let pattern = if matches!(scene, Scene::DenseVariedPalette) {
+            ordinal ^ frame.wrapping_mul(0x9E37)
+        } else {
+            ordinal
+        };
+        paint(grid, current, tile, phase, scene, pattern);
+    }
+    count
+}
+
+#[derive(Debug, PartialEq, Eq)]
+struct Deadlines {
+    within: usize,
+    longest_miss: usize,
+    complete_windows: usize,
+    all_on_time_windows: usize,
+    worst_window: Duration,
+}
+
+fn deadlines(samples: &[Duration], limit: Duration) -> Deadlines {
+    let mut result = Deadlines {
+        within: 0,
+        longest_miss: 0,
+        complete_windows: 0,
+        all_on_time_windows: 0,
+        worst_window: Duration::ZERO,
+    };
+    let mut streak = 0;
+    for &sample in samples {
+        if sample <= limit {
+            result.within += 1;
+            streak = 0;
+        } else {
+            streak += 1;
+            result.longest_miss = result.longest_miss.max(streak);
+        }
+    }
+    for window in samples.chunks_exact(WINDOW) {
+        result.complete_windows += 1;
+        if window.iter().all(|&sample| sample <= limit) {
+            result.all_on_time_windows += 1;
+        }
+        let total: Duration = window.iter().sum();
+        result.worst_window = result.worst_window.max(total);
+    }
+    result
+}
+
+fn print_phase(workload: Workload, label: &str, samples: &[Duration]) {
+    assert!(!samples.is_empty());
+    let mut sorted = samples.to_vec();
+    sorted.sort_unstable();
+    let percentile = |per_mille: usize| sorted[(per_mille * sorted.len()).div_ceil(1000) - 1];
+    let total: Duration = samples.iter().sum();
+    println!(
+        "COMPACT_ENDURANCE_PHASE scene={workload:?} phase={label} samples={} total_ms={:.3} p50_ms={:.3} p95_ms={:.3} p99_ms={:.3} p999_ms={:.3} max_ms={:.3}",
+        samples.len(),
+        millis(total),
+        millis(percentile(500)),
+        millis(percentile(950)),
+        millis(percentile(990)),
+        millis(percentile(999)),
+        millis(*sorted.last().unwrap()),
+    );
+}
+
+fn run_long(workload: Workload, frames: usize, batch_size: usize) -> CorpusEvidence {
+    assert!((1..=LONG_FRAMES).contains(&frames));
+    assert!((1..=PREPARED_BATCH).contains(&batch_size));
+    let cfg = config();
+    let grid = Grid::new(cfg);
+    let mut previous = vec![0; grid.pixels() * 3];
+    let mut batch = vec![previous.clone(); batch_size];
+    let mut canvas = Vec::with_capacity(grid.pixels());
+    let mut encoded = Vec::with_capacity(MAX_DELTA_BYTES);
+    assert!(encode_keyframe(cfg, &previous, &mut encoded, MAX_DELTA_BYTES).unwrap());
+    apply_keyframe(cfg, &encoded, &mut canvas).unwrap();
+    exact_pixels(&previous, &canvas);
+
+    let mut source = Vec::with_capacity(frames);
+    let mut encode = Vec::with_capacity(frames);
+    let mut apply = Vec::with_capacity(frames);
+    let mut codec = Vec::with_capacity(frames);
+    let mut source_codec = Vec::with_capacity(frames);
+    let mut compare = Vec::with_capacity(frames);
+    let mut evidence = CorpusEvidence::new();
+    let mut max_payload = 0;
+    let mut total_changed = 0;
+    let limit = Duration::from_secs_f64(1.0 / 60.0);
+    let start = Instant::now();
+    for offset in (0..frames).step_by(batch_size) {
+        let n = batch_size.min(frames - offset);
+        let mut changed = [0; PREPARED_BATCH];
+        for (i, count) in changed[..n].iter_mut().enumerate() {
+            let (earlier, later) = batch.split_at_mut(i);
+            let prior = if i == 0 { &previous } else { &earlier[i - 1] };
+            let clock = Instant::now();
+            *count = generate_long(grid, prior, &mut later[0], workload, offset + i + 1);
+            source.push(clock.elapsed());
+        }
+        for (i, current) in batch[..n].iter().enumerate() {
+            let prior = if i == 0 { &previous } else { &batch[i - 1] };
+            let clock = Instant::now();
+            let result = encode_delta(
+                cfg,
+                black_box(prior),
+                black_box(current),
+                &mut encoded,
+                MAX_DELTA_BYTES,
+            );
+            let encode_time = clock.elapsed();
+            assert_eq!(result, Ok(Delta::Encoded));
+            assert!(encoded.len() <= MAX_DELTA_BYTES);
+            assert_eq!(
+                usize::from(u16::from_be_bytes([encoded[1], encoded[2]])),
+                changed[i]
+            );
+            total_changed += changed[i];
+            max_payload = max_payload.max(encoded.len());
+
+            let clock = Instant::now();
+            apply_delta(cfg, black_box(&encoded), black_box(&mut canvas)).unwrap();
+            let apply_time = clock.elapsed();
+            encode.push(encode_time);
+            apply.push(apply_time);
+            codec.push(encode_time + apply_time);
+            source_codec.push(source[offset + i] + encode_time + apply_time);
+
+            let clock = Instant::now();
+            exact_pixels(current, &canvas);
+            compare.push(clock.elapsed());
+            evidence.record(&encoded);
+        }
+        std::mem::swap(&mut previous, &mut batch[n - 1]);
+        if (offset + n).is_multiple_of(240) {
+            println!(
+                "COMPACT_ENDURANCE_PROGRESS scene={workload:?} frames={} codec_on_time={} exact_pixels=true",
+                offset + n,
+                codec.iter().filter(|&&sample| sample <= limit).count()
+            );
+        }
+    }
+    let elapsed = start.elapsed();
+    assert_eq!(evidence.frames, frames);
+    let codec_time: Duration = codec.iter().sum();
+    let source_codec_time: Duration = source_codec.iter().sum();
+    let codec_deadlines = deadlines(&codec, limit);
+    let source_deadlines = deadlines(&source_codec, limit);
+    let buffer_capacity = previous.capacity()
+        + batch.iter().map(Vec::capacity).sum::<usize>()
+        + canvas.capacity() * std::mem::size_of::<u32>()
+        + encoded.capacity();
+    println!(
+        "COMPACT_ENDURANCE scene={workload:?} frames={frames} batch={batch_size} checked_pixels={} changed_tiles={total_changed} payload_bytes={} max_payload={max_payload} fingerprint={:016x} buffer_capacity_bytes={buffer_capacity} codec_fps={:.3} source_codec_fps={:.3} wall_fps={:.3} wall_ms={:.3} codec_on_time={} source_codec_on_time={} longest_codec_miss={} complete_windows={} all_codec_on_time_windows={} worst_codec_window_ms={:.3} all_source_codec_on_time_windows={} worst_source_codec_window_ms={:.3} exact_pixels=true",
+        (frames + 1) * grid.pixels(),
+        evidence.payload_bytes,
+        evidence.fingerprint,
+        frames as f64 / codec_time.as_secs_f64(),
+        frames as f64 / source_codec_time.as_secs_f64(),
+        frames as f64 / elapsed.as_secs_f64(),
+        millis(elapsed),
+        codec_deadlines.within,
+        source_deadlines.within,
+        codec_deadlines.longest_miss,
+        codec_deadlines.complete_windows,
+        codec_deadlines.all_on_time_windows,
+        millis(codec_deadlines.worst_window),
+        source_deadlines.all_on_time_windows,
+        millis(source_deadlines.worst_window),
+    );
+    for (label, samples) in [
+        ("source", &source),
+        ("encode", &encode),
+        ("apply", &apply),
+        ("codec", &codec),
+        ("source_codec", &source_codec),
+        ("compare", &compare),
+    ] {
+        print_phase(workload, label, samples);
+    }
+    evidence
+}
+
+#[test]
+fn endurance_deadline_windows_and_streaks_are_exact() {
+    let limit = Duration::from_secs_f64(1.0 / 60.0);
+    let miss = limit + Duration::from_nanos(1);
+    let mut samples = vec![limit; 2 * WINDOW + 2];
+    samples[WINDOW - 1..WINDOW + 2].fill(miss);
+    samples[2 * WINDOW] = miss;
+    let result = deadlines(&samples, limit);
+    assert_eq!(result.within, samples.len() - 4);
+    assert_eq!(result.longest_miss, 3);
+    assert_eq!(result.complete_windows, 2);
+    assert_eq!(result.all_on_time_windows, 0);
+    assert_eq!(
+        result.worst_window,
+        limit * WINDOW as u32 + Duration::from_nanos(2)
+    );
+    assert_eq!(deadlines(&[limit; WINDOW], limit).all_on_time_windows, 1);
+}
+
+#[test]
+fn endurance_generator_wraps_without_unchanged_selected_tiles() {
+    let grid = Grid::new(config());
+    let prior = vec![255; grid.pixels() * 3];
+    let mut current = prior.clone();
+    for frame in [255, 256, 257, 511, 512, 1200] {
+        let count = generate_long(
+            grid,
+            &prior,
+            &mut current,
+            Workload::DenseVariedPalette,
+            frame,
+        );
+        assert_eq!(count, grid.count);
+        assert!(current.chunks_exact(3).all(|p| p[0] == 0));
+    }
+    // A temporal transition must use the same scene sequence at block boundaries.
+    assert!(matches!(Workload::Transition.scene(60), Scene::Ui));
+    assert!(matches!(Workload::Transition.scene(61), Scene::Mixed));
+    assert!(matches!(Workload::Transition.scene(121), Scene::DenseRuns));
+    assert!(matches!(
+        Workload::Transition.scene(241),
+        Scene::DenseVariedPalette
+    ));
+    assert!(matches!(Workload::Transition.scene(361), Scene::Ui));
+}
+
+#[test]
+fn endurance_batched_and_single_frames_have_identical_evidence() {
+    for workload in WORKLOADS {
+        assert_eq!(
+            run_long(workload, 5, 1),
+            run_long(workload, 5, PREPARED_BATCH)
+        );
+    }
+}
+
+#[test]
+#[ignore = "explicit generated local 1200-frame endurance per scene"]
+fn compact_generated_endurance_release() {
+    for workload in WORKLOADS {
+        run_long(workload, LONG_FRAMES, PREPARED_BATCH);
+    }
+}

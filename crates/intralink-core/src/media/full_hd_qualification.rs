@@ -601,3 +601,6 @@ fn compact_prepared_codec_release() {
 
 #[path = "one_bit_canvas_qualification.rs"]
 mod one_bit_canvas_qualification;
+
+#[path = "endurance_qualification.rs"]
+mod endurance_qualification;
