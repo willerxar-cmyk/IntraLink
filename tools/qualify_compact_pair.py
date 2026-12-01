@@ -7,11 +7,13 @@ This is not an application or end-to-end transport certification.
 import argparse
 import hashlib
 import json
+import re
 from pathlib import Path
 import sys
 
 from verify_compact_endurance import (
-    DEADLINE_NS, FRAMES, SCENES, compare_corpus, compare_measurements, parse_endurance, require, summarize,
+    DEADLINE_NS, FRAMES, PIXELS, SCENES, compare_corpus, compare_measurements,
+    fields, integer, parse_endurance, require, summarize,
 )
 
 
@@ -48,15 +50,44 @@ def evaluate_trial_profile(report):
             "thresholds": dict(thresholds)}
 
 
-def qualify(windows, linux, reference_windows, reference_linux):
+def verify_aligned_canvas(text, run):
+    """Reconcile reported allocation evidence, not hardware provenance."""
+    marker = re.compile(r"(?:^| \.\.\. )COMPACT_ENDURANCE_ALLOCATION (.+)$")
+    result = {}
+    for line in text.splitlines():
+        match = marker.search(line)
+        if not match:
+            continue
+        record = fields(match.group(1))
+        scene = record.get("scene")
+        require(scene in SCENES and scene not in result,
+                "invalid or duplicate canvas alignment scene")
+        require(record.get("aligned") == "true" and
+                integer(record, "canvas_offset_mod64") == 0,
+                f"{scene}: expected a 64-byte-aligned canvas")
+        capacity = integer(record, "canvas_capacity_bytes")
+        require(PIXELS * 4 <= capacity <= integer(run[scene]["summary"], "buffer_capacity_bytes")
+                and capacity % 4 == 0, f"{scene}: inconsistent canvas capacity")
+        result[scene] = {"canvas_capacity_bytes": capacity,
+                         "padding_capacity_bytes": capacity - PIXELS * 4,
+                         "reported_offset_mod64": 0}
+    require(tuple(result) == SCENES, "missing or reordered canvas alignment evidence")
+    return result
+
+
+def qualify(windows, linux, reference_windows, reference_linux, *, require_aligned_canvas=False):
     paths = {"windows": windows, "linux": linux,
              "reference_windows": reference_windows, "reference_linux": reference_linux}
     evidence = {}
     runs = {}
+    alignments = {}
     for name, path in paths.items():
         data = Path(path).read_bytes()
         evidence[name] = hashlib.sha256(data).hexdigest()
-        runs[name] = parse_endurance(data.decode("utf-8-sig"))
+        log_text = data.decode("utf-8-sig")
+        runs[name] = parse_endurance(log_text)
+        if require_aligned_canvas and name in ("windows", "linux"):
+            alignments[name] = verify_aligned_canvas(log_text, runs[name])
     require(len(set(evidence.values())) == len(evidence),
             "four distinct evidence logs are required; duplicate bytes are not independent runs")
     compare_corpus(runs["reference_windows"], runs["reference_linux"])
@@ -72,6 +103,8 @@ def qualify(windows, linux, reference_windows, reference_linux):
         result["source_codec_gate_passed"] = result["source_codec_on_time"] == result["frames"]
         result["comparison"] = compare_measurements(runs["reference_" + name], runs[name])
         result["local_trial"] = evaluate_trial_profile(result)
+        if require_aligned_canvas:
+            result["reported_canvas_alignment"] = alignments[name]
         platforms[name] = result
     return {
         "scope": "local_generated_rgb_codec_only",
@@ -79,6 +112,7 @@ def qualify(windows, linux, reference_windows, reference_linux):
         "application_certified": False,
         "deadline_ns": DEADLINE_NS,
         "logged_corpus_matched": True,
+        "aligned_canvas_evidence_required": require_aligned_canvas,
         "frames": sum(p["frames"] for p in platforms.values()),
         "checked_pixels": sum(p["checked_pixels"] for p in platforms.values()),
         "codec_gate_passed": all(p["codec_gate_passed"] for p in platforms.values()),
@@ -94,6 +128,8 @@ def main():
         parser.add_argument("--" + name, required=True, type=Path)
     parser.add_argument("--profile", choices=("strict", "local-trial"), default="strict",
                         help="strict zero misses (default) or bounded local codec trial")
+    parser.add_argument("--require-aligned-canvas", action="store_true",
+                        help="require complete reported 64-byte alignment evidence in both candidate logs")
     args = parser.parse_args()
     try:
         options = vars(args).copy()

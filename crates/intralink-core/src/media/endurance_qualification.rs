@@ -164,7 +164,62 @@ fn print_phase(workload: Workload, label: &str, samples: &[Duration]) {
     );
 }
 
+#[path = "aligned_canvas_qualification.rs"]
+mod aligned_canvas_qualification;
+use aligned_canvas_qualification::AlignedCanvas;
+
+enum EnduranceCanvas {
+    Plain(Vec<u32>),
+    Aligned(AlignedCanvas),
+}
+
+impl EnduranceCanvas {
+    fn from_keyframe(pixels: Vec<u32>, aligned: bool) -> Self {
+        if aligned {
+            Self::Aligned(AlignedCanvas::try_from_pixels(&pixels).expect("bounded local canvas"))
+        } else {
+            Self::Plain(pixels)
+        }
+    }
+
+    fn as_slice(&self) -> &[u32] {
+        match self {
+            Self::Plain(pixels) => pixels,
+            Self::Aligned(pixels) => pixels.as_slice(),
+        }
+    }
+
+    fn as_mut_slice(&mut self) -> &mut [u32] {
+        match self {
+            Self::Plain(pixels) => pixels,
+            Self::Aligned(pixels) => pixels.as_mut_slice(),
+        }
+    }
+
+    fn capacity(&self) -> usize {
+        match self {
+            Self::Plain(pixels) => pixels.capacity(),
+            Self::Aligned(pixels) => pixels.capacity(),
+        }
+    }
+
+    fn check(&self) {
+        if let Self::Aligned(canvas) = self {
+            canvas.check();
+        }
+    }
+}
+
 fn run_long(workload: Workload, frames: usize, batch_size: usize) -> CorpusEvidence {
+    run_long_with_canvas(workload, frames, batch_size, false)
+}
+
+fn run_long_with_canvas(
+    workload: Workload,
+    frames: usize,
+    batch_size: usize,
+    aligned: bool,
+) -> CorpusEvidence {
     assert!((1..=LONG_FRAMES).contains(&frames));
     assert!((1..=PREPARED_BATCH).contains(&batch_size));
     let cfg = config();
@@ -176,6 +231,16 @@ fn run_long(workload: Workload, frames: usize, batch_size: usize) -> CorpusEvide
     assert!(encode_keyframe(cfg, &previous, &mut encoded, MAX_DELTA_BYTES).unwrap());
     apply_keyframe(cfg, &encoded, &mut canvas).unwrap();
     exact_pixels(&previous, &canvas);
+    // Initial keyframe validation uses the same Vec API on both arms.
+    // The optional aligned copy is outside all measured phases.
+    let mut canvas = EnduranceCanvas::from_keyframe(canvas, aligned);
+    exact_pixels(&previous, canvas.as_slice());
+    canvas.check();
+    println!(
+        "COMPACT_ENDURANCE_ALLOCATION scene={workload:?} aligned={aligned} canvas_offset_mod64={} canvas_capacity_bytes={}",
+        canvas.as_slice().as_ptr() as usize % 64,
+        canvas.capacity() * std::mem::size_of::<u32>()
+    );
 
     let mut source = Vec::with_capacity(frames);
     let mut encode = Vec::with_capacity(frames);
@@ -218,8 +283,9 @@ fn run_long(workload: Workload, frames: usize, batch_size: usize) -> CorpusEvide
             total_changed += changed[i];
             max_payload = max_payload.max(encoded.len());
 
+            let target = canvas.as_mut_slice();
             let clock = Instant::now();
-            apply_delta(cfg, black_box(&encoded), black_box(&mut canvas)).unwrap();
+            apply_delta(cfg, black_box(&encoded), black_box(target)).unwrap();
             let apply_time = clock.elapsed();
             encode.push(encode_time);
             apply.push(apply_time);
@@ -227,7 +293,7 @@ fn run_long(workload: Workload, frames: usize, batch_size: usize) -> CorpusEvide
             source_codec.push(source[offset + i] + encode_time + apply_time);
 
             let clock = Instant::now();
-            exact_pixels(current, &canvas);
+            exact_pixels(current, canvas.as_slice());
             compare.push(clock.elapsed());
             evidence.record(&encoded);
         }
@@ -241,6 +307,7 @@ fn run_long(workload: Workload, frames: usize, batch_size: usize) -> CorpusEvide
         }
     }
     let elapsed = start.elapsed();
+    canvas.check();
     assert_eq!(evidence.frames, frames);
     let codec_time: Duration = codec.iter().sum();
     let source_codec_time: Duration = source_codec.iter().sum();
