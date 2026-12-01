@@ -496,10 +496,25 @@ fn compact_direct_canvas_runtime_balanced_ab() {
 }
 
 fn pipeline_comparison(scene: Scene, frames: usize, trials: usize) {
+    pipeline_comparison_with(
+        "direct_canvas",
+        scene,
+        frames,
+        trials,
+        [apply_before, apply_before, apply_delta, apply_delta],
+    );
+}
+
+fn pipeline_comparison_with(
+    suite: &str,
+    scene: Scene,
+    frames: usize,
+    trials: usize,
+    arms: [Apply; 4],
+) {
     assert!((1..=60).contains(&frames));
     let cfg = config();
     let grid = Grid::new(cfg);
-    let arms: [Apply; 4] = [apply_before, apply_before, apply_delta, apply_delta];
     let limit = Duration::from_secs_f64(1.0 / 60.0);
     for trial in 0..trials {
         let mut previous = vec![0; grid.pixels() * 3];
@@ -567,7 +582,7 @@ fn pipeline_comparison(scene: Scene, frames: usize, trials: usize) {
             let p99 = codec[(codec.len() * 99).div_ceil(100) - 1];
             let within = codec.iter().filter(|&&sample| sample <= limit).count();
             println!(
-                "COMPACT_DIRECT_PIPELINE scene={scene:?} trial={trial} arm={arm} frames={frames} encode_ms={:.3} apply_ms={:.3} codec_ms={:.3} codec_p99_ms={:.3} codec_max_ms={:.3} within={} exact_pixels=true checked_pixels={}",
+                "COMPACT_DIRECT_PIPELINE scene={scene:?} suite={suite} trial={trial} arm={arm} frames={frames} encode_ms={:.3} apply_ms={:.3} codec_ms={:.3} codec_p99_ms={:.3} codec_max_ms={:.3} within={} exact_pixels=true checked_pixels={}",
                 millis(encode_total),
                 millis(apply_total),
                 millis(encode_total + apply_total),
@@ -594,3 +609,6 @@ fn compact_direct_pipeline_balanced_ab() {
         pipeline_comparison(scene, 60, 3);
     }
 }
+
+#[path = "direct_runs_qualification.rs"]
+mod direct_runs_qualification;

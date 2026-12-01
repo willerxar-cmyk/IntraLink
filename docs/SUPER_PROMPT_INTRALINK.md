@@ -327,6 +327,39 @@ agent tool available; coordinator review. Next: isolate encoder-conditioned
 memory pressure and scheduling tails, compare dense runs and mixed controls
 under comparable load; repeat endurance with exact deadline and phase pairs.
 
+## Guarded direct aligned-run canvas experiment (2026-12-01)
+Base 1766ff4. Both worktrees synchronized to that checkpoint; Windows local
+sources verified and preserved before fast-forward. TEST ONLY: production
+media.rs and compact.rs unchanged. Candidate fills full-width canvas rows
+directly for complete-grid RUNS tiles with at least eight rows, after
+proving every run length is divisible by 32. Existing scratch fallback
+and both validation passes retained; late misalignment cannot write.
+Four new ordinary tests cover all32 heights x8 run grouping sizes,
+neighbors, 31 final-row misalignments, narrow width, actual generated
+application and truncated/overlong record atomicity. Initial test RED
+then GREEN. Linux fmt, strict Core Clippy, Core Release206 passed/0
+failed/22 ignored. Sources direct_canvas_qualification.rs
+7cbf5e5f5f8d5e38d5c8977df80276987b07ab99 and direct_runs_qualification.rs
+83b51157b1e0270449999521db9ffc3067e86ca2 match on both OS.
+Balanced shared-caller A/A/B/B, three trials x30 frames per arm, six
+Full HD scenes plus five540p palette controls in warmed canvas, six Full
+HD scenes in encoder-conditioned pipeline. Exact RGB and actual application
+parity; 6,765,120,000 canvas and 4,478,976,000 pipeline repeated pixel
+comparisons, 11,244,096,000 total, no mismatches. DenseRuns canvas mean
+arm medians115.233->99.880ms (-13.32%); encoder-conditioned apply
+136.6765->58.781ms (-56.99%), combined codec382.838->301.249ms (-21.31%),
+within deadline176->178/180; mean arm median trial maxima18.142->14.536ms.
+Not a cold-cache guarantee or physical presentation measure. Unresolved
+controls: warmed540p two-color +14.34%, encoder-conditioned dense
+palette180->178/180 within deadline. Linux host load6.68/7.18/6.14
+before benchmark,6.48/6.87/6.16 after; no changes to host configuration.
+Both explicit tests exit0, wall94.81s, peak RSS39460KiB. Windows source
+copied, gates and benchmarks deferred due unrelated active builds.
+Report benchmarks/compact-aligned-runs-ab-20261201.txt. No independent
+agent tool available; coordinator review. Do not promote candidate until
+matched control repetition, Windows results, integrated A/B and full
+endurance qualify. No new runtime, CI, physical, WAN, GPU or product claim.
+
 ## P0 media and P1 product
 Instrument local registration, QUIC/TLS connect, direct selected route,
 application negotiation, first validated frame. Never subtract clocks on
