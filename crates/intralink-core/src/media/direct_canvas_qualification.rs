@@ -615,3 +615,6 @@ mod direct_runs_qualification;
 
 #[path = "aligned_runtime_controls.rs"]
 mod aligned_runtime_controls;
+
+#[path = "palette_cache_qualification.rs"]
+mod palette_cache_qualification;
