@@ -25,7 +25,7 @@ The comparison uses ABBA: original/bounded/bounded/original, 60 records each. It
 
 ## Validation
 
-Run the complete gate in SUPER_PROMPT_INTRALINK.md plus `desktop-profile-check --capture-lock`. Check CLI exclusivity, all timing sample counts, native visual/retarget/geometry results and all real exit codes. Preserve the prior qualified executable. The bounded mutex policy is diagnostic-only; do not activate it for Host sessions until separate measured benefit and cancellation/idle qualification are established. The independent high-resolution Windows timer, ACK timing, presentation timing and adaptive transition barriers remain follow-up work.
+See APP-VALIDATION.md for the recorded gates, including `desktop-profile-check --capture-lock`. Check CLI exclusivity, all timing sample counts, native visual/retarget/geometry results and all real exit codes. Preserve the prior qualified executable. The bounded mutex policy is diagnostic-only; do not activate it for Host sessions until separate measured benefit and cancellation/idle qualification are established. The independent high-resolution Windows timer, ACK timing, presentation timing and adaptive transition barriers remain follow-up work.
 
 
 ### WGC capture timing qualification (2026-11-27)

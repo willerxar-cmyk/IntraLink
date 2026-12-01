@@ -4,7 +4,7 @@
 
 IntraLink is an independent Rust remote-access project designed for a single controller, several computers, and optional host/controller roles on the same device. It uses Iroh QUIC with pinned device identities, without a mandatory account, directory or commercial relay.
 
-[Download desktop preview](https://github.com/willerxar-cmyk/IntraLink/releases/tag/v0.22.0-preview.4) · [Quick start](#quick-start) · [Security](docs/SECURITY.md) · [Roadmap](docs/ROADMAP.md)
+[Download desktop preview](https://github.com/willerxar-cmyk/IntraLink/releases/tag/v0.22.0-preview.4) · [Quick start](#quick-start) · [Security](docs/SECURITY.md)
 
 > **Development preview 0.22.0-preview.4 (Windows and Linux x64).** Windows native generated-window diagnostics and Linux CI builds/tests have passed; Linux physical capture and KVM are not qualified. This is not a production-certified remote-control tool. Use only on private, owner-authorized test networks. Physical multi-device sessions, sustained 1080p60, code signing, and independent security review are still open.
 
@@ -263,7 +263,7 @@ For a Windows/X11 software desktop build, use `desktop-preview` rather than `wgc
 - `intralink-input-win`: isolated, optional Windows input application boundary.
 - `apps/intralink`: foreground CLI and native preview windows.
 
-See [latest validation](docs/APP-VALIDATION.md), [performance](docs/PERFORMANCE.md), [architecture](docs/ARCHITECTURE.md), [changelog](CHANGELOG.md), [security](docs/SECURITY.md), and [contributor handoff](docs/SUPER_PROMPT_INTRALINK.md). Raw measurements are preserved in `benchmarks/`. The fixed 1080p60 setting is a ceiling, not a promise; capture, delivered frames and presentation are different measurements.
+See [latest validation](docs/APP-VALIDATION.md), [performance](docs/PERFORMANCE.md), [architecture](docs/ARCHITECTURE.md), [changelog](CHANGELOG.md), [security](docs/SECURITY.md), and [build validation](docs/BUILD-VALIDATION.md). Raw measurements are preserved in `benchmarks/`. The fixed 1080p60 setting is a ceiling, not a promise; capture, delivered frames and presentation are different measurements.
 
 ## License
 

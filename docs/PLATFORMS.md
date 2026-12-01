@@ -72,7 +72,7 @@ workers as Windows. The native CLIENT retains independent local approval,
 lease checks and native release; no online multi-CLIENT KVM, global hooks,
 Wayland or Android online UI. Native check on the physical Linux server
 passed all targets; exact native runtime and strict pinned CI results are
-recorded in HANDOFF.md. A root without active physical RandR output is not
+recorded in APP-VALIDATION.md and benchmark reports. A root without active physical RandR output is not
 a supported physical KVM target. No system-wide display configuration was changed.
 
 ## Online cohort source checkpoint
