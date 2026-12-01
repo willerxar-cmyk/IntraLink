@@ -607,3 +607,6 @@ mod endurance_qualification;
 
 #[path = "packed_palette_qualification.rs"]
 mod packed_palette_qualification;
+
+#[path = "decoder_buffer_qualification.rs"]
+mod decoder_buffer_qualification;
