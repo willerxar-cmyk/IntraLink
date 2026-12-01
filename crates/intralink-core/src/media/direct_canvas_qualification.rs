@@ -612,3 +612,6 @@ fn compact_direct_pipeline_balanced_ab() {
 
 #[path = "direct_runs_qualification.rs"]
 mod direct_runs_qualification;
+
+#[path = "aligned_runtime_controls.rs"]
+mod aligned_runtime_controls;
