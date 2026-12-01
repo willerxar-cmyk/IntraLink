@@ -226,18 +226,77 @@ def summarize(runs):
     }
 
 
+def measurement_delta(reference, candidate, *, timing=False):
+    """Signed candidate-minus-reference difference; null ratio at zero baseline."""
+    if timing:
+        return {
+            "reference": float(reference), "candidate": float(candidate),
+            "delta": float(candidate - reference),
+            "change_pct": float((candidate - reference) * 100 / reference)
+            if reference else None,
+        }
+    return {"reference": reference, "candidate": candidate,
+            "delta": candidate - reference}
+
+
+def compare_measurements(reference, candidate):
+    """Compare reconciled logs only; timing deltas are observations, not causal estimates."""
+    compare_corpus(reference, candidate)
+    reference_summary = summarize(reference)
+    candidate_summary = summarize(candidate)
+    result = {
+        field: measurement_delta(reference_summary[field], candidate_summary[field])
+        for field in ("codec_misses", "codec_on_time", "source_codec_on_time")
+    }
+    result["scenes"] = {}
+    for scene in SCENES:
+        before, after = reference[scene], candidate[scene]
+        summary_before, summary_after = before["summary"], after["summary"]
+        entry = {
+            field: measurement_delta(integer(summary_before, field),
+                                     integer(summary_after, field))
+            for field in ("codec_on_time", "source_codec_on_time",
+                          "all_codec_on_time_windows", "all_source_codec_on_time_windows",
+                          "longest_codec_miss", "buffer_capacity_bytes")
+        }
+        entry["codec_misses"] = measurement_delta(len(before["misses"]), len(after["misses"]))
+        entry["phases"] = {
+            phase: {
+                field: measurement_delta(decimal(before["phases"][phase], field),
+                                         decimal(after["phases"][phase], field), timing=True)
+                for field in ("total_ms", "p50_ms", "p95_ms", "p99_ms", "p999_ms", "max_ms")
+            } for phase in PHASES
+        }
+        result["scenes"][scene] = entry
+    return result
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("log", type=Path)
     parser.add_argument("--reference", type=Path, help="compare logged corpus identity")
+    parser.add_argument("--compare-measurements", action="store_true",
+                        help="include signed per-phase deltas; requires --reference")
+    parser.add_argument("--require-zero-codec-misses", action="store_true",
+                        help="exit 2 for a consistent log with missed codec deadlines")
     args = parser.parse_args()
+    if args.compare_measurements and not args.reference:
+        parser.error("--compare-measurements requires --reference")
     try:
         run = parse_endurance(args.log.read_text(encoding="utf-8-sig"))
+        reference = None
         if args.reference:
-            compare_corpus(parse_endurance(args.reference.read_text(encoding="utf-8-sig")), run)
+            reference = parse_endurance(args.reference.read_text(encoding="utf-8-sig"))
+            compare_corpus(reference, run)
         result = summarize(run)
         result["reference_matched"] = args.reference is not None
+        if args.compare_measurements:
+            result["comparison"] = compare_measurements(reference, run)
         print(json.dumps(result, indent=2, sort_keys=True))
+        if args.require_zero_codec_misses and result["codec_misses"]:
+            print("COMPACT_ENDURANCE_DEADLINE_FAILED: nonzero codec deadline misses",
+                  file=sys.stderr)
+            return 2
     except (OSError, UnicodeError, ValueError) as error:
         print(f"COMPACT_ENDURANCE_VERIFY_FAILED: {error}", file=sys.stderr)
         return 1
