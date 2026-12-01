@@ -604,3 +604,6 @@ mod one_bit_canvas_qualification;
 
 #[path = "endurance_qualification.rs"]
 mod endurance_qualification;
+
+#[path = "packed_palette_qualification.rs"]
+mod packed_palette_qualification;

@@ -1,0 +1,19 @@
+   Compiling intralink-core v0.22.0 (/home/willer/IntraLink-tile-recycle-qualification-20261130/crates/intralink-core)
+    Finished `release` profile [optimized] target(s) in 47.52s
+     Running unittests src/lib.rs (/home/willer/IntraLink-qualification-pinned-target/release/deps/intralink_core-ca41fbe3086ed479)
+
+running 1 test
+test media::full_hd_qualification::packed_palette_qualification::packed_palette_fast_path_wins_only_after_exact_membership_and_run_bound ...
+thread 'media::full_hd_qualification::packed_palette_qualification::packed_palette_fast_path_wins_only_after_exact_membership_and_run_bound' (1747246) panicked at crates/intralink-core/src/media/packed_palette_qualification.rs:149:5:
+assertion failed: try_pack_palette(&rgb, &mut out, 135)
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+FAILED
+
+failures:
+
+failures:
+    media::full_hd_qualification::packed_palette_qualification::packed_palette_fast_path_wins_only_after_exact_membership_and_run_bound
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 253 filtered out; finished in 0.00s
+
+error: test failed, to rerun pass `-p intralink-core --lib`
