@@ -365,3 +365,6 @@ fn compact_staged_runtime_balanced_ab() {
 
 #[path = "compact_pack_qualification.rs"]
 mod pack_qualification;
+
+#[path = "compact_grouped_qualification.rs"]
+mod grouped_qualification;

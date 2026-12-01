@@ -1,0 +1,21 @@
+   Compiling intralink-core v0.22.0 (/home/willer/IntraLink-tile-recycle-qualification-20261130/crates/intralink-core)
+    Finished `release` profile [optimized] target(s) in 50.00s
+     Running unittests src/lib.rs (/home/willer/IntraLink-qualification-pinned-target/release/deps/intralink_core-ca41fbe3086ed479)
+
+running 1 test
+test media::compact::varied_qualification::staged_qualification::grouped_qualification::grouped_classifier_retains_exact_prefix_and_tail_semantics ...
+thread 'media::compact::varied_qualification::staged_qualification::grouped_qualification::grouped_classifier_retains_exact_prefix_and_tail_semantics' (1757111) panicked at crates/intralink-core/src/media/compact_grouped_qualification.rs:137:21:
+assertion `left == right` failed: n=1 axis=0 late=None
+  left: 0
+ right: 1
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+FAILED
+
+failures:
+
+failures:
+    media::compact::varied_qualification::staged_qualification::grouped_qualification::grouped_classifier_retains_exact_prefix_and_tail_semantics
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 257 filtered out; finished in 0.00s
+
+error: test failed, to rerun pass `-p intralink-core --lib`
