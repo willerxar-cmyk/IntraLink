@@ -368,3 +368,6 @@ mod pack_qualification;
 
 #[path = "compact_grouped_qualification.rs"]
 mod grouped_qualification;
+
+#[path = "compact_index_runs_qualification.rs"]
+mod index_runs_qualification;

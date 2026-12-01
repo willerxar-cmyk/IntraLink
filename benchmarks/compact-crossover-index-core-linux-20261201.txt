@@ -1,0 +1,280 @@
+   Compiling intralink-core v0.22.0 (/home/willer/IntraLink-tile-recycle-qualification-20261130/crates/intralink-core)
+    Finished `release` profile [optimized] target(s) in 56.85s
+     Running unittests src/lib.rs (/home/willer/IntraLink-qualification-pinned-target/release/deps/intralink_core-ca41fbe3086ed479)
+
+running 267 tests
+test adaptive::tests::geometry_transitions_are_keyframe_only_bounded_and_atomic ... ok
+test adaptive::tests::mode_and_payload_bounds_are_enforced ... ok
+test adaptive::tests::pressure_reduces_stepwise_and_recovers_to_approved_ceiling ... ok
+test adaptive::tests::request_and_alpn_are_distinct_without_fallback ... ok
+test adaptive::tests::static_neutral_and_approved_ceiling_prevent_unwanted_transitions ... ok
+test calibration::tests::eight_measured_workers_do_not_divide_their_budget_again ... ok
+test calibration::tests::malformed_or_unmeasured_layouts_are_rejected ... ok
+test calibration::tests::mixed_ceilings_use_one_observed_cohort_and_keep_manual_bounds ... ok
+test calibration::tests::slow_devices_choose_best_balanced_feasible_layout ... ok
+test canvas::tests::full_size_overwrites_every_byte_and_ignores_alpha ... ok
+test canvas::tests::invalid_lengths_and_dimensions_leave_output_unchanged ... ok
+test canvas::tests::odd_bars_are_centered_and_old_content_is_erased ... ok
+test capabilities::tests::all_masks_are_bounded_and_selection_is_symmetric ... ok
+test capabilities::tests::local_codec_ceiling_and_request_roundtrip ... ok
+test desktop::tests::configuration_is_bounded_and_versioned ... ok
+test desktop::tests::credit_cannot_exceed_absolute_sequence_budget ... ok
+test desktop::tests::credit_is_bounded_and_receipts_are_ordered ... ok
+test desktop::tests::lengths_are_bounded_before_allocation ... ok
+test desktop::tests::local_credit_limits_preserve_order_and_absolute_wire_ceiling ... ok
+test desktop::tests::priority_feedback_is_ordered_and_cannot_grant_credit ... ok
+test desktop::tests::requests_and_acknowledgments_are_exact ... ok
+test display_binding::tests::canonical_binding_and_strict_length_geometry_nonce ... ok
+test display_binding::tests::matching_requires_same_approval_monitor_and_all_geometry ... ok
+test display_geometry::tests::fixed_display_record_rejects_truncation_and_invalid_geometry ... ok
+test display_geometry::tests::oriented_pixels_and_fractional_scale_are_not_rotated_twice ... ok
+test display_geometry::tests::projection_agrees_with_every_pixel_of_mixed_topology ... ok
+test display_geometry::tests::snapping_preserves_offsets_and_does_not_overwrite_other_cards ... ok
+test h264::modes::tests::actual_native_sps_is_observed_and_exact_profile_selects ... ok
+test h264::modes::tests::exact_orientation_color_rate_and_local_ceilings ... ok
+test h264::modes::tests::malformed_offers_and_impossible_operating_points ... ok
+test h264::negotiation::tests::canonical_roundtrip_and_exact_choice ... ok
+test h264::negotiation::tests::reject_noncanonical_and_outside_limits ... ok
+test h264::packetizer::native_fixture_tests::generated_native_avc_retains_exact_nal_payloads ... ok
+test h264::packetizer::observation_tests::observation_uses_explicit_framing_and_reports_types_only ... ok
+test h264::packetizer::tests::malformed_framing_and_overflow_are_bounded ... ok
+test h264::packetizer::tests::rejection_is_atomic_and_cannot_poison_config_or_sequence ... ok
+test h264::packetizer::tests::separate_csd_and_missing_aud_normalize_to_existing_wire ... ok
+test h264::parameters::tests::native_parameter_sets_match_exact_profiles ... ok
+test h264::parameters::tests::rbsp_escape_rules_and_exp_golomb_limits ... ok
+test h264::parameters::tests::truncated_parameter_sets_and_extra_rbsp_are_rejected ... ok
+test h264::producer::tests::actual_loss_and_gop_expiry_do_not_emit_dependent_records ... ok
+test h264::producer::tests::incompatible_keyframe_cannot_escape_queue ... ok
+test h264::producer::tests::malformed_or_reordered_input_closes_epoch_and_discards_pending ... ok
+test h264::producer::tests::pressure_drops_entire_unsent_chain_and_resumes_at_idr ... ok
+test h264::producer::tests::stale_picture_loss_requires_new_idr_and_deadline_cannot_be_extended ... ok
+test h264::tests::envelope_rejects_limits_and_unknown_flags ... ok
+test h264::tests::every_truncation_and_mutation_is_bounded ... ok
+test h264::tests::profile_and_wire_version_are_exact ... ok
+test h264::tests::rejected_parameter_change_does_not_advance_state ... ok
+test h264::tests::rejects_missing_headers_b_slices_and_multiple_pictures ... ok
+test h264::tests::state_rejects_missing_base_gaps_and_gop_expiration_atomically ... ok
+test host_calibration::tests::cpu_only_path_can_select_lower_resolution_and_rate ... ok
+test host_calibration::tests::rejects_duplicate_unknown_zero_and_over_ceiling_samples ... ok
+test host_calibration::tests::selects_measured_best_backend_at_highest_usable_resolution ... ok
+test input::tests::canonical_records_reject_reserved_fields_and_hostile_values ... ok
+test input::tests::focus_never_activates_second_slot_before_release ... ok
+test input::tests::ordered_state_requires_activation_and_releases_held_input ... ok
+test input_cue::tests::accepted_transition_is_one_shot_and_non_motion_cancels_arrival ... ok
+test input_layout::tests::all_eight_slots_have_disjoint_exact_edges_and_normalized_coordinates ... ok
+test input_layout::tests::arranged_cards_keep_identity_and_empty_space_never_grants_input ... ok
+test input_layout::tests::restored_layout_requires_each_slot_exactly_once ... ok
+test input_layout::tests::unused_cells_are_local_and_tiny_dimensions_are_refused ... ok
+test journal::tests::maximal_numeric_values_fit_reserved_line_budget ... ok
+test journal::tests::rejects_duplicate_wrong_and_out_of_order_end_records ... ok
+test journal::tests::rejects_truncation_control_fields_and_unbounded_input ... ok
+test journal::tests::roundtrip_preserves_unknown_cancelled_and_completed_outcomes ... ok
+test media::compact::budget_tests::early_run_budget_rejection_preserves_exact_best_encoding ... ok
+test media::compact::encode_qualification::compact_decode_phase_exact_corpus ... ok
+test media::compact::encode_qualification::compact_decode_phase_release_comparison ... ignored, explicit optimized local decode phase benchmark
+test media::compact::encode_qualification::compact_palette_builder_encode_ab ... ignored, explicit same-process exact palette builder encoder comparison
+test media::compact::encode_qualification::compact_palette_decode_ab ... ignored, explicit optimized same-process palette decoder comparison
+test media::compact::encode_qualification::compact_palette_validation_ab ... ignored, explicit optimized same-process palette validation comparison
+test media::compact::encode_qualification::compact_short_run_release_comparison ... ignored, explicit optimized tile encoder comparison
+test media::compact::encode_qualification::palette_builder_preserves_first_occurrence_order_after_late_new_colors ... ok
+test media::compact::encode_qualification::palette_full_groups_and_tails_match_independent_pixels ... ok
+test media::compact::encode_qualification::palette_index_validation_matches_scalar_across_blocks_and_tails ... ok
+test media::compact::encode_qualification::short_run_fast_path_matches_frozen_encoder_and_exact_decode ... ok
+test media::compact::fixed_reference::fixed_runtime_preserves_every_prefix_and_speculative_index ... ok
+test media::compact::one_bit_qualification::compact_one_bit_expand_balanced_ab ... ignored, explicit balanced local one-bit palette experiment
+test media::compact::one_bit_qualification::one_bit_palette_experiments_match_scalar_for_all_bytes_and_tails ... ok
+test media::compact::one_bit_qualification::one_bit_runtime_decode_matches_scalar_across_guard_and_tails ... ok
+test media::compact::tests::byte_validation_matches_scalar_reference_for_every_palette_and_tail ... ok
+test media::compact::tests::palette_padding_and_invalid_index_are_rejected ... ok
+test media::compact::tests::runs_must_cover_the_exact_tile ... ok
+test media::compact::varied_qualification::compact_varied_encoder_ab ... ignored, explicit same-process local encoder A/B
+test media::compact::varied_qualification::palette_group_boundaries_and_late_cardinality_match_frozen_encoder ... ok
+test media::compact::varied_qualification::staged_qualification::compact_staged_palette_balanced_ab ... ignored, explicit balanced local palette encoder experiment
+test media::compact::varied_qualification::staged_qualification::compact_staged_runtime_balanced_ab ... ignored, explicit actual encoder balanced comparison
+test media::compact::varied_qualification::staged_qualification::grouped_qualification::compact_grouped_classifier_balanced_ab ... ignored, explicit balanced local RGB classifier and encoder experiments
+test media::compact::varied_qualification::staged_qualification::grouped_qualification::grouped_classifier_retains_exact_prefix_and_tail_semantics ... ok
+test media::compact::varied_qualification::staged_qualification::grouped_qualification::grouped_encoder_preserves_mode_bytes_budgets_and_late_colors ... ok
+test media::compact::varied_qualification::staged_qualification::index_runs_qualification::compact_index_run_count_balanced_ab ... ignored, explicit local generated index run-count qualification
+test media::compact::varied_qualification::staged_qualification::index_runs_qualification::index_runs_match_exact_cutoff_split_and_budget_semantics ... ok
+test media::compact::varied_qualification::staged_qualification::index_runs_qualification::index_runs_preserve_public_tile_encoder_bytes_and_pixels ... ok
+test media::compact::varied_qualification::staged_qualification::pack_qualification::compact_one_bit_runtime_balanced_ab ... ignored, explicit integrated runtime writer and encoder comparison
+test media::compact::varied_qualification::staged_qualification::pack_qualification::compact_one_bit_writer_balanced_ab ... ignored, explicit generated local palette writer and shared encoder experiment
+test media::compact::varied_qualification::staged_qualification::pack_qualification::one_bit_word_packing_matches_all_byte_patterns ... ok
+test media::compact::varied_qualification::staged_qualification::pack_qualification::one_bit_writer_candidates_preserve_modes_budgets_and_pixels ... ok
+test media::compact::varied_qualification::staged_qualification::pack_qualification::one_bit_writers_preserve_all_lengths_and_palette_widths ... ok
+test media::compact::varied_qualification::staged_qualification::staged_palette_experiments_preserve_frozen_output_and_late_order ... ok
+test media::compact::varied_qualification::varied_palette_preserves_frozen_mode_bytes_and_exact_pixels ... ok
+test media::full_hd_qualification::compact_canvas_application_preserves_full_and_partial_rows ... ok
+test media::full_hd_qualification::compact_canvas_apply_ab ... ignored, explicit same-input local canvas application comparison
+test media::full_hd_qualification::compact_full_hd_generated_scenes_are_exact ... ok
+test media::full_hd_qualification::compact_full_hd_high_cardinality_respects_existing_budget ... ok
+test media::full_hd_qualification::compact_full_hd_pipeline_release ... ignored, explicit local Full HD generated frame qualification
+test media::full_hd_qualification::compact_prepared_batches_preserve_sequence_and_payload ... ok
+test media::full_hd_qualification::compact_prepared_codec_release ... ignored, explicit local codec-only qualification with bounded prepared frames
+test media::full_hd_qualification::compact_repeated_palette_rows_and_late_different_rows_preserve_canvas ... ok
+test media::full_hd_qualification::endurance_qualification::compact_generated_endurance_release ... ignored, explicit generated local 1200-frame endurance per scene
+test media::full_hd_qualification::endurance_qualification::endurance_batched_and_single_frames_have_identical_evidence ... ok
+test media::full_hd_qualification::endurance_qualification::endurance_deadline_windows_and_streaks_are_exact ... ok
+test media::full_hd_qualification::endurance_qualification::endurance_generator_wraps_without_unchanged_selected_tiles ... ok
+test media::full_hd_qualification::endurance_qualification::endurance_miss_pairs_preserve_exact_frame_and_deadline ... ok
+test media::full_hd_qualification::one_bit_canvas_qualification::compact_one_bit_canvas_balanced_ab ... ignored, explicit balanced generated canvas A/A and A/B
+test media::full_hd_qualification::one_bit_canvas_qualification::compact_one_bit_canvas_generated_equivalence ... ok
+test media::full_hd_qualification::one_bit_canvas_qualification::direct_canvas_qualification::aligned_runtime_controls::compact_runtime_palette_control_matrix ... ignored, explicit local generated balanced integrated palette controls
+test media::full_hd_qualification::one_bit_canvas_qualification::direct_canvas_qualification::aligned_runtime_controls::runtime_palette_controls_prove_no_aligned_run_invocations ... ok
+test media::full_hd_qualification::one_bit_canvas_qualification::direct_canvas_qualification::compact_direct_canvas_balanced_ab ... ignored, explicit generated local direct canvas A/A/B/B experiment
+test media::full_hd_qualification::one_bit_canvas_qualification::direct_canvas_qualification::compact_direct_canvas_runtime_balanced_ab ... ignored, explicit generated local integrated direct canvas A/A/B/B
+test media::full_hd_qualification::one_bit_canvas_qualification::direct_canvas_qualification::compact_direct_pipeline_balanced_ab ... ignored, explicit encoder-conditioned local full pipeline A/A/B/B
+test media::full_hd_qualification::one_bit_canvas_qualification::direct_canvas_qualification::direct_runs_qualification::aligned_direct_runs_generated_application_matches_actual ... ok
+test media::full_hd_qualification::one_bit_canvas_qualification::direct_canvas_qualification::direct_runs_qualification::aligned_direct_runs_match_contiguous_decode_and_preserve_neighbors ... ok
+test media::full_hd_qualification::one_bit_canvas_qualification::direct_canvas_qualification::direct_runs_qualification::aligned_direct_runs_preserve_canvas_on_invalid_record ... ok
+test media::full_hd_qualification::one_bit_canvas_qualification::direct_canvas_qualification::direct_runs_qualification::aligned_direct_runs_reject_late_misalignment_without_writes ... ok
+test media::full_hd_qualification::one_bit_canvas_qualification::direct_canvas_qualification::direct_runs_qualification::aligned_row_colors_application_matches_actual ... ok
+test media::full_hd_qualification::one_bit_canvas_qualification::direct_canvas_qualification::direct_runs_qualification::aligned_row_colors_match_scalar_and_preserve_neighbors ... ok
+test media::full_hd_qualification::one_bit_canvas_qualification::direct_canvas_qualification::direct_runs_qualification::aligned_row_colors_reject_late_misalignment_without_writes ... ok
+test media::full_hd_qualification::one_bit_canvas_qualification::direct_canvas_qualification::direct_runs_qualification::aligned_run_control_has_no_candidate_invocations ... ok
+test media::full_hd_qualification::one_bit_canvas_qualification::direct_canvas_qualification::direct_runs_qualification::compact_aligned_runs_canvas_ab ... ignored, explicit generated local aligned run canvas A/A/B/B
+test media::full_hd_qualification::one_bit_canvas_qualification::direct_canvas_qualification::direct_runs_qualification::compact_aligned_runs_control_repeat ... ignored, explicit balanced A/A control and targeted aligned-run repetition
+test media::full_hd_qualification::one_bit_canvas_qualification::direct_canvas_qualification::direct_runs_qualification::compact_aligned_runs_pipeline_ab ... ignored, explicit encoder-conditioned aligned run comparison
+test media::full_hd_qualification::one_bit_canvas_qualification::direct_canvas_qualification::direct_runs_qualification::compact_aligned_runs_row_colors_ab ... ignored, explicit comparison of aligned-run row-color candidates
+test media::full_hd_qualification::one_bit_canvas_qualification::direct_canvas_qualification::direct_runs_qualification::direct_runs_runtime_qualification::compact_aligned_runs_runtime_ab ... ignored, explicit integrated aligned-run canvas and encoder-conditioned A/A/B/B
+test media::full_hd_qualification::one_bit_canvas_qualification::direct_canvas_qualification::direct_runs_qualification::direct_runs_runtime_qualification::compact_row_colors_runtime_matrix ... ignored, explicit local generated actual row-color runtime and frozen direct-fill comparison
+test media::full_hd_qualification::one_bit_canvas_qualification::direct_canvas_qualification::direct_runs_qualification::direct_runs_runtime_qualification::row_color_runtime_preserves_frozen_direct_fill_and_reference ... ok
+test media::full_hd_qualification::one_bit_canvas_qualification::direct_canvas_qualification::direct_runs_qualification::direct_runs_runtime_qualification::runtime_aligned_run_coverage_guard_is_atomic ... ok
+test media::full_hd_qualification::one_bit_canvas_qualification::direct_canvas_qualification::direct_runs_qualification::direct_runs_runtime_qualification::runtime_aligned_runs_keyframe_and_delta_exact ... ok
+test media::full_hd_qualification::one_bit_canvas_qualification::direct_canvas_qualification::direct_runs_qualification::direct_runs_runtime_qualification::runtime_aligned_runs_matches_exact_experimental_guard ... ok
+test media::full_hd_qualification::one_bit_canvas_qualification::direct_canvas_qualification::direct_runs_qualification::direct_runs_runtime_qualification::runtime_aligned_runs_preserves_late_misalignment_and_invalid_record ... ok
+test media::full_hd_qualification::one_bit_canvas_qualification::direct_canvas_qualification::guarded_direct_canvas_matches_actual_application ... ok
+test media::full_hd_qualification::one_bit_canvas_qualification::direct_canvas_qualification::guarded_direct_canvas_preserves_prior_state_on_invalid_record ... ok
+test media::full_hd_qualification::one_bit_canvas_qualification::direct_canvas_qualification::guarded_direct_pipeline_preserves_exact_payload_and_pixels ... ok
+test media::full_hd_qualification::one_bit_canvas_qualification::direct_canvas_qualification::guarded_direct_rows_match_contiguous_decode_and_preserve_neighbors ... ok
+test media::full_hd_qualification::one_bit_canvas_qualification::direct_canvas_qualification::guarded_direct_rows_reject_other_widths_and_cardinalities_without_writes ... ok
+test media::full_hd_qualification::one_bit_canvas_qualification::direct_canvas_qualification::guarded_direct_runtime_keyframe_matches_pixels_and_preserves_old_canvas ... ok
+test media::full_hd_qualification::one_bit_canvas_qualification::direct_canvas_qualification::guarded_direct_runtime_matches_frozen_application ... ok
+test media::full_hd_qualification::one_bit_canvas_qualification::direct_canvas_qualification::palette_cache_qualification::cached_palette_rows_preserve_exact_pixels_and_neighbor_sentinels ... ok
+test media::full_hd_qualification::one_bit_canvas_qualification::direct_canvas_qualification::palette_cache_qualification::compact_palette_table_cache_ab ... ignored, explicit local generated palette-table cache comparison
+test media::full_hd_qualification::one_bit_canvas_qualification::direct_canvas_qualification::palette_cache_qualification::ordered_palette_table_reuses_only_exact_pairs ... ok
+test media::full_hd_qualification::one_bit_canvas_qualification::direct_canvas_qualification::palette_cache_qualification::palette_cache_canvas_preserves_changes_swaps_and_atomic_failure ... ok
+test media::full_hd_qualification::one_bit_canvas_qualification::direct_canvas_qualification::palette_cache_qualification::palette_cache_diagnosis::compact_palette_cache_regression_matrix ... ignored, explicit generated palette-cache regression and shared-kernel diagnosis
+test media::full_hd_qualification::one_bit_canvas_qualification::direct_canvas_qualification::palette_cache_qualification::palette_cache_diagnosis::shared_palette_caller_preserves_invalid_record_atomicity ... ok
+test media::full_hd_qualification::one_bit_canvas_qualification::direct_canvas_qualification::palette_cache_qualification::palette_cache_diagnosis::shared_palette_kernel_is_exact_for_all_bytes_and_cache_misses ... ok
+test media::full_hd_qualification::packed_palette_qualification::compact_packed_palette_runtime_matrix ... ignored, explicit generated packed two-color encoder comparison
+test media::full_hd_qualification::packed_palette_qualification::fixed_runtime_qualification::buffer_crossover::compact_fixed_buffer_crossover_matrix ... ignored, explicit local generated buffer-crossover qualification
+test media::full_hd_qualification::packed_palette_qualification::fixed_runtime_qualification::buffer_crossover::fixed_crossover_preserves_full_and_sparse_delta_history ... ok
+test media::full_hd_qualification::packed_palette_qualification::fixed_runtime_qualification::buffer_crossover::fixed_crossover_schedule_is_jointly_balanced ... ok
+test media::full_hd_qualification::packed_palette_qualification::fixed_runtime_qualification::compact_fixed_groups_runtime_matrix ... ignored, explicit position-balanced local fixed-group runtime comparison
+test media::full_hd_qualification::packed_palette_qualification::fixed_runtime_qualification::fixed_runtime_frame_and_budget_parity ... ok
+test media::full_hd_qualification::packed_palette_qualification::packed_palette_fast_path_wins_only_after_exact_membership_and_run_bound ... ok
+test media::full_hd_qualification::packed_palette_qualification::packed_palette_frame_arms_match_public_api ... ok
+test media::full_hd_qualification::packed_palette_qualification::packed_palette_preserves_canonical_bytes_and_budget_for_tiles ... ok
+test media::full_hd_qualification::packed_palette_qualification::packed_palette_preserves_run_selection_at_the_exact_tie ... ok
+test media::gbr_fixture::all_profile_mismatches_reject_before_mutating_output ... ok
+test media::gbr_fixture::bad_geometry_stride_and_extents_are_atomic ... ok
+test media::gbr_fixture::contiguous_generated_adapter_exact_and_atomic ... ok
+test media::gbr_fixture::explicit_cpu_and_cuvid_contracts_have_identical_rgb ... ok
+test media::gbr_fixture::odd_widths_and_independent_padding_match_scalar_reference ... ok
+test media::temporal_selection_fixture::exact_ui_and_sparse_never_offer_lossy_candidates ... ok
+test media::temporal_selection_fixture::independent_fresh_measurements_and_drained_epoch_gate_temporal ... ok
+test media::temporal_selection_fixture::invalid_local_limits_and_content_fail_closed ... ok
+test media::temporal_selection_fixture::local_clock_and_generation_rollbacks_cannot_reauthorize_active_lossy_mode ... ok
+test media::temporal_selection_fixture::nonrepeating_slow_and_unapproved_temporal_are_never_admitted ... ok
+test media::temporal_selection_fixture::replay_after_reset_and_mismatched_source_cannot_build_streak ... ok
+test media::temporal_selection_fixture::revoked_temporal_approval_requires_exact_boundary_even_with_fresh_samples ... ok
+test media::temporal_selection_fixture::stale_mismatched_or_quality_failed_measurements_clear_streak ... ok
+test media::tests::budget_exhaustion_never_emits_partial_updates ... ok
+test media::tests::compact_never_exceeds_basic_payload_under_same_budget ... ok
+test media::tests::compact_palette_cardinalities_and_edge_geometry_round_trip ... ok
+test media::tests::compact_records_are_rejected_by_basic_tiles_and_jpeg ... ok
+test media::tests::compact_selects_smallest_exact_tile_representation ... ok
+test media::tests::edge_tiles_round_trip_and_solid_tiles_are_nine_bytes ... ok
+test media::tests::failed_compact_delta_implies_no_complete_keyframe_with_same_or_smaller_budget ... ok
+test media::tests::invalid_keyframes_never_resize_or_mutate_existing_canvas ... ok
+test media::tests::keyframe_budget_and_mode_fail_closed ... ok
+test media::tests::lossless_keyframe_and_following_delta_preserve_every_pixel ... ok
+test media::tests::lossless_uniform_keyframes_have_full_coverage_at_all_resolutions ... ok
+test media::tests::malformed_later_compact_tile_cannot_apply_earlier_tile ... ok
+test media::tests::malformed_updates_do_not_mutate_pixels ... ok
+test media::tests::ordered_deltas_reconstruct_changed_tiles_and_restore_pixels ... ok
+test media::tests::uniform_row_comparison_preserves_nonuniform_edge_tiles ... ok
+test network::tests::comparison_is_family_aware_and_normalizes_mapped_values ... ok
+test network::tests::each_family_is_bounded_and_selection_is_idempotent ... ok
+test network::tests::malformed_or_unsupported_destinations_are_not_attempted ... ok
+test network::tests::mapped_addresses_are_deduplicated_before_family_limits ... ok
+test network::tests::private_and_shared_ip_labels_do_not_assert_reachability ... ok
+test network::tests::scan_budget_is_bounded_even_for_duplicate_answers ... ok
+test network::tests::tailnet_pool_excludes_reserved_services_and_other_networks ... ok
+test overview::tests::every_layout_has_nonoverlapping_cards_and_distinct_controls ... ok
+test overview::tests::invalid_geometry_and_source_leave_canvas_unchanged ... ok
+test overview::tests::pointer_mapping_respects_bars_and_nonfinite_input ... ok
+test overview::tests::thumbnail_preserves_aspect_and_does_not_touch_other_cards ... ok
+test pacing::tests::intermittent_changes_do_not_enter_idle_mode ... ok
+test pacing::tests::sixty_fps_and_background_cadence ... ok
+test pacing::tests::slower_profiles_are_never_accelerated_or_delayed ... ok
+test pacing::tests::static_scene_slows_in_two_bounded_steps ... ok
+test pair_card::tests::exact_public_cards_round_trip_and_reject_noncanonical_input ... ok
+test physical_edge::tests::compact_panel_contains_every_entry_corner_without_leaving_monitor ... ok
+test physical_edge::tests::corners_gaps_drift_and_stalled_sampling_never_propose ... ok
+test physical_edge::tests::dwell_requires_interior_approach_and_fires_once ... ok
+test physical_edge::tests::physical_projection_preserves_endpoints_and_rejects_wrong_dimensions ... ok
+test portable_capture::tests::compact_initial_delta_repeat_and_exact_canvas ... ok
+test portable_capture::tests::compact_restores_exact_base_after_lossy_motion ... ok
+test portable_capture::tests::jpeg_fallback_budget_and_failure_do_not_publish_base ... ok
+test portable_capture::tests::jpeg_record_uses_existing_tag_and_requires_complete_framing ... ok
+test portable_motion::tests::measured_payload_feedback_is_bounded_and_recovers_slowly ... ok
+test portable_motion::tests::sample_distinguishes_sparse_and_uniform_from_textured_motion ... ok
+test presentation::tests::adaptive_keyframe_replaces_geometry_without_mutating_old_snapshot ... ok
+test presentation::tests::allocation_is_reused_when_no_snapshot_is_held ... ok
+test presentation::tests::concurrent_presentation_keeps_immutable_pixels ... ok
+test presentation::tests::failed_decode_poisoning_preserves_old_snapshot_but_hides_partial_update ... ok
+test presentation::tests::full_keyframes_recycle_one_released_snapshot_allocation ... ok
+test presentation::tests::invalid_geometry_is_rejected_before_decoding ... ok
+test presentation::tests::multiple_held_snapshots_and_failed_keyframes_never_reuse_live_pixels ... ok
+test presentation::tests::same_geometry_keyframe_never_copies_a_held_snapshot ... ok
+test presentation::tests::short_decode_cannot_be_published ... ok
+test presentation::tests::unchanged_or_older_sequence_never_creates_a_snapshot ... ok
+test presentation::tests::unshared_full_keyframe_reuses_allocation ... ok
+test presentation::tile_tests::eight_independent_surfaces_preserve_snapshots_across_density_boundaries ... ok
+test presentation::tile_tests::held_generations_generic_updates_geometry_and_errors_are_safe ... ok
+test presentation::tile_tests::long_mixed_snapshot_schedule_matches_scalar_delta_state ... ok
+test presentation::tile_tests::malformed_unique_delta_invalidates_without_partial_pixels_or_history ... ok
+test presentation::tile_tests::real_mixed_compact_records_and_dense_dirty_mask_match_reference ... ok
+test presentation::tile_tests::retired_tiles_reuse_pointer_and_repair_only_tracked_history ... ok
+test presentation::tile_tests::tile_surface_recycling_comparison ... ignored, opt-in generated 1080p density comparison; run with --release --ignored --nocapture
+test presentation::tile_tests::tile_surface_recycling_density_regression ... ok
+test presentation::tile_tests::unique_active_without_history_skips_mask_but_starts_history_when_shared ... ok
+test profile_limits::tests::malformed_limits_and_changed_selection_are_rejected ... ok
+test profile_limits::tests::valid_limits_and_exact_intersection ... ok
+test quality::tests::pressure_is_bounded_and_background_does_not_signal_recovery ... ok
+test quality::tests::recovery_is_slower_and_never_exceeds_approved_quality ... ok
+test quality::tests::static_and_neutral_interrupt_streaks_and_floor_is_safe ... ok
+test quality::tests::sustained_high_pressure_reduces_quality_and_floor_is_enforced ... ok
+test resources::tests::cpu_never_reports_unavailable_or_nonfinite_data_as_a_measurement ... ok
+test resources::tests::memory_is_checked_and_used_cannot_underflow ... ok
+test screen_topology::tests::exact_overlap_preserves_tangent_on_mixed_sizes_and_negative_origins ... ok
+test screen_topology::tests::gap_corner_overlap_and_invalid_geometry_fail_closed ... ok
+test screen_topology::tests::sampled_segments_must_cross_the_actual_shared_edge ... ok
+test screen_topology::tests::vertically_split_neighbors_have_unique_half_open_boundary ... ok
+test telemetry::tests::actual_elapsed_time_and_distinct_rates ... ok
+test telemetry::tests::concurrent_updates_are_not_lost ... ok
+test telemetry::tests::resets_never_report_old_session_rates ... ok
+test telemetry::tests::stages_are_independent_and_payload_is_counted_once ... ok
+test tests::accepts_only_single_duckdns_label ... ok
+test tests::only_exact_probe_is_valid ... ok
+test tests::roles_are_directional ... ok
+test virtual_pointer::tests::fractional_motion_and_acknowledged_crossings_preserve_owner ... ok
+test virtual_pointer::tests::held_input_never_transfers_and_invalid_samples_fail_closed ... ok
+test virtual_pointer::tests::raw_batch_preserves_first_edge_even_when_later_motion_reverses ... ok
+test workspace::tests::bounds_and_all_eight_slots ... ok
+test workspace::tests::inactive_is_distinct_from_background_and_all_live ... ok
+test workspace::tests::three_live_devices_switch_focus_without_deactivation ... ok
+test yuv::tests::averages_chroma_and_preserves_stride_padding ... ok
+test yuv::tests::black_white_and_neutral_grays ... ok
+test yuv::tests::invalid_layouts_are_atomic ... ok
+test yuv::tests::primary_color_vectors ... ok
+
+test result: ok. 233 passed; 0 failed; 34 ignored; 0 measured; 0 filtered out; finished in 29.77s
+
+   Doc-tests intralink_core
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
