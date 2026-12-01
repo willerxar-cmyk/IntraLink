@@ -1,0 +1,1187 @@
+IntraLink guarded aligned-run control repetitions and row-color experiment — 2026-12-01
+Base 5aceb4cb13dda6b3cb90a37e9c4359b96f9f8579. Synthetic RGB only, no production changes. Recovered test-only control-repeat extension 1afd73dd244426fd9e1f568bac5f5077a39ae063 on both worktrees; preserved. Final direct_runs_qualification.rs a3b238b6eda6d7e0b6d0f038573d087f9c760d76; direct_canvas_qualification.rs 7cbf5e5f5f8d5e38d5c8977df80276987b07ab99. Added bounded row colors: 32 RGB words (128B) and separate validated row write, same outer validation and fallback. Both OS final Core Release 210 passed/0 failed/24 ignored, fmt and strict Clippy passed. Linux initial test RED exit101 then three specific tests GREEN exit0. Windows base synchronization preserved copies. No independent reviewer available.
+
+=== WINDOWS FINAL AB METADATA ===
+5aceb4cb13dda6b3cb90a37e9c4359b96f9f8579
+7cbf5e5f5f8d5e38d5c8977df80276987b07ab99
+a3b238b6eda6d7e0b6d0f038573d087f9c760d76
+2026-12-01T13:02:15.2148004+01:00
+
+
+Algorithm : SHA256
+Hash      : C3AFB27A23E4EFCA98E3EFA79BB3AF0657B89C61F957D5B605096D54E7A8D954
+Path      : D:\IntraLink-validation-v020\target\release\deps\intralink_core-4b2b242362be3f40.exe
+
+
+
+
+AB_EXIT=0 WALL_SEC=31.8306376
+
+=== WINDOWS FINAL AB RAW ===
+
+running 4 tests
+test media::full_hd_qualification::one_bit_canvas_qualification::direct_canvas_qualification::direct_runs_qualification::compact_aligned_runs_canvas_ab ... COMPACT_DIRECT_CANVAS_TRIAL suite=aligned_runs scene=Ui colors=None height=1080 trial=0 frames=30 bytes=2250 ms=[0.1081, 0.1154, 0.1192, 0.1101] checked_pixels=311040000
+COMPACT_DIRECT_CANVAS_TRIAL suite=aligned_runs scene=Ui colors=None height=1080 trial=1 frames=30 bytes=2250 ms=[0.1172, 0.1119, 0.1149, 0.1129] checked_pixels=311040000
+COMPACT_DIRECT_CANVAS_TRIAL suite=aligned_runs scene=Ui colors=None height=1080 trial=2 frames=30 bytes=2250 ms=[0.1207, 0.1146, 0.11699999999999999, 0.1157] checked_pixels=311040000
+COMPACT_DIRECT_CANVAS_AB suite=aligned_runs scene=Ui colors=None frames=30 reference_a_ms=0.117 reference_b_ms=0.115 direct_a_ms=0.117 direct_b_ms=0.113 exact_pixels=true
+COMPACT_DIRECT_CANVAS_TRIAL suite=aligned_runs scene=Mixed colors=None height=1080 trial=0 frames=30 bytes=5832090 ms=[2.3482, 2.3472, 2.3135, 2.3329] checked_pixels=311040000
+COMPACT_DIRECT_CANVAS_TRIAL suite=aligned_runs scene=Mixed colors=None height=1080 trial=1 frames=30 bytes=5832090 ms=[2.8555, 2.9153000000000002, 2.7832, 2.6406] checked_pixels=311040000
+COMPACT_DIRECT_CANVAS_TRIAL suite=aligned_runs scene=Mixed colors=None height=1080 trial=2 frames=30 bytes=5832090 ms=[2.1287, 2.1308, 2.1954000000000002, 2.1078] checked_pixels=311040000
+COMPACT_DIRECT_CANVAS_AB suite=aligned_runs scene=Mixed colors=None frames=30 reference_a_ms=2.348 reference_b_ms=2.347 direct_a_ms=2.313 direct_b_ms=2.333 exact_pixels=true
+COMPACT_DIRECT_CANVAS_TRIAL suite=aligned_runs scene=DenseRuns colors=None height=1080 trial=0 frames=30 bytes=1278090 ms=[14.1797, 14.8412, 12.2937, 12.1832] checked_pixels=311040000
+COMPACT_DIRECT_CANVAS_TRIAL suite=aligned_runs scene=DenseRuns colors=None height=1080 trial=1 frames=30 bytes=1278090 ms=[14.3819, 14.3911, 11.902700000000001, 11.8747] checked_pixels=311040000
+COMPACT_DIRECT_CANVAS_TRIAL suite=aligned_runs scene=DenseRuns colors=None height=1080 trial=2 frames=30 bytes=1278090 ms=[14.8375, 14.9504, 11.5041, 11.5905] checked_pixels=311040000
+COMPACT_DIRECT_CANVAS_AB suite=aligned_runs scene=DenseRuns colors=None frames=30 reference_a_ms=14.382 reference_b_ms=14.841 direct_a_ms=11.903 direct_b_ms=11.875 exact_pixels=true
+COMPACT_DIRECT_CANVAS_TRIAL suite=aligned_runs scene=DensePalette colors=None height=1080 trial=0 frames=30 bytes=8388090 ms=[13.193200000000001, 13.4623, 13.1806, 13.6296] checked_pixels=311040000
+COMPACT_DIRECT_CANVAS_TRIAL suite=aligned_runs scene=DensePalette colors=None height=1080 trial=1 frames=30 bytes=8388090 ms=[13.633299999999998, 13.512500000000001, 13.7371, 13.155800000000001] checked_pixels=311040000
+COMPACT_DIRECT_CANVAS_TRIAL suite=aligned_runs scene=DensePalette colors=None height=1080 trial=2 frames=30 bytes=8388090 ms=[13.524700000000001, 13.055900000000001, 13.3962, 13.312299999999999] checked_pixels=311040000
+COMPACT_DIRECT_CANVAS_AB suite=aligned_runs scene=DensePalette colors=None frames=30 reference_a_ms=13.525 reference_b_ms=13.462 direct_a_ms=13.396 direct_b_ms=13.312 exact_pixels=true
+COMPACT_DIRECT_CANVAS_TRIAL suite=aligned_runs scene=DenseVariedPalette colors=None height=1080 trial=0 frames=30 bytes=8388090 ms=[9.957799999999999, 10.009, 10.2386, 10.0611] checked_pixels=311040000
+COMPACT_DIRECT_CANVAS_TRIAL suite=aligned_runs scene=DenseVariedPalette colors=None height=1080 trial=1 frames=30 bytes=8388090 ms=[9.815100000000001, 9.9138, 9.7669, 9.8613] checked_pixels=311040000
+COMPACT_DIRECT_CANVAS_TRIAL suite=aligned_runs scene=DenseVariedPalette colors=None height=1080 trial=2 frames=30 bytes=8388090 ms=[9.9262, 9.776, 9.837200000000001, 9.8933] checked_pixels=311040000
+COMPACT_DIRECT_CANVAS_AB suite=aligned_runs scene=DenseVariedPalette colors=None frames=30 reference_a_ms=9.926 reference_b_ms=9.914 direct_a_ms=9.837 direct_b_ms=9.893 exact_pixels=true
+COMPACT_DIRECT_CANVAS_TRIAL suite=aligned_runs scene=HighCardinality colors=None height=1080 trial=0 frames=30 bytes=8833050 ms=[1.676, 1.6929, 1.6411, 1.688] checked_pixels=311040000
+COMPACT_DIRECT_CANVAS_TRIAL suite=aligned_runs scene=HighCardinality colors=None height=1080 trial=1 frames=30 bytes=8833050 ms=[1.621, 1.6154, 1.6028, 1.6083] checked_pixels=311040000
+COMPACT_DIRECT_CANVAS_TRIAL suite=aligned_runs scene=HighCardinality colors=None height=1080 trial=2 frames=30 bytes=8833050 ms=[1.6472, 1.6992, 1.6892, 1.6552] checked_pixels=311040000
+COMPACT_DIRECT_CANVAS_AB suite=aligned_runs scene=HighCardinality colors=None frames=30 reference_a_ms=1.647 reference_b_ms=1.693 direct_a_ms=1.641 direct_b_ms=1.655 exact_pixels=true
+COMPACT_DIRECT_CANVAS_TRIAL suite=aligned_runs scene=DenseVariedPalette colors=Some(2) height=540 trial=0 frames=30 bytes=2097090 ms=[2.3958, 2.3811999999999998, 2.3479, 2.4] checked_pixels=77760000
+COMPACT_DIRECT_CANVAS_TRIAL suite=aligned_runs scene=DenseVariedPalette colors=Some(2) height=540 trial=1 frames=30 bytes=2097090 ms=[2.2064, 2.2098999999999998, 2.2300000000000004, 2.2319] checked_pixels=77760000
+COMPACT_DIRECT_CANVAS_TRIAL suite=aligned_runs scene=DenseVariedPalette colors=Some(2) height=540 trial=2 frames=30 bytes=2097090 ms=[2.4080999999999997, 2.3169000000000004, 2.3181, 2.3994] checked_pixels=77760000
+COMPACT_DIRECT_CANVAS_AB suite=aligned_runs scene=DenseVariedPalette colors=Some(2) frames=30 reference_a_ms=2.396 reference_b_ms=2.317 direct_a_ms=2.318 direct_b_ms=2.399 exact_pixels=true
+COMPACT_DIRECT_CANVAS_TRIAL suite=aligned_runs scene=DenseVariedPalette colors=Some(3) height=540 trial=0 frames=30 bytes=4086990 ms=[6.7862, 6.7742, 6.7167, 6.7227] checked_pixels=77760000
+COMPACT_DIRECT_CANVAS_TRIAL suite=aligned_runs scene=DenseVariedPalette colors=Some(3) height=540 trial=1 frames=30 bytes=4086990 ms=[6.6055, 6.5949, 6.5276, 6.6269] checked_pixels=77760000
+COMPACT_DIRECT_CANVAS_TRIAL suite=aligned_runs scene=DenseVariedPalette colors=Some(3) height=540 trial=2 frames=30 bytes=4086990 ms=[6.4395, 6.3932, 6.4824, 6.4803999999999995] checked_pixels=77760000
+COMPACT_DIRECT_CANVAS_AB suite=aligned_runs scene=DenseVariedPalette colors=Some(3) frames=30 reference_a_ms=6.606 reference_b_ms=6.595 direct_a_ms=6.528 direct_b_ms=6.627 exact_pixels=true
+COMPACT_DIRECT_CANVAS_TRIAL suite=aligned_runs scene=DenseVariedPalette colors=Some(4) height=540 trial=0 frames=30 bytes=4132890 ms=[5.9942, 6.0847, 6.0396, 5.9857000000000005] checked_pixels=77760000
+COMPACT_DIRECT_CANVAS_TRIAL suite=aligned_runs scene=DenseVariedPalette colors=Some(4) height=540 trial=1 frames=30 bytes=4132890 ms=[5.9543, 5.9761, 5.8959, 5.9576] checked_pixels=77760000
+COMPACT_DIRECT_CANVAS_TRIAL suite=aligned_runs scene=DenseVariedPalette colors=Some(4) height=540 trial=2 frames=30 bytes=4132890 ms=[5.8911, 5.9623, 5.9963999999999995, 5.9705] checked_pixels=77760000
+COMPACT_DIRECT_CANVAS_AB suite=aligned_runs scene=DenseVariedPalette colors=Some(4) frames=30 reference_a_ms=5.954 reference_b_ms=5.976 direct_a_ms=5.996 direct_b_ms=5.971 exact_pixels=true
+COMPACT_DIRECT_CANVAS_TRIAL suite=aligned_runs scene=DenseVariedPalette colors=Some(8) height=540 trial=0 frames=30 bytes=8204490 ms=[6.7786, 6.776800000000001, 6.9247, 6.7858] checked_pixels=77760000
+COMPACT_DIRECT_CANVAS_TRIAL suite=aligned_runs scene=DenseVariedPalette colors=Some(8) height=540 trial=1 frames=30 bytes=8204490 ms=[6.9709, 6.9421, 6.9196, 6.857399999999999] checked_pixels=77760000
+COMPACT_DIRECT_CANVAS_TRIAL suite=aligned_runs scene=DenseVariedPalette colors=Some(8) height=540 trial=2 frames=30 bytes=8204490 ms=[6.9153, 6.8611, 6.864999999999999, 6.9726] checked_pixels=77760000
+COMPACT_DIRECT_CANVAS_AB suite=aligned_runs scene=DenseVariedPalette colors=Some(8) frames=30 reference_a_ms=6.915 reference_b_ms=6.861 direct_a_ms=6.920 direct_b_ms=6.857 exact_pixels=true
+COMPACT_DIRECT_CANVAS_TRIAL suite=aligned_runs scene=DenseVariedPalette colors=Some(16) height=540 trial=0 frames=30 bytes=8571690 ms=[6.4275, 6.5813, 6.4414, 6.3806] checked_pixels=77760000
+COMPACT_DIRECT_CANVAS_TRIAL suite=aligned_runs scene=DenseVariedPalette colors=Some(16) height=540 trial=1 frames=30 bytes=8571690 ms=[6.3426, 6.5129, 6.3107, 6.417800000000001] checked_pixels=77760000
+COMPACT_DIRECT_CANVAS_TRIAL suite=aligned_runs scene=DenseVariedPalette colors=Some(16) height=540 trial=2 frames=30 bytes=8571690 ms=[6.3032, 6.2917, 6.4491000000000005, 6.2676] checked_pixels=77760000
+COMPACT_DIRECT_CANVAS_AB suite=aligned_runs scene=DenseVariedPalette colors=Some(16) frames=30 reference_a_ms=6.343 reference_b_ms=6.513 direct_a_ms=6.441 direct_b_ms=6.381 exact_pixels=true
+ok
+test media::full_hd_qualification::one_bit_canvas_qualification::direct_canvas_qualification::direct_runs_qualification::compact_aligned_runs_control_repeat ... COMPACT_RUN_CONTROL scene=DenseVariedPalette palette540=true frames=32 entries=16320 runs=0 eligible=0
+COMPACT_RUN_CONTROL scene=DenseRuns palette540=false frames=32 entries=65280 runs=65280 eligible=65280
+COMPACT_DIRECT_CANVAS_TRIAL suite=aligned_runs_control_aaaa scene=DenseVariedPalette colors=Some(2) height=540 trial=0 frames=32 bytes=2236896 ms=[2.5635, 2.5983, 2.5717000000000003, 2.6052] checked_pixels=82944000
+COMPACT_DIRECT_CANVAS_TRIAL suite=aligned_runs_control_aaaa scene=DenseVariedPalette colors=Some(2) height=540 trial=1 frames=32 bytes=2236896 ms=[2.4543999999999997, 2.4396, 2.4868, 2.4450000000000003] checked_pixels=82944000
+COMPACT_DIRECT_CANVAS_TRIAL suite=aligned_runs_control_aaaa scene=DenseVariedPalette colors=Some(2) height=540 trial=2 frames=32 bytes=2236896 ms=[2.3777, 2.3692, 2.3989, 2.3924] checked_pixels=82944000
+COMPACT_DIRECT_CANVAS_AB suite=aligned_runs_control_aaaa scene=DenseVariedPalette colors=Some(2) frames=32 reference_a_ms=2.454 reference_b_ms=2.440 direct_a_ms=2.487 direct_b_ms=2.445 exact_pixels=true
+COMPACT_DIRECT_CANVAS_TRIAL suite=aligned_runs_control_repeat scene=DenseVariedPalette colors=Some(2) height=540 trial=0 frames=32 bytes=2236896 ms=[2.3404, 2.339, 2.3194, 2.3449] checked_pixels=82944000
+COMPACT_DIRECT_CANVAS_TRIAL suite=aligned_runs_control_repeat scene=DenseVariedPalette colors=Some(2) height=540 trial=1 frames=32 bytes=2236896 ms=[2.4602999999999997, 2.453, 2.5038, 2.5171] checked_pixels=82944000
+COMPACT_DIRECT_CANVAS_TRIAL suite=aligned_runs_control_repeat scene=DenseVariedPalette colors=Some(2) height=540 trial=2 frames=32 bytes=2236896 ms=[2.4375, 2.4375999999999998, 2.4231000000000003, 2.5252] checked_pixels=82944000
+COMPACT_DIRECT_CANVAS_AB suite=aligned_runs_control_repeat scene=DenseVariedPalette colors=Some(2) frames=32 reference_a_ms=2.438 reference_b_ms=2.438 direct_a_ms=2.423 direct_b_ms=2.517 exact_pixels=true
+COMPACT_DIRECT_CANVAS_TRIAL suite=aligned_runs_control_repeat scene=DenseVariedPalette colors=Some(2) height=540 trial=0 frames=32 bytes=2236896 ms=[2.6391999999999998, 2.5649, 2.5424, 2.5658] checked_pixels=82944000
+COMPACT_DIRECT_CANVAS_TRIAL suite=aligned_runs_control_repeat scene=DenseVariedPalette colors=Some(2) height=540 trial=1 frames=32 bytes=2236896 ms=[2.5265, 2.4991000000000003, 2.5189, 2.5479000000000003] checked_pixels=82944000
+COMPACT_DIRECT_CANVAS_TRIAL suite=aligned_runs_control_repeat scene=DenseVariedPalette colors=Some(2) height=540 trial=2 frames=32 bytes=2236896 ms=[2.5953999999999997, 2.6128, 2.6028000000000002, 3.054] checked_pixels=82944000
+COMPACT_DIRECT_CANVAS_AB suite=aligned_runs_control_repeat scene=DenseVariedPalette colors=Some(2) frames=32 reference_a_ms=2.595 reference_b_ms=2.565 direct_a_ms=2.542 direct_b_ms=2.566 exact_pixels=true
+COMPACT_DIRECT_PIPELINE scene=DenseRuns suite=aligned_runs_control_repeat trial=0 arm=0 frames=32 encode_ms=55.386 apply_ms=16.334 codec_ms=71.720 codec_p99_ms=2.606 codec_max_ms=2.606 within=32 exact_pixels=true checked_pixels=66355200
+COMPACT_DIRECT_PIPELINE scene=DenseRuns suite=aligned_runs_control_repeat trial=0 arm=1 frames=32 encode_ms=54.962 apply_ms=16.544 codec_ms=71.507 codec_p99_ms=2.510 codec_max_ms=2.510 within=32 exact_pixels=true checked_pixels=66355200
+COMPACT_DIRECT_PIPELINE scene=DenseRuns suite=aligned_runs_control_repeat trial=0 arm=2 frames=32 encode_ms=55.565 apply_ms=12.872 codec_ms=68.438 codec_p99_ms=2.458 codec_max_ms=2.458 within=32 exact_pixels=true checked_pixels=66355200
+COMPACT_DIRECT_PIPELINE scene=DenseRuns suite=aligned_runs_control_repeat trial=0 arm=3 frames=32 encode_ms=55.153 apply_ms=12.634 codec_ms=67.787 codec_p99_ms=2.446 codec_max_ms=2.446 within=32 exact_pixels=true checked_pixels=66355200
+COMPACT_DIRECT_PIPELINE scene=DenseRuns suite=aligned_runs_control_repeat trial=1 arm=0 frames=32 encode_ms=56.047 apply_ms=18.481 codec_ms=74.528 codec_p99_ms=2.957 codec_max_ms=2.957 within=32 exact_pixels=true checked_pixels=66355200
+COMPACT_DIRECT_PIPELINE scene=DenseRuns suite=aligned_runs_control_repeat trial=1 arm=1 frames=32 encode_ms=55.836 apply_ms=18.260 codec_ms=74.096 codec_p99_ms=2.498 codec_max_ms=2.498 within=32 exact_pixels=true checked_pixels=66355200
+COMPACT_DIRECT_PIPELINE scene=DenseRuns suite=aligned_runs_control_repeat trial=1 arm=2 frames=32 encode_ms=55.619 apply_ms=12.663 codec_ms=68.282 codec_p99_ms=2.281 codec_max_ms=2.281 within=32 exact_pixels=true checked_pixels=66355200
+COMPACT_DIRECT_PIPELINE scene=DenseRuns suite=aligned_runs_control_repeat trial=1 arm=3 frames=32 encode_ms=55.523 apply_ms=12.509 codec_ms=68.032 codec_p99_ms=2.478 codec_max_ms=2.478 within=32 exact_pixels=true checked_pixels=66355200
+COMPACT_DIRECT_PIPELINE scene=DenseRuns suite=aligned_runs_control_repeat trial=2 arm=0 frames=32 encode_ms=61.180 apply_ms=16.044 codec_ms=77.224 codec_p99_ms=3.839 codec_max_ms=3.839 within=32 exact_pixels=true checked_pixels=66355200
+COMPACT_DIRECT_PIPELINE scene=DenseRuns suite=aligned_runs_control_repeat trial=2 arm=1 frames=32 encode_ms=59.201 apply_ms=15.816 codec_ms=75.018 codec_p99_ms=2.531 codec_max_ms=2.531 within=32 exact_pixels=true checked_pixels=66355200
+COMPACT_DIRECT_PIPELINE scene=DenseRuns suite=aligned_runs_control_repeat trial=2 arm=2 frames=32 encode_ms=59.530 apply_ms=13.815 codec_ms=73.345 codec_p99_ms=2.687 codec_max_ms=2.687 within=32 exact_pixels=true checked_pixels=66355200
+COMPACT_DIRECT_PIPELINE scene=DenseRuns suite=aligned_runs_control_repeat trial=2 arm=3 frames=32 encode_ms=59.584 apply_ms=13.646 codec_ms=73.230 codec_p99_ms=2.634 codec_max_ms=2.634 within=32 exact_pixels=true checked_pixels=66355200
+COMPACT_DIRECT_PIPELINE scene=DensePalette suite=aligned_runs_control_repeat trial=0 arm=0 frames=32 encode_ms=43.304 apply_ms=13.596 codec_ms=56.900 codec_p99_ms=1.906 codec_max_ms=1.906 within=32 exact_pixels=true checked_pixels=66355200
+COMPACT_DIRECT_PIPELINE scene=DensePalette suite=aligned_runs_control_repeat trial=0 arm=1 frames=32 encode_ms=43.293 apply_ms=13.594 codec_ms=56.888 codec_p99_ms=2.153 codec_max_ms=2.153 within=32 exact_pixels=true checked_pixels=66355200
+COMPACT_DIRECT_PIPELINE scene=DensePalette suite=aligned_runs_control_repeat trial=0 arm=2 frames=32 encode_ms=42.795 apply_ms=13.363 codec_ms=56.158 codec_p99_ms=2.041 codec_max_ms=2.041 within=32 exact_pixels=true checked_pixels=66355200
+COMPACT_DIRECT_PIPELINE scene=DensePalette suite=aligned_runs_control_repeat trial=0 arm=3 frames=32 encode_ms=42.516 apply_ms=13.467 codec_ms=55.983 codec_p99_ms=1.978 codec_max_ms=1.978 within=32 exact_pixels=true checked_pixels=66355200
+COMPACT_DIRECT_PIPELINE scene=DensePalette suite=aligned_runs_control_repeat trial=1 arm=0 frames=32 encode_ms=46.196 apply_ms=13.959 codec_ms=60.154 codec_p99_ms=2.395 codec_max_ms=2.395 within=32 exact_pixels=true checked_pixels=66355200
+COMPACT_DIRECT_PIPELINE scene=DensePalette suite=aligned_runs_control_repeat trial=1 arm=1 frames=32 encode_ms=45.056 apply_ms=14.000 codec_ms=59.056 codec_p99_ms=1.991 codec_max_ms=1.991 within=32 exact_pixels=true checked_pixels=66355200
+COMPACT_DIRECT_PIPELINE scene=DensePalette suite=aligned_runs_control_repeat trial=1 arm=2 frames=32 encode_ms=45.095 apply_ms=13.933 codec_ms=59.027 codec_p99_ms=1.979 codec_max_ms=1.979 within=32 exact_pixels=true checked_pixels=66355200
+COMPACT_DIRECT_PIPELINE scene=DensePalette suite=aligned_runs_control_repeat trial=1 arm=3 frames=32 encode_ms=45.543 apply_ms=14.042 codec_ms=59.585 codec_p99_ms=2.038 codec_max_ms=2.038 within=32 exact_pixels=true checked_pixels=66355200
+COMPACT_DIRECT_PIPELINE scene=DensePalette suite=aligned_runs_control_repeat trial=2 arm=0 frames=32 encode_ms=46.057 apply_ms=14.187 codec_ms=60.244 codec_p99_ms=2.502 codec_max_ms=2.502 within=32 exact_pixels=true checked_pixels=66355200
+COMPACT_DIRECT_PIPELINE scene=DensePalette suite=aligned_runs_control_repeat trial=2 arm=1 frames=32 encode_ms=46.045 apply_ms=13.871 codec_ms=59.915 codec_p99_ms=2.081 codec_max_ms=2.081 within=32 exact_pixels=true checked_pixels=66355200
+COMPACT_DIRECT_PIPELINE scene=DensePalette suite=aligned_runs_control_repeat trial=2 arm=2 frames=32 encode_ms=45.595 apply_ms=13.983 codec_ms=59.578 codec_p99_ms=2.059 codec_max_ms=2.059 within=32 exact_pixels=true checked_pixels=66355200
+COMPACT_DIRECT_PIPELINE scene=DensePalette suite=aligned_runs_control_repeat trial=2 arm=3 frames=32 encode_ms=45.330 apply_ms=13.874 codec_ms=59.203 codec_p99_ms=2.023 codec_max_ms=2.023 within=32 exact_pixels=true checked_pixels=66355200
+ok
+test media::full_hd_qualification::one_bit_canvas_qualification::direct_canvas_qualification::direct_runs_qualification::compact_aligned_runs_pipeline_ab ... COMPACT_DIRECT_PIPELINE scene=Ui suite=aligned_runs trial=0 arm=0 frames=30 encode_ms=11.075 apply_ms=0.083 codec_ms=11.158 codec_p99_ms=0.458 codec_max_ms=0.458 within=30 exact_pixels=true checked_pixels=62208000
+COMPACT_DIRECT_PIPELINE scene=Ui suite=aligned_runs trial=0 arm=1 frames=30 encode_ms=11.133 apply_ms=0.084 codec_ms=11.217 codec_p99_ms=0.435 codec_max_ms=0.435 within=30 exact_pixels=true checked_pixels=62208000
+COMPACT_DIRECT_PIPELINE scene=Ui suite=aligned_runs trial=0 arm=2 frames=30 encode_ms=11.022 apply_ms=0.083 codec_ms=11.104 codec_p99_ms=0.464 codec_max_ms=0.464 within=30 exact_pixels=true checked_pixels=62208000
+COMPACT_DIRECT_PIPELINE scene=Ui suite=aligned_runs trial=0 arm=3 frames=30 encode_ms=11.467 apply_ms=0.083 codec_ms=11.549 codec_p99_ms=0.692 codec_max_ms=0.692 within=30 exact_pixels=true checked_pixels=62208000
+COMPACT_DIRECT_PIPELINE scene=Ui suite=aligned_runs trial=1 arm=0 frames=30 encode_ms=11.578 apply_ms=0.087 codec_ms=11.665 codec_p99_ms=0.594 codec_max_ms=0.594 within=30 exact_pixels=true checked_pixels=62208000
+COMPACT_DIRECT_PIPELINE scene=Ui suite=aligned_runs trial=1 arm=1 frames=30 encode_ms=12.059 apply_ms=0.090 codec_ms=12.149 codec_p99_ms=0.783 codec_max_ms=0.783 within=30 exact_pixels=true checked_pixels=62208000
+COMPACT_DIRECT_PIPELINE scene=Ui suite=aligned_runs trial=1 arm=2 frames=30 encode_ms=11.889 apply_ms=0.100 codec_ms=11.989 codec_p99_ms=0.562 codec_max_ms=0.562 within=30 exact_pixels=true checked_pixels=62208000
+COMPACT_DIRECT_PIPELINE scene=Ui suite=aligned_runs trial=1 arm=3 frames=30 encode_ms=11.944 apply_ms=0.090 codec_ms=12.034 codec_p99_ms=0.677 codec_max_ms=0.677 within=30 exact_pixels=true checked_pixels=62208000
+COMPACT_DIRECT_PIPELINE scene=Ui suite=aligned_runs trial=2 arm=0 frames=30 encode_ms=12.687 apply_ms=0.102 codec_ms=12.789 codec_p99_ms=0.821 codec_max_ms=0.821 within=30 exact_pixels=true checked_pixels=62208000
+COMPACT_DIRECT_PIPELINE scene=Ui suite=aligned_runs trial=2 arm=1 frames=30 encode_ms=13.163 apply_ms=0.096 codec_ms=13.259 codec_p99_ms=0.801 codec_max_ms=0.801 within=30 exact_pixels=true checked_pixels=62208000
+COMPACT_DIRECT_PIPELINE scene=Ui suite=aligned_runs trial=2 arm=2 frames=30 encode_ms=12.647 apply_ms=0.097 codec_ms=12.744 codec_p99_ms=0.668 codec_max_ms=0.668 within=30 exact_pixels=true checked_pixels=62208000
+COMPACT_DIRECT_PIPELINE scene=Ui suite=aligned_runs trial=2 arm=3 frames=30 encode_ms=12.597 apply_ms=0.095 codec_ms=12.692 codec_p99_ms=0.638 codec_max_ms=0.638 within=30 exact_pixels=true checked_pixels=62208000
+COMPACT_DIRECT_PIPELINE scene=Mixed suite=aligned_runs trial=0 arm=0 frames=30 encode_ms=15.834 apply_ms=2.131 codec_ms=17.965 codec_p99_ms=0.742 codec_max_ms=0.742 within=30 exact_pixels=true checked_pixels=62208000
+COMPACT_DIRECT_PIPELINE scene=Mixed suite=aligned_runs trial=0 arm=1 frames=30 encode_ms=15.663 apply_ms=2.151 codec_ms=17.814 codec_p99_ms=0.815 codec_max_ms=0.815 within=30 exact_pixels=true checked_pixels=62208000
+COMPACT_DIRECT_PIPELINE scene=Mixed suite=aligned_runs trial=0 arm=2 frames=30 encode_ms=15.606 apply_ms=2.224 codec_ms=17.830 codec_p99_ms=0.769 codec_max_ms=0.769 within=30 exact_pixels=true checked_pixels=62208000
+COMPACT_DIRECT_PIPELINE scene=Mixed suite=aligned_runs trial=0 arm=3 frames=30 encode_ms=15.519 apply_ms=2.161 codec_ms=17.680 codec_p99_ms=0.764 codec_max_ms=0.764 within=30 exact_pixels=true checked_pixels=62208000
+COMPACT_DIRECT_PIPELINE scene=Mixed suite=aligned_runs trial=1 arm=0 frames=30 encode_ms=16.926 apply_ms=2.238 codec_ms=19.164 codec_p99_ms=1.241 codec_max_ms=1.241 within=30 exact_pixels=true checked_pixels=62208000
+COMPACT_DIRECT_PIPELINE scene=Mixed suite=aligned_runs trial=1 arm=1 frames=30 encode_ms=17.333 apply_ms=2.278 codec_ms=19.611 codec_p99_ms=1.215 codec_max_ms=1.215 within=30 exact_pixels=true checked_pixels=62208000
+COMPACT_DIRECT_PIPELINE scene=Mixed suite=aligned_runs trial=1 arm=2 frames=30 encode_ms=17.160 apply_ms=2.197 codec_ms=19.357 codec_p99_ms=1.229 codec_max_ms=1.229 within=30 exact_pixels=true checked_pixels=62208000
+COMPACT_DIRECT_PIPELINE scene=Mixed suite=aligned_runs trial=1 arm=3 frames=30 encode_ms=16.564 apply_ms=2.237 codec_ms=18.801 codec_p99_ms=1.153 codec_max_ms=1.153 within=30 exact_pixels=true checked_pixels=62208000
+COMPACT_DIRECT_PIPELINE scene=Mixed suite=aligned_runs trial=2 arm=0 frames=30 encode_ms=20.851 apply_ms=2.307 codec_ms=23.158 codec_p99_ms=1.672 codec_max_ms=1.672 within=30 exact_pixels=true checked_pixels=62208000
+COMPACT_DIRECT_PIPELINE scene=Mixed suite=aligned_runs trial=2 arm=1 frames=30 encode_ms=20.875 apply_ms=2.494 codec_ms=23.369 codec_p99_ms=1.951 codec_max_ms=1.951 within=30 exact_pixels=true checked_pixels=62208000
+COMPACT_DIRECT_PIPELINE scene=Mixed suite=aligned_runs trial=2 arm=2 frames=30 encode_ms=21.636 apply_ms=2.918 codec_ms=24.554 codec_p99_ms=2.377 codec_max_ms=2.377 within=30 exact_pixels=true checked_pixels=62208000
+COMPACT_DIRECT_PIPELINE scene=Mixed suite=aligned_runs trial=2 arm=3 frames=30 encode_ms=20.937 apply_ms=2.324 codec_ms=23.261 codec_p99_ms=2.466 codec_max_ms=2.466 within=30 exact_pixels=true checked_pixels=62208000
+COMPACT_DIRECT_PIPELINE scene=DenseRuns suite=aligned_runs trial=0 arm=0 frames=30 encode_ms=52.061 apply_ms=14.553 codec_ms=66.613 codec_p99_ms=2.543 codec_max_ms=2.543 within=30 exact_pixels=true checked_pixels=62208000
+COMPACT_DIRECT_PIPELINE scene=DenseRuns suite=aligned_runs trial=0 arm=1 frames=30 encode_ms=51.985 apply_ms=14.590 codec_ms=66.575 codec_p99_ms=2.933 codec_max_ms=2.933 within=30 exact_pixels=true checked_pixels=62208000
+COMPACT_DIRECT_PIPELINE scene=DenseRuns suite=aligned_runs trial=0 arm=2 frames=30 encode_ms=51.986 apply_ms=12.384 codec_ms=64.370 codec_p99_ms=2.391 codec_max_ms=2.391 within=30 exact_pixels=true checked_pixels=62208000
+COMPACT_DIRECT_PIPELINE scene=DenseRuns suite=aligned_runs trial=0 arm=3 frames=30 encode_ms=52.520 apply_ms=11.921 codec_ms=64.441 codec_p99_ms=2.473 codec_max_ms=2.473 within=30 exact_pixels=true checked_pixels=62208000
+COMPACT_DIRECT_PIPELINE scene=DenseRuns suite=aligned_runs trial=1 arm=0 frames=30 encode_ms=56.467 apply_ms=17.611 codec_ms=74.079 codec_p99_ms=3.513 codec_max_ms=3.513 within=30 exact_pixels=true checked_pixels=62208000
+COMPACT_DIRECT_PIPELINE scene=DenseRuns suite=aligned_runs trial=1 arm=1 frames=30 encode_ms=56.014 apply_ms=16.787 codec_ms=72.801 codec_p99_ms=3.449 codec_max_ms=3.449 within=30 exact_pixels=true checked_pixels=62208000
+COMPACT_DIRECT_PIPELINE scene=DenseRuns suite=aligned_runs trial=1 arm=2 frames=30 encode_ms=54.550 apply_ms=12.681 codec_ms=67.231 codec_p99_ms=2.549 codec_max_ms=2.549 within=30 exact_pixels=true checked_pixels=62208000
+COMPACT_DIRECT_PIPELINE scene=DenseRuns suite=aligned_runs trial=1 arm=3 frames=30 encode_ms=57.658 apply_ms=14.045 codec_ms=71.703 codec_p99_ms=4.160 codec_max_ms=4.160 within=30 exact_pixels=true checked_pixels=62208000
+COMPACT_DIRECT_PIPELINE scene=DenseRuns suite=aligned_runs trial=2 arm=0 frames=30 encode_ms=63.793 apply_ms=18.277 codec_ms=82.071 codec_p99_ms=5.149 codec_max_ms=5.149 within=30 exact_pixels=true checked_pixels=62208000
+COMPACT_DIRECT_PIPELINE scene=DenseRuns suite=aligned_runs trial=2 arm=1 frames=30 encode_ms=71.195 apply_ms=17.516 codec_ms=88.711 codec_p99_ms=7.733 codec_max_ms=7.733 within=30 exact_pixels=true checked_pixels=62208000
+COMPACT_DIRECT_PIPELINE scene=DenseRuns suite=aligned_runs trial=2 arm=2 frames=30 encode_ms=64.414 apply_ms=16.752 codec_ms=81.166 codec_p99_ms=5.163 codec_max_ms=5.163 within=30 exact_pixels=true checked_pixels=62208000
+COMPACT_DIRECT_PIPELINE scene=DenseRuns suite=aligned_runs trial=2 arm=3 frames=30 encode_ms=64.103 apply_ms=16.018 codec_ms=80.121 codec_p99_ms=5.273 codec_max_ms=5.273 within=30 exact_pixels=true checked_pixels=62208000
+COMPACT_DIRECT_PIPELINE scene=DensePalette suite=aligned_runs trial=0 arm=0 frames=30 encode_ms=44.861 apply_ms=17.079 codec_ms=61.939 codec_p99_ms=3.308 codec_max_ms=3.308 within=30 exact_pixels=true checked_pixels=62208000
+COMPACT_DIRECT_PIPELINE scene=DensePalette suite=aligned_runs trial=0 arm=1 frames=30 encode_ms=45.937 apply_ms=16.286 codec_ms=62.223 codec_p99_ms=3.476 codec_max_ms=3.476 within=30 exact_pixels=true checked_pixels=62208000
+COMPACT_DIRECT_PIPELINE scene=DensePalette suite=aligned_runs trial=0 arm=2 frames=30 encode_ms=45.314 apply_ms=15.748 codec_ms=61.063 codec_p99_ms=4.226 codec_max_ms=4.226 within=30 exact_pixels=true checked_pixels=62208000
+COMPACT_DIRECT_PIPELINE scene=DensePalette suite=aligned_runs trial=0 arm=3 frames=30 encode_ms=44.826 apply_ms=15.686 codec_ms=60.512 codec_p99_ms=2.837 codec_max_ms=2.837 within=30 exact_pixels=true checked_pixels=62208000
+COMPACT_DIRECT_PIPELINE scene=DensePalette suite=aligned_runs trial=1 arm=0 frames=30 encode_ms=46.560 apply_ms=16.593 codec_ms=63.153 codec_p99_ms=3.935 codec_max_ms=3.935 within=30 exact_pixels=true checked_pixels=62208000
+COMPACT_DIRECT_PIPELINE scene=DensePalette suite=aligned_runs trial=1 arm=1 frames=30 encode_ms=46.268 apply_ms=16.791 codec_ms=63.059 codec_p99_ms=3.636 codec_max_ms=3.636 within=30 exact_pixels=true checked_pixels=62208000
+COMPACT_DIRECT_PIPELINE scene=DensePalette suite=aligned_runs trial=1 arm=2 frames=30 encode_ms=48.442 apply_ms=20.989 codec_ms=69.431 codec_p99_ms=5.301 codec_max_ms=5.301 within=30 exact_pixels=true checked_pixels=62208000
+COMPACT_DIRECT_PIPELINE scene=DensePalette suite=aligned_runs trial=1 arm=3 frames=30 encode_ms=46.284 apply_ms=16.611 codec_ms=62.895 codec_p99_ms=3.333 codec_max_ms=3.333 within=30 exact_pixels=true checked_pixels=62208000
+COMPACT_DIRECT_PIPELINE scene=DensePalette suite=aligned_runs trial=2 arm=0 frames=30 encode_ms=66.444 apply_ms=51.949 codec_ms=118.393 codec_p99_ms=4.641 codec_max_ms=4.641 within=30 exact_pixels=true checked_pixels=62208000
+COMPACT_DIRECT_PIPELINE scene=DensePalette suite=aligned_runs trial=2 arm=1 frames=30 encode_ms=66.220 apply_ms=51.978 codec_ms=118.198 codec_p99_ms=4.558 codec_max_ms=4.558 within=30 exact_pixels=true checked_pixels=62208000
+COMPACT_DIRECT_PIPELINE scene=DensePalette suite=aligned_runs trial=2 arm=2 frames=30 encode_ms=66.844 apply_ms=51.677 codec_ms=118.521 codec_p99_ms=4.497 codec_max_ms=4.497 within=30 exact_pixels=true checked_pixels=62208000
+COMPACT_DIRECT_PIPELINE scene=DensePalette suite=aligned_runs trial=2 arm=3 frames=30 encode_ms=66.464 apply_ms=52.213 codec_ms=118.677 codec_p99_ms=4.949 codec_max_ms=4.949 within=30 exact_pixels=true checked_pixels=62208000
+COMPACT_DIRECT_PIPELINE scene=DenseVariedPalette suite=aligned_runs trial=0 arm=0 frames=30 encode_ms=72.755 apply_ms=18.256 codec_ms=91.011 codec_p99_ms=4.773 codec_max_ms=4.773 within=30 exact_pixels=true checked_pixels=62208000
+COMPACT_DIRECT_PIPELINE scene=DenseVariedPalette suite=aligned_runs trial=0 arm=1 frames=30 encode_ms=71.959 apply_ms=18.468 codec_ms=90.427 codec_p99_ms=5.382 codec_max_ms=5.382 within=30 exact_pixels=true checked_pixels=62208000
+COMPACT_DIRECT_PIPELINE scene=DenseVariedPalette suite=aligned_runs trial=0 arm=2 frames=30 encode_ms=72.686 apply_ms=19.149 codec_ms=91.834 codec_p99_ms=5.113 codec_max_ms=5.113 within=30 exact_pixels=true checked_pixels=62208000
+COMPACT_DIRECT_PIPELINE scene=DenseVariedPalette suite=aligned_runs trial=0 arm=3 frames=30 encode_ms=71.860 apply_ms=17.463 codec_ms=89.323 codec_p99_ms=4.577 codec_max_ms=4.577 within=30 exact_pixels=true checked_pixels=62208000
+COMPACT_DIRECT_PIPELINE scene=DenseVariedPalette suite=aligned_runs trial=1 arm=0 frames=30 encode_ms=63.903 apply_ms=10.659 codec_ms=74.561 codec_p99_ms=2.820 codec_max_ms=2.820 within=30 exact_pixels=true checked_pixels=62208000
+COMPACT_DIRECT_PIPELINE scene=DenseVariedPalette suite=aligned_runs trial=1 arm=1 frames=30 encode_ms=64.315 apply_ms=9.964 codec_ms=74.279 codec_p99_ms=3.466 codec_max_ms=3.466 within=30 exact_pixels=true checked_pixels=62208000
+COMPACT_DIRECT_PIPELINE scene=DenseVariedPalette suite=aligned_runs trial=1 arm=2 frames=30 encode_ms=63.949 apply_ms=11.142 codec_ms=75.091 codec_p99_ms=3.204 codec_max_ms=3.204 within=30 exact_pixels=true checked_pixels=62208000
+COMPACT_DIRECT_PIPELINE scene=DenseVariedPalette suite=aligned_runs trial=1 arm=3 frames=30 encode_ms=64.114 apply_ms=10.841 codec_ms=74.956 codec_p99_ms=3.153 codec_max_ms=3.153 within=30 exact_pixels=true checked_pixels=62208000
+COMPACT_DIRECT_PIPELINE scene=DenseVariedPalette suite=aligned_runs trial=2 arm=0 frames=30 encode_ms=64.347 apply_ms=9.894 codec_ms=74.242 codec_p99_ms=2.716 codec_max_ms=2.716 within=30 exact_pixels=true checked_pixels=62208000
+COMPACT_DIRECT_PIPELINE scene=DenseVariedPalette suite=aligned_runs trial=2 arm=1 frames=30 encode_ms=63.558 apply_ms=10.851 codec_ms=74.409 codec_p99_ms=3.777 codec_max_ms=3.777 within=30 exact_pixels=true checked_pixels=62208000
+COMPACT_DIRECT_PIPELINE scene=DenseVariedPalette suite=aligned_runs trial=2 arm=2 frames=30 encode_ms=63.186 apply_ms=9.937 codec_ms=73.123 codec_p99_ms=2.609 codec_max_ms=2.609 within=30 exact_pixels=true checked_pixels=62208000
+COMPACT_DIRECT_PIPELINE scene=DenseVariedPalette suite=aligned_runs trial=2 arm=3 frames=30 encode_ms=63.864 apply_ms=10.797 codec_ms=74.660 codec_p99_ms=3.880 codec_max_ms=3.880 within=30 exact_pixels=true checked_pixels=62208000
+COMPACT_DIRECT_PIPELINE scene=HighCardinality suite=aligned_runs trial=0 arm=0 frames=30 encode_ms=12.783 apply_ms=1.543 codec_ms=14.326 codec_p99_ms=0.539 codec_max_ms=0.539 within=30 exact_pixels=true checked_pixels=62208000
+COMPACT_DIRECT_PIPELINE scene=HighCardinality suite=aligned_runs trial=0 arm=1 frames=30 encode_ms=12.835 apply_ms=1.532 codec_ms=14.367 codec_p99_ms=0.569 codec_max_ms=0.569 within=30 exact_pixels=true checked_pixels=62208000
+COMPACT_DIRECT_PIPELINE scene=HighCardinality suite=aligned_runs trial=0 arm=2 frames=30 encode_ms=12.735 apply_ms=1.539 codec_ms=14.274 codec_p99_ms=0.536 codec_max_ms=0.536 within=30 exact_pixels=true checked_pixels=62208000
+COMPACT_DIRECT_PIPELINE scene=HighCardinality suite=aligned_runs trial=0 arm=3 frames=30 encode_ms=13.323 apply_ms=1.550 codec_ms=14.873 codec_p99_ms=0.924 codec_max_ms=0.924 within=30 exact_pixels=true checked_pixels=62208000
+COMPACT_DIRECT_PIPELINE scene=HighCardinality suite=aligned_runs trial=1 arm=0 frames=30 encode_ms=13.164 apply_ms=1.549 codec_ms=14.713 codec_p99_ms=0.712 codec_max_ms=0.712 within=30 exact_pixels=true checked_pixels=62208000
+COMPACT_DIRECT_PIPELINE scene=HighCardinality suite=aligned_runs trial=1 arm=1 frames=30 encode_ms=13.764 apply_ms=1.607 codec_ms=15.371 codec_p99_ms=1.249 codec_max_ms=1.249 within=30 exact_pixels=true checked_pixels=62208000
+COMPACT_DIRECT_PIPELINE scene=HighCardinality suite=aligned_runs trial=1 arm=2 frames=30 encode_ms=13.611 apply_ms=1.566 codec_ms=15.177 codec_p99_ms=1.164 codec_max_ms=1.164 within=30 exact_pixels=true checked_pixels=62208000
+COMPACT_DIRECT_PIPELINE scene=HighCardinality suite=aligned_runs trial=1 arm=3 frames=30 encode_ms=14.478 apply_ms=1.638 codec_ms=16.116 codec_p99_ms=1.189 codec_max_ms=1.189 within=30 exact_pixels=true checked_pixels=62208000
+COMPACT_DIRECT_PIPELINE scene=HighCardinality suite=aligned_runs trial=2 arm=0 frames=30 encode_ms=12.507 apply_ms=1.542 codec_ms=14.048 codec_p99_ms=0.517 codec_max_ms=0.517 within=30 exact_pixels=true checked_pixels=62208000
+COMPACT_DIRECT_PIPELINE scene=HighCardinality suite=aligned_runs trial=2 arm=1 frames=30 encode_ms=12.427 apply_ms=1.549 codec_ms=13.976 codec_p99_ms=0.519 codec_max_ms=0.519 within=30 exact_pixels=true checked_pixels=62208000
+COMPACT_DIRECT_PIPELINE scene=HighCardinality suite=aligned_runs trial=2 arm=2 frames=30 encode_ms=12.754 apply_ms=1.529 codec_ms=14.283 codec_p99_ms=0.826 codec_max_ms=0.826 within=30 exact_pixels=true checked_pixels=62208000
+COMPACT_DIRECT_PIPELINE scene=HighCardinality suite=aligned_runs trial=2 arm=3 frames=30 encode_ms=12.486 apply_ms=1.542 codec_ms=14.028 codec_p99_ms=0.514 codec_max_ms=0.514 within=30 exact_pixels=true checked_pixels=62208000
+ok
+test media::full_hd_qualification::one_bit_canvas_qualification::direct_canvas_qualification::direct_runs_qualification::compact_aligned_runs_row_colors_ab ... COMPACT_DIRECT_PIPELINE scene=DenseRuns suite=row_colors trial=0 arm=0 frames=32 encode_ms=55.409 apply_ms=15.047 codec_ms=70.457 codec_p99_ms=2.769 codec_max_ms=2.769 within=32 exact_pixels=true checked_pixels=66355200
+COMPACT_DIRECT_PIPELINE scene=DenseRuns suite=row_colors trial=0 arm=1 frames=32 encode_ms=54.834 apply_ms=14.628 codec_ms=69.462 codec_p99_ms=2.370 codec_max_ms=2.370 within=32 exact_pixels=true checked_pixels=66355200
+COMPACT_DIRECT_PIPELINE scene=DenseRuns suite=row_colors trial=0 arm=2 frames=32 encode_ms=54.846 apply_ms=12.774 codec_ms=67.621 codec_p99_ms=2.240 codec_max_ms=2.240 within=32 exact_pixels=true checked_pixels=66355200
+COMPACT_DIRECT_PIPELINE scene=DenseRuns suite=row_colors trial=0 arm=3 frames=32 encode_ms=54.867 apply_ms=10.482 codec_ms=65.349 codec_p99_ms=2.769 codec_max_ms=2.769 within=32 exact_pixels=true checked_pixels=66355200
+COMPACT_DIRECT_PIPELINE scene=DenseRuns suite=row_colors trial=1 arm=0 frames=32 encode_ms=54.783 apply_ms=14.894 codec_ms=69.677 codec_p99_ms=2.468 codec_max_ms=2.468 within=32 exact_pixels=true checked_pixels=66355200
+COMPACT_DIRECT_PIPELINE scene=DenseRuns suite=row_colors trial=1 arm=1 frames=32 encode_ms=56.537 apply_ms=15.232 codec_ms=71.770 codec_p99_ms=4.141 codec_max_ms=4.141 within=32 exact_pixels=true checked_pixels=66355200
+COMPACT_DIRECT_PIPELINE scene=DenseRuns suite=row_colors trial=1 arm=2 frames=32 encode_ms=56.888 apply_ms=13.020 codec_ms=69.907 codec_p99_ms=3.827 codec_max_ms=3.827 within=32 exact_pixels=true checked_pixels=66355200
+COMPACT_DIRECT_PIPELINE scene=DenseRuns suite=row_colors trial=1 arm=3 frames=32 encode_ms=56.503 apply_ms=9.811 codec_ms=66.314 codec_p99_ms=4.361 codec_max_ms=4.361 within=32 exact_pixels=true checked_pixels=66355200
+COMPACT_DIRECT_PIPELINE scene=DenseRuns suite=row_colors trial=2 arm=0 frames=32 encode_ms=53.397 apply_ms=15.248 codec_ms=68.645 codec_p99_ms=2.396 codec_max_ms=2.396 within=32 exact_pixels=true checked_pixels=66355200
+COMPACT_DIRECT_PIPELINE scene=DenseRuns suite=row_colors trial=2 arm=1 frames=32 encode_ms=53.681 apply_ms=15.398 codec_ms=69.079 codec_p99_ms=2.505 codec_max_ms=2.505 within=32 exact_pixels=true checked_pixels=66355200
+COMPACT_DIRECT_PIPELINE scene=DenseRuns suite=row_colors trial=2 arm=2 frames=32 encode_ms=53.544 apply_ms=12.398 codec_ms=65.943 codec_p99_ms=2.214 codec_max_ms=2.214 within=32 exact_pixels=true checked_pixels=66355200
+COMPACT_DIRECT_PIPELINE scene=DenseRuns suite=row_colors trial=2 arm=3 frames=32 encode_ms=53.668 apply_ms=9.861 codec_ms=63.528 codec_p99_ms=2.479 codec_max_ms=2.479 within=32 exact_pixels=true checked_pixels=66355200
+COMPACT_DIRECT_PIPELINE scene=DensePalette suite=row_colors trial=0 arm=0 frames=32 encode_ms=43.000 apply_ms=13.589 codec_ms=56.590 codec_p99_ms=1.971 codec_max_ms=1.971 within=32 exact_pixels=true checked_pixels=66355200
+COMPACT_DIRECT_PIPELINE scene=DensePalette suite=row_colors trial=0 arm=1 frames=32 encode_ms=43.530 apply_ms=13.744 codec_ms=57.274 codec_p99_ms=2.302 codec_max_ms=2.302 within=32 exact_pixels=true checked_pixels=66355200
+COMPACT_DIRECT_PIPELINE scene=DensePalette suite=row_colors trial=0 arm=2 frames=32 encode_ms=43.656 apply_ms=13.810 codec_ms=57.466 codec_p99_ms=1.980 codec_max_ms=1.980 within=32 exact_pixels=true checked_pixels=66355200
+COMPACT_DIRECT_PIPELINE scene=DensePalette suite=row_colors trial=0 arm=3 frames=32 encode_ms=43.020 apply_ms=13.498 codec_ms=56.518 codec_p99_ms=1.923 codec_max_ms=1.923 within=32 exact_pixels=true checked_pixels=66355200
+COMPACT_DIRECT_PIPELINE scene=DensePalette suite=row_colors trial=1 arm=0 frames=32 encode_ms=45.296 apply_ms=14.658 codec_ms=59.954 codec_p99_ms=2.358 codec_max_ms=2.358 within=32 exact_pixels=true checked_pixels=66355200
+COMPACT_DIRECT_PIPELINE scene=DensePalette suite=row_colors trial=1 arm=1 frames=32 encode_ms=44.738 apply_ms=15.143 codec_ms=59.881 codec_p99_ms=2.502 codec_max_ms=2.502 within=32 exact_pixels=true checked_pixels=66355200
+COMPACT_DIRECT_PIPELINE scene=DensePalette suite=row_colors trial=1 arm=2 frames=32 encode_ms=46.058 apply_ms=14.615 codec_ms=60.673 codec_p99_ms=2.516 codec_max_ms=2.516 within=32 exact_pixels=true checked_pixels=66355200
+COMPACT_DIRECT_PIPELINE scene=DensePalette suite=row_colors trial=1 arm=3 frames=32 encode_ms=47.035 apply_ms=15.055 codec_ms=62.090 codec_p99_ms=2.536 codec_max_ms=2.536 within=32 exact_pixels=true checked_pixels=66355200
+COMPACT_DIRECT_PIPELINE scene=DensePalette suite=row_colors trial=2 arm=0 frames=32 encode_ms=48.203 apply_ms=15.618 codec_ms=63.821 codec_p99_ms=2.267 codec_max_ms=2.267 within=32 exact_pixels=true checked_pixels=66355200
+COMPACT_DIRECT_PIPELINE scene=DensePalette suite=row_colors trial=2 arm=1 frames=32 encode_ms=48.729 apply_ms=15.711 codec_ms=64.440 codec_p99_ms=2.801 codec_max_ms=2.801 within=32 exact_pixels=true checked_pixels=66355200
+COMPACT_DIRECT_PIPELINE scene=DensePalette suite=row_colors trial=2 arm=2 frames=32 encode_ms=49.076 apply_ms=15.715 codec_ms=64.790 codec_p99_ms=2.914 codec_max_ms=2.914 within=32 exact_pixels=true checked_pixels=66355200
+COMPACT_DIRECT_PIPELINE scene=DensePalette suite=row_colors trial=2 arm=3 frames=32 encode_ms=48.498 apply_ms=15.943 codec_ms=64.440 codec_p99_ms=2.350 codec_max_ms=2.350 within=32 exact_pixels=true checked_pixels=66355200
+COMPACT_DIRECT_PIPELINE scene=Mixed suite=row_colors trial=0 arm=0 frames=32 encode_ms=20.235 apply_ms=2.620 codec_ms=22.855 codec_p99_ms=0.834 codec_max_ms=0.834 within=32 exact_pixels=true checked_pixels=66355200
+COMPACT_DIRECT_PIPELINE scene=Mixed suite=row_colors trial=0 arm=1 frames=32 encode_ms=20.514 apply_ms=2.695 codec_ms=23.210 codec_p99_ms=0.931 codec_max_ms=0.931 within=32 exact_pixels=true checked_pixels=66355200
+COMPACT_DIRECT_PIPELINE scene=Mixed suite=row_colors trial=0 arm=2 frames=32 encode_ms=20.412 apply_ms=2.618 codec_ms=23.030 codec_p99_ms=0.854 codec_max_ms=0.854 within=32 exact_pixels=true checked_pixels=66355200
+COMPACT_DIRECT_PIPELINE scene=Mixed suite=row_colors trial=0 arm=3 frames=32 encode_ms=20.532 apply_ms=2.641 codec_ms=23.174 codec_p99_ms=0.982 codec_max_ms=0.982 within=32 exact_pixels=true checked_pixels=66355200
+COMPACT_DIRECT_PIPELINE scene=Mixed suite=row_colors trial=1 arm=0 frames=32 encode_ms=17.128 apply_ms=2.500 codec_ms=19.628 codec_p99_ms=0.855 codec_max_ms=0.855 within=32 exact_pixels=true checked_pixels=66355200
+COMPACT_DIRECT_PIPELINE scene=Mixed suite=row_colors trial=1 arm=1 frames=32 encode_ms=17.017 apply_ms=2.342 codec_ms=19.359 codec_p99_ms=0.783 codec_max_ms=0.783 within=32 exact_pixels=true checked_pixels=66355200
+COMPACT_DIRECT_PIPELINE scene=Mixed suite=row_colors trial=1 arm=2 frames=32 encode_ms=17.203 apply_ms=2.371 codec_ms=19.574 codec_p99_ms=0.805 codec_max_ms=0.805 within=32 exact_pixels=true checked_pixels=66355200
+COMPACT_DIRECT_PIPELINE scene=Mixed suite=row_colors trial=1 arm=3 frames=32 encode_ms=17.428 apply_ms=2.427 codec_ms=19.856 codec_p99_ms=0.831 codec_max_ms=0.831 within=32 exact_pixels=true checked_pixels=66355200
+COMPACT_DIRECT_PIPELINE scene=Mixed suite=row_colors trial=2 arm=0 frames=32 encode_ms=18.861 apply_ms=2.449 codec_ms=21.311 codec_p99_ms=1.047 codec_max_ms=1.047 within=32 exact_pixels=true checked_pixels=66355200
+COMPACT_DIRECT_PIPELINE scene=Mixed suite=row_colors trial=2 arm=1 frames=32 encode_ms=19.110 apply_ms=2.484 codec_ms=21.594 codec_p99_ms=1.382 codec_max_ms=1.382 within=32 exact_pixels=true checked_pixels=66355200
+COMPACT_DIRECT_PIPELINE scene=Mixed suite=row_colors trial=2 arm=2 frames=32 encode_ms=18.673 apply_ms=2.503 codec_ms=21.176 codec_p99_ms=0.847 codec_max_ms=0.847 within=32 exact_pixels=true checked_pixels=66355200
+COMPACT_DIRECT_PIPELINE scene=Mixed suite=row_colors trial=2 arm=3 frames=32 encode_ms=18.561 apply_ms=2.460 codec_ms=21.021 codec_p99_ms=0.879 codec_max_ms=0.879 within=32 exact_pixels=true checked_pixels=66355200
+COMPACT_DIRECT_CANVAS_TRIAL suite=row_colors_control scene=DenseVariedPalette colors=Some(2) height=540 trial=0 frames=32 bytes=2236896 ms=[2.6574, 2.6557, 2.6216999999999997, 2.6345] checked_pixels=82944000
+COMPACT_DIRECT_CANVAS_TRIAL suite=row_colors_control scene=DenseVariedPalette colors=Some(2) height=540 trial=1 frames=32 bytes=2236896 ms=[2.5065999999999997, 2.5178000000000003, 2.5652, 2.5239] checked_pixels=82944000
+COMPACT_DIRECT_CANVAS_TRIAL suite=row_colors_control scene=DenseVariedPalette colors=Some(2) height=540 trial=2 frames=32 bytes=2236896 ms=[2.4692999999999996, 2.4286, 2.4234, 2.4681] checked_pixels=82944000
+COMPACT_DIRECT_CANVAS_AB suite=row_colors_control scene=DenseVariedPalette colors=Some(2) frames=32 reference_a_ms=2.507 reference_b_ms=2.518 direct_a_ms=2.565 direct_b_ms=2.524 exact_pixels=true
+ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 230 filtered out; finished in 31.82s
+
+
+=== WINDOWS FINAL CORE ===
+cargo.exe :    Compiling intralink-core v0.22.0
+(D:\IntraLink-tile-recycle-qualification-20261130\crates\intralink-core)
+No linha:1 caractere:942
++ ... LOG=$core"; & cargo +1.96.0 test --locked -p intralink-core --release ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (   Compiling in...intralink-core):String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+
+    Finished `release` profile [optimized] target(s) in 21.18s
+     Running unittests src\lib.rs
+(D:\IntraLink-validation-v020\target\release\deps\intralink_core-4b2b242362be3f40.exe)
+
+running 234 tests
+test adaptive::tests::geometry_transitions_are_keyframe_only_bounded_and_atomic ... ok
+test adaptive::tests::mode_and_payload_bounds_are_enforced ... ok
+test adaptive::tests::pressure_reduces_stepwise_and_recovers_to_approved_ceiling ... ok
+test adaptive::tests::request_and_alpn_are_distinct_without_fallback ... ok
+test adaptive::tests::static_neutral_and_approved_ceiling_prevent_unwanted_transitions ... ok
+test calibration::tests::eight_measured_workers_do_not_divide_their_budget_again ... ok
+test calibration::tests::malformed_or_unmeasured_layouts_are_rejected ... ok
+test calibration::tests::mixed_ceilings_use_one_observed_cohort_and_keep_manual_bounds ... ok
+test calibration::tests::slow_devices_choose_best_balanced_feasible_layout ... ok
+test canvas::tests::full_size_overwrites_every_byte_and_ignores_alpha ... ok
+test canvas::tests::invalid_lengths_and_dimensions_leave_output_unchanged ... ok
+test canvas::tests::odd_bars_are_centered_and_old_content_is_erased ... ok
+test capabilities::tests::all_masks_are_bounded_and_selection_is_symmetric ... ok
+test capabilities::tests::local_codec_ceiling_and_request_roundtrip ... ok
+test desktop::tests::configuration_is_bounded_and_versioned ... ok
+test desktop::tests::credit_cannot_exceed_absolute_sequence_budget ... ok
+test desktop::tests::credit_is_bounded_and_receipts_are_ordered ... ok
+test desktop::tests::lengths_are_bounded_before_allocation ... ok
+test desktop::tests::local_credit_limits_preserve_order_and_absolute_wire_ceiling ... ok
+test desktop::tests::priority_feedback_is_ordered_and_cannot_grant_credit ... ok
+test desktop::tests::requests_and_acknowledgments_are_exact ... ok
+test display_binding::tests::canonical_binding_and_strict_length_geometry_nonce ... ok
+test display_binding::tests::matching_requires_same_approval_monitor_and_all_geometry ... ok
+test display_geometry::tests::fixed_display_record_rejects_truncation_and_invalid_geometry ... ok
+test display_geometry::tests::oriented_pixels_and_fractional_scale_are_not_rotated_twice ... ok
+test display_geometry::tests::projection_agrees_with_every_pixel_of_mixed_topology ... ok
+test display_geometry::tests::snapping_preserves_offsets_and_does_not_overwrite_other_cards ... ok
+test h264::modes::tests::actual_native_sps_is_observed_and_exact_profile_selects ... ok
+test h264::modes::tests::exact_orientation_color_rate_and_local_ceilings ... ok
+test h264::modes::tests::malformed_offers_and_impossible_operating_points ... ok
+test h264::negotiation::tests::canonical_roundtrip_and_exact_choice ... ok
+test h264::negotiation::tests::reject_noncanonical_and_outside_limits ... ok
+test h264::packetizer::native_fixture_tests::generated_native_avc_retains_exact_nal_payloads ... ok
+test h264::packetizer::observation_tests::observation_uses_explicit_framing_and_reports_types_only ... ok
+test h264::packetizer::tests::malformed_framing_and_overflow_are_bounded ... ok
+test h264::packetizer::tests::rejection_is_atomic_and_cannot_poison_config_or_sequence ... ok
+test h264::packetizer::tests::separate_csd_and_missing_aud_normalize_to_existing_wire ... ok
+test h264::parameters::tests::native_parameter_sets_match_exact_profiles ... ok
+test h264::parameters::tests::rbsp_escape_rules_and_exp_golomb_limits ... ok
+test h264::parameters::tests::truncated_parameter_sets_and_extra_rbsp_are_rejected ... ok
+test h264::producer::tests::actual_loss_and_gop_expiry_do_not_emit_dependent_records ... ok
+test h264::producer::tests::incompatible_keyframe_cannot_escape_queue ... ok
+test h264::producer::tests::malformed_or_reordered_input_closes_epoch_and_discards_pending ... ok
+test h264::producer::tests::pressure_drops_entire_unsent_chain_and_resumes_at_idr ... ok
+test h264::producer::tests::stale_picture_loss_requires_new_idr_and_deadline_cannot_be_extended ... ok
+test h264::tests::envelope_rejects_limits_and_unknown_flags ... ok
+test h264::tests::every_truncation_and_mutation_is_bounded ... ok
+test h264::tests::profile_and_wire_version_are_exact ... ok
+test h264::tests::rejected_parameter_change_does_not_advance_state ... ok
+test h264::tests::rejects_missing_headers_b_slices_and_multiple_pictures ... ok
+test h264::tests::state_rejects_missing_base_gaps_and_gop_expiration_atomically ... ok
+test host_calibration::tests::cpu_only_path_can_select_lower_resolution_and_rate ... ok
+test host_calibration::tests::rejects_duplicate_unknown_zero_and_over_ceiling_samples ... ok
+test host_calibration::tests::selects_measured_best_backend_at_highest_usable_resolution ... ok
+test input::tests::canonical_records_reject_reserved_fields_and_hostile_values ... ok
+test input::tests::focus_never_activates_second_slot_before_release ... ok
+test input::tests::ordered_state_requires_activation_and_releases_held_input ... ok
+test input_cue::tests::accepted_transition_is_one_shot_and_non_motion_cancels_arrival ... ok
+test input_layout::tests::all_eight_slots_have_disjoint_exact_edges_and_normalized_coordinates ... ok
+test input_layout::tests::arranged_cards_keep_identity_and_empty_space_never_grants_input ... ok
+test input_layout::tests::restored_layout_requires_each_slot_exactly_once ... ok
+test input_layout::tests::unused_cells_are_local_and_tiny_dimensions_are_refused ... ok
+test journal::tests::maximal_numeric_values_fit_reserved_line_budget ... ok
+test journal::tests::rejects_duplicate_wrong_and_out_of_order_end_records ... ok
+test journal::tests::rejects_truncation_control_fields_and_unbounded_input ... ok
+test journal::tests::roundtrip_preserves_unknown_cancelled_and_completed_outcomes ... ok
+test media::compact::budget_tests::early_run_budget_rejection_preserves_exact_best_encoding ... ok
+test media::compact::encode_qualification::compact_decode_phase_exact_corpus ... ok
+test media::compact::encode_qualification::compact_decode_phase_release_comparison ... ignored, explicit optimized local decode phase benchmark
+test media::compact::encode_qualification::compact_palette_builder_encode_ab ... ignored, explicit same-process exact palette builder encoder comparison
+test media::compact::encode_qualification::compact_palette_decode_ab ... ignored, explicit optimized same-process palette decoder comparison
+test media::compact::encode_qualification::compact_palette_validation_ab ... ignored, explicit optimized same-process palette validation comparison
+test media::compact::encode_qualification::compact_short_run_release_comparison ... ignored, explicit optimized tile encoder comparison
+test media::compact::encode_qualification::palette_builder_preserves_first_occurrence_order_after_late_new_colors ... ok
+test media::compact::encode_qualification::palette_full_groups_and_tails_match_independent_pixels ... ok
+test media::compact::encode_qualification::palette_index_validation_matches_scalar_across_blocks_and_tails ... ok
+test media::compact::encode_qualification::short_run_fast_path_matches_frozen_encoder_and_exact_decode ... ok
+test media::compact::one_bit_qualification::compact_one_bit_expand_balanced_ab ... ignored, explicit balanced local one-bit palette experiment
+test media::compact::one_bit_qualification::one_bit_palette_experiments_match_scalar_for_all_bytes_and_tails ... ok
+test media::compact::one_bit_qualification::one_bit_runtime_decode_matches_scalar_across_guard_and_tails ... ok
+test media::compact::tests::byte_validation_matches_scalar_reference_for_every_palette_and_tail ... ok
+test media::compact::tests::palette_padding_and_invalid_index_are_rejected ... ok
+test media::compact::tests::runs_must_cover_the_exact_tile ... ok
+test media::compact::varied_qualification::compact_varied_encoder_ab ... ignored, explicit same-process local encoder A/B
+test media::compact::varied_qualification::palette_group_boundaries_and_late_cardinality_match_frozen_encoder ... ok
+test media::compact::varied_qualification::staged_qualification::compact_staged_palette_balanced_ab ... ignored, explicit balanced local palette encoder experiment
+test media::compact::varied_qualification::staged_qualification::compact_staged_runtime_balanced_ab ... ignored, explicit actual encoder balanced comparison
+test media::compact::varied_qualification::staged_qualification::pack_qualification::compact_one_bit_runtime_balanced_ab ... ignored, explicit integrated runtime writer and encoder comparison
+test media::compact::varied_qualification::staged_qualification::pack_qualification::compact_one_bit_writer_balanced_ab ... ignored, explicit generated local palette writer and shared encoder experiment
+test media::compact::varied_qualification::staged_qualification::pack_qualification::one_bit_word_packing_matches_all_byte_patterns ... ok
+test media::compact::varied_qualification::staged_qualification::pack_qualification::one_bit_writer_candidates_preserve_modes_budgets_and_pixels ... ok
+test media::compact::varied_qualification::staged_qualification::pack_qualification::one_bit_writers_preserve_all_lengths_and_palette_widths ... ok
+test media::compact::varied_qualification::staged_qualification::staged_palette_experiments_preserve_frozen_output_and_late_order ... ok
+test media::compact::varied_qualification::varied_palette_preserves_frozen_mode_bytes_and_exact_pixels ... ok
+test media::full_hd_qualification::compact_canvas_application_preserves_full_and_partial_rows ... ok
+test media::full_hd_qualification::compact_canvas_apply_ab ... ignored, explicit same-input local canvas application comparison
+test media::full_hd_qualification::compact_full_hd_generated_scenes_are_exact ... ok
+test media::full_hd_qualification::compact_full_hd_high_cardinality_respects_existing_budget ... ok
+test media::full_hd_qualification::compact_full_hd_pipeline_release ... ignored, explicit local Full HD generated frame qualification
+test media::full_hd_qualification::compact_prepared_batches_preserve_sequence_and_payload ... ok
+test media::full_hd_qualification::compact_prepared_codec_release ... ignored, explicit local codec-only qualification with bounded prepared frames
+test media::full_hd_qualification::compact_repeated_palette_rows_and_late_different_rows_preserve_canvas ... ok
+test media::full_hd_qualification::endurance_qualification::compact_generated_endurance_release ... ignored, explicit generated local 1200-frame endurance per scene
+test media::full_hd_qualification::endurance_qualification::endurance_batched_and_single_frames_have_identical_evidence ... ok
+test media::full_hd_qualification::endurance_qualification::endurance_deadline_windows_and_streaks_are_exact ... ok
+test media::full_hd_qualification::endurance_qualification::endurance_generator_wraps_without_unchanged_selected_tiles ... ok
+test media::full_hd_qualification::endurance_qualification::endurance_miss_pairs_preserve_exact_frame_and_deadline ... ok
+test media::full_hd_qualification::one_bit_canvas_qualification::compact_one_bit_canvas_balanced_ab ... ignored, explicit balanced generated canvas A/A and A/B
+test media::full_hd_qualification::one_bit_canvas_qualification::compact_one_bit_canvas_generated_equivalence ... ok
+test media::full_hd_qualification::one_bit_canvas_qualification::direct_canvas_qualification::compact_direct_canvas_balanced_ab ... ignored, explicit generated local direct canvas A/A/B/B experiment
+test media::full_hd_qualification::one_bit_canvas_qualification::direct_canvas_qualification::compact_direct_canvas_runtime_balanced_ab ... ignored, explicit generated local integrated direct canvas A/A/B/B
+test media::full_hd_qualification::one_bit_canvas_qualification::direct_canvas_qualification::compact_direct_pipeline_balanced_ab ... ignored, explicit encoder-conditioned local full pipeline A/A/B/B
+test media::full_hd_qualification::one_bit_canvas_qualification::direct_canvas_qualification::direct_runs_qualification::aligned_direct_runs_generated_application_matches_actual ... ok
+test media::full_hd_qualification::one_bit_canvas_qualification::direct_canvas_qualification::direct_runs_qualification::aligned_direct_runs_match_contiguous_decode_and_preserve_neighbors ... ok
+test media::full_hd_qualification::one_bit_canvas_qualification::direct_canvas_qualification::direct_runs_qualification::aligned_direct_runs_preserve_canvas_on_invalid_record ... ok
+test media::full_hd_qualification::one_bit_canvas_qualification::direct_canvas_qualification::direct_runs_qualification::aligned_direct_runs_reject_late_misalignment_without_writes ... ok
+test media::full_hd_qualification::one_bit_canvas_qualification::direct_canvas_qualification::direct_runs_qualification::aligned_row_colors_application_matches_actual ... ok
+test media::full_hd_qualification::one_bit_canvas_qualification::direct_canvas_qualification::direct_runs_qualification::aligned_row_colors_match_scalar_and_preserve_neighbors ... ok
+test media::full_hd_qualification::one_bit_canvas_qualification::direct_canvas_qualification::direct_runs_qualification::aligned_row_colors_reject_late_misalignment_without_writes ... ok
+test media::full_hd_qualification::one_bit_canvas_qualification::direct_canvas_qualification::direct_runs_qualification::aligned_run_control_has_no_candidate_invocations ... ok
+test media::full_hd_qualification::one_bit_canvas_qualification::direct_canvas_qualification::direct_runs_qualification::compact_aligned_runs_canvas_ab ... ignored, explicit generated local aligned run canvas A/A/B/B
+test media::full_hd_qualification::one_bit_canvas_qualification::direct_canvas_qualification::direct_runs_qualification::compact_aligned_runs_control_repeat ... ignored, explicit balanced A/A control and targeted aligned-run repetition
+test media::full_hd_qualification::one_bit_canvas_qualification::direct_canvas_qualification::direct_runs_qualification::compact_aligned_runs_pipeline_ab ... ignored, explicit encoder-conditioned aligned run comparison
+test media::full_hd_qualification::one_bit_canvas_qualification::direct_canvas_qualification::direct_runs_qualification::compact_aligned_runs_row_colors_ab ... ignored, explicit comparison of aligned-run row-color candidates
+test media::full_hd_qualification::one_bit_canvas_qualification::direct_canvas_qualification::guarded_direct_canvas_matches_actual_application ... ok
+test media::full_hd_qualification::one_bit_canvas_qualification::direct_canvas_qualification::guarded_direct_canvas_preserves_prior_state_on_invalid_record ... ok
+test media::full_hd_qualification::one_bit_canvas_qualification::direct_canvas_qualification::guarded_direct_pipeline_preserves_exact_payload_and_pixels ... ok
+test media::full_hd_qualification::one_bit_canvas_qualification::direct_canvas_qualification::guarded_direct_rows_match_contiguous_decode_and_preserve_neighbors ... ok
+test media::full_hd_qualification::one_bit_canvas_qualification::direct_canvas_qualification::guarded_direct_rows_reject_other_widths_and_cardinalities_without_writes ... ok
+test media::full_hd_qualification::one_bit_canvas_qualification::direct_canvas_qualification::guarded_direct_runtime_keyframe_matches_pixels_and_preserves_old_canvas ... ok
+test media::full_hd_qualification::one_bit_canvas_qualification::direct_canvas_qualification::guarded_direct_runtime_matches_frozen_application ... ok
+test media::gbr_fixture::all_profile_mismatches_reject_before_mutating_output ... ok
+test media::gbr_fixture::bad_geometry_stride_and_extents_are_atomic ... ok
+test media::gbr_fixture::contiguous_generated_adapter_exact_and_atomic ... ok
+test media::gbr_fixture::explicit_cpu_and_cuvid_contracts_have_identical_rgb ... ok
+test media::gbr_fixture::odd_widths_and_independent_padding_match_scalar_reference ... ok
+test media::temporal_selection_fixture::exact_ui_and_sparse_never_offer_lossy_candidates ... ok
+test media::temporal_selection_fixture::independent_fresh_measurements_and_drained_epoch_gate_temporal ... ok
+test media::temporal_selection_fixture::invalid_local_limits_and_content_fail_closed ... ok
+test media::temporal_selection_fixture::local_clock_and_generation_rollbacks_cannot_reauthorize_active_lossy_mode ... ok
+test media::temporal_selection_fixture::nonrepeating_slow_and_unapproved_temporal_are_never_admitted ... ok
+test media::temporal_selection_fixture::replay_after_reset_and_mismatched_source_cannot_build_streak ... ok
+test media::temporal_selection_fixture::revoked_temporal_approval_requires_exact_boundary_even_with_fresh_samples ... ok
+test media::temporal_selection_fixture::stale_mismatched_or_quality_failed_measurements_clear_streak ... ok
+test media::tests::budget_exhaustion_never_emits_partial_updates ... ok
+test media::tests::compact_never_exceeds_basic_payload_under_same_budget ... ok
+test media::tests::compact_palette_cardinalities_and_edge_geometry_round_trip ... ok
+test media::tests::compact_records_are_rejected_by_basic_tiles_and_jpeg ... ok
+test media::tests::compact_selects_smallest_exact_tile_representation ... ok
+test media::tests::edge_tiles_round_trip_and_solid_tiles_are_nine_bytes ... ok
+test media::tests::failed_compact_delta_implies_no_complete_keyframe_with_same_or_smaller_budget ... ok
+test media::tests::invalid_keyframes_never_resize_or_mutate_existing_canvas ... ok
+test media::tests::keyframe_budget_and_mode_fail_closed ... ok
+test media::tests::lossless_keyframe_and_following_delta_preserve_every_pixel ... ok
+test media::tests::lossless_uniform_keyframes_have_full_coverage_at_all_resolutions ... ok
+test media::tests::malformed_later_compact_tile_cannot_apply_earlier_tile ... ok
+test media::tests::malformed_updates_do_not_mutate_pixels ... ok
+test media::tests::ordered_deltas_reconstruct_changed_tiles_and_restore_pixels ... ok
+test media::tests::uniform_row_comparison_preserves_nonuniform_edge_tiles ... ok
+test network::tests::comparison_is_family_aware_and_normalizes_mapped_values ... ok
+test network::tests::each_family_is_bounded_and_selection_is_idempotent ... ok
+test network::tests::malformed_or_unsupported_destinations_are_not_attempted ... ok
+test network::tests::mapped_addresses_are_deduplicated_before_family_limits ... ok
+test network::tests::private_and_shared_ip_labels_do_not_assert_reachability ... ok
+test network::tests::scan_budget_is_bounded_even_for_duplicate_answers ... ok
+test network::tests::tailnet_pool_excludes_reserved_services_and_other_networks ... ok
+test overview::tests::every_layout_has_nonoverlapping_cards_and_distinct_controls ... ok
+test overview::tests::invalid_geometry_and_source_leave_canvas_unchanged ... ok
+test overview::tests::pointer_mapping_respects_bars_and_nonfinite_input ... ok
+test overview::tests::thumbnail_preserves_aspect_and_does_not_touch_other_cards ... ok
+test pacing::tests::intermittent_changes_do_not_enter_idle_mode ... ok
+test pacing::tests::sixty_fps_and_background_cadence ... ok
+test pacing::tests::slower_profiles_are_never_accelerated_or_delayed ... ok
+test pacing::tests::static_scene_slows_in_two_bounded_steps ... ok
+test pair_card::tests::exact_public_cards_round_trip_and_reject_noncanonical_input ... ok
+test physical_edge::tests::compact_panel_contains_every_entry_corner_without_leaving_monitor ... ok
+test physical_edge::tests::corners_gaps_drift_and_stalled_sampling_never_propose ... ok
+test physical_edge::tests::dwell_requires_interior_approach_and_fires_once ... ok
+test physical_edge::tests::physical_projection_preserves_endpoints_and_rejects_wrong_dimensions ... ok
+test portable_capture::tests::compact_initial_delta_repeat_and_exact_canvas ... ok
+test portable_capture::tests::compact_restores_exact_base_after_lossy_motion ... ok
+test portable_capture::tests::jpeg_fallback_budget_and_failure_do_not_publish_base ... ok
+test portable_capture::tests::jpeg_record_uses_existing_tag_and_requires_complete_framing ... ok
+test portable_motion::tests::measured_payload_feedback_is_bounded_and_recovers_slowly ... ok
+test portable_motion::tests::sample_distinguishes_sparse_and_uniform_from_textured_motion ... ok
+test presentation::tests::adaptive_keyframe_replaces_geometry_without_mutating_old_snapshot ... ok
+test presentation::tests::allocation_is_reused_when_no_snapshot_is_held ... ok
+test presentation::tests::concurrent_presentation_keeps_immutable_pixels ... ok
+test presentation::tests::failed_decode_poisoning_preserves_old_snapshot_but_hides_partial_update ... ok
+test presentation::tests::full_keyframes_recycle_one_released_snapshot_allocation ... ok
+test presentation::tests::invalid_geometry_is_rejected_before_decoding ... ok
+test presentation::tests::multiple_held_snapshots_and_failed_keyframes_never_reuse_live_pixels ... ok
+test presentation::tests::same_geometry_keyframe_never_copies_a_held_snapshot ... ok
+test presentation::tests::short_decode_cannot_be_published ... ok
+test presentation::tests::unchanged_or_older_sequence_never_creates_a_snapshot ... ok
+test presentation::tests::unshared_full_keyframe_reuses_allocation ... ok
+test presentation::tile_tests::eight_independent_surfaces_preserve_snapshots_across_density_boundaries ... ok
+test presentation::tile_tests::held_generations_generic_updates_geometry_and_errors_are_safe ... ok
+test presentation::tile_tests::long_mixed_snapshot_schedule_matches_scalar_delta_state ... ok
+test presentation::tile_tests::malformed_unique_delta_invalidates_without_partial_pixels_or_history ... ok
+test presentation::tile_tests::real_mixed_compact_records_and_dense_dirty_mask_match_reference ... ok
+test presentation::tile_tests::retired_tiles_reuse_pointer_and_repair_only_tracked_history ... ok
+test presentation::tile_tests::tile_surface_recycling_comparison ... ignored, opt-in generated 1080p density comparison; run with --release --ignored --nocapture
+test presentation::tile_tests::tile_surface_recycling_density_regression ... ok
+test presentation::tile_tests::unique_active_without_history_skips_mask_but_starts_history_when_shared ... ok
+test profile_limits::tests::malformed_limits_and_changed_selection_are_rejected ... ok
+test profile_limits::tests::valid_limits_and_exact_intersection ... ok
+test quality::tests::pressure_is_bounded_and_background_does_not_signal_recovery ... ok
+test quality::tests::recovery_is_slower_and_never_exceeds_approved_quality ... ok
+test quality::tests::static_and_neutral_interrupt_streaks_and_floor_is_safe ... ok
+test quality::tests::sustained_high_pressure_reduces_quality_and_floor_is_enforced ... ok
+test resources::tests::cpu_never_reports_unavailable_or_nonfinite_data_as_a_measurement ... ok
+test resources::tests::memory_is_checked_and_used_cannot_underflow ... ok
+test screen_topology::tests::exact_overlap_preserves_tangent_on_mixed_sizes_and_negative_origins ... ok
+test screen_topology::tests::gap_corner_overlap_and_invalid_geometry_fail_closed ... ok
+test screen_topology::tests::sampled_segments_must_cross_the_actual_shared_edge ... ok
+test screen_topology::tests::vertically_split_neighbors_have_unique_half_open_boundary ... ok
+test telemetry::tests::actual_elapsed_time_and_distinct_rates ... ok
+test telemetry::tests::concurrent_updates_are_not_lost ... ok
+test telemetry::tests::resets_never_report_old_session_rates ... ok
+test telemetry::tests::stages_are_independent_and_payload_is_counted_once ... ok
+test tests::accepts_only_single_duckdns_label ... ok
+test tests::only_exact_probe_is_valid ... ok
+test tests::roles_are_directional ... ok
+test virtual_pointer::tests::fractional_motion_and_acknowledged_crossings_preserve_owner ... ok
+test virtual_pointer::tests::held_input_never_transfers_and_invalid_samples_fail_closed ... ok
+test virtual_pointer::tests::raw_batch_preserves_first_edge_even_when_later_motion_reverses ... ok
+test workspace::tests::bounds_and_all_eight_slots ... ok
+test workspace::tests::inactive_is_distinct_from_background_and_all_live ... ok
+test workspace::tests::three_live_devices_switch_focus_without_deactivation ... ok
+test yuv::tests::averages_chroma_and_preserves_stride_padding ... ok
+test yuv::tests::black_white_and_neutral_grays ... ok
+test yuv::tests::invalid_layouts_are_atomic ... ok
+test yuv::tests::primary_color_vectors ... ok
+
+test result: ok. 210 passed; 0 failed; 24 ignored; 0 measured; 0 filtered out; finished in 4.27s
+
+   Doc-tests intralink_core
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+
+=== LINUX RECOVERED CONTROL AB ===
+5aceb4cb13dda6b3cb90a37e9c4359b96f9f8579
+7cbf5e5f5f8d5e38d5c8977df80276987b07ab99
+1afd73dd244426fd9e1f568bac5f5077a39ae063
+2026-12-01T12:05:35+01:00
+ 12:05:35 up 3 days,  1:55,  1 user,  load average: 9,34, 7,45, 6,56
+f93d8f453b683bad811066b12696645751384c4b63f2a1507cf8c6cad5855244  /home/willer/IntraLink-qualification-pinned-target/release/deps/intralink_core-ca41fbe3086ed479
+
+running 1 test
+test media::full_hd_qualification::one_bit_canvas_qualification::direct_canvas_qualification::direct_runs_qualification::compact_aligned_runs_control_repeat ... COMPACT_RUN_CONTROL scene=DenseVariedPalette palette540=true frames=32 entries=16320 runs=0 eligible=0
+COMPACT_RUN_CONTROL scene=DenseRuns palette540=false frames=32 entries=65280 runs=65280 eligible=65280
+COMPACT_DIRECT_CANVAS_TRIAL suite=aligned_runs_control_aaaa scene=DenseVariedPalette colors=Some(2) height=540 trial=0 frames=32 bytes=2236896 ms=[15.146663, 15.074558, 15.549652, 15.36281] checked_pixels=82944000
+COMPACT_DIRECT_CANVAS_TRIAL suite=aligned_runs_control_aaaa scene=DenseVariedPalette colors=Some(2) height=540 trial=1 frames=32 bytes=2236896 ms=[15.223467, 15.095882, 14.835706, 15.890442000000002] checked_pixels=82944000
+COMPACT_DIRECT_CANVAS_TRIAL suite=aligned_runs_control_aaaa scene=DenseVariedPalette colors=Some(2) height=540 trial=2 frames=32 bytes=2236896 ms=[15.377797000000001, 15.748012, 15.546318999999999, 15.297445] checked_pixels=82944000
+COMPACT_DIRECT_CANVAS_AB suite=aligned_runs_control_aaaa scene=DenseVariedPalette colors=Some(2) frames=32 reference_a_ms=15.223 reference_b_ms=15.096 direct_a_ms=15.546 direct_b_ms=15.363 exact_pixels=true
+COMPACT_DIRECT_CANVAS_TRIAL suite=aligned_runs_control_repeat scene=DenseVariedPalette colors=Some(2) height=540 trial=0 frames=32 bytes=2236896 ms=[19.372405999999998, 16.508209, 17.704061, 18.459759] checked_pixels=82944000
+COMPACT_DIRECT_CANVAS_TRIAL suite=aligned_runs_control_repeat scene=DenseVariedPalette colors=Some(2) height=540 trial=1 frames=32 bytes=2236896 ms=[14.820632, 15.156511, 15.597154, 14.681667000000001] checked_pixels=82944000
+COMPACT_DIRECT_CANVAS_TRIAL suite=aligned_runs_control_repeat scene=DenseVariedPalette colors=Some(2) height=540 trial=2 frames=32 bytes=2236896 ms=[20.208292, 18.240470000000002, 17.47172, 17.131721] checked_pixels=82944000
+COMPACT_DIRECT_CANVAS_AB suite=aligned_runs_control_repeat scene=DenseVariedPalette colors=Some(2) frames=32 reference_a_ms=19.372 reference_b_ms=16.508 direct_a_ms=17.472 direct_b_ms=17.132 exact_pixels=true
+COMPACT_DIRECT_CANVAS_TRIAL suite=aligned_runs_control_repeat scene=DenseVariedPalette colors=Some(2) height=540 trial=0 frames=32 bytes=2236896 ms=[19.355822000000003, 19.354456, 20.225828, 20.389448] checked_pixels=82944000
+COMPACT_DIRECT_CANVAS_TRIAL suite=aligned_runs_control_repeat scene=DenseVariedPalette colors=Some(2) height=540 trial=1 frames=32 bytes=2236896 ms=[17.348803999999998, 17.878117999999997, 15.10543, 16.582375] checked_pixels=82944000
+COMPACT_DIRECT_CANVAS_TRIAL suite=aligned_runs_control_repeat scene=DenseVariedPalette colors=Some(2) height=540 trial=2 frames=32 bytes=2236896 ms=[16.442931, 17.329173, 16.495292000000003, 17.884862000000002] checked_pixels=82944000
+COMPACT_DIRECT_CANVAS_AB suite=aligned_runs_control_repeat scene=DenseVariedPalette colors=Some(2) frames=32 reference_a_ms=17.349 reference_b_ms=17.878 direct_a_ms=16.495 direct_b_ms=17.885 exact_pixels=true
+COMPACT_DIRECT_PIPELINE scene=DenseRuns suite=aligned_runs_control_repeat trial=0 arm=0 frames=32 encode_ms=224.656 apply_ms=158.012 codec_ms=382.668 codec_p99_ms=13.923 codec_max_ms=13.923 within=32 exact_pixels=true checked_pixels=66355200
+COMPACT_DIRECT_PIPELINE scene=DenseRuns suite=aligned_runs_control_repeat trial=0 arm=1 frames=32 encode_ms=222.794 apply_ms=158.081 codec_ms=380.875 codec_p99_ms=13.862 codec_max_ms=13.862 within=32 exact_pixels=true checked_pixels=66355200
+COMPACT_DIRECT_PIPELINE scene=DenseRuns suite=aligned_runs_control_repeat trial=0 arm=2 frames=32 encode_ms=224.601 apply_ms=162.941 codec_ms=387.542 codec_p99_ms=14.657 codec_max_ms=14.657 within=32 exact_pixels=true checked_pixels=66355200
+COMPACT_DIRECT_PIPELINE scene=DenseRuns suite=aligned_runs_control_repeat trial=0 arm=3 frames=32 encode_ms=223.249 apply_ms=179.563 codec_ms=402.812 codec_p99_ms=14.843 codec_max_ms=14.843 within=32 exact_pixels=true checked_pixels=66355200
+COMPACT_DIRECT_PIPELINE scene=DenseRuns suite=aligned_runs_control_repeat trial=1 arm=0 frames=32 encode_ms=225.915 apply_ms=144.107 codec_ms=370.022 codec_p99_ms=18.537 codec_max_ms=18.537 within=31 exact_pixels=true checked_pixels=66355200
+COMPACT_DIRECT_PIPELINE scene=DenseRuns suite=aligned_runs_control_repeat trial=1 arm=1 frames=32 encode_ms=230.464 apply_ms=140.751 codec_ms=371.215 codec_p99_ms=23.802 codec_max_ms=23.802 within=31 exact_pixels=true checked_pixels=66355200
+COMPACT_DIRECT_PIPELINE scene=DenseRuns suite=aligned_runs_control_repeat trial=1 arm=2 frames=32 encode_ms=223.859 apply_ms=126.992 codec_ms=350.851 codec_p99_ms=14.059 codec_max_ms=14.059 within=32 exact_pixels=true checked_pixels=66355200
+COMPACT_DIRECT_PIPELINE scene=DenseRuns suite=aligned_runs_control_repeat trial=1 arm=3 frames=32 encode_ms=220.781 apply_ms=130.716 codec_ms=351.497 codec_p99_ms=15.974 codec_max_ms=15.974 within=32 exact_pixels=true checked_pixels=66355200
+COMPACT_DIRECT_PIPELINE scene=DenseRuns suite=aligned_runs_control_repeat trial=2 arm=0 frames=32 encode_ms=229.608 apply_ms=149.911 codec_ms=379.519 codec_p99_ms=22.507 codec_max_ms=22.507 within=31 exact_pixels=true checked_pixels=66355200
+COMPACT_DIRECT_PIPELINE scene=DenseRuns suite=aligned_runs_control_repeat trial=2 arm=1 frames=32 encode_ms=220.057 apply_ms=145.282 codec_ms=365.339 codec_p99_ms=14.054 codec_max_ms=14.054 within=32 exact_pixels=true checked_pixels=66355200
+COMPACT_DIRECT_PIPELINE scene=DenseRuns suite=aligned_runs_control_repeat trial=2 arm=2 frames=32 encode_ms=225.140 apply_ms=127.799 codec_ms=352.938 codec_p99_ms=14.641 codec_max_ms=14.641 within=32 exact_pixels=true checked_pixels=66355200
+COMPACT_DIRECT_PIPELINE scene=DenseRuns suite=aligned_runs_control_repeat trial=2 arm=3 frames=32 encode_ms=222.229 apply_ms=124.859 codec_ms=347.088 codec_p99_ms=12.999 codec_max_ms=12.999 within=32 exact_pixels=true checked_pixels=66355200
+COMPACT_DIRECT_PIPELINE scene=DensePalette suite=aligned_runs_control_repeat trial=0 arm=0 frames=32 encode_ms=187.224 apply_ms=278.505 codec_ms=465.729 codec_p99_ms=20.361 codec_max_ms=20.361 within=31 exact_pixels=true checked_pixels=66355200
+COMPACT_DIRECT_PIPELINE scene=DensePalette suite=aligned_runs_control_repeat trial=0 arm=1 frames=32 encode_ms=181.599 apply_ms=278.510 codec_ms=460.109 codec_p99_ms=15.182 codec_max_ms=15.182 within=32 exact_pixels=true checked_pixels=66355200
+COMPACT_DIRECT_PIPELINE scene=DensePalette suite=aligned_runs_control_repeat trial=0 arm=2 frames=32 encode_ms=180.789 apply_ms=278.286 codec_ms=459.075 codec_p99_ms=14.655 codec_max_ms=14.655 within=32 exact_pixels=true checked_pixels=66355200
+COMPACT_DIRECT_PIPELINE scene=DensePalette suite=aligned_runs_control_repeat trial=0 arm=3 frames=32 encode_ms=180.443 apply_ms=278.582 codec_ms=459.025 codec_p99_ms=14.972 codec_max_ms=14.972 within=32 exact_pixels=true checked_pixels=66355200
+COMPACT_DIRECT_PIPELINE scene=DensePalette suite=aligned_runs_control_repeat trial=1 arm=0 frames=32 encode_ms=191.373 apply_ms=280.559 codec_ms=471.933 codec_p99_ms=16.255 codec_max_ms=16.255 within=32 exact_pixels=true checked_pixels=66355200
+COMPACT_DIRECT_PIPELINE scene=DensePalette suite=aligned_runs_control_repeat trial=1 arm=1 frames=32 encode_ms=195.006 apply_ms=281.068 codec_ms=476.074 codec_p99_ms=16.666 codec_max_ms=16.666 within=32 exact_pixels=true checked_pixels=66355200
+COMPACT_DIRECT_PIPELINE scene=DensePalette suite=aligned_runs_control_repeat trial=1 arm=2 frames=32 encode_ms=203.793 apply_ms=280.249 codec_ms=484.042 codec_p99_ms=17.853 codec_max_ms=17.853 within=30 exact_pixels=true checked_pixels=66355200
+COMPACT_DIRECT_PIPELINE scene=DensePalette suite=aligned_runs_control_repeat trial=1 arm=3 frames=32 encode_ms=193.859 apply_ms=282.948 codec_ms=476.807 codec_p99_ms=16.418 codec_max_ms=16.418 within=32 exact_pixels=true checked_pixels=66355200
+COMPACT_DIRECT_PIPELINE scene=DensePalette suite=aligned_runs_control_repeat trial=2 arm=0 frames=32 encode_ms=212.461 apply_ms=280.455 codec_ms=492.915 codec_p99_ms=19.966 codec_max_ms=19.966 within=29 exact_pixels=true checked_pixels=66355200
+COMPACT_DIRECT_PIPELINE scene=DensePalette suite=aligned_runs_control_repeat trial=2 arm=1 frames=32 encode_ms=212.015 apply_ms=281.221 codec_ms=493.236 codec_p99_ms=22.212 codec_max_ms=22.212 within=30 exact_pixels=true checked_pixels=66355200
+COMPACT_DIRECT_PIPELINE scene=DensePalette suite=aligned_runs_control_repeat trial=2 arm=2 frames=32 encode_ms=215.756 apply_ms=280.916 codec_ms=496.672 codec_p99_ms=20.321 codec_max_ms=20.321 within=28 exact_pixels=true checked_pixels=66355200
+COMPACT_DIRECT_PIPELINE scene=DensePalette suite=aligned_runs_control_repeat trial=2 arm=3 frames=32 encode_ms=221.709 apply_ms=281.470 codec_ms=503.179 codec_p99_ms=21.503 codec_max_ms=21.503 within=28 exact_pixels=true checked_pixels=66355200
+ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 229 filtered out; finished in 27.05s
+
+	Command being timed: "/home/willer/IntraLink-qualification-pinned-target/release/deps/intralink_core-ca41fbe3086ed479 compact_aligned_runs_control_repeat --ignored --nocapture --test-threads=1"
+	User time (seconds): 26.97
+	System time (seconds): 0.07
+	Percent of CPU this job got: 99%
+	Elapsed (wall clock) time (h:mm:ss or m:ss): 0:27.05
+	Average shared text size (kbytes): 0
+	Average unshared data size (kbytes): 0
+	Average stack size (kbytes): 0
+	Average total size (kbytes): 0
+	Maximum resident set size (kbytes): 31472
+	Average resident set size (kbytes): 0
+	Major (requiring I/O) page faults: 0
+	Minor (reclaiming a frame) page faults: 36142
+	Voluntary context switches: 4
+	Involuntary context switches: 54
+	Swaps: 0
+	File system inputs: 0
+	File system outputs: 56
+	Socket messages sent: 0
+	Socket messages received: 0
+	Signals delivered: 0
+	Page size (bytes): 4096
+	Exit status: 0
+AB_EXIT=0
+
+
+=== LINUX RECOVERED CONTROL CORE ===
+   Compiling intralink-core v0.22.0 (/home/willer/IntraLink-tile-recycle-qualification-20261130/crates/intralink-core)
+    Finished `release` profile [optimized] target(s) in 41.64s
+     Running unittests src/lib.rs (/home/willer/IntraLink-qualification-pinned-target/release/deps/intralink_core-ca41fbe3086ed479)
+
+running 230 tests
+test adaptive::tests::geometry_transitions_are_keyframe_only_bounded_and_atomic ... ok
+test adaptive::tests::mode_and_payload_bounds_are_enforced ... ok
+test adaptive::tests::pressure_reduces_stepwise_and_recovers_to_approved_ceiling ... ok
+test adaptive::tests::request_and_alpn_are_distinct_without_fallback ... ok
+test adaptive::tests::static_neutral_and_approved_ceiling_prevent_unwanted_transitions ... ok
+test calibration::tests::eight_measured_workers_do_not_divide_their_budget_again ... ok
+test calibration::tests::malformed_or_unmeasured_layouts_are_rejected ... ok
+test calibration::tests::mixed_ceilings_use_one_observed_cohort_and_keep_manual_bounds ... ok
+test calibration::tests::slow_devices_choose_best_balanced_feasible_layout ... ok
+test canvas::tests::full_size_overwrites_every_byte_and_ignores_alpha ... ok
+test canvas::tests::invalid_lengths_and_dimensions_leave_output_unchanged ... ok
+test canvas::tests::odd_bars_are_centered_and_old_content_is_erased ... ok
+test capabilities::tests::all_masks_are_bounded_and_selection_is_symmetric ... ok
+test capabilities::tests::local_codec_ceiling_and_request_roundtrip ... ok
+test desktop::tests::configuration_is_bounded_and_versioned ... ok
+test desktop::tests::credit_cannot_exceed_absolute_sequence_budget ... ok
+test desktop::tests::credit_is_bounded_and_receipts_are_ordered ... ok
+test desktop::tests::lengths_are_bounded_before_allocation ... ok
+test desktop::tests::local_credit_limits_preserve_order_and_absolute_wire_ceiling ... ok
+test desktop::tests::priority_feedback_is_ordered_and_cannot_grant_credit ... ok
+test desktop::tests::requests_and_acknowledgments_are_exact ... ok
+test display_binding::tests::canonical_binding_and_strict_length_geometry_nonce ... ok
+test display_binding::tests::matching_requires_same_approval_monitor_and_all_geometry ... ok
+test display_geometry::tests::fixed_display_record_rejects_truncation_and_invalid_geometry ... ok
+test display_geometry::tests::oriented_pixels_and_fractional_scale_are_not_rotated_twice ... ok
+test display_geometry::tests::projection_agrees_with_every_pixel_of_mixed_topology ... ok
+test display_geometry::tests::snapping_preserves_offsets_and_does_not_overwrite_other_cards ... ok
+test h264::modes::tests::actual_native_sps_is_observed_and_exact_profile_selects ... ok
+test h264::modes::tests::exact_orientation_color_rate_and_local_ceilings ... ok
+test h264::modes::tests::malformed_offers_and_impossible_operating_points ... ok
+test h264::negotiation::tests::canonical_roundtrip_and_exact_choice ... ok
+test h264::negotiation::tests::reject_noncanonical_and_outside_limits ... ok
+test h264::packetizer::native_fixture_tests::generated_native_avc_retains_exact_nal_payloads ... ok
+test h264::packetizer::observation_tests::observation_uses_explicit_framing_and_reports_types_only ... ok
+test h264::packetizer::tests::malformed_framing_and_overflow_are_bounded ... ok
+test h264::packetizer::tests::rejection_is_atomic_and_cannot_poison_config_or_sequence ... ok
+test h264::packetizer::tests::separate_csd_and_missing_aud_normalize_to_existing_wire ... ok
+test h264::parameters::tests::native_parameter_sets_match_exact_profiles ... ok
+test h264::parameters::tests::rbsp_escape_rules_and_exp_golomb_limits ... ok
+test h264::parameters::tests::truncated_parameter_sets_and_extra_rbsp_are_rejected ... ok
+test h264::producer::tests::actual_loss_and_gop_expiry_do_not_emit_dependent_records ... ok
+test h264::producer::tests::incompatible_keyframe_cannot_escape_queue ... ok
+test h264::producer::tests::malformed_or_reordered_input_closes_epoch_and_discards_pending ... ok
+test h264::producer::tests::pressure_drops_entire_unsent_chain_and_resumes_at_idr ... ok
+test h264::producer::tests::stale_picture_loss_requires_new_idr_and_deadline_cannot_be_extended ... ok
+test h264::tests::envelope_rejects_limits_and_unknown_flags ... ok
+test h264::tests::every_truncation_and_mutation_is_bounded ... ok
+test h264::tests::profile_and_wire_version_are_exact ... ok
+test h264::tests::rejected_parameter_change_does_not_advance_state ... ok
+test h264::tests::rejects_missing_headers_b_slices_and_multiple_pictures ... ok
+test h264::tests::state_rejects_missing_base_gaps_and_gop_expiration_atomically ... ok
+test host_calibration::tests::cpu_only_path_can_select_lower_resolution_and_rate ... ok
+test host_calibration::tests::rejects_duplicate_unknown_zero_and_over_ceiling_samples ... ok
+test host_calibration::tests::selects_measured_best_backend_at_highest_usable_resolution ... ok
+test input::tests::canonical_records_reject_reserved_fields_and_hostile_values ... ok
+test input::tests::focus_never_activates_second_slot_before_release ... ok
+test input::tests::ordered_state_requires_activation_and_releases_held_input ... ok
+test input_cue::tests::accepted_transition_is_one_shot_and_non_motion_cancels_arrival ... ok
+test input_layout::tests::all_eight_slots_have_disjoint_exact_edges_and_normalized_coordinates ... ok
+test input_layout::tests::arranged_cards_keep_identity_and_empty_space_never_grants_input ... ok
+test input_layout::tests::restored_layout_requires_each_slot_exactly_once ... ok
+test input_layout::tests::unused_cells_are_local_and_tiny_dimensions_are_refused ... ok
+test journal::tests::maximal_numeric_values_fit_reserved_line_budget ... ok
+test journal::tests::rejects_duplicate_wrong_and_out_of_order_end_records ... ok
+test journal::tests::rejects_truncation_control_fields_and_unbounded_input ... ok
+test journal::tests::roundtrip_preserves_unknown_cancelled_and_completed_outcomes ... ok
+test media::compact::budget_tests::early_run_budget_rejection_preserves_exact_best_encoding ... ok
+test media::compact::encode_qualification::compact_decode_phase_exact_corpus ... ok
+test media::compact::encode_qualification::compact_decode_phase_release_comparison ... ignored, explicit optimized local decode phase benchmark
+test media::compact::encode_qualification::compact_palette_builder_encode_ab ... ignored, explicit same-process exact palette builder encoder comparison
+test media::compact::encode_qualification::compact_palette_decode_ab ... ignored, explicit optimized same-process palette decoder comparison
+test media::compact::encode_qualification::compact_palette_validation_ab ... ignored, explicit optimized same-process palette validation comparison
+test media::compact::encode_qualification::compact_short_run_release_comparison ... ignored, explicit optimized tile encoder comparison
+test media::compact::encode_qualification::palette_builder_preserves_first_occurrence_order_after_late_new_colors ... ok
+test media::compact::encode_qualification::palette_full_groups_and_tails_match_independent_pixels ... ok
+test media::compact::encode_qualification::palette_index_validation_matches_scalar_across_blocks_and_tails ... ok
+test media::compact::encode_qualification::short_run_fast_path_matches_frozen_encoder_and_exact_decode ... ok
+test media::compact::one_bit_qualification::compact_one_bit_expand_balanced_ab ... ignored, explicit balanced local one-bit palette experiment
+test media::compact::one_bit_qualification::one_bit_palette_experiments_match_scalar_for_all_bytes_and_tails ... ok
+test media::compact::one_bit_qualification::one_bit_runtime_decode_matches_scalar_across_guard_and_tails ... ok
+test media::compact::tests::byte_validation_matches_scalar_reference_for_every_palette_and_tail ... ok
+test media::compact::tests::palette_padding_and_invalid_index_are_rejected ... ok
+test media::compact::tests::runs_must_cover_the_exact_tile ... ok
+test media::compact::varied_qualification::compact_varied_encoder_ab ... ignored, explicit same-process local encoder A/B
+test media::compact::varied_qualification::palette_group_boundaries_and_late_cardinality_match_frozen_encoder ... ok
+test media::compact::varied_qualification::staged_qualification::compact_staged_palette_balanced_ab ... ignored, explicit balanced local palette encoder experiment
+test media::compact::varied_qualification::staged_qualification::compact_staged_runtime_balanced_ab ... ignored, explicit actual encoder balanced comparison
+test media::compact::varied_qualification::staged_qualification::pack_qualification::compact_one_bit_runtime_balanced_ab ... ignored, explicit integrated runtime writer and encoder comparison
+test media::compact::varied_qualification::staged_qualification::pack_qualification::compact_one_bit_writer_balanced_ab ... ignored, explicit generated local palette writer and shared encoder experiment
+test media::compact::varied_qualification::staged_qualification::pack_qualification::one_bit_word_packing_matches_all_byte_patterns ... ok
+test media::compact::varied_qualification::staged_qualification::pack_qualification::one_bit_writer_candidates_preserve_modes_budgets_and_pixels ... ok
+test media::compact::varied_qualification::staged_qualification::pack_qualification::one_bit_writers_preserve_all_lengths_and_palette_widths ... ok
+test media::compact::varied_qualification::staged_qualification::staged_palette_experiments_preserve_frozen_output_and_late_order ... ok
+test media::compact::varied_qualification::varied_palette_preserves_frozen_mode_bytes_and_exact_pixels ... ok
+test media::full_hd_qualification::compact_canvas_application_preserves_full_and_partial_rows ... ok
+test media::full_hd_qualification::compact_canvas_apply_ab ... ignored, explicit same-input local canvas application comparison
+test media::full_hd_qualification::compact_full_hd_generated_scenes_are_exact ... ok
+test media::full_hd_qualification::compact_full_hd_high_cardinality_respects_existing_budget ... ok
+test media::full_hd_qualification::compact_full_hd_pipeline_release ... ignored, explicit local Full HD generated frame qualification
+test media::full_hd_qualification::compact_prepared_batches_preserve_sequence_and_payload ... ok
+test media::full_hd_qualification::compact_prepared_codec_release ... ignored, explicit local codec-only qualification with bounded prepared frames
+test media::full_hd_qualification::compact_repeated_palette_rows_and_late_different_rows_preserve_canvas ... ok
+test media::full_hd_qualification::endurance_qualification::compact_generated_endurance_release ... ignored, explicit generated local 1200-frame endurance per scene
+test media::full_hd_qualification::endurance_qualification::endurance_batched_and_single_frames_have_identical_evidence ... ok
+test media::full_hd_qualification::endurance_qualification::endurance_deadline_windows_and_streaks_are_exact ... ok
+test media::full_hd_qualification::endurance_qualification::endurance_generator_wraps_without_unchanged_selected_tiles ... ok
+test media::full_hd_qualification::endurance_qualification::endurance_miss_pairs_preserve_exact_frame_and_deadline ... ok
+test media::full_hd_qualification::one_bit_canvas_qualification::compact_one_bit_canvas_balanced_ab ... ignored, explicit balanced generated canvas A/A and A/B
+test media::full_hd_qualification::one_bit_canvas_qualification::compact_one_bit_canvas_generated_equivalence ... ok
+test media::full_hd_qualification::one_bit_canvas_qualification::direct_canvas_qualification::compact_direct_canvas_balanced_ab ... ignored, explicit generated local direct canvas A/A/B/B experiment
+test media::full_hd_qualification::one_bit_canvas_qualification::direct_canvas_qualification::compact_direct_canvas_runtime_balanced_ab ... ignored, explicit generated local integrated direct canvas A/A/B/B
+test media::full_hd_qualification::one_bit_canvas_qualification::direct_canvas_qualification::compact_direct_pipeline_balanced_ab ... ignored, explicit encoder-conditioned local full pipeline A/A/B/B
+test media::full_hd_qualification::one_bit_canvas_qualification::direct_canvas_qualification::direct_runs_qualification::aligned_direct_runs_generated_application_matches_actual ... ok
+test media::full_hd_qualification::one_bit_canvas_qualification::direct_canvas_qualification::direct_runs_qualification::aligned_direct_runs_match_contiguous_decode_and_preserve_neighbors ... ok
+test media::full_hd_qualification::one_bit_canvas_qualification::direct_canvas_qualification::direct_runs_qualification::aligned_direct_runs_preserve_canvas_on_invalid_record ... ok
+test media::full_hd_qualification::one_bit_canvas_qualification::direct_canvas_qualification::direct_runs_qualification::aligned_direct_runs_reject_late_misalignment_without_writes ... ok
+test media::full_hd_qualification::one_bit_canvas_qualification::direct_canvas_qualification::direct_runs_qualification::aligned_run_control_has_no_candidate_invocations ... ok
+test media::full_hd_qualification::one_bit_canvas_qualification::direct_canvas_qualification::direct_runs_qualification::compact_aligned_runs_canvas_ab ... ignored, explicit generated local aligned run canvas A/A/B/B
+test media::full_hd_qualification::one_bit_canvas_qualification::direct_canvas_qualification::direct_runs_qualification::compact_aligned_runs_control_repeat ... ignored, explicit balanced A/A control and targeted aligned-run repetition
+test media::full_hd_qualification::one_bit_canvas_qualification::direct_canvas_qualification::direct_runs_qualification::compact_aligned_runs_pipeline_ab ... ignored, explicit encoder-conditioned aligned run comparison
+test media::full_hd_qualification::one_bit_canvas_qualification::direct_canvas_qualification::guarded_direct_canvas_matches_actual_application ... ok
+test media::full_hd_qualification::one_bit_canvas_qualification::direct_canvas_qualification::guarded_direct_canvas_preserves_prior_state_on_invalid_record ... ok
+test media::full_hd_qualification::one_bit_canvas_qualification::direct_canvas_qualification::guarded_direct_pipeline_preserves_exact_payload_and_pixels ... ok
+test media::full_hd_qualification::one_bit_canvas_qualification::direct_canvas_qualification::guarded_direct_rows_match_contiguous_decode_and_preserve_neighbors ... ok
+test media::full_hd_qualification::one_bit_canvas_qualification::direct_canvas_qualification::guarded_direct_rows_reject_other_widths_and_cardinalities_without_writes ... ok
+test media::full_hd_qualification::one_bit_canvas_qualification::direct_canvas_qualification::guarded_direct_runtime_keyframe_matches_pixels_and_preserves_old_canvas ... ok
+test media::full_hd_qualification::one_bit_canvas_qualification::direct_canvas_qualification::guarded_direct_runtime_matches_frozen_application ... ok
+test media::gbr_fixture::all_profile_mismatches_reject_before_mutating_output ... ok
+test media::gbr_fixture::bad_geometry_stride_and_extents_are_atomic ... ok
+test media::gbr_fixture::contiguous_generated_adapter_exact_and_atomic ... ok
+test media::gbr_fixture::explicit_cpu_and_cuvid_contracts_have_identical_rgb ... ok
+test media::gbr_fixture::odd_widths_and_independent_padding_match_scalar_reference ... ok
+test media::temporal_selection_fixture::exact_ui_and_sparse_never_offer_lossy_candidates ... ok
+test media::temporal_selection_fixture::independent_fresh_measurements_and_drained_epoch_gate_temporal ... ok
+test media::temporal_selection_fixture::invalid_local_limits_and_content_fail_closed ... ok
+test media::temporal_selection_fixture::local_clock_and_generation_rollbacks_cannot_reauthorize_active_lossy_mode ... ok
+test media::temporal_selection_fixture::nonrepeating_slow_and_unapproved_temporal_are_never_admitted ... ok
+test media::temporal_selection_fixture::replay_after_reset_and_mismatched_source_cannot_build_streak ... ok
+test media::temporal_selection_fixture::revoked_temporal_approval_requires_exact_boundary_even_with_fresh_samples ... ok
+test media::temporal_selection_fixture::stale_mismatched_or_quality_failed_measurements_clear_streak ... ok
+test media::tests::budget_exhaustion_never_emits_partial_updates ... ok
+test media::tests::compact_never_exceeds_basic_payload_under_same_budget ... ok
+test media::tests::compact_palette_cardinalities_and_edge_geometry_round_trip ... ok
+test media::tests::compact_records_are_rejected_by_basic_tiles_and_jpeg ... ok
+test media::tests::compact_selects_smallest_exact_tile_representation ... ok
+test media::tests::edge_tiles_round_trip_and_solid_tiles_are_nine_bytes ... ok
+test media::tests::failed_compact_delta_implies_no_complete_keyframe_with_same_or_smaller_budget ... ok
+test media::tests::invalid_keyframes_never_resize_or_mutate_existing_canvas ... ok
+test media::tests::keyframe_budget_and_mode_fail_closed ... ok
+test media::tests::lossless_keyframe_and_following_delta_preserve_every_pixel ... ok
+test media::tests::lossless_uniform_keyframes_have_full_coverage_at_all_resolutions ... ok
+test media::tests::malformed_later_compact_tile_cannot_apply_earlier_tile ... ok
+test media::tests::malformed_updates_do_not_mutate_pixels ... ok
+test media::tests::ordered_deltas_reconstruct_changed_tiles_and_restore_pixels ... ok
+test media::tests::uniform_row_comparison_preserves_nonuniform_edge_tiles ... ok
+test network::tests::comparison_is_family_aware_and_normalizes_mapped_values ... ok
+test network::tests::each_family_is_bounded_and_selection_is_idempotent ... ok
+test network::tests::malformed_or_unsupported_destinations_are_not_attempted ... ok
+test network::tests::mapped_addresses_are_deduplicated_before_family_limits ... ok
+test network::tests::private_and_shared_ip_labels_do_not_assert_reachability ... ok
+test network::tests::scan_budget_is_bounded_even_for_duplicate_answers ... ok
+test network::tests::tailnet_pool_excludes_reserved_services_and_other_networks ... ok
+test overview::tests::every_layout_has_nonoverlapping_cards_and_distinct_controls ... ok
+test overview::tests::invalid_geometry_and_source_leave_canvas_unchanged ... ok
+test overview::tests::pointer_mapping_respects_bars_and_nonfinite_input ... ok
+test overview::tests::thumbnail_preserves_aspect_and_does_not_touch_other_cards ... ok
+test pacing::tests::intermittent_changes_do_not_enter_idle_mode ... ok
+test pacing::tests::sixty_fps_and_background_cadence ... ok
+test pacing::tests::slower_profiles_are_never_accelerated_or_delayed ... ok
+test pacing::tests::static_scene_slows_in_two_bounded_steps ... ok
+test pair_card::tests::exact_public_cards_round_trip_and_reject_noncanonical_input ... ok
+test physical_edge::tests::compact_panel_contains_every_entry_corner_without_leaving_monitor ... ok
+test physical_edge::tests::corners_gaps_drift_and_stalled_sampling_never_propose ... ok
+test physical_edge::tests::dwell_requires_interior_approach_and_fires_once ... ok
+test physical_edge::tests::physical_projection_preserves_endpoints_and_rejects_wrong_dimensions ... ok
+test portable_capture::tests::compact_initial_delta_repeat_and_exact_canvas ... ok
+test portable_capture::tests::compact_restores_exact_base_after_lossy_motion ... ok
+test portable_capture::tests::jpeg_fallback_budget_and_failure_do_not_publish_base ... ok
+test portable_capture::tests::jpeg_record_uses_existing_tag_and_requires_complete_framing ... ok
+test portable_motion::tests::measured_payload_feedback_is_bounded_and_recovers_slowly ... ok
+test portable_motion::tests::sample_distinguishes_sparse_and_uniform_from_textured_motion ... ok
+test presentation::tests::adaptive_keyframe_replaces_geometry_without_mutating_old_snapshot ... ok
+test presentation::tests::allocation_is_reused_when_no_snapshot_is_held ... ok
+test presentation::tests::concurrent_presentation_keeps_immutable_pixels ... ok
+test presentation::tests::failed_decode_poisoning_preserves_old_snapshot_but_hides_partial_update ... ok
+test presentation::tests::full_keyframes_recycle_one_released_snapshot_allocation ... ok
+test presentation::tests::invalid_geometry_is_rejected_before_decoding ... ok
+test presentation::tests::multiple_held_snapshots_and_failed_keyframes_never_reuse_live_pixels ... ok
+test presentation::tests::same_geometry_keyframe_never_copies_a_held_snapshot ... ok
+test presentation::tests::short_decode_cannot_be_published ... ok
+test presentation::tests::unchanged_or_older_sequence_never_creates_a_snapshot ... ok
+test presentation::tests::unshared_full_keyframe_reuses_allocation ... ok
+test presentation::tile_tests::eight_independent_surfaces_preserve_snapshots_across_density_boundaries ... ok
+test presentation::tile_tests::held_generations_generic_updates_geometry_and_errors_are_safe ... ok
+test presentation::tile_tests::long_mixed_snapshot_schedule_matches_scalar_delta_state ... ok
+test presentation::tile_tests::malformed_unique_delta_invalidates_without_partial_pixels_or_history ... ok
+test presentation::tile_tests::real_mixed_compact_records_and_dense_dirty_mask_match_reference ... ok
+test presentation::tile_tests::retired_tiles_reuse_pointer_and_repair_only_tracked_history ... ok
+test presentation::tile_tests::tile_surface_recycling_comparison ... ignored, opt-in generated 1080p density comparison; run with --release --ignored --nocapture
+test presentation::tile_tests::tile_surface_recycling_density_regression ... ok
+test presentation::tile_tests::unique_active_without_history_skips_mask_but_starts_history_when_shared ... ok
+test profile_limits::tests::malformed_limits_and_changed_selection_are_rejected ... ok
+test profile_limits::tests::valid_limits_and_exact_intersection ... ok
+test quality::tests::pressure_is_bounded_and_background_does_not_signal_recovery ... ok
+test quality::tests::recovery_is_slower_and_never_exceeds_approved_quality ... ok
+test quality::tests::static_and_neutral_interrupt_streaks_and_floor_is_safe ... ok
+test quality::tests::sustained_high_pressure_reduces_quality_and_floor_is_enforced ... ok
+test resources::tests::cpu_never_reports_unavailable_or_nonfinite_data_as_a_measurement ... ok
+test resources::tests::memory_is_checked_and_used_cannot_underflow ... ok
+test screen_topology::tests::exact_overlap_preserves_tangent_on_mixed_sizes_and_negative_origins ... ok
+test screen_topology::tests::gap_corner_overlap_and_invalid_geometry_fail_closed ... ok
+test screen_topology::tests::sampled_segments_must_cross_the_actual_shared_edge ... ok
+test screen_topology::tests::vertically_split_neighbors_have_unique_half_open_boundary ... ok
+test telemetry::tests::actual_elapsed_time_and_distinct_rates ... ok
+test telemetry::tests::concurrent_updates_are_not_lost ... ok
+test telemetry::tests::resets_never_report_old_session_rates ... ok
+test telemetry::tests::stages_are_independent_and_payload_is_counted_once ... ok
+test tests::accepts_only_single_duckdns_label ... ok
+test tests::only_exact_probe_is_valid ... ok
+test tests::roles_are_directional ... ok
+test virtual_pointer::tests::fractional_motion_and_acknowledged_crossings_preserve_owner ... ok
+test virtual_pointer::tests::held_input_never_transfers_and_invalid_samples_fail_closed ... ok
+test virtual_pointer::tests::raw_batch_preserves_first_edge_even_when_later_motion_reverses ... ok
+test workspace::tests::bounds_and_all_eight_slots ... ok
+test workspace::tests::inactive_is_distinct_from_background_and_all_live ... ok
+test workspace::tests::three_live_devices_switch_focus_without_deactivation ... ok
+test yuv::tests::averages_chroma_and_preserves_stride_padding ... ok
+test yuv::tests::black_white_and_neutral_grays ... ok
+test yuv::tests::invalid_layouts_are_atomic ... ok
+test yuv::tests::primary_color_vectors ... ok
+
+test result: ok. 207 passed; 0 failed; 23 ignored; 0 measured; 0 filtered out; finished in 18.13s
+
+   Doc-tests intralink_core
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+
+
+=== LINUX FINAL AB ===
+5aceb4cb13dda6b3cb90a37e9c4359b96f9f8579
+7cbf5e5f5f8d5e38d5c8977df80276987b07ab99
+a3b238b6eda6d7e0b6d0f038573d087f9c760d76
+2026-12-01T13:01:52+01:00
+ 13:01:52 up 3 days,  2:51,  1 user,  load average: 11,99, 8,82, 7,56
+fedf3c3ae2649e8ce1525ea0c18bc4ea8e2a158580be84b27139e7175851adb1  /home/willer/IntraLink-qualification-pinned-target/release/deps/intralink_core-ca41fbe3086ed479
+
+running 1 test
+test media::full_hd_qualification::one_bit_canvas_qualification::direct_canvas_qualification::direct_runs_qualification::compact_aligned_runs_row_colors_ab ... COMPACT_DIRECT_PIPELINE scene=DenseRuns suite=row_colors trial=0 arm=0 frames=32 encode_ms=268.555 apply_ms=202.921 codec_ms=471.477 codec_p99_ms=24.371 codec_max_ms=24.371 within=26 exact_pixels=true checked_pixels=66355200
+COMPACT_DIRECT_PIPELINE scene=DenseRuns suite=row_colors trial=0 arm=1 frames=32 encode_ms=249.791 apply_ms=202.576 codec_ms=452.367 codec_p99_ms=23.018 codec_max_ms=23.018 within=27 exact_pixels=true checked_pixels=66355200
+COMPACT_DIRECT_PIPELINE scene=DenseRuns suite=row_colors trial=0 arm=2 frames=32 encode_ms=257.219 apply_ms=178.373 codec_ms=435.593 codec_p99_ms=28.464 codec_max_ms=28.464 within=28 exact_pixels=true checked_pixels=66355200
+COMPACT_DIRECT_PIPELINE scene=DenseRuns suite=row_colors trial=0 arm=3 frames=32 encode_ms=258.233 apply_ms=174.825 codec_ms=433.057 codec_p99_ms=23.333 codec_max_ms=23.333 within=27 exact_pixels=true checked_pixels=66355200
+COMPACT_DIRECT_PIPELINE scene=DenseRuns suite=row_colors trial=1 arm=0 frames=32 encode_ms=249.309 apply_ms=164.649 codec_ms=413.957 codec_p99_ms=21.062 codec_max_ms=21.062 within=31 exact_pixels=true checked_pixels=66355200
+COMPACT_DIRECT_PIPELINE scene=DenseRuns suite=row_colors trial=1 arm=1 frames=32 encode_ms=248.799 apply_ms=169.317 codec_ms=418.116 codec_p99_ms=23.947 codec_max_ms=23.947 within=31 exact_pixels=true checked_pixels=66355200
+COMPACT_DIRECT_PIPELINE scene=DenseRuns suite=row_colors trial=1 arm=2 frames=32 encode_ms=241.543 apply_ms=133.728 codec_ms=375.271 codec_p99_ms=14.856 codec_max_ms=14.856 within=32 exact_pixels=true checked_pixels=66355200
+COMPACT_DIRECT_PIPELINE scene=DenseRuns suite=row_colors trial=1 arm=3 frames=32 encode_ms=251.639 apply_ms=136.545 codec_ms=388.184 codec_p99_ms=18.789 codec_max_ms=18.789 within=31 exact_pixels=true checked_pixels=66355200
+COMPACT_DIRECT_PIPELINE scene=DenseRuns suite=row_colors trial=2 arm=0 frames=32 encode_ms=240.966 apply_ms=179.871 codec_ms=420.837 codec_p99_ms=21.077 codec_max_ms=21.077 within=29 exact_pixels=true checked_pixels=66355200
+COMPACT_DIRECT_PIPELINE scene=DenseRuns suite=row_colors trial=2 arm=1 frames=32 encode_ms=253.959 apply_ms=173.963 codec_ms=427.922 codec_p99_ms=22.742 codec_max_ms=22.742 within=28 exact_pixels=true checked_pixels=66355200
+COMPACT_DIRECT_PIPELINE scene=DenseRuns suite=row_colors trial=2 arm=2 frames=32 encode_ms=245.509 apply_ms=141.365 codec_ms=386.874 codec_p99_ms=15.815 codec_max_ms=15.815 within=32 exact_pixels=true checked_pixels=66355200
+COMPACT_DIRECT_PIPELINE scene=DenseRuns suite=row_colors trial=2 arm=3 frames=32 encode_ms=243.273 apply_ms=127.990 codec_ms=371.263 codec_p99_ms=18.293 codec_max_ms=18.293 within=31 exact_pixels=true checked_pixels=66355200
+COMPACT_DIRECT_PIPELINE scene=DensePalette suite=row_colors trial=0 arm=0 frames=32 encode_ms=205.958 apply_ms=284.660 codec_ms=490.618 codec_p99_ms=20.061 codec_max_ms=20.061 within=28 exact_pixels=true checked_pixels=66355200
+COMPACT_DIRECT_PIPELINE scene=DensePalette suite=row_colors trial=0 arm=1 frames=32 encode_ms=201.395 apply_ms=284.895 codec_ms=486.290 codec_p99_ms=17.623 codec_max_ms=17.623 within=29 exact_pixels=true checked_pixels=66355200
+COMPACT_DIRECT_PIPELINE scene=DensePalette suite=row_colors trial=0 arm=2 frames=32 encode_ms=208.504 apply_ms=286.808 codec_ms=495.312 codec_p99_ms=21.986 codec_max_ms=21.986 within=30 exact_pixels=true checked_pixels=66355200
+COMPACT_DIRECT_PIPELINE scene=DensePalette suite=row_colors trial=0 arm=3 frames=32 encode_ms=218.526 apply_ms=284.678 codec_ms=503.204 codec_p99_ms=20.572 codec_max_ms=20.572 within=28 exact_pixels=true checked_pixels=66355200
+COMPACT_DIRECT_PIPELINE scene=DensePalette suite=row_colors trial=1 arm=0 frames=32 encode_ms=195.667 apply_ms=287.581 codec_ms=483.248 codec_p99_ms=18.822 codec_max_ms=18.822 within=29 exact_pixels=true checked_pixels=66355200
+COMPACT_DIRECT_PIPELINE scene=DensePalette suite=row_colors trial=1 arm=1 frames=32 encode_ms=206.644 apply_ms=287.257 codec_ms=493.902 codec_p99_ms=18.968 codec_max_ms=18.968 within=29 exact_pixels=true checked_pixels=66355200
+COMPACT_DIRECT_PIPELINE scene=DensePalette suite=row_colors trial=1 arm=2 frames=32 encode_ms=205.290 apply_ms=283.035 codec_ms=488.325 codec_p99_ms=18.969 codec_max_ms=18.969 within=29 exact_pixels=true checked_pixels=66355200
+COMPACT_DIRECT_PIPELINE scene=DensePalette suite=row_colors trial=1 arm=3 frames=32 encode_ms=208.139 apply_ms=286.826 codec_ms=494.965 codec_p99_ms=26.147 codec_max_ms=26.147 within=28 exact_pixels=true checked_pixels=66355200
+COMPACT_DIRECT_PIPELINE scene=DensePalette suite=row_colors trial=2 arm=0 frames=32 encode_ms=236.509 apply_ms=304.417 codec_ms=540.926 codec_p99_ms=21.831 codec_max_ms=21.831 within=16 exact_pixels=true checked_pixels=66355200
+COMPACT_DIRECT_PIPELINE scene=DensePalette suite=row_colors trial=2 arm=1 frames=32 encode_ms=235.228 apply_ms=308.005 codec_ms=543.234 codec_p99_ms=21.502 codec_max_ms=21.502 within=16 exact_pixels=true checked_pixels=66355200
+COMPACT_DIRECT_PIPELINE scene=DensePalette suite=row_colors trial=2 arm=2 frames=32 encode_ms=218.225 apply_ms=308.283 codec_ms=526.508 codec_p99_ms=20.361 codec_max_ms=20.361 within=22 exact_pixels=true checked_pixels=66355200
+COMPACT_DIRECT_PIPELINE scene=DensePalette suite=row_colors trial=2 arm=3 frames=32 encode_ms=223.597 apply_ms=314.786 codec_ms=538.383 codec_p99_ms=26.764 codec_max_ms=26.764 within=21 exact_pixels=true checked_pixels=66355200
+COMPACT_DIRECT_PIPELINE scene=Mixed suite=row_colors trial=0 arm=0 frames=32 encode_ms=126.481 apply_ms=29.318 codec_ms=155.799 codec_p99_ms=7.059 codec_max_ms=7.059 within=32 exact_pixels=true checked_pixels=66355200
+COMPACT_DIRECT_PIPELINE scene=Mixed suite=row_colors trial=0 arm=1 frames=32 encode_ms=125.755 apply_ms=29.015 codec_ms=154.770 codec_p99_ms=6.102 codec_max_ms=6.102 within=32 exact_pixels=true checked_pixels=66355200
+COMPACT_DIRECT_PIPELINE scene=Mixed suite=row_colors trial=0 arm=2 frames=32 encode_ms=124.484 apply_ms=29.865 codec_ms=154.350 codec_p99_ms=7.388 codec_max_ms=7.388 within=32 exact_pixels=true checked_pixels=66355200
+COMPACT_DIRECT_PIPELINE scene=Mixed suite=row_colors trial=0 arm=3 frames=32 encode_ms=127.166 apply_ms=28.183 codec_ms=155.349 codec_p99_ms=6.879 codec_max_ms=6.879 within=32 exact_pixels=true checked_pixels=66355200
+COMPACT_DIRECT_PIPELINE scene=Mixed suite=row_colors trial=1 arm=0 frames=32 encode_ms=122.642 apply_ms=28.440 codec_ms=151.082 codec_p99_ms=8.295 codec_max_ms=8.295 within=32 exact_pixels=true checked_pixels=66355200
+COMPACT_DIRECT_PIPELINE scene=Mixed suite=row_colors trial=1 arm=1 frames=32 encode_ms=126.468 apply_ms=28.870 codec_ms=155.339 codec_p99_ms=6.920 codec_max_ms=6.920 within=32 exact_pixels=true checked_pixels=66355200
+COMPACT_DIRECT_PIPELINE scene=Mixed suite=row_colors trial=1 arm=2 frames=32 encode_ms=120.734 apply_ms=28.131 codec_ms=148.865 codec_p99_ms=8.027 codec_max_ms=8.027 within=32 exact_pixels=true checked_pixels=66355200
+COMPACT_DIRECT_PIPELINE scene=Mixed suite=row_colors trial=1 arm=3 frames=32 encode_ms=121.810 apply_ms=28.529 codec_ms=150.339 codec_p99_ms=7.284 codec_max_ms=7.284 within=32 exact_pixels=true checked_pixels=66355200
+COMPACT_DIRECT_PIPELINE scene=Mixed suite=row_colors trial=2 arm=0 frames=32 encode_ms=119.528 apply_ms=28.459 codec_ms=147.987 codec_p99_ms=7.150 codec_max_ms=7.150 within=32 exact_pixels=true checked_pixels=66355200
+COMPACT_DIRECT_PIPELINE scene=Mixed suite=row_colors trial=2 arm=1 frames=32 encode_ms=124.976 apply_ms=28.210 codec_ms=153.186 codec_p99_ms=7.077 codec_max_ms=7.077 within=32 exact_pixels=true checked_pixels=66355200
+COMPACT_DIRECT_PIPELINE scene=Mixed suite=row_colors trial=2 arm=2 frames=32 encode_ms=126.857 apply_ms=28.589 codec_ms=155.446 codec_p99_ms=6.924 codec_max_ms=6.924 within=32 exact_pixels=true checked_pixels=66355200
+COMPACT_DIRECT_PIPELINE scene=Mixed suite=row_colors trial=2 arm=3 frames=32 encode_ms=116.997 apply_ms=28.209 codec_ms=145.205 codec_p99_ms=6.107 codec_max_ms=6.107 within=32 exact_pixels=true checked_pixels=66355200
+COMPACT_DIRECT_CANVAS_TRIAL suite=row_colors_control scene=DenseVariedPalette colors=Some(2) height=540 trial=0 frames=32 bytes=2236896 ms=[13.123835, 12.883640999999999, 13.277859, 12.351048] checked_pixels=82944000
+COMPACT_DIRECT_CANVAS_TRIAL suite=row_colors_control scene=DenseVariedPalette colors=Some(2) height=540 trial=1 frames=32 bytes=2236896 ms=[12.602975, 11.964203, 12.042595, 13.164969000000001] checked_pixels=82944000
+COMPACT_DIRECT_CANVAS_TRIAL suite=row_colors_control scene=DenseVariedPalette colors=Some(2) height=540 trial=2 frames=32 bytes=2236896 ms=[14.771654999999999, 15.032682000000001, 14.498249, 15.202794] checked_pixels=82944000
+COMPACT_DIRECT_CANVAS_AB suite=row_colors_control scene=DenseVariedPalette colors=Some(2) frames=32 reference_a_ms=13.124 reference_b_ms=12.884 direct_a_ms=13.278 direct_b_ms=13.165 exact_pixels=true
+ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 233 filtered out; finished in 29.43s
+
+	Command being timed: "/home/willer/IntraLink-qualification-pinned-target/release/deps/intralink_core-ca41fbe3086ed479 compact_aligned_runs_row_colors_ab --ignored --nocapture --test-threads=1"
+	User time (seconds): 29.09
+	System time (seconds): 0.32
+	Percent of CPU this job got: 99%
+	Elapsed (wall clock) time (h:mm:ss or m:ss): 0:29.43
+	Average shared text size (kbytes): 0
+	Average unshared data size (kbytes): 0
+	Average stack size (kbytes): 0
+	Average total size (kbytes): 0
+	Maximum resident set size (kbytes): 31664
+	Average resident set size (kbytes): 0
+	Major (requiring I/O) page faults: 0
+	Minor (reclaiming a frame) page faults: 75952
+	Voluntary context switches: 4
+	Involuntary context switches: 300
+	Swaps: 0
+	File system inputs: 0
+	File system outputs: 64
+	Socket messages sent: 0
+	Socket messages received: 0
+	Signals delivered: 0
+	Page size (bytes): 4096
+	Exit status: 0
+AB_EXIT=0
+
+
+=== LINUX FINAL CORE ===
+   Compiling intralink-core v0.22.0 (/home/willer/IntraLink-tile-recycle-qualification-20261130/crates/intralink-core)
+    Finished `release` profile [optimized] target(s) in 45.00s
+     Running unittests src/lib.rs (/home/willer/IntraLink-qualification-pinned-target/release/deps/intralink_core-ca41fbe3086ed479)
+
+running 234 tests
+test adaptive::tests::geometry_transitions_are_keyframe_only_bounded_and_atomic ... ok
+test adaptive::tests::mode_and_payload_bounds_are_enforced ... ok
+test adaptive::tests::pressure_reduces_stepwise_and_recovers_to_approved_ceiling ... ok
+test adaptive::tests::request_and_alpn_are_distinct_without_fallback ... ok
+test adaptive::tests::static_neutral_and_approved_ceiling_prevent_unwanted_transitions ... ok
+test calibration::tests::eight_measured_workers_do_not_divide_their_budget_again ... ok
+test calibration::tests::malformed_or_unmeasured_layouts_are_rejected ... ok
+test calibration::tests::mixed_ceilings_use_one_observed_cohort_and_keep_manual_bounds ... ok
+test calibration::tests::slow_devices_choose_best_balanced_feasible_layout ... ok
+test canvas::tests::full_size_overwrites_every_byte_and_ignores_alpha ... ok
+test canvas::tests::invalid_lengths_and_dimensions_leave_output_unchanged ... ok
+test canvas::tests::odd_bars_are_centered_and_old_content_is_erased ... ok
+test capabilities::tests::all_masks_are_bounded_and_selection_is_symmetric ... ok
+test capabilities::tests::local_codec_ceiling_and_request_roundtrip ... ok
+test desktop::tests::configuration_is_bounded_and_versioned ... ok
+test desktop::tests::credit_cannot_exceed_absolute_sequence_budget ... ok
+test desktop::tests::credit_is_bounded_and_receipts_are_ordered ... ok
+test desktop::tests::lengths_are_bounded_before_allocation ... ok
+test desktop::tests::local_credit_limits_preserve_order_and_absolute_wire_ceiling ... ok
+test desktop::tests::priority_feedback_is_ordered_and_cannot_grant_credit ... ok
+test desktop::tests::requests_and_acknowledgments_are_exact ... ok
+test display_binding::tests::canonical_binding_and_strict_length_geometry_nonce ... ok
+test display_binding::tests::matching_requires_same_approval_monitor_and_all_geometry ... ok
+test display_geometry::tests::fixed_display_record_rejects_truncation_and_invalid_geometry ... ok
+test display_geometry::tests::oriented_pixels_and_fractional_scale_are_not_rotated_twice ... ok
+test display_geometry::tests::projection_agrees_with_every_pixel_of_mixed_topology ... ok
+test display_geometry::tests::snapping_preserves_offsets_and_does_not_overwrite_other_cards ... ok
+test h264::modes::tests::actual_native_sps_is_observed_and_exact_profile_selects ... ok
+test h264::modes::tests::exact_orientation_color_rate_and_local_ceilings ... ok
+test h264::modes::tests::malformed_offers_and_impossible_operating_points ... ok
+test h264::negotiation::tests::canonical_roundtrip_and_exact_choice ... ok
+test h264::negotiation::tests::reject_noncanonical_and_outside_limits ... ok
+test h264::packetizer::native_fixture_tests::generated_native_avc_retains_exact_nal_payloads ... ok
+test h264::packetizer::observation_tests::observation_uses_explicit_framing_and_reports_types_only ... ok
+test h264::packetizer::tests::malformed_framing_and_overflow_are_bounded ... ok
+test h264::packetizer::tests::rejection_is_atomic_and_cannot_poison_config_or_sequence ... ok
+test h264::packetizer::tests::separate_csd_and_missing_aud_normalize_to_existing_wire ... ok
+test h264::parameters::tests::native_parameter_sets_match_exact_profiles ... ok
+test h264::parameters::tests::rbsp_escape_rules_and_exp_golomb_limits ... ok
+test h264::parameters::tests::truncated_parameter_sets_and_extra_rbsp_are_rejected ... ok
+test h264::producer::tests::actual_loss_and_gop_expiry_do_not_emit_dependent_records ... ok
+test h264::producer::tests::incompatible_keyframe_cannot_escape_queue ... ok
+test h264::producer::tests::malformed_or_reordered_input_closes_epoch_and_discards_pending ... ok
+test h264::producer::tests::pressure_drops_entire_unsent_chain_and_resumes_at_idr ... ok
+test h264::producer::tests::stale_picture_loss_requires_new_idr_and_deadline_cannot_be_extended ... ok
+test h264::tests::envelope_rejects_limits_and_unknown_flags ... ok
+test h264::tests::every_truncation_and_mutation_is_bounded ... ok
+test h264::tests::profile_and_wire_version_are_exact ... ok
+test h264::tests::rejected_parameter_change_does_not_advance_state ... ok
+test h264::tests::rejects_missing_headers_b_slices_and_multiple_pictures ... ok
+test h264::tests::state_rejects_missing_base_gaps_and_gop_expiration_atomically ... ok
+test host_calibration::tests::cpu_only_path_can_select_lower_resolution_and_rate ... ok
+test host_calibration::tests::rejects_duplicate_unknown_zero_and_over_ceiling_samples ... ok
+test host_calibration::tests::selects_measured_best_backend_at_highest_usable_resolution ... ok
+test input::tests::canonical_records_reject_reserved_fields_and_hostile_values ... ok
+test input::tests::focus_never_activates_second_slot_before_release ... ok
+test input::tests::ordered_state_requires_activation_and_releases_held_input ... ok
+test input_cue::tests::accepted_transition_is_one_shot_and_non_motion_cancels_arrival ... ok
+test input_layout::tests::all_eight_slots_have_disjoint_exact_edges_and_normalized_coordinates ... ok
+test input_layout::tests::arranged_cards_keep_identity_and_empty_space_never_grants_input ... ok
+test input_layout::tests::restored_layout_requires_each_slot_exactly_once ... ok
+test input_layout::tests::unused_cells_are_local_and_tiny_dimensions_are_refused ... ok
+test journal::tests::maximal_numeric_values_fit_reserved_line_budget ... ok
+test journal::tests::rejects_duplicate_wrong_and_out_of_order_end_records ... ok
+test journal::tests::rejects_truncation_control_fields_and_unbounded_input ... ok
+test journal::tests::roundtrip_preserves_unknown_cancelled_and_completed_outcomes ... ok
+test media::compact::budget_tests::early_run_budget_rejection_preserves_exact_best_encoding ... ok
+test media::compact::encode_qualification::compact_decode_phase_exact_corpus ... ok
+test media::compact::encode_qualification::compact_decode_phase_release_comparison ... ignored, explicit optimized local decode phase benchmark
+test media::compact::encode_qualification::compact_palette_builder_encode_ab ... ignored, explicit same-process exact palette builder encoder comparison
+test media::compact::encode_qualification::compact_palette_decode_ab ... ignored, explicit optimized same-process palette decoder comparison
+test media::compact::encode_qualification::compact_palette_validation_ab ... ignored, explicit optimized same-process palette validation comparison
+test media::compact::encode_qualification::compact_short_run_release_comparison ... ignored, explicit optimized tile encoder comparison
+test media::compact::encode_qualification::palette_builder_preserves_first_occurrence_order_after_late_new_colors ... ok
+test media::compact::encode_qualification::palette_full_groups_and_tails_match_independent_pixels ... ok
+test media::compact::encode_qualification::palette_index_validation_matches_scalar_across_blocks_and_tails ... ok
+test media::compact::encode_qualification::short_run_fast_path_matches_frozen_encoder_and_exact_decode ... ok
+test media::compact::one_bit_qualification::compact_one_bit_expand_balanced_ab ... ignored, explicit balanced local one-bit palette experiment
+test media::compact::one_bit_qualification::one_bit_palette_experiments_match_scalar_for_all_bytes_and_tails ... ok
+test media::compact::one_bit_qualification::one_bit_runtime_decode_matches_scalar_across_guard_and_tails ... ok
+test media::compact::tests::byte_validation_matches_scalar_reference_for_every_palette_and_tail ... ok
+test media::compact::tests::palette_padding_and_invalid_index_are_rejected ... ok
+test media::compact::tests::runs_must_cover_the_exact_tile ... ok
+test media::compact::varied_qualification::compact_varied_encoder_ab ... ignored, explicit same-process local encoder A/B
+test media::compact::varied_qualification::palette_group_boundaries_and_late_cardinality_match_frozen_encoder ... ok
+test media::compact::varied_qualification::staged_qualification::compact_staged_palette_balanced_ab ... ignored, explicit balanced local palette encoder experiment
+test media::compact::varied_qualification::staged_qualification::compact_staged_runtime_balanced_ab ... ignored, explicit actual encoder balanced comparison
+test media::compact::varied_qualification::staged_qualification::pack_qualification::compact_one_bit_runtime_balanced_ab ... ignored, explicit integrated runtime writer and encoder comparison
+test media::compact::varied_qualification::staged_qualification::pack_qualification::compact_one_bit_writer_balanced_ab ... ignored, explicit generated local palette writer and shared encoder experiment
+test media::compact::varied_qualification::staged_qualification::pack_qualification::one_bit_word_packing_matches_all_byte_patterns ... ok
+test media::compact::varied_qualification::staged_qualification::pack_qualification::one_bit_writer_candidates_preserve_modes_budgets_and_pixels ... ok
+test media::compact::varied_qualification::staged_qualification::pack_qualification::one_bit_writers_preserve_all_lengths_and_palette_widths ... ok
+test media::compact::varied_qualification::staged_qualification::staged_palette_experiments_preserve_frozen_output_and_late_order ... ok
+test media::compact::varied_qualification::varied_palette_preserves_frozen_mode_bytes_and_exact_pixels ... ok
+test media::full_hd_qualification::compact_canvas_application_preserves_full_and_partial_rows ... ok
+test media::full_hd_qualification::compact_canvas_apply_ab ... ignored, explicit same-input local canvas application comparison
+test media::full_hd_qualification::compact_full_hd_generated_scenes_are_exact ... ok
+test media::full_hd_qualification::compact_full_hd_high_cardinality_respects_existing_budget ... ok
+test media::full_hd_qualification::compact_full_hd_pipeline_release ... ignored, explicit local Full HD generated frame qualification
+test media::full_hd_qualification::compact_prepared_batches_preserve_sequence_and_payload ... ok
+test media::full_hd_qualification::compact_prepared_codec_release ... ignored, explicit local codec-only qualification with bounded prepared frames
+test media::full_hd_qualification::compact_repeated_palette_rows_and_late_different_rows_preserve_canvas ... ok
+test media::full_hd_qualification::endurance_qualification::compact_generated_endurance_release ... ignored, explicit generated local 1200-frame endurance per scene
+test media::full_hd_qualification::endurance_qualification::endurance_batched_and_single_frames_have_identical_evidence ... ok
+test media::full_hd_qualification::endurance_qualification::endurance_deadline_windows_and_streaks_are_exact ... ok
+test media::full_hd_qualification::endurance_qualification::endurance_generator_wraps_without_unchanged_selected_tiles ... ok
+test media::full_hd_qualification::endurance_qualification::endurance_miss_pairs_preserve_exact_frame_and_deadline ... ok
+test media::full_hd_qualification::one_bit_canvas_qualification::compact_one_bit_canvas_balanced_ab ... ignored, explicit balanced generated canvas A/A and A/B
+test media::full_hd_qualification::one_bit_canvas_qualification::compact_one_bit_canvas_generated_equivalence ... ok
+test media::full_hd_qualification::one_bit_canvas_qualification::direct_canvas_qualification::compact_direct_canvas_balanced_ab ... ignored, explicit generated local direct canvas A/A/B/B experiment
+test media::full_hd_qualification::one_bit_canvas_qualification::direct_canvas_qualification::compact_direct_canvas_runtime_balanced_ab ... ignored, explicit generated local integrated direct canvas A/A/B/B
+test media::full_hd_qualification::one_bit_canvas_qualification::direct_canvas_qualification::compact_direct_pipeline_balanced_ab ... ignored, explicit encoder-conditioned local full pipeline A/A/B/B
+test media::full_hd_qualification::one_bit_canvas_qualification::direct_canvas_qualification::direct_runs_qualification::aligned_direct_runs_generated_application_matches_actual ... ok
+test media::full_hd_qualification::one_bit_canvas_qualification::direct_canvas_qualification::direct_runs_qualification::aligned_direct_runs_match_contiguous_decode_and_preserve_neighbors ... ok
+test media::full_hd_qualification::one_bit_canvas_qualification::direct_canvas_qualification::direct_runs_qualification::aligned_direct_runs_preserve_canvas_on_invalid_record ... ok
+test media::full_hd_qualification::one_bit_canvas_qualification::direct_canvas_qualification::direct_runs_qualification::aligned_direct_runs_reject_late_misalignment_without_writes ... ok
+test media::full_hd_qualification::one_bit_canvas_qualification::direct_canvas_qualification::direct_runs_qualification::aligned_row_colors_application_matches_actual ... ok
+test media::full_hd_qualification::one_bit_canvas_qualification::direct_canvas_qualification::direct_runs_qualification::aligned_row_colors_match_scalar_and_preserve_neighbors ... ok
+test media::full_hd_qualification::one_bit_canvas_qualification::direct_canvas_qualification::direct_runs_qualification::aligned_row_colors_reject_late_misalignment_without_writes ... ok
+test media::full_hd_qualification::one_bit_canvas_qualification::direct_canvas_qualification::direct_runs_qualification::aligned_run_control_has_no_candidate_invocations ... ok
+test media::full_hd_qualification::one_bit_canvas_qualification::direct_canvas_qualification::direct_runs_qualification::compact_aligned_runs_canvas_ab ... ignored, explicit generated local aligned run canvas A/A/B/B
+test media::full_hd_qualification::one_bit_canvas_qualification::direct_canvas_qualification::direct_runs_qualification::compact_aligned_runs_control_repeat ... ignored, explicit balanced A/A control and targeted aligned-run repetition
+test media::full_hd_qualification::one_bit_canvas_qualification::direct_canvas_qualification::direct_runs_qualification::compact_aligned_runs_pipeline_ab ... ignored, explicit encoder-conditioned aligned run comparison
+test media::full_hd_qualification::one_bit_canvas_qualification::direct_canvas_qualification::direct_runs_qualification::compact_aligned_runs_row_colors_ab ... ignored, explicit comparison of aligned-run row-color candidates
+test media::full_hd_qualification::one_bit_canvas_qualification::direct_canvas_qualification::guarded_direct_canvas_matches_actual_application ... ok
+test media::full_hd_qualification::one_bit_canvas_qualification::direct_canvas_qualification::guarded_direct_canvas_preserves_prior_state_on_invalid_record ... ok
+test media::full_hd_qualification::one_bit_canvas_qualification::direct_canvas_qualification::guarded_direct_pipeline_preserves_exact_payload_and_pixels ... ok
+test media::full_hd_qualification::one_bit_canvas_qualification::direct_canvas_qualification::guarded_direct_rows_match_contiguous_decode_and_preserve_neighbors ... ok
+test media::full_hd_qualification::one_bit_canvas_qualification::direct_canvas_qualification::guarded_direct_rows_reject_other_widths_and_cardinalities_without_writes ... ok
+test media::full_hd_qualification::one_bit_canvas_qualification::direct_canvas_qualification::guarded_direct_runtime_keyframe_matches_pixels_and_preserves_old_canvas ... ok
+test media::full_hd_qualification::one_bit_canvas_qualification::direct_canvas_qualification::guarded_direct_runtime_matches_frozen_application ... ok
+test media::gbr_fixture::all_profile_mismatches_reject_before_mutating_output ... ok
+test media::gbr_fixture::bad_geometry_stride_and_extents_are_atomic ... ok
+test media::gbr_fixture::contiguous_generated_adapter_exact_and_atomic ... ok
+test media::gbr_fixture::explicit_cpu_and_cuvid_contracts_have_identical_rgb ... ok
+test media::gbr_fixture::odd_widths_and_independent_padding_match_scalar_reference ... ok
+test media::temporal_selection_fixture::exact_ui_and_sparse_never_offer_lossy_candidates ... ok
+test media::temporal_selection_fixture::independent_fresh_measurements_and_drained_epoch_gate_temporal ... ok
+test media::temporal_selection_fixture::invalid_local_limits_and_content_fail_closed ... ok
+test media::temporal_selection_fixture::local_clock_and_generation_rollbacks_cannot_reauthorize_active_lossy_mode ... ok
+test media::temporal_selection_fixture::nonrepeating_slow_and_unapproved_temporal_are_never_admitted ... ok
+test media::temporal_selection_fixture::replay_after_reset_and_mismatched_source_cannot_build_streak ... ok
+test media::temporal_selection_fixture::revoked_temporal_approval_requires_exact_boundary_even_with_fresh_samples ... ok
+test media::temporal_selection_fixture::stale_mismatched_or_quality_failed_measurements_clear_streak ... ok
+test media::tests::budget_exhaustion_never_emits_partial_updates ... ok
+test media::tests::compact_never_exceeds_basic_payload_under_same_budget ... ok
+test media::tests::compact_palette_cardinalities_and_edge_geometry_round_trip ... ok
+test media::tests::compact_records_are_rejected_by_basic_tiles_and_jpeg ... ok
+test media::tests::compact_selects_smallest_exact_tile_representation ... ok
+test media::tests::edge_tiles_round_trip_and_solid_tiles_are_nine_bytes ... ok
+test media::tests::failed_compact_delta_implies_no_complete_keyframe_with_same_or_smaller_budget ... ok
+test media::tests::invalid_keyframes_never_resize_or_mutate_existing_canvas ... ok
+test media::tests::keyframe_budget_and_mode_fail_closed ... ok
+test media::tests::lossless_keyframe_and_following_delta_preserve_every_pixel ... ok
+test media::tests::lossless_uniform_keyframes_have_full_coverage_at_all_resolutions ... ok
+test media::tests::malformed_later_compact_tile_cannot_apply_earlier_tile ... ok
+test media::tests::malformed_updates_do_not_mutate_pixels ... ok
+test media::tests::ordered_deltas_reconstruct_changed_tiles_and_restore_pixels ... ok
+test media::tests::uniform_row_comparison_preserves_nonuniform_edge_tiles ... ok
+test network::tests::comparison_is_family_aware_and_normalizes_mapped_values ... ok
+test network::tests::each_family_is_bounded_and_selection_is_idempotent ... ok
+test network::tests::malformed_or_unsupported_destinations_are_not_attempted ... ok
+test network::tests::mapped_addresses_are_deduplicated_before_family_limits ... ok
+test network::tests::private_and_shared_ip_labels_do_not_assert_reachability ... ok
+test network::tests::scan_budget_is_bounded_even_for_duplicate_answers ... ok
+test network::tests::tailnet_pool_excludes_reserved_services_and_other_networks ... ok
+test overview::tests::every_layout_has_nonoverlapping_cards_and_distinct_controls ... ok
+test overview::tests::invalid_geometry_and_source_leave_canvas_unchanged ... ok
+test overview::tests::pointer_mapping_respects_bars_and_nonfinite_input ... ok
+test overview::tests::thumbnail_preserves_aspect_and_does_not_touch_other_cards ... ok
+test pacing::tests::intermittent_changes_do_not_enter_idle_mode ... ok
+test pacing::tests::sixty_fps_and_background_cadence ... ok
+test pacing::tests::slower_profiles_are_never_accelerated_or_delayed ... ok
+test pacing::tests::static_scene_slows_in_two_bounded_steps ... ok
+test pair_card::tests::exact_public_cards_round_trip_and_reject_noncanonical_input ... ok
+test physical_edge::tests::compact_panel_contains_every_entry_corner_without_leaving_monitor ... ok
+test physical_edge::tests::corners_gaps_drift_and_stalled_sampling_never_propose ... ok
+test physical_edge::tests::dwell_requires_interior_approach_and_fires_once ... ok
+test physical_edge::tests::physical_projection_preserves_endpoints_and_rejects_wrong_dimensions ... ok
+test portable_capture::tests::compact_initial_delta_repeat_and_exact_canvas ... ok
+test portable_capture::tests::compact_restores_exact_base_after_lossy_motion ... ok
+test portable_capture::tests::jpeg_fallback_budget_and_failure_do_not_publish_base ... ok
+test portable_capture::tests::jpeg_record_uses_existing_tag_and_requires_complete_framing ... ok
+test portable_motion::tests::measured_payload_feedback_is_bounded_and_recovers_slowly ... ok
+test portable_motion::tests::sample_distinguishes_sparse_and_uniform_from_textured_motion ... ok
+test presentation::tests::adaptive_keyframe_replaces_geometry_without_mutating_old_snapshot ... ok
+test presentation::tests::allocation_is_reused_when_no_snapshot_is_held ... ok
+test presentation::tests::concurrent_presentation_keeps_immutable_pixels ... ok
+test presentation::tests::failed_decode_poisoning_preserves_old_snapshot_but_hides_partial_update ... ok
+test presentation::tests::full_keyframes_recycle_one_released_snapshot_allocation ... ok
+test presentation::tests::invalid_geometry_is_rejected_before_decoding ... ok
+test presentation::tests::multiple_held_snapshots_and_failed_keyframes_never_reuse_live_pixels ... ok
+test presentation::tests::same_geometry_keyframe_never_copies_a_held_snapshot ... ok
+test presentation::tests::short_decode_cannot_be_published ... ok
+test presentation::tests::unchanged_or_older_sequence_never_creates_a_snapshot ... ok
+test presentation::tests::unshared_full_keyframe_reuses_allocation ... ok
+test presentation::tile_tests::eight_independent_surfaces_preserve_snapshots_across_density_boundaries ... ok
+test presentation::tile_tests::held_generations_generic_updates_geometry_and_errors_are_safe ... ok
+test presentation::tile_tests::long_mixed_snapshot_schedule_matches_scalar_delta_state ... ok
+test presentation::tile_tests::malformed_unique_delta_invalidates_without_partial_pixels_or_history ... ok
+test presentation::tile_tests::real_mixed_compact_records_and_dense_dirty_mask_match_reference ... ok
+test presentation::tile_tests::retired_tiles_reuse_pointer_and_repair_only_tracked_history ... ok
+test presentation::tile_tests::tile_surface_recycling_comparison ... ignored, opt-in generated 1080p density comparison; run with --release --ignored --nocapture
+test presentation::tile_tests::tile_surface_recycling_density_regression ... ok
+test presentation::tile_tests::unique_active_without_history_skips_mask_but_starts_history_when_shared ... ok
+test profile_limits::tests::malformed_limits_and_changed_selection_are_rejected ... ok
+test profile_limits::tests::valid_limits_and_exact_intersection ... ok
+test quality::tests::pressure_is_bounded_and_background_does_not_signal_recovery ... ok
+test quality::tests::recovery_is_slower_and_never_exceeds_approved_quality ... ok
+test quality::tests::static_and_neutral_interrupt_streaks_and_floor_is_safe ... ok
+test quality::tests::sustained_high_pressure_reduces_quality_and_floor_is_enforced ... ok
+test resources::tests::cpu_never_reports_unavailable_or_nonfinite_data_as_a_measurement ... ok
+test resources::tests::memory_is_checked_and_used_cannot_underflow ... ok
+test screen_topology::tests::exact_overlap_preserves_tangent_on_mixed_sizes_and_negative_origins ... ok
+test screen_topology::tests::gap_corner_overlap_and_invalid_geometry_fail_closed ... ok
+test screen_topology::tests::sampled_segments_must_cross_the_actual_shared_edge ... ok
+test screen_topology::tests::vertically_split_neighbors_have_unique_half_open_boundary ... ok
+test telemetry::tests::actual_elapsed_time_and_distinct_rates ... ok
+test telemetry::tests::concurrent_updates_are_not_lost ... ok
+test telemetry::tests::resets_never_report_old_session_rates ... ok
+test telemetry::tests::stages_are_independent_and_payload_is_counted_once ... ok
+test tests::accepts_only_single_duckdns_label ... ok
+test tests::only_exact_probe_is_valid ... ok
+test tests::roles_are_directional ... ok
+test virtual_pointer::tests::fractional_motion_and_acknowledged_crossings_preserve_owner ... ok
+test virtual_pointer::tests::held_input_never_transfers_and_invalid_samples_fail_closed ... ok
+test virtual_pointer::tests::raw_batch_preserves_first_edge_even_when_later_motion_reverses ... ok
+test workspace::tests::bounds_and_all_eight_slots ... ok
+test workspace::tests::inactive_is_distinct_from_background_and_all_live ... ok
+test workspace::tests::three_live_devices_switch_focus_without_deactivation ... ok
+test yuv::tests::averages_chroma_and_preserves_stride_padding ... ok
+test yuv::tests::black_white_and_neutral_grays ... ok
+test yuv::tests::invalid_layouts_are_atomic ... ok
+test yuv::tests::primary_color_vectors ... ok
+
+test result: ok. 210 passed; 0 failed; 24 ignored; 0 measured; 0 filtered out; finished in 20.04s
+
+   Doc-tests intralink_core
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+
+
+=== RECONCILIATION ===
+All recorded experiments completed with exact RGB and encoded-byte parity where measured; no production changes. Timings use medians of trials, then mean of the two reference-arm medians; the third and fourth arms in row_colors are distinct candidates, not duplicate B arms.
+Windows final: COMPACT_RUN_CONTROL scene=DenseVariedPalette palette540=true frames=32 entries=16320 runs=0 eligible=0
+Windows final: COMPACT_RUN_CONTROL scene=DenseRuns palette540=false frames=32 entries=65280 runs=65280 eligible=65280
+Windows final canvas aligned_runs Ui None A/A/B/B: first group 0.1160ms; second group 0.1150ms; second/first delta -0.86%
+Windows final canvas aligned_runs Mixed None A/A/B/B: first group 2.3475ms; second group 2.3230ms; second/first delta -1.04%
+Windows final canvas aligned_runs DenseRuns None A/A/B/B: first group 14.6115ms; second group 11.8890ms; second/first delta -18.63%
+Windows final canvas aligned_runs DensePalette None A/A/B/B: first group 13.4935ms; second group 13.3540ms; second/first delta -1.03%
+Windows final canvas aligned_runs DenseVariedPalette None A/A/B/B: first group 9.9200ms; second group 9.8650ms; second/first delta -0.55%
+Windows final canvas aligned_runs HighCardinality None A/A/B/B: first group 1.6700ms; second group 1.6480ms; second/first delta -1.32%
+Windows final canvas aligned_runs DenseVariedPalette Some(2) A/A/B/B: first group 2.3565ms; second group 2.3585ms; second/first delta +0.08%
+Windows final canvas aligned_runs DenseVariedPalette Some(3) A/A/B/B: first group 6.6005ms; second group 6.5775ms; second/first delta -0.35%
+Windows final canvas aligned_runs DenseVariedPalette Some(4) A/A/B/B: first group 5.9650ms; second group 5.9835ms; second/first delta +0.31%
+Windows final canvas aligned_runs DenseVariedPalette Some(8) A/A/B/B: first group 6.8880ms; second group 6.8885ms; second/first delta +0.01%
+Windows final canvas aligned_runs DenseVariedPalette Some(16) A/A/B/B: first group 6.4280ms; second group 6.4110ms; second/first delta -0.26%
+Windows final canvas aligned_runs_control_aaaa DenseVariedPalette Some(2) identical arms: first group 2.4470ms; second group 2.4660ms; second/first delta +0.78%
+Windows final canvas aligned_runs_control_repeat DenseVariedPalette Some(2) A/A/B/B: first group 2.4380ms; second group 2.4700ms; second/first delta +1.31%
+Windows final canvas aligned_runs_control_repeat DenseVariedPalette Some(2) reversed B/B/A/A (candidate first): first group 2.5800ms; second group 2.5540ms; second/first delta -1.01%
+Windows final canvas row_colors_control DenseVariedPalette Some(2): reference 2.5125ms; direct 2.5650ms (+2.09%); row_colors 2.5240ms (+0.46%)
+Windows final pipeline aligned_runs_control_repeat DenseRuns: apply 16.4390->12.7530ms (-22.42%); codec 74.3120->68.2350ms (-8.18%); within 192->192/192
+Windows final pipeline aligned_runs_control_repeat DensePalette: apply 13.9150->13.9035ms (-0.08%); codec 59.6050->59.1150ms (-0.82%); within 192->192/192
+Windows final pipeline aligned_runs Ui: apply 0.0885->0.0935ms (+5.65%); codec 11.9070->12.0115ms (+0.88%); within 180->180/180
+Windows final pipeline aligned_runs Mixed: apply 2.2580->2.2305ms (-1.22%); codec 19.3875->19.0790ms (-1.59%); within 180->180/180
+Windows final pipeline aligned_runs DenseRuns: apply 17.1990->13.3630ms (-22.30%); codec 73.4400->69.4670ms (-5.41%); within 180->180/180
+Windows final pipeline aligned_runs DensePalette: apply 16.9350->18.8000ms (+11.01%); codec 63.1060->66.1630ms (+4.84%); within 180->180/180
+Windows final pipeline aligned_runs DenseVariedPalette: apply 10.7550->10.9915ms (+2.20%); codec 74.4850->75.0235ms (+0.72%); within 180->180/180
+Windows final pipeline aligned_runs HighCardinality: apply 1.5460->1.5445ms (-0.10%); codec 14.3465->14.5780ms (+1.61%); within 180->180/180
+Windows final pipeline row_colors DenseRuns direct: apply 15.1395->12.7740ms (-15.62%); codec 69.5695->67.6210ms (-2.80%); within reference 192/192 candidate 96/96
+Windows final pipeline row_colors DenseRuns row_colors: apply 15.1395->9.8610ms (-34.87%); codec 69.5695->65.3490ms (-6.07%); within reference 192/192 candidate 96/96
+Windows final pipeline row_colors DensePalette direct: apply 14.9005->14.6150ms (-1.92%); codec 59.9175->60.6730ms (+1.26%); within reference 192/192 candidate 96/96
+Windows final pipeline row_colors DensePalette row_colors: apply 14.9005->15.0550ms (+1.04%); codec 59.9175->62.0900ms (+3.63%); within reference 192/192 candidate 96/96
+Windows final pipeline row_colors Mixed direct: apply 2.4920->2.5030ms (+0.44%); codec 21.4525->21.1760ms (-1.29%); within reference 192/192 candidate 96/96
+Windows final pipeline row_colors Mixed row_colors: apply 2.4920->2.4600ms (-1.28%); codec 21.4525->21.0210ms (-2.01%); within reference 192/192 candidate 96/96
+Windows final: 16220736000 repeated pixel comparisons
+Linux recovered control: COMPACT_RUN_CONTROL scene=DenseVariedPalette palette540=true frames=32 entries=16320 runs=0 eligible=0
+Linux recovered control: COMPACT_RUN_CONTROL scene=DenseRuns palette540=false frames=32 entries=65280 runs=65280 eligible=65280
+Linux recovered control canvas aligned_runs_control_aaaa DenseVariedPalette Some(2) identical arms: first group 15.1595ms; second group 15.4545ms; second/first delta +1.95%
+Linux recovered control canvas aligned_runs_control_repeat DenseVariedPalette Some(2) A/A/B/B: first group 17.9400ms; second group 17.3020ms; second/first delta -3.56%
+Linux recovered control canvas aligned_runs_control_repeat DenseVariedPalette Some(2) reversed B/B/A/A (candidate first): first group 17.6135ms; second group 17.1900ms; second/first delta -2.40%
+Linux recovered control pipeline aligned_runs_control_repeat DenseRuns: apply 147.5965->129.2575ms (-12.43%); codec 375.3670->352.2175ms (-6.17%); within 189->192/192
+Linux recovered control pipeline aligned_runs_control_repeat DensePalette: apply 280.7615->280.8595ms (+0.03%); codec 474.0035->480.4245ms (+1.35%); within 186->182/192
+Linux recovered control: 2339020800 repeated pixel comparisons
+Linux final canvas row_colors_control DenseVariedPalette Some(2): reference 13.0040ms; direct 13.2780ms (+2.11%); row_colors 13.1650ms (+1.24%)
+Linux final pipeline row_colors DenseRuns direct: apply 176.9170->141.3650ms (-20.10%); codec 424.3795->386.8740ms (-8.84%); within reference 172/192 candidate 92/96
+Linux final pipeline row_colors DenseRuns row_colors: apply 176.9170->136.5450ms (-22.82%); codec 424.3795->388.1840ms (-8.53%); within reference 172/192 candidate 89/96
+Linux final pipeline row_colors DensePalette direct: apply 287.4190->286.8080ms (-0.21%); codec 492.2600->495.3120ms (+0.62%); within reference 147/192 candidate 81/96
+Linux final pipeline row_colors DensePalette row_colors: apply 287.4190->286.8260ms (-0.21%); codec 492.2600->503.2040ms (+2.22%); within reference 147/192 candidate 77/96
+Linux final pipeline row_colors Mixed direct: apply 28.6645->28.5890ms (-0.26%); codec 152.9260->154.3500ms (+0.93%); within reference 192/192 candidate 96/96
+Linux final pipeline row_colors Mixed row_colors: apply 28.6645->28.2090ms (-1.59%); codec 152.9260->150.3390ms (-1.69%); within reference 192/192 candidate 96/96
+Linux final: 2637619200 repeated pixel comparisons
+Grand total 21197376000 repeated pixel comparisons across the three explicit benchmark logs; excludes regular tests and earlier published benchmark. Windows four ignored tests explicitly executed, wall31.82s exit0. Linux recovered control 27.05s exit0; fresh row-color 29.43s exit0 RSS31664KiB. No global memory reduction claim: the caller still retains the general scratch fallback. The prior 540p +14.34% difference did not reproduce consistently; no eligible runs in that control, identical-arm spread and order-dependent reversals remain evidence of noise, not proof of cause. Original direct path and row-color alternative remain test-only: Windows and Linux timing differ, dense-palette controls and Linux tail variability unresolved. No integrated runtime A/B, new full endurance, CI, physical capture/input/presentation, WAN or product claim.

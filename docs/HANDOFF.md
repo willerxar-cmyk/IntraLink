@@ -2363,3 +2363,46 @@ Report benchmarks/compact-aligned-runs-ab-20261201.txt. No independent
 agent tool available; coordinator review. Do not promote candidate until
 matched control repetition, Windows results, integrated A/B and full
 endurance qualify. No new runtime, CI, physical, WAN, GPU or product claim.
+
+### Aligned-run control repeat and bounded row-color candidate (2026-12-01)
+Base 5aceb4c. Recovered identical test-only extension 1afd73d on both
+worktrees, including eligibility counters and balanced A/A/A/A, A/A/B/B
+and B/B/A/A controls. Preserved recovered work. Windows fast-forwarded
+to base after saving copies and reapplying matching extension.
+Production media.rs, compact.rs and Cargo.lock unchanged.
+540p two-color control: 16320 entries, zero RUNS and eligible; DenseRuns
+65280/65280 eligible over32 frames on both OS. Prior +14.34% canvas
+control did not reproduce consistently. Recovered Linux identical-arm
+spread +1.95%, A/A/B/B -3.56%, reversed B/B/A/A second/first -2.40%;
+Windows +0.78%, +1.31%, reversed -1.01%. No causal attribution.
+Recovered Linux DenseRuns pipeline apply -12.43%, codec -6.17%,
+189->192/192 within; DensePalette codec +1.35%,186->182/192 within.
+Added test-only row-color alternative: classify into at most32 RGB words
+(128B) before any canvas write, then linear row fill. Existing direct
+candidate and complete validation/scratch fallback retained. No global
+memory claim. RED exit101, three specific tests GREEN. Tests cover
+both widths,32 heights,8 grouping sizes,31 late misalignments, exact
+application. Final sources direct_runs_qualification.rs
+a3b238b6eda6d7e0b6d0f038573d087f9c760d76 and direct_canvas_qualification.rs
+7cbf5e5f5f8d5e38d5c8977df80276987b07ab99 match on both OS.
+Final Core Release210 passed/0 failed/24 ignored per OS; fmt and strict
+Clippy passed. Windows all4 explicit aligned-run benchmarks exit0;
+Linux fresh row-color test and recovered control repeat exit0.
+Windows original canvas DenseRuns -18.63%, pipeline codec -5.41%;
+targeted repeat apply -22.42%, codec -8.18%,192/192 on time both groups.
+Fresh A/A/B/C32 frames x3 trials: Linux DenseRuns apply reference
+176.917ms, direct141.365ms (-20.10%), row-color136.545ms (-22.82%);
+codec424.3795->386.874/388.184ms (-8.84%/-8.53%).
+Within reference172/192, direct92/96, row-color89/96.
+Windows apply15.1395->12.774/9.861ms (-15.62%/-34.87%);
+codec69.5695->67.621/65.349ms (-2.80%/-6.07%), all within.
+DensePalette controls vary; Linux and Windows ranking differs. No
+universal non-regression proof. Across3 explicit logs 21,197,376,000
+repeated pixel comparisons, zero mismatches; exact bytes for pipeline.
+Windows benchmark wall31.82s; Linux recovered27.05s, fresh29.43s and
+RSS31664KiB. Report benchmarks/compact-run-row-colors-20261201.txt.
+Keep both candidates test-only until matched integrated A/B and full
+endurance qualify; prioritize direct path on Linux as a hypothesis,
+row-color on Windows as a hypothesis, not a platform hardcode. No new
+runtime, CI, full endurance, GPU, physical, WAN or production claim.
+Coordinator review only; independent agents unavailable.
