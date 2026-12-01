@@ -364,3 +364,6 @@ fn compact_palette_table_cache_ab() {
         );
     }
 }
+
+#[path = "palette_cache_diagnosis.rs"]
+mod palette_cache_diagnosis;
