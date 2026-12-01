@@ -174,6 +174,38 @@ Safe 16-pixel probe (second first-occurrence color within first eight) and 32-pi
 ## Generated Compact Full HD endurance (2026-12-01)
 Test-only endurance implementation found identically in both existing qualification worktrees (untracked module and three-line linkage), reviewed and preserved. Runtime encoder/decoder unchanged at c823cc5. Fresh fmt --check, strict Core Clippy and Core Release 191 passed/0 failed/15 ignored per OS. Three ordinary tests verify fixed-window/streak accounting, generation across phase wrap and batch-size evidence parity. Explicit compact_generated_endurance_release ran seven scenes (UI/mixed/dense runs/repeated palette/temporally varied palette/high-cardinality sparse/transition), 1200 deltas plus initial keyframe each scene/OS, four-frame bounded prepared batches. Both direct processes exited0. Across OS: 16800 deltas+14 keyframes, 34865510400 repeated exact pixel comparisons, zero mismatches; all seven summary rows match diagnostic fingerprints, changed tile counts, payload lengths and maxima. 1511214376 payload bytes per OS; maximum 294435B below 512KiB, buffer capacity39922688B (not RSS). Codec FPS Linux407.279/300.664/123.721/78.354/73.329/353.642/150.256; Windows1478.726/1101.482/404.391/393.102/271.091/966.793/547.986. Deadline16.666667ms: Linux8371/8400; Windows8400/8400; Linux misses3 runs/7 repeated/15 varied/4 transition, all-on-time fixed60-frame windows123/140 vs140/140. Varied Linux codec p50/p95/p99/p999/max13.606/15.302/16.882/22.481/23.246ms, Windows3.637/4.082/4.926/8.131/8.697ms. Linux varied encode p50/p99 7.455/9.459ms; apply6.149/8.107ms. Source+codec deadlines4260/8400 Linux,8399/8400 Windows; synthetic generator not OS capture. Linux wall152.82s, user152.57s system0.22s, CPU99%, peak RSS41616KiB; Windows wall45.95s, sampled CPU46s and sampled peak working set44584960B, not exact peak CPU utilization. Fixed windows are 60 consecutive records, not paced one-second presentation. Full evidence benchmarks/compact-endurance-20261201.txt. CI c823cc5 run46518016317 completed failure with14/16 success; macOS media-core and resource-monitor cancelled before steps reported, cause unestablished. Earlier7593a7f run46514905603 completed failure15/16 success, macOS resource-monitor cancelled. No macOS validation claim. No independent reviewer available; Core only, no full-workspace, physical capture/input/presentation, GPU/WAN qualification. Next P0: remove Linux local codec tail misses, use phase-resolved matched-input repeated balanced A/A/B and identical allocations, compare all controls and re-run endurance including transitions. Do not treat 60+ mean codec capacity as sustained60; do not extend deadlines or payload limits. Qualify on both OS before accepting runtime changes. Investigate macOS runner cancellations separately without weakening gates. Preserve the canonical prompt and existing worktrees.
 
+## Same-frame Compact deadline diagnosis (2026-12-01)
+Base dc6baaf, production Compact runtime unchanged at c823cc5. Test-only
+endurance_qualification.rs now reports the exact paired encode/apply times
+for every missed deadline, original one-based frame, active scene, source,
+compare and limit in nanoseconds, after timed work; count reconciles against
+deadline accounting. New boundary test observed RED (missing pairs) then
+GREEN. Identical source Git blob 94f635c855abc8ce8966f4e8091e484b64dbfbdf
+on Linux and Windows. Fresh fmt, strict Core Clippy and Core Release
+192 passed/0 failed/15 ignored per OS. Two complete runs per OS: 33600 deltas,
+28 keyframes, 69731020800 repeated exact pixel comparisons, identical
+per-scene lengths, diagnostic fingerprints and maxima; no mismatch.
+Linux baseline 8370/8400 on time, 125/140 fixed windows, 153.23s,
+peak RSS41616KiB; instrumented 7760/8400, 111/140, 174.82s,
+peak RSS41456KiB. Instrumented misses runs62/repeated palette560/varied12/
+transition6, longest streak22/264/2/5. Linux load snapshots rose from
+1.32/1.62/1.77 preflight to 5.68/3.14/2.33 during the instrumented run,
+then 4.08/3.27/2.44. No causal A/B comparison. DenseVariedPalette all 12
+misses had both phase durations above their respective rounded p95;
+worst frame1068 encode13.787309ms apply8.777154ms total22.564463ms.
+DensePalette worst frame236 encode15.986663ms apply10.860205ms total26.846868ms.
+Windows both 8400/8400 and 140/140; direct diagnostic exit0 in40.99s;
+baseline sampling wrapper exit0 and test success but child ExitCode field
+was not retained. Linux both direct exit0. Preserve all misses and logs in
+benchmarks/compact-endurance-phase-pairs-20261201.txt. CI base run46609711122
+14/16 succeeded at last observation (including macOS media/resource),
+Windows/macOS workspace still running. No independent reviewer available;
+coordinator self-review. No runtime candidate accepted, no new balanced
+A/B, whole-workspace, GPU, WAN, capture, input or presentation certification.
+Next: repeat under comparable load, capture per-frame scheduling/frequency
+evidence where available without host changes, and use matched-input
+balanced A/A/B to isolate each phase before accepting a runtime optimization.
+
 ## P0 media and P1 product
 Instrument local registration, QUIC/TLS connect, direct selected route,
 application negotiation, first validated frame. Never subtract clocks on

@@ -113,6 +113,39 @@ fn deadlines(samples: &[Duration], limit: Duration) -> Deadlines {
     result
 }
 
+// Pair timings by their original frame position, never by sorted percentiles.
+fn missed_codec_frames(
+    encode: &[Duration],
+    apply: &[Duration],
+    limit: Duration,
+) -> Vec<(usize, Duration, Duration)> {
+    assert_eq!(encode.len(), apply.len());
+    encode
+        .iter()
+        .copied()
+        .zip(apply.iter().copied())
+        .enumerate()
+        .filter_map(|(i, (encode, apply))| {
+            (encode + apply > limit).then_some((i + 1, encode, apply))
+        })
+        .collect()
+}
+
+#[test]
+fn endurance_miss_pairs_preserve_exact_frame_and_deadline() {
+    let limit = Duration::from_secs_f64(1.0 / 60.0);
+    let half = limit / 2;
+    let rest = limit - half;
+    let ns = Duration::from_nanos(1);
+    let encode = [half, half, limit + ns, Duration::ZERO, half];
+    let apply = [rest, rest + ns, Duration::ZERO, limit, rest - ns];
+    assert_eq!(
+        missed_codec_frames(&encode, &apply, limit),
+        vec![(2, half, rest + ns), (3, limit + ns, Duration::ZERO)]
+    );
+    assert!(missed_codec_frames(&[], &[], limit).is_empty());
+}
+
 fn print_phase(workload: Workload, label: &str, samples: &[Duration]) {
     assert!(!samples.is_empty());
     let mut sorted = samples.to_vec();
@@ -235,6 +268,23 @@ fn run_long(workload: Workload, frames: usize, batch_size: usize) -> CorpusEvide
         source_deadlines.all_on_time_windows,
         millis(source_deadlines.worst_window),
     );
+    // Report after all timed work. The exact same-frame phase pair is
+    // retained in nanoseconds; independently sorted percentiles cannot
+    // identify which phase contributed to a specific missed deadline.
+    let misses = missed_codec_frames(&encode, &apply, limit);
+    assert_eq!(misses.len(), frames - codec_deadlines.within);
+    for (frame, encode, apply) in misses {
+        println!(
+            "COMPACT_ENDURANCE_MISS scene={workload:?} active_scene={:?} frame={frame} encode_ns={} apply_ns={} codec_ns={} source_ns={} compare_ns={} limit_ns={}",
+            workload.scene(frame),
+            encode.as_nanos(),
+            apply.as_nanos(),
+            (encode + apply).as_nanos(),
+            source[frame - 1].as_nanos(),
+            compare[frame - 1].as_nanos(),
+            limit.as_nanos(),
+        );
+    }
     for (label, samples) in [
         ("source", &source),
         ("encode", &encode),
