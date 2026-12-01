@@ -1,0 +1,19 @@
+   Compiling intralink-core v0.22.0 (/home/willer/IntraLink-tile-recycle-qualification-20261130/crates/intralink-core)
+    Finished `release` profile [optimized] target(s) in 40.23s
+     Running unittests src/lib.rs (/home/willer/IntraLink-qualification-pinned-target/release/deps/intralink_core-ca41fbe3086ed479)
+
+running 1 test
+test media::full_hd_qualification::one_bit_canvas_qualification::direct_canvas_qualification::direct_runs_qualification::direct_runs_runtime_qualification::runtime_aligned_run_coverage_guard_is_atomic ...
+thread 'media::full_hd_qualification::one_bit_canvas_qualification::direct_canvas_qualification::direct_runs_qualification::direct_runs_runtime_qualification::runtime_aligned_run_coverage_guard_is_atomic' (1733209) panicked at crates/intralink-core/src/media/direct_runs_runtime_qualification.rs:259:9:
+assertion failed: !try_apply_aligned_runs(tile, &data, &mut canvas, stride)
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+FAILED
+
+failures:
+
+failures:
+    media::full_hd_qualification::one_bit_canvas_qualification::direct_canvas_qualification::direct_runs_qualification::direct_runs_runtime_qualification::runtime_aligned_run_coverage_guard_is_atomic
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 247 filtered out; finished in 0.00s
+
+error: test failed, to rerun pass `-p intralink-core --lib`
