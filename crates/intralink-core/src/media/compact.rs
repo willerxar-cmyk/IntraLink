@@ -179,6 +179,10 @@ impl Palette {
         for color in &self.colors[..self.count] {
             out.extend_from_slice(color);
         }
+        if self.count == 2 && self.pixels >= 256 {
+            write_one_bit_word(&self.indices[..self.pixels], out);
+            return;
+        }
         let width = bits(self.count);
         let per_byte = 8 / width;
         for group in self.indices[..self.pixels].chunks(per_byte) {
@@ -189,6 +193,26 @@ impl Palette {
             out.push(byte);
         }
     }
+}
+
+// Internal palette indices are binary in this path. Eight disjoint byte
+// lanes gather into the high byte without cross-lane carries; little-endian
+// loading preserves the existing MSB-first wire order on every platform.
+#[inline(never)]
+fn write_one_bit_word(indices: &[u8], out: &mut Vec<u8>) {
+    let (groups, tail) = indices.as_chunks::<8>();
+    let mut packed = [0; MAX_PIXELS.div_ceil(8)];
+    for (byte, group) in packed.iter_mut().zip(groups) {
+        *byte = (u64::from_le_bytes(*group).wrapping_mul(0x8040_2010_0804_0201) >> 56) as u8;
+    }
+    let mut len = groups.len();
+    if !tail.is_empty() {
+        for (i, index) in tail.iter().enumerate() {
+            packed[len] |= *index << (7 - i);
+        }
+        len += 1;
+    }
+    out.extend_from_slice(&packed[..len]);
 }
 
 /// Each run is one length byte (length minus one) and three RGB bytes.

@@ -362,3 +362,6 @@ fn compact_staged_runtime_balanced_ab() {
         compare("runtime_wide", "varied", count, &tiles, 128, arms);
     }
 }
+
+#[path = "compact_pack_qualification.rs"]
+mod pack_qualification;

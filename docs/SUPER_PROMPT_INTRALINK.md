@@ -206,6 +206,52 @@ Next: repeat under comparable load, capture per-frame scheduling/frequency
 evidence where available without host changes, and use matched-input
 balanced A/A/B to isolate each phase before accepting a runtime optimization.
 
+## Guarded Compact one-bit word writer (2026-12-01)
+Base 84016eb. The production palette writer now gathers eight binary indices
+with a safe little-endian 64-bit multiplication and emits a bounded packed
+buffer in one extension, only for two-color tiles with at least 256 pixels.
+The previous generic writer handles other palettes and smaller tiles.
+Preserve first-occurrence order, selection, padding, mode, bytes, budget,
+decoder, all validation, 512 KiB limit and dependency lock.
+Three new regular tests cover all 256 byte patterns, all lengths and
+palette cardinalities 2..16, candidate/actual mode and exact byte parity,
+budget failure without mutation, and decoded RGB. Experimental RED then
+GREEN observed for word packing. Core Release 195 passed/0 failed/17
+ignored on each OS at integrated source; strict Clippy and fmt pass.
+Generated writer A/A/fixed/word study (10,240 tiles per trial, four trials
+per arm): varied2 word versus mean reference medians -85.47% Linux/-83.43%
+Windows; shared encoder varied2 -25.18%/-22.34%, alternating2 -31.52%/
+-29.89%. Integrated shared writer/encoder and actual encoder A/A/B/B
+passed exact output on both OS. A distinct caller comparison showed
+Linux varied17 +6.52%; identical-source before/after module snapshots
+using the same executor and 23 controls measured +0.71% for varied17,
+largest control increase +1.72% varied257, varied2 -25.46%, alternating2
+-32.58%. These are descriptive timing results, not universal speedups
+or Cargo link-layout equivalence. Windows standalone snapshot deferred
+because of unrelated builds; Windows integrated actual varied2 -16.98%,
+alternating2 -30.27%, largest actual control increase +1.85% small17.
+Shared Windows small2 +5.12% (~0.061ms per 10240 tiles).
+Integrated full generated endurance: 16800 deltas, 14 keyframes,
+34865510400 repeated pixel comparisons, zero mismatches; all fourteen
+summaries match prior lengths/counts/fingerprints/maxima. Linux 8386/8400
+within16.666667ms, 131/140 complete fixed windows, misses runs4/repeated6/
+varied4, max streak3; 150.01s, RSS41632KiB, CPU149.83s user+0.13s system.
+DenseVariedPalette 84.090 codec FPS, p50/p95/p99/p999/max
+11.886/13.484/14.155/19.217/20.178ms; baseline 74.093 FPS, 16 misses.
+Separate endurances under different loads are not causal A/B. Windows
+8400/8400, 140/140 windows, exit0, wall48.86s, resource peak not sampled.
+Source+codec within4260/8400 Linux and8400/8400 Windows. Maximum payload
+294435B, buffer capacity39922688B. Baseline CI dc6baaf run46609711122
+16/16 success; not CI for this runtime. Source blobs and all raw evidence:
+benchmarks/compact-one-bit-writer-ab-20261201.txt. Standalone reproducible
+harness tools/compact_writer_compare.rs, compiled strict; formatted after
+measurement and recompiled. Self-review only, no independent agent tool.
+Accepted on qualification branch, not main or product certification.
+Next: repeat under comparable load, resolve residual Linux deadline misses
+with same-frame phase and scheduling evidence; compare apply path candidates
+without changing bounds, validation or corpus. Repeat all controls and
+qualify CI. No GPU/WAN/capture/presentation or full product claims.
+
 ## P0 media and P1 product
 Instrument local registration, QUIC/TLS connect, direct selected route,
 application negotiation, first validated frame. Never subtract clocks on
