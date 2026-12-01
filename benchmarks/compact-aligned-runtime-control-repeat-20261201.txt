@@ -1,0 +1,43 @@
+
+running 1 test
+test media::full_hd_qualification::one_bit_canvas_qualification::direct_canvas_qualification::direct_runs_qualification::compact_aligned_runs_control_repeat ... COMPACT_RUN_CONTROL scene=DenseVariedPalette palette540=true frames=32 entries=16320 runs=0 eligible=0
+COMPACT_RUN_CONTROL scene=DenseRuns palette540=false frames=32 entries=65280 runs=65280 eligible=65280
+COMPACT_DIRECT_CANVAS_TRIAL suite=aligned_runs_control_aaaa scene=DenseVariedPalette colors=Some(2) height=540 trial=0 frames=32 bytes=2236896 ms=[2.4151, 2.4072999999999998, 2.3589, 2.4121] checked_pixels=82944000
+COMPACT_DIRECT_CANVAS_TRIAL suite=aligned_runs_control_aaaa scene=DenseVariedPalette colors=Some(2) height=540 trial=1 frames=32 bytes=2236896 ms=[2.4952, 2.4527, 2.3587000000000002, 2.4577] checked_pixels=82944000
+COMPACT_DIRECT_CANVAS_TRIAL suite=aligned_runs_control_aaaa scene=DenseVariedPalette colors=Some(2) height=540 trial=2 frames=32 bytes=2236896 ms=[2.3977, 2.4976, 2.4108, 2.5259] checked_pixels=82944000
+COMPACT_DIRECT_CANVAS_AB suite=aligned_runs_control_aaaa scene=DenseVariedPalette colors=Some(2) frames=32 reference_a_ms=2.415 reference_b_ms=2.453 direct_a_ms=2.359 direct_b_ms=2.458 exact_pixels=true
+COMPACT_DIRECT_CANVAS_TRIAL suite=aligned_runs_control_repeat scene=DenseVariedPalette colors=Some(2) height=540 trial=0 frames=32 bytes=2236896 ms=[2.4156, 2.4185, 2.4295, 2.3944] checked_pixels=82944000
+COMPACT_DIRECT_CANVAS_TRIAL suite=aligned_runs_control_repeat scene=DenseVariedPalette colors=Some(2) height=540 trial=1 frames=32 bytes=2236896 ms=[2.4144, 2.4151, 2.4387, 2.4691] checked_pixels=82944000
+COMPACT_DIRECT_CANVAS_TRIAL suite=aligned_runs_control_repeat scene=DenseVariedPalette colors=Some(2) height=540 trial=2 frames=32 bytes=2236896 ms=[2.434, 2.6329000000000002, 2.4383999999999997, 2.4646] checked_pixels=82944000
+COMPACT_DIRECT_CANVAS_AB suite=aligned_runs_control_repeat scene=DenseVariedPalette colors=Some(2) frames=32 reference_a_ms=2.416 reference_b_ms=2.418 direct_a_ms=2.438 direct_b_ms=2.465 exact_pixels=true
+COMPACT_DIRECT_CANVAS_TRIAL suite=aligned_runs_control_repeat scene=DenseVariedPalette colors=Some(2) height=540 trial=0 frames=32 bytes=2236896 ms=[2.4432, 2.5108, 2.396, 2.4167] checked_pixels=82944000
+COMPACT_DIRECT_CANVAS_TRIAL suite=aligned_runs_control_repeat scene=DenseVariedPalette colors=Some(2) height=540 trial=1 frames=32 bytes=2236896 ms=[2.4356, 2.4838, 2.4635, 2.4895] checked_pixels=82944000
+COMPACT_DIRECT_CANVAS_TRIAL suite=aligned_runs_control_repeat scene=DenseVariedPalette colors=Some(2) height=540 trial=2 frames=32 bytes=2236896 ms=[2.5161, 2.6832000000000003, 2.474, 2.4418] checked_pixels=82944000
+COMPACT_DIRECT_CANVAS_AB suite=aligned_runs_control_repeat scene=DenseVariedPalette colors=Some(2) frames=32 reference_a_ms=2.443 reference_b_ms=2.511 direct_a_ms=2.463 direct_b_ms=2.442 exact_pixels=true
+COMPACT_DIRECT_PIPELINE scene=DenseRuns suite=aligned_runs_control_repeat trial=0 arm=0 frames=32 encode_ms=54.504 apply_ms=15.595 codec_ms=70.099 codec_p99_ms=2.357 codec_max_ms=2.357 within=32 exact_pixels=true checked_pixels=66355200
+COMPACT_DIRECT_PIPELINE scene=DenseRuns suite=aligned_runs_control_repeat trial=0 arm=1 frames=32 encode_ms=55.484 apply_ms=16.133 codec_ms=71.617 codec_p99_ms=2.666 codec_max_ms=2.666 within=32 exact_pixels=true checked_pixels=66355200
+COMPACT_DIRECT_PIPELINE scene=DenseRuns suite=aligned_runs_control_repeat trial=0 arm=2 frames=32 encode_ms=54.438 apply_ms=13.320 codec_ms=67.758 codec_p99_ms=2.505 codec_max_ms=2.505 within=32 exact_pixels=true checked_pixels=66355200
+COMPACT_DIRECT_PIPELINE scene=DenseRuns suite=aligned_runs_control_repeat trial=0 arm=3 frames=32 encode_ms=54.171 apply_ms=13.161 codec_ms=67.331 codec_p99_ms=2.365 codec_max_ms=2.365 within=32 exact_pixels=true checked_pixels=66355200
+COMPACT_DIRECT_PIPELINE scene=DenseRuns suite=aligned_runs_control_repeat trial=1 arm=0 frames=32 encode_ms=54.804 apply_ms=15.725 codec_ms=70.530 codec_p99_ms=2.657 codec_max_ms=2.657 within=32 exact_pixels=true checked_pixels=66355200
+COMPACT_DIRECT_PIPELINE scene=DenseRuns suite=aligned_runs_control_repeat trial=1 arm=1 frames=32 encode_ms=55.256 apply_ms=15.878 codec_ms=71.133 codec_p99_ms=2.550 codec_max_ms=2.550 within=32 exact_pixels=true checked_pixels=66355200
+COMPACT_DIRECT_PIPELINE scene=DenseRuns suite=aligned_runs_control_repeat trial=1 arm=2 frames=32 encode_ms=55.503 apply_ms=13.582 codec_ms=69.085 codec_p99_ms=2.718 codec_max_ms=2.718 within=32 exact_pixels=true checked_pixels=66355200
+COMPACT_DIRECT_PIPELINE scene=DenseRuns suite=aligned_runs_control_repeat trial=1 arm=3 frames=32 encode_ms=54.816 apply_ms=13.308 codec_ms=68.124 codec_p99_ms=2.930 codec_max_ms=2.930 within=32 exact_pixels=true checked_pixels=66355200
+COMPACT_DIRECT_PIPELINE scene=DenseRuns suite=aligned_runs_control_repeat trial=2 arm=0 frames=32 encode_ms=53.658 apply_ms=16.213 codec_ms=69.871 codec_p99_ms=2.661 codec_max_ms=2.661 within=32 exact_pixels=true checked_pixels=66355200
+COMPACT_DIRECT_PIPELINE scene=DenseRuns suite=aligned_runs_control_repeat trial=2 arm=1 frames=32 encode_ms=53.425 apply_ms=16.382 codec_ms=69.807 codec_p99_ms=2.569 codec_max_ms=2.569 within=32 exact_pixels=true checked_pixels=66355200
+COMPACT_DIRECT_PIPELINE scene=DenseRuns suite=aligned_runs_control_repeat trial=2 arm=2 frames=32 encode_ms=53.857 apply_ms=13.334 codec_ms=67.191 codec_p99_ms=2.740 codec_max_ms=2.740 within=32 exact_pixels=true checked_pixels=66355200
+COMPACT_DIRECT_PIPELINE scene=DenseRuns suite=aligned_runs_control_repeat trial=2 arm=3 frames=32 encode_ms=52.770 apply_ms=12.588 codec_ms=65.358 codec_p99_ms=2.774 codec_max_ms=2.774 within=32 exact_pixels=true checked_pixels=66355200
+COMPACT_DIRECT_PIPELINE scene=DensePalette suite=aligned_runs_control_repeat trial=0 arm=0 frames=32 encode_ms=44.937 apply_ms=14.266 codec_ms=59.203 codec_p99_ms=2.238 codec_max_ms=2.238 within=32 exact_pixels=true checked_pixels=66355200
+COMPACT_DIRECT_PIPELINE scene=DensePalette suite=aligned_runs_control_repeat trial=0 arm=1 frames=32 encode_ms=44.050 apply_ms=14.041 codec_ms=58.092 codec_p99_ms=2.059 codec_max_ms=2.059 within=32 exact_pixels=true checked_pixels=66355200
+COMPACT_DIRECT_PIPELINE scene=DensePalette suite=aligned_runs_control_repeat trial=0 arm=2 frames=32 encode_ms=45.385 apply_ms=14.581 codec_ms=59.967 codec_p99_ms=2.339 codec_max_ms=2.339 within=32 exact_pixels=true checked_pixels=66355200
+COMPACT_DIRECT_PIPELINE scene=DensePalette suite=aligned_runs_control_repeat trial=0 arm=3 frames=32 encode_ms=44.095 apply_ms=14.015 codec_ms=58.110 codec_p99_ms=2.080 codec_max_ms=2.080 within=32 exact_pixels=true checked_pixels=66355200
+COMPACT_DIRECT_PIPELINE scene=DensePalette suite=aligned_runs_control_repeat trial=1 arm=0 frames=32 encode_ms=47.058 apply_ms=15.562 codec_ms=62.620 codec_p99_ms=2.257 codec_max_ms=2.257 within=32 exact_pixels=true checked_pixels=66355200
+COMPACT_DIRECT_PIPELINE scene=DensePalette suite=aligned_runs_control_repeat trial=1 arm=1 frames=32 encode_ms=47.697 apply_ms=14.943 codec_ms=62.640 codec_p99_ms=2.257 codec_max_ms=2.257 within=32 exact_pixels=true checked_pixels=66355200
+COMPACT_DIRECT_PIPELINE scene=DensePalette suite=aligned_runs_control_repeat trial=1 arm=2 frames=32 encode_ms=47.168 apply_ms=15.327 codec_ms=62.495 codec_p99_ms=2.507 codec_max_ms=2.507 within=32 exact_pixels=true checked_pixels=66355200
+COMPACT_DIRECT_PIPELINE scene=DensePalette suite=aligned_runs_control_repeat trial=1 arm=3 frames=32 encode_ms=46.884 apply_ms=14.831 codec_ms=61.715 codec_p99_ms=2.129 codec_max_ms=2.129 within=32 exact_pixels=true checked_pixels=66355200
+COMPACT_DIRECT_PIPELINE scene=DensePalette suite=aligned_runs_control_repeat trial=2 arm=0 frames=32 encode_ms=48.791 apply_ms=15.189 codec_ms=63.980 codec_p99_ms=2.262 codec_max_ms=2.262 within=32 exact_pixels=true checked_pixels=66355200
+COMPACT_DIRECT_PIPELINE scene=DensePalette suite=aligned_runs_control_repeat trial=2 arm=1 frames=32 encode_ms=49.840 apply_ms=16.255 codec_ms=66.096 codec_p99_ms=2.285 codec_max_ms=2.285 within=32 exact_pixels=true checked_pixels=66355200
+COMPACT_DIRECT_PIPELINE scene=DensePalette suite=aligned_runs_control_repeat trial=2 arm=2 frames=32 encode_ms=48.769 apply_ms=16.384 codec_ms=65.153 codec_p99_ms=2.467 codec_max_ms=2.467 within=32 exact_pixels=true checked_pixels=66355200
+COMPACT_DIRECT_PIPELINE scene=DensePalette suite=aligned_runs_control_repeat trial=2 arm=3 frames=32 encode_ms=49.544 apply_ms=16.393 codec_ms=65.938 codec_p99_ms=2.603 codec_max_ms=2.603 within=32 exact_pixels=true checked_pixels=66355200
+ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 237 filtered out; finished in 5.26s
