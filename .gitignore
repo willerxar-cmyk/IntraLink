@@ -22,3 +22,10 @@
 
 # Local distribution artifacts
 /dist/
+
+# Internal planning and continuity notes are kept outside the public repository.
+/docs/HANDOFF.md
+/docs/ROADMAP.md
+/docs/*PROMPT*.md
+/docs/CONTINUATION*.md
+/internal-planning/

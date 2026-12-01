@@ -85,7 +85,7 @@ Windows-Linux direct and reverse online generated transport passed in the
 three-device benchmark. Native application fixtures use an isolated Xvfb display
 and private QUIC loopback shared router, not a third-party relay; do not infer
 full physical capture or native online control from the transport or compilation
-alone. See HANDOFF.md for exact validation state. A headless Linux X11 root with
+alone. See APP-VALIDATION.md and benchmark reports for recorded validation state. A headless Linux X11 root with
 zero active RandR monitors is intentionally rejected; it does not establish a
 physical capture/input surface. Do not create a false physical display or weaken
 the terminal/approval boundary. A real owner-approved supported display is

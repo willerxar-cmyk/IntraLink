@@ -38,7 +38,7 @@ Do not combine --tailnet with --online-relay or --input-port. Both lanes share t
 
 ## Qualification limits
 
-The new mode is opt-in. Exact source/CI/build/fixture evidence is in HANDOFF.md and benchmarks. No production Headscale server, VPN service installation, real node enrollment, firewall change or public DNS change is performed by this feature. Without a configured Headscale/Tailscale network on real endpoints, actual cross-machine tailnet capture/input and 1080p60 are not certified. Use isolated generated-media fixtures to qualify transport, then owner-operated physical acceptance. The existing relay and LAN features remain available.
+The new mode is opt-in. Recorded source/CI/build/fixture evidence is in APP-VALIDATION.md and benchmarks. No production Headscale server, VPN service installation, real node enrollment, firewall change or public DNS change is performed by this feature. Without a configured Headscale/Tailscale network on real endpoints, actual cross-machine tailnet capture/input and 1080p60 are not certified. Use isolated generated-media fixtures to qualify transport, then owner-operated physical acceptance. The existing relay and LAN features remain available.
 
 ## Reproducible dedicated server bundle
 

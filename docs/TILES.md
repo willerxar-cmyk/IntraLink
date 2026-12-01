@@ -54,7 +54,7 @@ The benchmark generates synthetic static, solid, text-like, stripe, photo-like a
 
 ## Remaining work
 
-Native H.264/AV1/VP9 hardware adapters and codec capability negotiation, capture/decode workers, native OS permission flows, network tests, keyframe recovery and 60 FPS validation remain pending. Compact tiles are CPU-only, not hardware acceleration. See [CODECS.md](CODECS.md), [PERFORMANCE.md](PERFORMANCE.md) and [ROADMAP.md](ROADMAP.md).
+Native H.264/AV1/VP9 hardware adapters and codec capability negotiation, capture/decode workers, native OS permission flows, network tests, keyframe recovery and 60 FPS validation remain pending. Compact tiles are CPU-only, not hardware acceleration. See [CODECS.md](CODECS.md) and [PERFORMANCE.md](PERFORMANCE.md).
 
 ## Full-grid uniform base sizes (calculated)
 
