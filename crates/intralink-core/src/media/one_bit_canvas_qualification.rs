@@ -172,3 +172,6 @@ fn compact_one_bit_canvas_balanced_ab() {
         comparison(Scene::DenseVariedPalette, Some(count), 60, 3);
     }
 }
+
+#[path = "direct_canvas_qualification.rs"]
+mod direct_canvas_qualification;

@@ -2255,3 +2255,33 @@ Next: repeat under comparable load, resolve residual Linux deadline misses
 with same-frame phase and scheduling evidence; compare apply path candidates
 without changing bounds, validation or corpus. Repeat all controls and
 qualify CI. No GPU/WAN/capture/presentation or full product claims.
+
+### Guarded direct one-bit canvas experiment (2026-12-01)
+Base fa1c762. TEST ONLY: production media.rs and compact.rs unchanged.
+The candidate directly expands one-bit palette indices into strided canvas
+rows instead of decoding to a contiguous tile and copying each row. Guard:
+full-grid update, full tile width, at least eight rows, two colors; existing
+repeated-row reuse attempted first. Both validation passes retained.
+New regular tests check all 32 tile heights, neighbor preservation,
+unsupported widths/cardinalities, exact generated application and preservation
+of the prior canvas on truncated/overlong records. First direct-row test
+observed RED then GREEN. Final Linux fmt, strict Core Clippy and Core Release
+199 passed/0 failed/18 ignored. Balanced same-allocation warmed-canvas
+A/A/B/B experiment: six Full HD scenes and five 540p palette controls,
+three trials x60 frames, exact independent RGB comparison and actual
+application comparison outside timers. 13,530,240,000 repeated exact
+pixel comparisons, zero mismatches; direct process exit0, wall82.63s,
+RSS39504KiB. DenseVariedPalette 1080p reference A/A 452.194/446.575ms,
+candidate B/B 116.859/117.154ms per60 frames (mean arm medians -73.96%,
+3.84x); 540p two colors -41.35%. Maximum control increase +1.27% (16
+colors), mixed +0.98%, repeated palette +0.44%. Not a full-codec gain,
+cold-cache result or physical frame rate. A/B measured source blob
+895d8c99eb221d59bfd216063beba36417e8b8ae; two guard/atomicity tests then
+added, final source 4c53a6256faf7c44cf596575b358707595210803.
+Windows source copied, but final gates and A/B deferred due concurrent
+builds; no interruption of other workloads. No runtime promotion before
+Windows matched A/B, exact parity and integrated endurance on both OS.
+Report benchmarks/compact-direct-canvas-ab-20261201.txt; no new
+endurance/CI/physical/WAN/product qualification. Next: finish Windows
+qualification, integrate only if controls pass, retain both validation
+passes and compare actual full-frame p99 and deadline misses on both OS.
