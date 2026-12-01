@@ -9,11 +9,13 @@ selective recovery and up to eight independently authorized devices.
 Measure rather than assume throughput, frame age, CPU/GPU/RSS and loss.
 
 Repository https://github.com/willerxar-cmyk/IntraLink
-Branch qualification/tile-recycle-20261130. Latest locally qualified Compact runtime:
-c823cc5fd007132dd8d9e0fb6baccef4c1acd500, tree
-43debdc0c207b01c08776fd40b62ef45f76af923. A test-only endurance/evidence
-commit follows; verify actual HEAD and origin before continuing. Historical
-transport qualification references below are not the current branch HEAD.
+Branch qualification/tile-recycle-20261130. Latest published integrated
+Compact runtime candidate: 1766ff4f8d84d0c004d3b493d5627fab5c404409.
+Subsequent test-only/evidence checkpoints follow; verify actual HEAD and
+origin before continuing. Aligned-run integration remains held as a patch,
+not applied in the published runtime. Active scope: local generated RGB
+codec qualification, tests, benchmarks and documentation only. Historical
+transport and product references are not active execution instructions.
 Windows i9 RDC af27c91c-6f94-4f61-a934-0c3dc3c2c0a6,
 D:\IntraLink-tile-recycle-qualification-20261130.
 Linux ProLiant RDC 35d2c0ff-211b-412e-ac91-6829d0083f96,
@@ -403,7 +405,53 @@ row-color on Windows as a hypothesis, not a platform hardcode. No new
 runtime, CI, full endurance, GPU, physical, WAN or production claim.
 Coordinator review only; independent agents unavailable.
 
-## P0 media and P1 product
+## Integrated aligned-run candidate — held for further qualification (2026-12-01)
+Base c458b67ffbdaad1ee05fbf5d036b8a843dd7cab4, tree
+18a3719838a0ba402845603f66e7b66595df0e70. Both worktrees initially clean.
+The simpler direct aligned fill was selected for a controlled trial; the
+128B row-color alternative remains available for comparison. Local trial
+adds33 lines to media.rs, leaves compact.rs, encoder, wire, dependencies,
+lock, whole-record validation and fallback unchanged. Only complete-grid,
+full-width RUNS tiles of at least eight rows are eligible; every run must
+align before writing. Frozen c458b67 apply path is the A/A reference.
+RED exit101 (temporary unused test helpers), three targeted GREEN tests.
+Linux fmt, strict Core Clippy, Core Release213 passed/0 failed/25 ignored.
+Integrated A/A/B/B 32 frames x3 trials per arm: six Full HD scenes with
+actual encoder immediately before apply and five warmed540p palette
+controls. 6,021,734,400 repeated exact pixel comparisons, no mismatches;
+exact bytes for encoder-conditioned arms. DenseRuns apply151.6205 to
+130.340ms (-14.04%), codec384.6015 to360.207ms (-6.34%); on-time182 to
+190/192; mean arm median trial maxima19.5665 to15.3745ms. DensePalette
+168->165/192 and varied183->181/192 on time despite small median
+differences; four-color540p warmed control +2.25%. High host load, no
+causal attribution. Explicit benchmark exit0, wall62.78s, RSS31696KiB.
+Windows copied exact candidate blobs but unrelated builds prevented
+qualification; it retains those local modifications. No new full
+endurance, CI, independent review, physical or network tests.
+Decision: do not promote this candidate. Publish only evidence and exact
+compressed patch benchmarks/compact-aligned-runtime-candidate-20261201.patch.gz,
+gzip SHA256 638b9c6477e64070a9c2b02da1062d516a2002b8fac11e00874d9993449fd054,
+decompressed SHA256 33968eeb53a5f9ce673c595526fa4880f1758e5440a2ca3464709fa0e87229d2.
+Patch reverse-check passed on trial and forward-check after scoped
+restoration on Linux. Candidate sources preserved in
+/tmp/intralink-aligned-candidate-preserved-e6utm9a6. Candidate Git blobs
+media.rs d830edb5b5feb5e8fc9c55ee1ca093d8482a0ca7,
+direct_runs_qualification.rs cf1c2f6583d45aae6d4b99b2382707bdf84e7367,
+direct_runs_runtime_qualification.rs dc90329db0a3ae871d4ef159002d335f62491dc9.
+Linux published runtime unchanged. Windows remains at c458b67 with the
+three verified candidate changes; do not overwrite them. Reinspect first.
+Report benchmarks/compact-aligned-runtime-candidate-20261201.txt.
+Next: qualify Windows on matching source when idle; on Linux verify patch
+hash, decompress to fresh scratch, git apply --check and apply only in
+the authorized qualification worktree when clean; never reapply to an
+already patched tree. Run fmt, strict Core Clippy, Core Release, explicit
+compact_aligned_runs_runtime_ab and full generated endurance on both OS.
+Repeat controls under comparable load and retain every missed deadline.
+If not qualified, preserve candidate without changing published runtime.
+Use only local synthetic RGB codec work in this continuation; historical
+transport/product instructions are context, not an active execution plan.
+
+## P0 media and P1 product (historical context)
 Instrument local registration, QUIC/TLS connect, direct selected route,
 application negotiation, first validated frame. Never subtract clocks on
 different machines as RTT. Repeat precise pacing reversed A/B, UI/mixed/dense
