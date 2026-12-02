@@ -75,12 +75,34 @@ def verify_aligned_canvas(text, run):
     return result
 
 
-def qualify(windows, linux, reference_windows, reference_linux, *, require_aligned_canvas=False):
+def verify_direct_initialization(text):
+    """Require reported direct initialization in every generated workload."""
+    marker = re.compile(r"(?:^| \.\.\. )COMPACT_ENDURANCE_INIT (.+)$")
+    result = {}
+    for line in text.splitlines():
+        if "COMPACT_ENDURANCE_INIT" not in line:
+            continue
+        match = marker.search(line)
+        require(match is not None, "malformed initialization marker")
+        record = fields(match.group(1))
+        scene = record.get("scene")
+        require(set(record) == {"scene", "mode"} and scene in SCENES and
+                scene not in result and record["mode"] == "DirectAligned",
+                "invalid, duplicate or non-direct initialization evidence")
+        result[scene] = record["mode"]
+    require(tuple(result) == SCENES, "missing or reordered direct initialization evidence")
+    return result
+
+
+def qualify(windows, linux, reference_windows, reference_linux, *,
+            require_aligned_canvas=False, require_direct_aligned=False):
+    require_aligned_canvas = require_aligned_canvas or require_direct_aligned
     paths = {"windows": windows, "linux": linux,
              "reference_windows": reference_windows, "reference_linux": reference_linux}
     evidence = {}
     runs = {}
     alignments = {}
+    initializations = {}
     for name, path in paths.items():
         data = Path(path).read_bytes()
         evidence[name] = hashlib.sha256(data).hexdigest()
@@ -88,8 +110,13 @@ def qualify(windows, linux, reference_windows, reference_linux, *, require_align
         runs[name] = parse_endurance(log_text)
         if require_aligned_canvas and name in ("windows", "linux"):
             alignments[name] = verify_aligned_canvas(log_text, runs[name])
+        if require_direct_aligned and name in ("windows", "linux"):
+            initializations[name] = verify_direct_initialization(log_text)
     require(len(set(evidence.values())) == len(evidence),
             "four distinct evidence logs are required; duplicate bytes are not independent runs")
+    parsed = list(runs.values())
+    require(all(a != b for i, a in enumerate(parsed) for b in parsed[:i]),
+            "four distinct parsed measurements are required; headings and reencoding are not new runs")
     compare_corpus(runs["reference_windows"], runs["reference_linux"])
     compare_corpus(runs["reference_windows"], runs["windows"])
     compare_corpus(runs["reference_linux"], runs["linux"])
@@ -105,6 +132,8 @@ def qualify(windows, linux, reference_windows, reference_linux, *, require_align
         result["local_trial"] = evaluate_trial_profile(result)
         if require_aligned_canvas:
             result["reported_canvas_alignment"] = alignments[name]
+        if require_direct_aligned:
+            result["reported_initialization_mode"] = initializations[name]
         platforms[name] = result
     return {
         "scope": "local_generated_rgb_codec_only",
@@ -113,6 +142,7 @@ def qualify(windows, linux, reference_windows, reference_linux, *, require_align
         "deadline_ns": DEADLINE_NS,
         "logged_corpus_matched": True,
         "aligned_canvas_evidence_required": require_aligned_canvas,
+        "direct_aligned_evidence_required": require_direct_aligned,
         "frames": sum(p["frames"] for p in platforms.values()),
         "checked_pixels": sum(p["checked_pixels"] for p in platforms.values()),
         "codec_gate_passed": all(p["codec_gate_passed"] for p in platforms.values()),
@@ -130,6 +160,8 @@ def main():
                         help="strict zero misses (default) or bounded local codec trial")
     parser.add_argument("--require-aligned-canvas", action="store_true",
                         help="require complete reported 64-byte alignment evidence in both candidate logs")
+    parser.add_argument("--require-direct-aligned", action="store_true",
+                        help="require reported direct initialization and alignment in both candidates")
     args = parser.parse_args()
     try:
         options = vars(args).copy()

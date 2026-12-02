@@ -21,6 +21,12 @@ class PairGateTests(unittest.TestCase):
 
     def write(self, label, content):
         path = self.root / (label + ".txt")
+        # Synthetic distinct measurements exercise the parser. Merely
+        # changing a platform heading must not count as another run.
+        ordinal = ("windows", "linux", "reference_windows", "reference_linux").index(label)
+        content = content.replace(
+            "phase=compare samples=1200 total_ms=1200.000",
+            f"phase=compare samples=1200 total_ms={1200 + ordinal}.000", 1)
         path.write_text(label + "\n" + content + "\n", encoding="utf-8")
         self.logs[label] = path
 
@@ -48,6 +54,16 @@ class PairGateTests(unittest.TestCase):
             self.evaluate()
         self.logs["linux"] = self.root / "copy.txt"
         self.logs["linux"].write_bytes(self.logs["windows"].read_bytes())
+        with self.assertRaisesRegex(ValueError, "distinct"):
+            self.evaluate()
+
+    def test_duplicate_parsed_measurements_are_rejected(self):
+        original = self.logs["windows"].read_text(encoding="utf-8")
+        self.logs["linux"].write_text("Different heading\n" + original,
+                                      encoding="utf-8")
+        with self.assertRaisesRegex(ValueError, "distinct"):
+            self.evaluate()
+        self.logs["linux"].write_bytes(original.replace("\n", "\r\n").encode("utf-8-sig"))
         with self.assertRaisesRegex(ValueError, "distinct"):
             self.evaluate()
 
