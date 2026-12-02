@@ -262,3 +262,6 @@ fn compact_multibit_writer_balanced_ab() {
 
 #[path = "compact_multibit_image_qualification.rs"]
 mod image_qualification;
+
+#[path = "compact_multicolor_build_qualification.rs"]
+mod multicolor_build_qualification;
