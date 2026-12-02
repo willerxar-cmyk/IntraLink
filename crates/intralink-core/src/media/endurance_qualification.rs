@@ -446,3 +446,6 @@ fn compact_generated_endurance_release() {
         run_long(workload, LONG_FRAMES, PREPARED_BATCH);
     }
 }
+
+#[path = "generated_source_qualification.rs"]
+mod generated_source_qualification;
