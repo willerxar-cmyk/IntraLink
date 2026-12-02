@@ -184,3 +184,6 @@ fn compact_palette_suffix_image_matrix() {
         image_matrix_with_methods(width, height, pattern, ARMS, "suffix");
     }
 }
+
+#[path = "compact_run_aware_suffix_qualification.rs"]
+mod run_aware_suffix_qualification;

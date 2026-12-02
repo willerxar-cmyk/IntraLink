@@ -56,25 +56,30 @@ def report_case(times):
     }
 
 
-def parse_tiles(text):
-    records = evidence_lines(text, test_name="compact_palette_suffix_tile_matrix")
-    require(len(records) == len(TILE_CASES) * 9, "wrong tile record count")
+def parse_tiles(text, *, suite="suffix", cases=TILE_CASES,
+                test_name="compact_palette_suffix_tile_matrix"):
+    records = evidence_lines(text, test_name=test_name)
+    require(len(records) == len(cases) * 9, "wrong tile record count")
+    trial_pattern, summary_pattern, check_pattern = (
+        re.compile(pattern.pattern.replace("suite=suffix", "suite=" + re.escape(suite)))
+        for pattern in (TILE_TRIAL, TILE_SUMMARY, TILE_CHECK)
+    )
     rows = iter(records)
     result = {}
-    for name, pixels, colors in TILE_CASES:
+    for name, pixels, colors in cases:
         times = []
         for arm in range(ARMS):
-            sample = TILE_TRIAL.fullmatch(next(rows))
+            sample = trial_pattern.fullmatch(next(rows))
             require(sample is not None and sample.groups()[:3] == (name, str(colors), str(arm)),
                     "tile trial identity mismatch")
             values = read_samples(sample[4])
-            summary = TILE_SUMMARY.fullmatch(next(rows))
+            summary = summary_pattern.fullmatch(next(rows))
             require(summary is not None and summary.groups()[:4] ==
                     (name, str(colors), str(arm), str(BATCH_TILES)), "tile summary identity mismatch")
             require(abs(float(summary[5]) - statistics.median(values)) <= ROUNDING_MS,
                     "tile median mismatch")
             times.append(values)
-        check = TILE_CHECK.fullmatch(next(rows))
+        check = check_pattern.fullmatch(next(rows))
         require(check is not None and check.groups()[:2] == (name, str(colors)),
                 "tile exact-byte evidence missing")
         size = int(check[3])
@@ -86,13 +91,14 @@ def parse_tiles(text):
     return result
 
 
-def parse_images(text):
-    records = evidence_lines(text, test_name="compact_palette_suffix_image_matrix")
-    require(len(records) == len(IMAGE_CASES) * 10, "wrong image record count")
+def parse_images(text, *, suite="suffix", cases=IMAGE_CASES,
+                 test_name="compact_palette_suffix_image_matrix"):
+    records = evidence_lines(text, test_name=test_name)
+    require(len(records) == len(cases) * 10, "wrong image record count")
     rows = iter(records)
     result = {}
-    for width, height, pattern in IMAGE_CASES:
-        key = ("suffix", str(width), str(height), pattern)
+    for width, height, pattern in cases:
+        key = (suite, str(width), str(height), pattern)
         times = []
         for arm in range(ARMS):
             sample = TRIAL.fullmatch(next(rows))
@@ -127,8 +133,12 @@ def read_log(path, parse):
             "cases": parse(data.decode("utf-8-sig"))}
 
 
-def qualify(kind, paths):
-    parse = parse_tiles if kind == "tiles" else parse_images
+def qualify(kind, paths, *, parse=None, arms=None):
+    require(kind in ("tiles", "images"), "invalid evidence kind")
+    if parse is None:
+        parse = parse_tiles if kind == "tiles" else parse_images
+    if arms is None:
+        arms = ["reference", "reference", "suffix128", "suffix512"]
     reports = [read_log(path, parse) for path in paths]
     require(bool(reports), "missing evidence")
     for i, report in enumerate(reports):
@@ -142,7 +152,7 @@ def qualify(kind, paths):
                 require(row["samples_ms"] != prior["samples_ms"], "duplicate raw samples")
     return {"scope": "offline_generated_rgb_" + kind,
             "application_certified": False, "provenance_authenticated": False,
-            "arm_definitions": ["reference", "reference", "suffix128", "suffix512"],
+            "arm_definitions": arms,
             "runs": reports}
 
 
