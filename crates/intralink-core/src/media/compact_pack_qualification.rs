@@ -350,3 +350,6 @@ fn compact_one_bit_runtime_balanced_ab() {
         [encode_reference, encode_reference, encode, encode],
     );
 }
+
+#[path = "compact_multibit_qualification.rs"]
+mod multibit_qualification;
