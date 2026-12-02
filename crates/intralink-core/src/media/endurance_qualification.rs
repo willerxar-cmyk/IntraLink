@@ -168,17 +168,38 @@ fn print_phase(workload: Workload, label: &str, samples: &[Duration]) {
 mod aligned_canvas_qualification;
 use aligned_canvas_qualification::AlignedCanvas;
 
+#[derive(Clone, Copy, Debug)]
+enum CanvasMode {
+    Plain,
+    CopyAligned,
+    DirectAligned,
+}
+
 enum EnduranceCanvas {
     Plain(Vec<u32>),
     Aligned(AlignedCanvas),
 }
 
 impl EnduranceCanvas {
-    fn from_keyframe(pixels: Vec<u32>, aligned: bool) -> Self {
-        if aligned {
-            Self::Aligned(AlignedCanvas::try_from_pixels(&pixels).expect("bounded local canvas"))
-        } else {
-            Self::Plain(pixels)
+    fn decode_initial_keyframe(cfg: VideoConfig, data: &[u8], mode: CanvasMode) -> Self {
+        match mode {
+            CanvasMode::DirectAligned => {
+                let mut canvas = None;
+                aligned_canvas_qualification::apply_aligned_keyframe(cfg, data, &mut canvas)
+                    .expect("generated keyframe must be valid");
+                Self::Aligned(canvas.expect("validated keyframe initializes canvas"))
+            }
+            CanvasMode::Plain | CanvasMode::CopyAligned => {
+                let mut pixels = Vec::with_capacity(Grid::new(cfg).pixels());
+                apply_keyframe(cfg, data, &mut pixels).unwrap();
+                if matches!(mode, CanvasMode::CopyAligned) {
+                    Self::Aligned(
+                        AlignedCanvas::try_from_pixels(&pixels).expect("bounded local canvas"),
+                    )
+                } else {
+                    Self::Plain(pixels)
+                }
+            }
         }
     }
 
@@ -211,14 +232,14 @@ impl EnduranceCanvas {
 }
 
 fn run_long(workload: Workload, frames: usize, batch_size: usize) -> CorpusEvidence {
-    run_long_with_canvas(workload, frames, batch_size, false)
+    run_long_with_canvas(workload, frames, batch_size, CanvasMode::Plain)
 }
 
 fn run_long_with_canvas(
     workload: Workload,
     frames: usize,
     batch_size: usize,
-    aligned: bool,
+    mode: CanvasMode,
 ) -> CorpusEvidence {
     assert!((1..=LONG_FRAMES).contains(&frames));
     assert!((1..=PREPARED_BATCH).contains(&batch_size));
@@ -226,14 +247,11 @@ fn run_long_with_canvas(
     let grid = Grid::new(cfg);
     let mut previous = vec![0; grid.pixels() * 3];
     let mut batch = vec![previous.clone(); batch_size];
-    let mut canvas = Vec::with_capacity(grid.pixels());
     let mut encoded = Vec::with_capacity(MAX_DELTA_BYTES);
     assert!(encode_keyframe(cfg, &previous, &mut encoded, MAX_DELTA_BYTES).unwrap());
-    apply_keyframe(cfg, &encoded, &mut canvas).unwrap();
-    exact_pixels(&previous, &canvas);
-    // Initial keyframe validation uses the same Vec API on both arms.
-    // The optional aligned copy is outside all measured phases.
-    let mut canvas = EnduranceCanvas::from_keyframe(canvas, aligned);
+    let mut canvas = EnduranceCanvas::decode_initial_keyframe(cfg, &encoded, mode);
+    let aligned = !matches!(mode, CanvasMode::Plain);
+    println!("COMPACT_ENDURANCE_INIT scene={workload:?} mode={mode:?}");
     exact_pixels(&previous, canvas.as_slice());
     canvas.check();
     println!(

@@ -1,0 +1,19 @@
+
+running 1 test
+test media::full_hd_qualification::endurance_qualification::aligned_canvas_qualification::compact_aligned_keyframe_initialization_matrix ... COMPACT_KEYFRAME_INIT scene=Ui mode=Plain samples=24 total_ms=93.609 median_ms=3.625 max_ms=10.600 checked_pixels=49766400 exact_pixels=true
+COMPACT_KEYFRAME_INIT scene=Ui mode=CopyAligned samples=24 total_ms=215.082 median_ms=8.555 max_ms=20.171 checked_pixels=49766400 exact_pixels=true
+COMPACT_KEYFRAME_INIT scene=Ui mode=DirectAligned samples=24 total_ms=81.896 median_ms=3.400 max_ms=3.967 checked_pixels=49766400 exact_pixels=true
+COMPACT_KEYFRAME_INIT scene=DensePalette mode=Plain samples=24 total_ms=161.342 median_ms=5.606 max_ms=13.953 checked_pixels=49766400 exact_pixels=true
+COMPACT_KEYFRAME_INIT scene=DensePalette mode=CopyAligned samples=24 total_ms=265.940 median_ms=9.957 max_ms=21.366 checked_pixels=49766400 exact_pixels=true
+COMPACT_KEYFRAME_INIT scene=DensePalette mode=DirectAligned samples=24 total_ms=98.948 median_ms=4.004 max_ms=5.767 checked_pixels=49766400 exact_pixels=true
+COMPACT_KEYFRAME_INIT scene=DenseVariedPalette mode=Plain samples=24 total_ms=109.036 median_ms=4.264 max_ms=11.884 checked_pixels=49766400 exact_pixels=true
+COMPACT_KEYFRAME_INIT scene=DenseVariedPalette mode=CopyAligned samples=24 total_ms=204.085 median_ms=8.286 max_ms=15.193 checked_pixels=49766400 exact_pixels=true
+COMPACT_KEYFRAME_INIT scene=DenseVariedPalette mode=DirectAligned samples=24 total_ms=75.575 median_ms=3.161 max_ms=3.457 checked_pixels=49766400 exact_pixels=true
+COMPACT_KEYFRAME_INIT scene=DenseRuns mode=Plain samples=24 total_ms=70.264 median_ms=2.550 max_ms=8.824 checked_pixels=49766400 exact_pixels=true
+COMPACT_KEYFRAME_INIT scene=DenseRuns mode=CopyAligned samples=24 total_ms=177.032 median_ms=7.093 max_ms=13.004 checked_pixels=49766400 exact_pixels=true
+COMPACT_KEYFRAME_INIT scene=DenseRuns mode=DirectAligned samples=24 total_ms=71.109 median_ms=2.914 max_ms=4.176 checked_pixels=49766400 exact_pixels=true
+ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 281 filtered out; finished in 3.00s
+
+WALL_S=3.00 PEAK_RSS_KIB=31568 CPU_USER_S=2.92 CPU_SYSTEM_S=0.08 CHILD_EXIT=0
