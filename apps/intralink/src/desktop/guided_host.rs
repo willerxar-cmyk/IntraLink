@@ -143,6 +143,14 @@ fn select_display() -> Result<HostDisplay> {
         ensure!(ids.insert(id), "Ambiguous display identity");
         displays.push(HostDisplay::select(id)?);
     }
+    review_displays(displays)
+}
+
+fn review_displays(mut displays: Vec<HostDisplay>) -> Result<HostDisplay> {
+    ensure!(
+        !displays.is_empty(),
+        super::session_notice::NoActiveLocalDisplay
+    );
     displays.sort_by_key(HostDisplay::id);
     let labels = displays.iter().map(display_label).collect::<Vec<_>>();
     let selected = pairing_form::choose_list(
@@ -493,6 +501,21 @@ pub(super) async fn run(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn empty_display_inventory_has_actionable_guidance() {
+        let error = review_displays(Vec::new())
+            .err()
+            .expect("An empty display inventory cannot be reviewed");
+        assert_eq!(
+            super::super::session_notice::guidance(&error),
+            (
+                "NO ACTIVE LOCAL DISPLAY",
+                "CONNECT AN ACTIVE DISPLAY BEFORE SHARING",
+            )
+        );
+    }
+
     #[test]
     fn local_interface_filter_excludes_unusable_and_deduplicates() -> Result<()> {
         let rows = [

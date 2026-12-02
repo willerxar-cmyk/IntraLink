@@ -10,6 +10,15 @@ impl std::fmt::Display for InputUnconfirmed {
 }
 impl std::error::Error for InputUnconfirmed {}
 
+#[derive(Debug)]
+pub(super) struct NoActiveLocalDisplay;
+impl std::fmt::Display for NoActiveLocalDisplay {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str("No active local display available for sharing")
+    }
+}
+impl std::error::Error for NoActiveLocalDisplay {}
+
 #[cfg(any(
     all(target_os = "windows", feature = "input-preview"),
     all(target_os = "linux", feature = "input-x11-preview")
@@ -38,6 +47,11 @@ pub(super) fn guidance(error: &anyhow::Error) -> (&'static str, &'static str) {
         (
             "INPUT STOP NOT CONFIRMED",
             "STOP INPUT ON CLIENT / VERIFY LOCAL CONTROL BEFORE RETRY",
+        )
+    } else if error.is::<NoActiveLocalDisplay>() {
+        (
+            "NO ACTIVE LOCAL DISPLAY",
+            "CONNECT AN ACTIVE DISPLAY BEFORE SHARING",
         )
     } else {
         (
