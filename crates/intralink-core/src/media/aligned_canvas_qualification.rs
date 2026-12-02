@@ -14,14 +14,22 @@ pub(super) struct AlignedCanvas {
 }
 
 impl AlignedCanvas {
-    pub(super) fn try_new(len: usize, value: u32) -> Option<Self> {
+    fn reserve_aligned(len: usize) -> Option<(Vec<u32>, usize, usize)> {
         let words = len.checked_add(PAD_WORDS)?;
         let mut storage = Vec::new();
         storage.try_reserve_exact(words).ok()?;
-        storage.resize(words, GUARD);
         let misalignment = storage.as_ptr() as usize % ALIGNMENT;
         let start = ((ALIGNMENT - misalignment) % ALIGNMENT) / std::mem::size_of::<u32>();
-        storage[start..start + len].fill(value);
+        Some((storage, start, words))
+    }
+
+    pub(super) fn try_new(len: usize, value: u32) -> Option<Self> {
+        let (mut storage, start, words) = Self::reserve_aligned(len)?;
+        // Initialize each word once: leading guard, useful pixels, trailing guard.
+        // Exact reservation ensures these safe operations cannot reallocate.
+        storage.resize(start, GUARD);
+        storage.resize(start + len, value);
+        storage.resize(words, GUARD);
         let canvas = Self {
             storage,
             start,
@@ -32,8 +40,17 @@ impl AlignedCanvas {
     }
 
     pub(super) fn try_from_pixels(pixels: &[u32]) -> Option<Self> {
-        let mut canvas = Self::try_new(pixels.len(), 0)?;
-        canvas.as_mut_slice().copy_from_slice(pixels);
+        let len = pixels.len();
+        let (mut storage, start, words) = Self::reserve_aligned(len)?;
+        storage.resize(start, GUARD);
+        storage.extend_from_slice(pixels);
+        storage.resize(words, GUARD);
+        let canvas = Self {
+            storage,
+            start,
+            len,
+        };
+        canvas.check();
         Some(canvas)
     }
 
@@ -330,3 +347,6 @@ fn compact_generated_aligned_endurance_release() {
         );
     }
 }
+
+#[path = "aligned_initialization_qualification.rs"]
+mod aligned_initialization_qualification;

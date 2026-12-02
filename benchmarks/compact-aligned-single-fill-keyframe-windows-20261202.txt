@@ -1,0 +1,17 @@
+
+running 1 test
+test media::full_hd_qualification::endurance_qualification::aligned_canvas_qualification::compact_aligned_keyframe_initialization_matrix ... COMPACT_KEYFRAME_INIT scene=Ui mode=Plain samples=24 total_ms=44.337 median_ms=1.864 max_ms=2.041 checked_pixels=49766400 exact_pixels=true
+COMPACT_KEYFRAME_INIT scene=Ui mode=CopyAligned samples=24 total_ms=77.342 median_ms=3.206 max_ms=3.659 checked_pixels=49766400 exact_pixels=true
+COMPACT_KEYFRAME_INIT scene=Ui mode=DirectAligned samples=24 total_ms=38.510 median_ms=1.614 max_ms=1.676 checked_pixels=49766400 exact_pixels=true
+COMPACT_KEYFRAME_INIT scene=DensePalette mode=Plain samples=24 total_ms=47.555 median_ms=2.006 max_ms=2.129 checked_pixels=49766400 exact_pixels=true
+COMPACT_KEYFRAME_INIT scene=DensePalette mode=CopyAligned samples=24 total_ms=79.754 median_ms=3.329 max_ms=3.471 checked_pixels=49766400 exact_pixels=true
+COMPACT_KEYFRAME_INIT scene=DensePalette mode=DirectAligned samples=24 total_ms=42.222 median_ms=1.775 max_ms=1.869 checked_pixels=49766400 exact_pixels=true
+COMPACT_KEYFRAME_INIT scene=DenseVariedPalette mode=Plain samples=24 total_ms=46.435 median_ms=1.921 max_ms=2.081 checked_pixels=49766400 exact_pixels=true
+COMPACT_KEYFRAME_INIT scene=DenseVariedPalette mode=CopyAligned samples=24 total_ms=80.453 median_ms=3.365 max_ms=3.702 checked_pixels=49766400 exact_pixels=true
+COMPACT_KEYFRAME_INIT scene=DenseVariedPalette mode=DirectAligned samples=24 total_ms=40.980 median_ms=1.706 max_ms=1.863 checked_pixels=49766400 exact_pixels=true
+COMPACT_KEYFRAME_INIT scene=DenseRuns mode=Plain samples=24 total_ms=43.775 median_ms=1.825 max_ms=1.998 checked_pixels=49766400 exact_pixels=true
+COMPACT_KEYFRAME_INIT scene=DenseRuns mode=CopyAligned samples=24 total_ms=76.870 median_ms=3.201 max_ms=3.365 checked_pixels=49766400 exact_pixels=true
+COMPACT_KEYFRAME_INIT scene=DenseRuns mode=DirectAligned samples=24 total_ms=39.451 median_ms=1.645 max_ms=1.732 checked_pixels=49766400 exact_pixels=true
+ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 285 filtered out; finished in 1.09s
