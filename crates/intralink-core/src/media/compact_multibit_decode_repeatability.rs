@@ -139,3 +139,6 @@ fn compact_multibit_decode_repeatability_matrix() {
         }
     }
 }
+
+#[path = "compact_mixed_expansion_qualification.rs"]
+mod mixed_qualification;

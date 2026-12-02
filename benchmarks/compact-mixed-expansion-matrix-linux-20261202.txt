@@ -1,0 +1,85 @@
+
+running 1 test
+test media::compact::varied_qualification::staged_qualification::pack_qualification::multibit_qualification::decode_qualification::repeatability::mixed_qualification::compact_mixed_expansion_matrix ... COMPACT_MIXED_EXPANSION_TRIAL mix=binary trial=0 tiles_per_arm=7680 a0_ns=1362160 a1_ns=1329073 all_ns=1384694 conservative_ns=1442890
+COMPACT_MIXED_EXPANSION_TRIAL mix=binary trial=1 tiles_per_arm=7680 a0_ns=1266572 a1_ns=1270446 all_ns=1304148 conservative_ns=1286061
+COMPACT_MIXED_EXPANSION_TRIAL mix=binary trial=2 tiles_per_arm=7680 a0_ns=1227853 a1_ns=1216897 all_ns=1260200 conservative_ns=1240657
+COMPACT_MIXED_EXPANSION_TRIAL mix=binary trial=3 tiles_per_arm=7680 a0_ns=1329129 a1_ns=1388765 all_ns=1345747 conservative_ns=1350574
+COMPACT_MIXED_EXPANSION_TRIAL mix=binary trial=4 tiles_per_arm=7680 a0_ns=1356506 a1_ns=1355579 all_ns=1408774 conservative_ns=1373168
+COMPACT_MIXED_EXPANSION_TRIAL mix=binary trial=5 tiles_per_arm=7680 a0_ns=1271269 a1_ns=1272305 all_ns=1281347 conservative_ns=1297138
+COMPACT_MIXED_EXPANSION_TRIAL mix=binary trial=6 tiles_per_arm=7680 a0_ns=1204605 a1_ns=1165496 all_ns=1181595 conservative_ns=1195787
+COMPACT_MIXED_EXPANSION_TRIAL mix=binary trial=7 tiles_per_arm=7680 a0_ns=1363452 a1_ns=1366385 all_ns=1335138 conservative_ns=1351583
+COMPACT_MIXED_EXPANSION_TRIAL mix=binary trial=8 tiles_per_arm=7680 a0_ns=1258339 a1_ns=1236569 all_ns=1271063 conservative_ns=1271303
+COMPACT_MIXED_EXPANSION_TRIAL mix=binary trial=9 tiles_per_arm=7680 a0_ns=1332830 a1_ns=1341954 all_ns=1385417 conservative_ns=1359107
+COMPACT_MIXED_EXPANSION_TRIAL mix=binary trial=10 tiles_per_arm=7680 a0_ns=1265070 a1_ns=1253542 all_ns=1270343 conservative_ns=1294840
+COMPACT_MIXED_EXPANSION_TRIAL mix=binary trial=11 tiles_per_arm=7680 a0_ns=1274779 a1_ns=1268151 all_ns=1274782 conservative_ns=1301067
+COMPACT_MIXED_EXPANSION_CHECK mix=binary trials=12 batches=120 bytes=16552320 checked_pixels=111289680 binary=368640 two_bit=0 four_bit=0 fingerprint=81dd33b80ac735f6 exact_pixels=true guards=true balanced=true
+COMPACT_MIXED_EXPANSION_TRIAL mix=binary_heavy trial=0 tiles_per_arm=7680 a0_ns=1680167 a1_ns=1657618 all_ns=1544332 conservative_ns=1472241
+COMPACT_MIXED_EXPANSION_TRIAL mix=binary_heavy trial=1 tiles_per_arm=7680 a0_ns=1566320 a1_ns=1582782 all_ns=1439784 conservative_ns=1436839
+COMPACT_MIXED_EXPANSION_TRIAL mix=binary_heavy trial=2 tiles_per_arm=7680 a0_ns=1385385 a1_ns=1380943 all_ns=1281507 conservative_ns=1253216
+COMPACT_MIXED_EXPANSION_TRIAL mix=binary_heavy trial=3 tiles_per_arm=7680 a0_ns=1689390 a1_ns=1708082 all_ns=1489555 conservative_ns=1473878
+COMPACT_MIXED_EXPANSION_TRIAL mix=binary_heavy trial=4 tiles_per_arm=7680 a0_ns=1747528 a1_ns=1799519 all_ns=1526537 conservative_ns=1520044
+COMPACT_MIXED_EXPANSION_TRIAL mix=binary_heavy trial=5 tiles_per_arm=7680 a0_ns=1564351 a1_ns=1586199 all_ns=1360638 conservative_ns=1401139
+COMPACT_MIXED_EXPANSION_TRIAL mix=binary_heavy trial=6 tiles_per_arm=7680 a0_ns=1217451 a1_ns=1243771 all_ns=1042092 conservative_ns=1051287
+COMPACT_MIXED_EXPANSION_TRIAL mix=binary_heavy trial=7 tiles_per_arm=7680 a0_ns=1333712 a1_ns=1347134 all_ns=1163357 conservative_ns=1206279
+COMPACT_MIXED_EXPANSION_TRIAL mix=binary_heavy trial=8 tiles_per_arm=7680 a0_ns=1713800 a1_ns=1783933 all_ns=1531648 conservative_ns=1524339
+COMPACT_MIXED_EXPANSION_TRIAL mix=binary_heavy trial=9 tiles_per_arm=7680 a0_ns=1332593 a1_ns=1352051 all_ns=1160607 conservative_ns=1162186
+COMPACT_MIXED_EXPANSION_TRIAL mix=binary_heavy trial=10 tiles_per_arm=7680 a0_ns=1328011 a1_ns=1322997 all_ns=1232741 conservative_ns=1213997
+COMPACT_MIXED_EXPANSION_TRIAL mix=binary_heavy trial=11 tiles_per_arm=7680 a0_ns=1297413 a1_ns=1285956 all_ns=1128448 conservative_ns=1134154
+COMPACT_MIXED_EXPANSION_CHECK mix=binary_heavy trials=12 batches=120 bytes=26802000 checked_pixels=111289680 binary=228960 two_bit=98400 four_bit=41280 fingerprint=3ed46dd52ed817c9 exact_pixels=true guards=true balanced=true
+COMPACT_MIXED_EXPANSION_TRIAL mix=two_bit_heavy trial=0 tiles_per_arm=7680 a0_ns=1747868 a1_ns=1761160 all_ns=1259931 conservative_ns=1230252
+COMPACT_MIXED_EXPANSION_TRIAL mix=two_bit_heavy trial=1 tiles_per_arm=7680 a0_ns=1817148 a1_ns=1815379 all_ns=1316464 conservative_ns=1317208
+COMPACT_MIXED_EXPANSION_TRIAL mix=two_bit_heavy trial=2 tiles_per_arm=7680 a0_ns=1587525 a1_ns=1583167 all_ns=1205438 conservative_ns=1188567
+COMPACT_MIXED_EXPANSION_TRIAL mix=two_bit_heavy trial=3 tiles_per_arm=7680 a0_ns=1868580 a1_ns=1854694 all_ns=1265676 conservative_ns=1277406
+COMPACT_MIXED_EXPANSION_TRIAL mix=two_bit_heavy trial=4 tiles_per_arm=7680 a0_ns=1938444 a1_ns=1926618 all_ns=1349089 conservative_ns=1293306
+COMPACT_MIXED_EXPANSION_TRIAL mix=two_bit_heavy trial=5 tiles_per_arm=7680 a0_ns=1703387 a1_ns=1679540 all_ns=1220643 conservative_ns=1209519
+COMPACT_MIXED_EXPANSION_TRIAL mix=two_bit_heavy trial=6 tiles_per_arm=7680 a0_ns=1452260 a1_ns=1449205 all_ns=1012479 conservative_ns=1012107
+COMPACT_MIXED_EXPANSION_TRIAL mix=two_bit_heavy trial=7 tiles_per_arm=7680 a0_ns=1687868 a1_ns=1682103 all_ns=1202164 conservative_ns=1227483
+COMPACT_MIXED_EXPANSION_TRIAL mix=two_bit_heavy trial=8 tiles_per_arm=7680 a0_ns=1593206 a1_ns=1595588 all_ns=1506531 conservative_ns=1170979
+COMPACT_MIXED_EXPANSION_TRIAL mix=two_bit_heavy trial=9 tiles_per_arm=7680 a0_ns=1771128 a1_ns=1749335 all_ns=1279078 conservative_ns=1285541
+COMPACT_MIXED_EXPANSION_TRIAL mix=two_bit_heavy trial=10 tiles_per_arm=7680 a0_ns=1628814 a1_ns=1617231 all_ns=1079405 conservative_ns=1100997
+COMPACT_MIXED_EXPANSION_TRIAL mix=two_bit_heavy trial=11 tiles_per_arm=7680 a0_ns=1491819 a1_ns=1518400 all_ns=1057214 conservative_ns=1091693
+COMPACT_MIXED_EXPANSION_CHECK mix=two_bit_heavy trials=12 batches=120 bytes=36225840 checked_pixels=111289680 binary=47760 two_bit=271680 four_bit=49200 fingerprint=37ef5e81ef273e73 exact_pixels=true guards=true balanced=true
+COMPACT_MIXED_EXPANSION_TRIAL mix=four_bit_heavy trial=0 tiles_per_arm=7680 a0_ns=1771942 a1_ns=1751446 all_ns=1662723 conservative_ns=1653075
+COMPACT_MIXED_EXPANSION_TRIAL mix=four_bit_heavy trial=1 tiles_per_arm=7680 a0_ns=1822786 a1_ns=1816587 all_ns=1746412 conservative_ns=1721863
+COMPACT_MIXED_EXPANSION_TRIAL mix=four_bit_heavy trial=2 tiles_per_arm=7680 a0_ns=1593583 a1_ns=1589465 all_ns=1498330 conservative_ns=1513200
+COMPACT_MIXED_EXPANSION_TRIAL mix=four_bit_heavy trial=3 tiles_per_arm=7680 a0_ns=1843383 a1_ns=1846868 all_ns=1698468 conservative_ns=1700348
+COMPACT_MIXED_EXPANSION_TRIAL mix=four_bit_heavy trial=4 tiles_per_arm=7680 a0_ns=1957314 a1_ns=1916203 all_ns=1764874 conservative_ns=1764331
+COMPACT_MIXED_EXPANSION_TRIAL mix=four_bit_heavy trial=5 tiles_per_arm=7680 a0_ns=1755409 a1_ns=1741741 all_ns=1658730 conservative_ns=1623077
+COMPACT_MIXED_EXPANSION_TRIAL mix=four_bit_heavy trial=6 tiles_per_arm=7680 a0_ns=1491195 a1_ns=1501148 all_ns=1400728 conservative_ns=1417077
+COMPACT_MIXED_EXPANSION_TRIAL mix=four_bit_heavy trial=7 tiles_per_arm=7680 a0_ns=1762023 a1_ns=1758997 all_ns=1615313 conservative_ns=1612521
+COMPACT_MIXED_EXPANSION_TRIAL mix=four_bit_heavy trial=8 tiles_per_arm=7680 a0_ns=1692216 a1_ns=1674296 all_ns=1577744 conservative_ns=1591325
+COMPACT_MIXED_EXPANSION_TRIAL mix=four_bit_heavy trial=9 tiles_per_arm=7680 a0_ns=1792534 a1_ns=1776860 all_ns=1657684 conservative_ns=1679516
+COMPACT_MIXED_EXPANSION_TRIAL mix=four_bit_heavy trial=10 tiles_per_arm=7680 a0_ns=1698288 a1_ns=1709527 all_ns=1523236 conservative_ns=1514636
+COMPACT_MIXED_EXPANSION_TRIAL mix=four_bit_heavy trial=11 tiles_per_arm=7680 a0_ns=1585553 a1_ns=1586996 all_ns=1471123 conservative_ns=1485218
+COMPACT_MIXED_EXPANSION_CHECK mix=four_bit_heavy trials=12 batches=120 bytes=56992080 checked_pixels=111289680 binary=47760 two_bit=45120 four_bit=275760 fingerprint=064081e319862664 exact_pixels=true guards=true balanced=true
+COMPACT_MIXED_EXPANSION_TRIAL mix=balanced trial=0 tiles_per_arm=7680 a0_ns=1612152 a1_ns=1586531 all_ns=1445120 conservative_ns=1462341
+COMPACT_MIXED_EXPANSION_TRIAL mix=balanced trial=1 tiles_per_arm=7680 a0_ns=1663104 a1_ns=1646415 all_ns=1472964 conservative_ns=1487640
+COMPACT_MIXED_EXPANSION_TRIAL mix=balanced trial=2 tiles_per_arm=7680 a0_ns=1581459 a1_ns=1593775 all_ns=1413203 conservative_ns=1424577
+COMPACT_MIXED_EXPANSION_TRIAL mix=balanced trial=3 tiles_per_arm=7680 a0_ns=1762705 a1_ns=1758812 all_ns=1496972 conservative_ns=1497359
+COMPACT_MIXED_EXPANSION_TRIAL mix=balanced trial=4 tiles_per_arm=7680 a0_ns=1932564 a1_ns=1894673 all_ns=1665079 conservative_ns=1663217
+COMPACT_MIXED_EXPANSION_TRIAL mix=balanced trial=5 tiles_per_arm=7680 a0_ns=1768361 a1_ns=1761928 all_ns=1542182 conservative_ns=1546621
+COMPACT_MIXED_EXPANSION_TRIAL mix=balanced trial=6 tiles_per_arm=7680 a0_ns=1433477 a1_ns=1428081 all_ns=1243887 conservative_ns=1244094
+COMPACT_MIXED_EXPANSION_TRIAL mix=balanced trial=7 tiles_per_arm=7680 a0_ns=1698004 a1_ns=1720164 all_ns=1538793 conservative_ns=1513584
+COMPACT_MIXED_EXPANSION_TRIAL mix=balanced trial=8 tiles_per_arm=7680 a0_ns=1550384 a1_ns=1552605 all_ns=1334578 conservative_ns=1340462
+COMPACT_MIXED_EXPANSION_TRIAL mix=balanced trial=9 tiles_per_arm=7680 a0_ns=1797986 a1_ns=2191506 all_ns=1572662 conservative_ns=1560925
+COMPACT_MIXED_EXPANSION_TRIAL mix=balanced trial=10 tiles_per_arm=7680 a0_ns=1650793 a1_ns=1691020 all_ns=1426364 conservative_ns=1438364
+COMPACT_MIXED_EXPANSION_TRIAL mix=balanced trial=11 tiles_per_arm=7680 a0_ns=1559731 a1_ns=1594391 all_ns=1426793 conservative_ns=1433615
+COMPACT_MIXED_EXPANSION_CHECK mix=balanced trials=12 batches=120 bytes=49626720 checked_pixels=111289680 binary=52320 two_bit=101520 four_bit=214800 fingerprint=b294a6ac4d64bdf2 exact_pixels=true guards=true balanced=true
+COMPACT_MIXED_EXPANSION_TRIAL mix=partial trial=0 tiles_per_arm=7680 a0_ns=557491 a1_ns=559711 all_ns=540431 conservative_ns=547310
+COMPACT_MIXED_EXPANSION_TRIAL mix=partial trial=1 tiles_per_arm=7680 a0_ns=567858 a1_ns=574778 all_ns=570135 conservative_ns=570890
+COMPACT_MIXED_EXPANSION_TRIAL mix=partial trial=2 tiles_per_arm=7680 a0_ns=570833 a1_ns=572651 all_ns=552383 conservative_ns=553003
+COMPACT_MIXED_EXPANSION_TRIAL mix=partial trial=3 tiles_per_arm=7680 a0_ns=541500 a1_ns=541417 all_ns=520520 conservative_ns=544954
+COMPACT_MIXED_EXPANSION_TRIAL mix=partial trial=4 tiles_per_arm=7680 a0_ns=553446 a1_ns=564255 all_ns=886023 conservative_ns=555364
+COMPACT_MIXED_EXPANSION_TRIAL mix=partial trial=5 tiles_per_arm=7680 a0_ns=590706 a1_ns=590650 all_ns=572449 conservative_ns=580709
+COMPACT_MIXED_EXPANSION_TRIAL mix=partial trial=6 tiles_per_arm=7680 a0_ns=563547 a1_ns=562400 all_ns=553912 conservative_ns=561130
+COMPACT_MIXED_EXPANSION_TRIAL mix=partial trial=7 tiles_per_arm=7680 a0_ns=551699 a1_ns=550152 all_ns=543457 conservative_ns=570490
+COMPACT_MIXED_EXPANSION_TRIAL mix=partial trial=8 tiles_per_arm=7680 a0_ns=592224 a1_ns=578400 all_ns=566975 conservative_ns=567638
+COMPACT_MIXED_EXPANSION_TRIAL mix=partial trial=9 tiles_per_arm=7680 a0_ns=537917 a1_ns=537512 all_ns=527617 conservative_ns=537769
+COMPACT_MIXED_EXPANSION_TRIAL mix=partial trial=10 tiles_per_arm=7680 a0_ns=554003 a1_ns=554897 all_ns=529494 conservative_ns=544982
+COMPACT_MIXED_EXPANSION_TRIAL mix=partial trial=11 tiles_per_arm=7680 a0_ns=561480 a1_ns=562914 all_ns=557665 conservative_ns=558141
+COMPACT_MIXED_EXPANSION_CHECK mix=partial trials=12 batches=120 bytes=17425440 checked_pixels=24455040 binary=52320 two_bit=101520 four_bit=214800 fingerprint=3288d6c5c21f1664 exact_pixels=true guards=true balanced=true
+ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 314 filtered out; finished in 2.67s
+
+WALL_S=2.67 PEAK_RSS_KIB=4032 CPU_USER_S=2.66 CPU_SYSTEM_S=0.00 CHILD_EXIT=0
