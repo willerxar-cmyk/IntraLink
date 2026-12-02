@@ -44,7 +44,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest, macos-latest]
+        # Match the supported Linux portable/X11 candidate build baseline.
+        os: [ubuntu-24.04, windows-latest, macos-latest]
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
@@ -68,10 +69,13 @@ jobs:
           sudo apt-get "${apt_options[@]}" update
           sudo apt-get "${apt_options[@]}" install -y libxcb1-dev libxcb-xkb-dev libxcb-randr0-dev libxcb-xtest0-dev
       - run: cargo metadata --locked --format-version 1 > cargo-metadata.json
+        id: workspace_metadata
         shell: bash
       - run: cargo clippy --locked --workspace --all-targets -- -D warnings
+      # Preserve independent test/build diagnostics after lint failures, but
+      # never run them if dependency setup or locked metadata failed.
       - run: cargo test --locked --workspace
-        if: ${{ !cancelled() && hashFiles('Cargo.lock') != '' }}
+        if: ${{ !cancelled() && steps.workspace_metadata.outcome == 'success' && hashFiles('Cargo.lock') != '' }}
       - name: Check opt-in physical LAN fixture feature
         if: runner.os == 'Linux'
         run: cargo clippy --locked -p intralink-transport --features lan-fixture --all-targets -- -D warnings
@@ -108,9 +112,9 @@ jobs:
           path: avc-cpu-recovery-ci.json
           if-no-files-found: error
       - run: cargo build --locked --workspace --release
-        if: ${{ !cancelled() && hashFiles('Cargo.lock') != '' }}
+        if: ${{ !cancelled() && steps.workspace_metadata.outcome == 'success' && hashFiles('Cargo.lock') != '' }}
       - name: Preserve actual dependency resolution for review
-        if: ${{ !cancelled() && hashFiles('Cargo.lock') != '' }}
+        if: ${{ !cancelled() && steps.workspace_metadata.outcome == 'success' && hashFiles('Cargo.lock') != '' }}
         uses: actions/upload-artifact@v4
         with:
           name: dependency-resolution-${{ matrix.os }}
