@@ -244,3 +244,6 @@ mod rejection_qualification;
 
 #[path = "compact_multicolor_cutoff_qualification.rs"]
 mod multicolor_cutoff_qualification;
+
+#[path = "compact_suffix_selection_qualification.rs"]
+mod suffix_selection_qualification;

@@ -1,0 +1,122 @@
+
+running 1 test
+COMPACT_STAGED_TRIALS suite=suffix kind=binary colors=2 arm=0 ms=[8.489551, 10.979533, 13.74771, 12.158161]
+COMPACT_STAGED_AB suite=suffix kind=binary colors=2 arm=0 tiles_per_trial=4096 median_ms=11.569 exact_bytes=true
+COMPACT_STAGED_TRIALS suite=suffix kind=binary colors=2 arm=1 ms=[8.445708, 10.996511, 13.683581, 12.171272]
+COMPACT_STAGED_AB suite=suffix kind=binary colors=2 arm=1 tiles_per_trial=4096 median_ms=11.584 exact_bytes=true
+COMPACT_STAGED_TRIALS suite=suffix kind=binary colors=2 arm=2 ms=[8.579929, 11.160873, 13.806841, 12.23757]
+COMPACT_STAGED_AB suite=suffix kind=binary colors=2 arm=2 tiles_per_trial=4096 median_ms=11.699 exact_bytes=true
+COMPACT_STAGED_TRIALS suite=suffix kind=binary colors=2 arm=3 ms=[8.496785, 11.182909, 13.851575, 12.628266]
+COMPACT_STAGED_AB suite=suffix kind=binary colors=2 arm=3 tiles_per_trial=4096 median_ms=11.906 exact_bytes=true
+COMPACT_STAGED_CHECKED suite=suffix kind=binary colors=2 output_bytes=8847360
+COMPACT_STAGED_TRIALS suite=suffix kind=binary_small colors=2 arm=0 ms=[2.740013, 2.7498869999999997, 2.721149, 2.7236380000000002]
+COMPACT_STAGED_AB suite=suffix kind=binary_small colors=2 arm=0 tiles_per_trial=4096 median_ms=2.732 exact_bytes=true
+COMPACT_STAGED_TRIALS suite=suffix kind=binary_small colors=2 arm=1 ms=[2.717991, 2.694145, 2.704992, 2.7138739999999997]
+COMPACT_STAGED_AB suite=suffix kind=binary_small colors=2 arm=1 tiles_per_trial=4096 median_ms=2.709 exact_bytes=true
+COMPACT_STAGED_TRIALS suite=suffix kind=binary_small colors=2 arm=2 ms=[2.804526, 2.774355, 2.798551, 2.793501]
+COMPACT_STAGED_AB suite=suffix kind=binary_small colors=2 arm=2 tiles_per_trial=4096 median_ms=2.796 exact_bytes=true
+COMPACT_STAGED_TRIALS suite=suffix kind=binary_small colors=2 arm=3 ms=[2.8123549999999997, 2.78483, 2.784034, 2.7787100000000002]
+COMPACT_STAGED_AB suite=suffix kind=binary_small colors=2 arm=3 tiles_per_trial=4096 median_ms=2.784 exact_bytes=true
+COMPACT_STAGED_CHECKED suite=suffix kind=binary_small colors=2 output_bytes=2555904
+COMPACT_STAGED_TRIALS suite=suffix kind=general4 colors=4 arm=0 ms=[37.666191000000005, 37.472312, 40.679914, 37.357538000000005]
+COMPACT_STAGED_AB suite=suffix kind=general4 colors=4 arm=0 tiles_per_trial=4096 median_ms=37.569 exact_bytes=true
+COMPACT_STAGED_TRIALS suite=suffix kind=general4 colors=4 arm=1 ms=[37.278805999999996, 37.269757, 39.959956999999996, 37.290477]
+COMPACT_STAGED_AB suite=suffix kind=general4 colors=4 arm=1 tiles_per_trial=4096 median_ms=37.285 exact_bytes=true
+COMPACT_STAGED_TRIALS suite=suffix kind=general4 colors=4 arm=2 ms=[37.239551000000006, 37.249863, 40.346508, 37.670726]
+COMPACT_STAGED_AB suite=suffix kind=general4 colors=4 arm=2 tiles_per_trial=4096 median_ms=37.460 exact_bytes=true
+COMPACT_STAGED_TRIALS suite=suffix kind=general4 colors=4 arm=3 ms=[37.287101, 37.70203, 40.375317, 37.28929]
+COMPACT_STAGED_AB suite=suffix kind=general4 colors=4 arm=3 tiles_per_trial=4096 median_ms=37.496 exact_bytes=true
+COMPACT_STAGED_CHECKED suite=suffix kind=general4 colors=4 output_bytes=17629184
+COMPACT_STAGED_TRIALS suite=suffix kind=general16 colors=16 arm=0 ms=[64.571534, 65.095596, 64.697165, 64.86365500000001]
+COMPACT_STAGED_AB suite=suffix kind=general16 colors=16 arm=0 tiles_per_trial=4096 median_ms=64.780 exact_bytes=true
+COMPACT_STAGED_TRIALS suite=suffix kind=general16 colors=16 arm=1 ms=[65.26500300000001, 64.654643, 65.057964, 65.002932]
+COMPACT_STAGED_AB suite=suffix kind=general16 colors=16 arm=1 tiles_per_trial=4096 median_ms=65.030 exact_bytes=true
+COMPACT_STAGED_TRIALS suite=suffix kind=general16 colors=16 arm=2 ms=[64.749709, 64.963132, 64.682677, 64.547659]
+COMPACT_STAGED_AB suite=suffix kind=general16 colors=16 arm=2 tiles_per_trial=4096 median_ms=64.716 exact_bytes=true
+COMPACT_STAGED_TRIALS suite=suffix kind=general16 colors=16 arm=3 ms=[65.152686, 64.61579400000001, 64.93435699999999, 64.57873599999999]
+COMPACT_STAGED_AB suite=suffix kind=general16 colors=16 arm=3 tiles_per_trial=4096 median_ms=64.775 exact_bytes=true
+COMPACT_STAGED_CHECKED suite=suffix kind=general16 colors=16 output_bytes=36765696
+COMPACT_STAGED_TRIALS suite=suffix kind=general17 colors=17 arm=0 ms=[17.899205000000002, 17.866536, 17.880502999999997, 17.896641000000002]
+COMPACT_STAGED_AB suite=suffix kind=general17 colors=17 arm=0 tiles_per_trial=4096 median_ms=17.889 exact_bytes=true
+COMPACT_STAGED_TRIALS suite=suffix kind=general17 colors=17 arm=1 ms=[17.817026, 17.868311000000002, 17.896185, 17.852463]
+COMPACT_STAGED_AB suite=suffix kind=general17 colors=17 arm=1 tiles_per_trial=4096 median_ms=17.860 exact_bytes=true
+COMPACT_STAGED_TRIALS suite=suffix kind=general17 colors=17 arm=2 ms=[16.768611999999997, 16.794338999999997, 16.791131, 16.758055000000002]
+COMPACT_STAGED_AB suite=suffix kind=general17 colors=17 arm=2 tiles_per_trial=4096 median_ms=16.780 exact_bytes=true
+COMPACT_STAGED_TRIALS suite=suffix kind=general17 colors=17 arm=3 ms=[17.169318999999998, 17.214012, 16.801289, 17.177691]
+COMPACT_STAGED_AB suite=suffix kind=general17 colors=17 arm=3 tiles_per_trial=4096 median_ms=17.174 exact_bytes=true
+COMPACT_STAGED_CHECKED suite=suffix kind=general17 colors=17 output_bytes=201326592
+COMPACT_STAGED_TRIALS suite=suffix kind=early32_4 colors=4 arm=0 ms=[65.973373, 65.319608, 53.682659, 53.477984]
+COMPACT_STAGED_AB suite=suffix kind=early32_4 colors=4 arm=0 tiles_per_trial=4096 median_ms=59.501 exact_bytes=true
+COMPACT_STAGED_TRIALS suite=suffix kind=early32_4 colors=4 arm=1 ms=[65.88121600000001, 65.618594, 53.989241, 52.730255]
+COMPACT_STAGED_AB suite=suffix kind=early32_4 colors=4 arm=1 tiles_per_trial=4096 median_ms=59.804 exact_bytes=true
+COMPACT_STAGED_TRIALS suite=suffix kind=early32_4 colors=4 arm=2 ms=[40.443476, 40.120605, 33.120954, 32.462414]
+COMPACT_STAGED_AB suite=suffix kind=early32_4 colors=4 arm=2 tiles_per_trial=4096 median_ms=36.621 exact_bytes=true
+COMPACT_STAGED_TRIALS suite=suffix kind=early32_4 colors=4 arm=3 ms=[40.859997, 40.522228, 33.295801, 32.48479]
+COMPACT_STAGED_AB suite=suffix kind=early32_4 colors=4 arm=3 tiles_per_trial=4096 median_ms=36.909 exact_bytes=true
+COMPACT_STAGED_CHECKED suite=suffix kind=early32_4 colors=4 output_bytes=17629184
+COMPACT_STAGED_TRIALS suite=suffix kind=early32_16 colors=16 arm=0 ms=[88.39916000000001, 90.302022, 88.38164499999999, 94.393614]
+COMPACT_STAGED_AB suite=suffix kind=early32_16 colors=16 arm=0 tiles_per_trial=4096 median_ms=89.351 exact_bytes=true
+COMPACT_STAGED_TRIALS suite=suffix kind=early32_16 colors=16 arm=1 ms=[88.34500100000001, 88.8357, 88.635666, 92.808525]
+COMPACT_STAGED_AB suite=suffix kind=early32_16 colors=16 arm=1 tiles_per_trial=4096 median_ms=88.736 exact_bytes=true
+COMPACT_STAGED_TRIALS suite=suffix kind=early32_16 colors=16 arm=2 ms=[52.987182000000004, 53.131759, 52.962351999999996, 55.08176]
+COMPACT_STAGED_AB suite=suffix kind=early32_16 colors=16 arm=2 tiles_per_trial=4096 median_ms=53.059 exact_bytes=true
+COMPACT_STAGED_TRIALS suite=suffix kind=early32_16 colors=16 arm=3 ms=[53.278259, 53.072611, 52.776705, 56.131909]
+COMPACT_STAGED_AB suite=suffix kind=early32_16 colors=16 arm=3 tiles_per_trial=4096 median_ms=53.175 exact_bytes=true
+COMPACT_STAGED_CHECKED suite=suffix kind=early32_16 colors=16 output_bytes=36765696
+COMPACT_STAGED_TRIALS suite=suffix kind=middle512_4 colors=4 arm=0 ms=[32.582439, 36.154506000000005, 38.840022000000005, 39.143836]
+COMPACT_STAGED_AB suite=suffix kind=middle512_4 colors=4 arm=0 tiles_per_trial=4096 median_ms=37.497 exact_bytes=true
+COMPACT_STAGED_TRIALS suite=suffix kind=middle512_4 colors=4 arm=1 ms=[32.130412, 35.914762, 38.658244, 38.606956999999994]
+COMPACT_STAGED_AB suite=suffix kind=middle512_4 colors=4 arm=1 tiles_per_trial=4096 median_ms=37.261 exact_bytes=true
+COMPACT_STAGED_TRIALS suite=suffix kind=middle512_4 colors=4 arm=2 ms=[21.378734, 24.240877, 25.704476, 25.710850999999998]
+COMPACT_STAGED_AB suite=suffix kind=middle512_4 colors=4 arm=2 tiles_per_trial=4096 median_ms=24.973 exact_bytes=true
+COMPACT_STAGED_TRIALS suite=suffix kind=middle512_4 colors=4 arm=3 ms=[21.381114999999998, 24.078502, 26.124710999999998, 25.743577]
+COMPACT_STAGED_AB suite=suffix kind=middle512_4 colors=4 arm=3 tiles_per_trial=4096 median_ms=24.911 exact_bytes=true
+COMPACT_STAGED_CHECKED suite=suffix kind=middle512_4 colors=4 output_bytes=17629184
+COMPACT_STAGED_TRIALS suite=suffix kind=middle512_16 colors=16 arm=0 ms=[61.374867, 61.746508999999996, 61.661457000000006, 61.735853]
+COMPACT_STAGED_AB suite=suffix kind=middle512_16 colors=16 arm=0 tiles_per_trial=4096 median_ms=61.699 exact_bytes=true
+COMPACT_STAGED_TRIALS suite=suffix kind=middle512_16 colors=16 arm=1 ms=[61.539086, 61.256693, 61.58788199999999, 61.263142]
+COMPACT_STAGED_AB suite=suffix kind=middle512_16 colors=16 arm=1 tiles_per_trial=4096 median_ms=61.401 exact_bytes=true
+COMPACT_STAGED_TRIALS suite=suffix kind=middle512_16 colors=16 arm=2 ms=[38.795875, 38.887588, 38.816739000000005, 39.139070999999994]
+COMPACT_STAGED_AB suite=suffix kind=middle512_16 colors=16 arm=2 tiles_per_trial=4096 median_ms=38.852 exact_bytes=true
+COMPACT_STAGED_TRIALS suite=suffix kind=middle512_16 colors=16 arm=3 ms=[39.388554, 39.075085, 39.113448000000005, 39.083074]
+COMPACT_STAGED_AB suite=suffix kind=middle512_16 colors=16 arm=3 tiles_per_trial=4096 median_ms=39.098 exact_bytes=true
+COMPACT_STAGED_CHECKED suite=suffix kind=middle512_16 colors=16 output_bytes=36765696
+COMPACT_STAGED_TRIALS suite=suffix kind=late896_16 colors=16 arm=0 ms=[21.944056, 22.150861000000003, 22.035901, 21.959955]
+COMPACT_STAGED_AB suite=suffix kind=late896_16 colors=16 arm=0 tiles_per_trial=4096 median_ms=21.998 exact_bytes=true
+COMPACT_STAGED_TRIALS suite=suffix kind=late896_16 colors=16 arm=1 ms=[21.947014, 21.960062, 21.937509000000002, 21.880112]
+COMPACT_STAGED_AB suite=suffix kind=late896_16 colors=16 arm=1 tiles_per_trial=4096 median_ms=21.942 exact_bytes=true
+COMPACT_STAGED_TRIALS suite=suffix kind=late896_16 colors=16 arm=2 ms=[17.136816999999997, 17.072761, 17.07092, 17.097438999999998]
+COMPACT_STAGED_AB suite=suffix kind=late896_16 colors=16 arm=2 tiles_per_trial=4096 median_ms=17.085 exact_bytes=true
+COMPACT_STAGED_TRIALS suite=suffix kind=late896_16 colors=16 arm=3 ms=[22.141624, 22.597057, 22.456428, 22.194873]
+COMPACT_STAGED_AB suite=suffix kind=late896_16 colors=16 arm=3 tiles_per_trial=4096 median_ms=22.326 exact_bytes=true
+COMPACT_STAGED_CHECKED suite=suffix kind=late896_16 colors=16 output_bytes=36765696
+COMPACT_STAGED_TRIALS suite=suffix kind=late1008_16 colors=16 arm=0 ms=[11.370603, 10.961527, 10.927067000000001, 10.938635]
+COMPACT_STAGED_AB suite=suffix kind=late1008_16 colors=16 arm=0 tiles_per_trial=4096 median_ms=10.950 exact_bytes=true
+COMPACT_STAGED_TRIALS suite=suffix kind=late1008_16 colors=16 arm=1 ms=[10.905134, 10.891513, 10.892307, 10.889946]
+COMPACT_STAGED_AB suite=suffix kind=late1008_16 colors=16 arm=1 tiles_per_trial=4096 median_ms=10.892 exact_bytes=true
+COMPACT_STAGED_TRIALS suite=suffix kind=late1008_16 colors=16 arm=2 ms=[11.094405, 11.0431, 11.418159000000001, 11.052785]
+COMPACT_STAGED_AB suite=suffix kind=late1008_16 colors=16 arm=2 tiles_per_trial=4096 median_ms=11.074 exact_bytes=true
+COMPACT_STAGED_TRIALS suite=suffix kind=late1008_16 colors=16 arm=3 ms=[11.173948, 11.163888, 11.173244, 11.134132]
+COMPACT_STAGED_AB suite=suffix kind=late1008_16 colors=16 arm=3 tiles_per_trial=4096 median_ms=11.169 exact_bytes=true
+COMPACT_STAGED_CHECKED suite=suffix kind=late1008_16 colors=16 output_bytes=36765696
+COMPACT_STAGED_TRIALS suite=suffix kind=early32_17 colors=17 arm=0 ms=[17.132664, 17.210629, 17.133755, 17.168775]
+COMPACT_STAGED_AB suite=suffix kind=early32_17 colors=17 arm=0 tiles_per_trial=4096 median_ms=17.151 exact_bytes=true
+COMPACT_STAGED_TRIALS suite=suffix kind=early32_17 colors=17 arm=1 ms=[17.321729, 17.249215, 17.353448, 17.157003]
+COMPACT_STAGED_AB suite=suffix kind=early32_17 colors=17 arm=1 tiles_per_trial=4096 median_ms=17.285 exact_bytes=true
+COMPACT_STAGED_TRIALS suite=suffix kind=early32_17 colors=17 arm=2 ms=[17.238638, 16.889739000000002, 17.245383, 16.884985]
+COMPACT_STAGED_AB suite=suffix kind=early32_17 colors=17 arm=2 tiles_per_trial=4096 median_ms=17.064 exact_bytes=true
+COMPACT_STAGED_TRIALS suite=suffix kind=early32_17 colors=17 arm=3 ms=[16.83671, 16.815490999999998, 16.794776000000002, 16.874713999999997]
+COMPACT_STAGED_AB suite=suffix kind=early32_17 colors=17 arm=3 tiles_per_trial=4096 median_ms=16.826 exact_bytes=true
+COMPACT_STAGED_CHECKED suite=suffix kind=early32_17 colors=17 output_bytes=201326592
+COMPACT_STAGED_TRIALS suite=suffix kind=runs colors=4 arm=0 ms=[39.79343, 40.097536000000005, 39.658334, 40.389509]
+COMPACT_STAGED_AB suite=suffix kind=runs colors=4 arm=0 tiles_per_trial=4096 median_ms=39.945 exact_bytes=true
+COMPACT_STAGED_TRIALS suite=suffix kind=runs colors=4 arm=1 ms=[39.626718999999994, 39.74619, 39.662507, 39.922821]
+COMPACT_STAGED_AB suite=suffix kind=runs colors=4 arm=1 tiles_per_trial=4096 median_ms=39.704 exact_bytes=true
+COMPACT_STAGED_TRIALS suite=suffix kind=runs colors=4 arm=2 ms=[44.55748, 44.378355, 44.499254, 44.415552]
+COMPACT_STAGED_AB suite=suffix kind=runs colors=4 arm=2 tiles_per_trial=4096 median_ms=44.457 exact_bytes=true
+COMPACT_STAGED_TRIALS suite=suffix kind=runs colors=4 arm=3 ms=[45.152823000000005, 44.45988, 44.77518, 44.444039]
+COMPACT_STAGED_AB suite=suffix kind=runs colors=4 arm=3 tiles_per_trial=4096 median_ms=44.618 exact_bytes=true
+COMPACT_STAGED_CHECKED suite=suffix kind=runs colors=4 output_bytes=3778560
+test media::compact::varied_qualification::staged_qualification::pack_qualification::multibit_qualification::multicolor_build_qualification::adaptive_build_qualification::dispatch_qualification::suffix_selection_qualification::compact_palette_suffix_tile_matrix ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 309 filtered out; finished in 6.97s
