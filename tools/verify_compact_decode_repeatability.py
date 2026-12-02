@@ -38,7 +38,7 @@ def payload_size(n, count):
     return 1 + 3 * count + (n * width + 7) // 8
 
 
-def evidence_lines(text):
+def evidence_lines(text, *, test_name="compact_multibit_decode_repeatability_matrix"):
     records = []
     completions = []
     saw_exit = False
@@ -46,7 +46,7 @@ def evidence_lines(text):
         line = line.strip()
         if line.startswith("test "):
             prefix, separator, tail = line.partition(" ... ")
-            if separator and prefix.endswith("::compact_multibit_decode_repeatability_matrix"):
+            if separator and prefix.endswith("::" + test_name):
                 line = tail
         if line.startswith("COMPACT_"):
             require(not completions, "records after completion")
@@ -99,34 +99,40 @@ def corpus(row):
     return row["checked_pixels"], row["checked_bytes"], row["fingerprint"]
 
 
+def summarize_timings(times, method_names):
+    """Descriptive paired statistics; retain every recorded trial."""
+    baselines = [(a + b) / 2 for a, b, _, _ in times]
+    spreads = [100 * abs(a - b) / baseline
+               for (a, b, _, _), baseline in zip(times, baselines)]
+    methods = {}
+    for arm, name in enumerate(method_names, start=2):
+        changes = [100 * (sample[arm] / baseline - 1)
+                   for sample, baseline in zip(times, baselines)]
+        methods[name] = {
+            "median_paired_change_percent": statistics.median(changes),
+            "min_change_percent": min(changes),
+            "max_change_percent": max(changes),
+            "faster_than_both_trials": sum(sample[arm] < min(sample[:2]) for sample in times),
+            "slower_than_both_trials": sum(sample[arm] > max(sample[:2]) for sample in times),
+            "median_ns_per_tile": statistics.median(sample[arm] / TILES for sample in times),
+        }
+    return {
+        "reference_median_abs_spread_percent": statistics.median(spreads),
+        "reference_max_abs_spread_percent": max(spreads),
+        "reference_median_ns_per_tile": statistics.median(baselines) / TILES,
+        "trial_totals_ns": times,
+        "methods": methods,
+    }
+
+
 def summarize(matrix):
     cases = {}
     for (n, count), row in matrix.items():
-        times = row["times"]
-        baselines = [(a + b) / 2 for a, b, _, _ in times]
-        spreads = [100 * abs(a - b) / baseline
-                   for (a, b, _, _), baseline in zip(times, baselines)]
-        methods = {}
-        for arm in (2, 3):
-            changes = [100 * (sample[arm] / baseline - 1)
-                       for sample, baseline in zip(times, baselines)]
-            methods[ARMS[arm]] = {
-                "median_paired_change_percent": statistics.median(changes),
-                "min_change_percent": min(changes),
-                "max_change_percent": max(changes),
-                "faster_than_both_trials": sum(sample[arm] < min(sample[:2]) for sample in times),
-                "slower_than_both_trials": sum(sample[arm] > max(sample[:2]) for sample in times),
-                "median_ns_per_tile": statistics.median(sample[arm] / TILES for sample in times),
-            }
         cases[f"{n}/{count}"] = {
             "fingerprint": row["fingerprint"],
             "checked_pixels": row["checked_pixels"],
             "checked_bytes": row["checked_bytes"],
-            "reference_median_abs_spread_percent": statistics.median(spreads),
-            "reference_max_abs_spread_percent": max(spreads),
-            "reference_median_ns_per_tile": statistics.median(baselines) / TILES,
-            "trial_totals_ns": times,
-            "methods": methods,
+            **summarize_timings(row["times"], ARMS[2:]),
         }
     return {
         "cases": len(matrix), "timing_samples": len(matrix) * TRIALS * len(ARMS),
@@ -135,7 +141,6 @@ def summarize(matrix):
         "checked_bytes": sum(row["checked_bytes"] for row in matrix.values()),
         "results": cases,
     }
-
 
 def qualify(*, linux=None, windows=None):
     inputs = {os: path for os, path in (("linux", linux), ("windows", windows))
