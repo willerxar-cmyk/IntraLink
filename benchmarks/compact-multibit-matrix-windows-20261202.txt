@@ -1,0 +1,177 @@
+
+running 1 test
+test media::compact::varied_qualification::staged_qualification::pack_qualification::multibit_qualification::compact_multibit_writer_balanced_ab ... COMPACT_PACK_TRIALS kind=varied colors=2 arm=0 ms=[0.46599999999999997, 0.4559, 0.4567, 0.4458]
+COMPACT_PACK_AB kind=varied colors=2 arm=0 tiles_per_trial=10240 median_ms=0.456 exact_bytes=true
+COMPACT_PACK_TRIALS kind=varied colors=2 arm=1 ms=[0.4597, 0.4627, 0.4577, 0.4445]
+COMPACT_PACK_AB kind=varied colors=2 arm=1 tiles_per_trial=10240 median_ms=0.459 exact_bytes=true
+COMPACT_PACK_TRIALS kind=varied colors=2 arm=2 ms=[0.5286, 0.4658, 0.4668, 0.4477]
+COMPACT_PACK_AB kind=varied colors=2 arm=2 tiles_per_trial=10240 median_ms=0.466 exact_bytes=true
+COMPACT_PACK_TRIALS kind=varied colors=2 arm=3 ms=[0.47169999999999995, 0.4647, 0.4629, 0.45]
+COMPACT_PACK_AB kind=varied colors=2 arm=3 tiles_per_trial=10240 median_ms=0.464 exact_bytes=true
+COMPACT_STAGED_TRIALS suite=multibit_shared_encoder kind=varied colors=2 arm=0 ms=[2.1349, 2.3722000000000003, 2.5927, 2.563]
+COMPACT_STAGED_AB suite=multibit_shared_encoder kind=varied colors=2 arm=0 tiles_per_trial=4096 median_ms=2.468 exact_bytes=true
+COMPACT_STAGED_TRIALS suite=multibit_shared_encoder kind=varied colors=2 arm=1 ms=[2.118, 2.3484000000000003, 2.5711000000000004, 2.6092]
+COMPACT_STAGED_AB suite=multibit_shared_encoder kind=varied colors=2 arm=1 tiles_per_trial=4096 median_ms=2.460 exact_bytes=true
+COMPACT_STAGED_TRIALS suite=multibit_shared_encoder kind=varied colors=2 arm=2 ms=[2.1641, 2.44, 2.6457, 2.6331]
+COMPACT_STAGED_AB suite=multibit_shared_encoder kind=varied colors=2 arm=2 tiles_per_trial=4096 median_ms=2.537 exact_bytes=true
+COMPACT_STAGED_TRIALS suite=multibit_shared_encoder kind=varied colors=2 arm=3 ms=[2.1656, 2.5326, 2.5985, 2.6214]
+COMPACT_STAGED_AB suite=multibit_shared_encoder kind=varied colors=2 arm=3 tiles_per_trial=4096 median_ms=2.566 exact_bytes=true
+COMPACT_STAGED_CHECKED suite=multibit_shared_encoder kind=varied colors=2 output_bytes=8716288
+COMPACT_PACK_TRIALS kind=varied colors=3 arm=0 ms=[6.958, 6.9416, 6.3943, 6.6632]
+COMPACT_PACK_AB kind=varied colors=3 arm=0 tiles_per_trial=10240 median_ms=6.802 exact_bytes=true
+COMPACT_PACK_TRIALS kind=varied colors=3 arm=1 ms=[7.0379, 6.7387999999999995, 6.4121999999999995, 6.7069]
+COMPACT_PACK_AB kind=varied colors=3 arm=1 tiles_per_trial=10240 median_ms=6.723 exact_bytes=true
+COMPACT_PACK_TRIALS kind=varied colors=3 arm=2 ms=[1.438, 1.4445000000000001, 1.3462999999999998, 1.3888]
+COMPACT_PACK_AB kind=varied colors=3 arm=2 tiles_per_trial=10240 median_ms=1.413 exact_bytes=true
+COMPACT_PACK_TRIALS kind=varied colors=3 arm=3 ms=[1.4374, 1.4369, 1.3289, 1.3647]
+COMPACT_PACK_AB kind=varied colors=3 arm=3 tiles_per_trial=10240 median_ms=1.401 exact_bytes=true
+COMPACT_STAGED_TRIALS suite=multibit_shared_encoder kind=varied colors=3 arm=0 ms=[33.300999999999995, 34.8337, 32.279799999999994, 32.3247]
+COMPACT_STAGED_AB suite=multibit_shared_encoder kind=varied colors=3 arm=0 tiles_per_trial=4096 median_ms=32.813 exact_bytes=true
+COMPACT_STAGED_TRIALS suite=multibit_shared_encoder kind=varied colors=3 arm=1 ms=[33.634499999999996, 34.4678, 32.3866, 33.0457]
+COMPACT_STAGED_AB suite=multibit_shared_encoder kind=varied colors=3 arm=1 tiles_per_trial=4096 median_ms=33.340 exact_bytes=true
+COMPACT_STAGED_TRIALS suite=multibit_shared_encoder kind=varied colors=3 arm=2 ms=[30.7849, 31.866100000000003, 30.301399999999997, 30.7341]
+COMPACT_STAGED_AB suite=multibit_shared_encoder kind=varied colors=3 arm=2 tiles_per_trial=4096 median_ms=30.760 exact_bytes=true
+COMPACT_STAGED_TRIALS suite=multibit_shared_encoder kind=varied colors=3 arm=3 ms=[30.7042, 32.6511, 30.213, 30.541999999999998]
+COMPACT_STAGED_AB suite=multibit_shared_encoder kind=varied colors=3 arm=3 tiles_per_trial=4096 median_ms=30.623 exact_bytes=true
+COMPACT_STAGED_CHECKED suite=multibit_shared_encoder kind=varied colors=3 output_bytes=17170432
+COMPACT_PACK_TRIALS kind=varied colors=4 arm=0 ms=[6.8887, 7.6513, 7.7691, 7.7719]
+COMPACT_PACK_AB kind=varied colors=4 arm=0 tiles_per_trial=10240 median_ms=7.710 exact_bytes=true
+COMPACT_PACK_TRIALS kind=varied colors=4 arm=1 ms=[6.8514, 7.8405000000000005, 7.9663, 7.757499999999999]
+COMPACT_PACK_AB kind=varied colors=4 arm=1 tiles_per_trial=10240 median_ms=7.799 exact_bytes=true
+COMPACT_PACK_TRIALS kind=varied colors=4 arm=2 ms=[1.4434, 1.6042999999999998, 1.6280999999999999, 1.6525]
+COMPACT_PACK_AB kind=varied colors=4 arm=2 tiles_per_trial=10240 median_ms=1.616 exact_bytes=true
+COMPACT_PACK_TRIALS kind=varied colors=4 arm=3 ms=[1.4122, 1.5372000000000001, 1.6025, 1.6002]
+COMPACT_PACK_AB kind=varied colors=4 arm=3 tiles_per_trial=10240 median_ms=1.569 exact_bytes=true
+COMPACT_STAGED_TRIALS suite=multibit_shared_encoder kind=varied colors=4 arm=0 ms=[37.6972, 36.7694, 35.319, 36.9906]
+COMPACT_STAGED_AB suite=multibit_shared_encoder kind=varied colors=4 arm=0 tiles_per_trial=4096 median_ms=36.880 exact_bytes=true
+COMPACT_STAGED_TRIALS suite=multibit_shared_encoder kind=varied colors=4 arm=1 ms=[37.61, 36.8049, 35.6978, 37.062999999999995]
+COMPACT_STAGED_AB suite=multibit_shared_encoder kind=varied colors=4 arm=1 tiles_per_trial=4096 median_ms=36.934 exact_bytes=true
+COMPACT_STAGED_TRIALS suite=multibit_shared_encoder kind=varied colors=4 arm=2 ms=[35.2067, 34.5165, 32.8969, 34.6275]
+COMPACT_STAGED_AB suite=multibit_shared_encoder kind=varied colors=4 arm=2 tiles_per_trial=4096 median_ms=34.572 exact_bytes=true
+COMPACT_STAGED_TRIALS suite=multibit_shared_encoder kind=varied colors=4 arm=3 ms=[35.251999999999995, 34.4077, 33.0076, 34.8462]
+COMPACT_STAGED_AB suite=multibit_shared_encoder kind=varied colors=4 arm=3 tiles_per_trial=4096 median_ms=34.627 exact_bytes=true
+COMPACT_STAGED_CHECKED suite=multibit_shared_encoder kind=varied colors=4 output_bytes=17367040
+COMPACT_PACK_TRIALS kind=varied colors=5 arm=0 ms=[10.030000000000001, 9.152000000000001, 8.8726, 10.2371]
+COMPACT_PACK_AB kind=varied colors=5 arm=0 tiles_per_trial=10240 median_ms=9.591 exact_bytes=true
+COMPACT_PACK_TRIALS kind=varied colors=5 arm=1 ms=[10.202599999999999, 9.197500000000002, 8.8914, 10.4117]
+COMPACT_PACK_AB kind=varied colors=5 arm=1 tiles_per_trial=10240 median_ms=9.700 exact_bytes=true
+COMPACT_PACK_TRIALS kind=varied colors=5 arm=2 ms=[0.7528, 0.6754, 0.6644, 0.7827]
+COMPACT_PACK_AB kind=varied colors=5 arm=2 tiles_per_trial=10240 median_ms=0.714 exact_bytes=true
+COMPACT_PACK_TRIALS kind=varied colors=5 arm=3 ms=[0.7602000000000001, 0.6830999999999999, 0.6211, 0.7554000000000001]
+COMPACT_PACK_AB kind=varied colors=5 arm=3 tiles_per_trial=10240 median_ms=0.719 exact_bytes=true
+COMPACT_STAGED_TRIALS suite=multibit_shared_encoder kind=varied colors=5 arm=0 ms=[42.5081, 41.490100000000005, 43.8958, 46.421200000000006]
+COMPACT_STAGED_AB suite=multibit_shared_encoder kind=varied colors=5 arm=0 tiles_per_trial=4096 median_ms=43.202 exact_bytes=true
+COMPACT_STAGED_TRIALS suite=multibit_shared_encoder kind=varied colors=5 arm=1 ms=[41.7905, 41.6438, 43.4653, 46.790600000000005]
+COMPACT_STAGED_AB suite=multibit_shared_encoder kind=varied colors=5 arm=1 tiles_per_trial=4096 median_ms=42.628 exact_bytes=true
+COMPACT_STAGED_TRIALS suite=multibit_shared_encoder kind=varied colors=5 arm=2 ms=[37.724399999999996, 38.754, 39.415400000000005, 41.4271]
+COMPACT_STAGED_AB suite=multibit_shared_encoder kind=varied colors=5 arm=2 tiles_per_trial=4096 median_ms=39.085 exact_bytes=true
+COMPACT_STAGED_TRIALS suite=multibit_shared_encoder kind=varied colors=5 arm=3 ms=[38.4159, 38.0614, 40.6479, 43.7425]
+COMPACT_STAGED_AB suite=multibit_shared_encoder kind=varied colors=5 arm=3 tiles_per_trial=4096 median_ms=39.532 exact_bytes=true
+COMPACT_STAGED_CHECKED suite=multibit_shared_encoder kind=varied colors=5 output_bytes=34078720
+COMPACT_PACK_TRIALS kind=varied colors=8 arm=0 ms=[9.369499999999999, 8.7312, 9.7123, 11.9629]
+COMPACT_PACK_AB kind=varied colors=8 arm=0 tiles_per_trial=10240 median_ms=9.541 exact_bytes=true
+COMPACT_PACK_TRIALS kind=varied colors=8 arm=1 ms=[9.325800000000001, 8.6322, 9.823699999999999, 11.0986]
+COMPACT_PACK_AB kind=varied colors=8 arm=1 tiles_per_trial=10240 median_ms=9.575 exact_bytes=true
+COMPACT_PACK_TRIALS kind=varied colors=8 arm=2 ms=[0.6759000000000001, 0.6259, 0.7146, 0.7986]
+COMPACT_PACK_AB kind=varied colors=8 arm=2 tiles_per_trial=10240 median_ms=0.695 exact_bytes=true
+COMPACT_PACK_TRIALS kind=varied colors=8 arm=3 ms=[0.6301, 0.5932, 0.6545, 0.7578]
+COMPACT_PACK_AB kind=varied colors=8 arm=3 tiles_per_trial=10240 median_ms=0.642 exact_bytes=true
+COMPACT_STAGED_TRIALS suite=multibit_shared_encoder kind=varied colors=8 arm=0 ms=[47.9625, 44.0365, 47.7758, 50.682199999999995]
+COMPACT_STAGED_AB suite=multibit_shared_encoder kind=varied colors=8 arm=0 tiles_per_trial=4096 median_ms=47.869 exact_bytes=true
+COMPACT_STAGED_TRIALS suite=multibit_shared_encoder kind=varied colors=8 arm=1 ms=[47.784600000000005, 44.281099999999995, 47.624100000000006, 49.4554]
+COMPACT_STAGED_AB suite=multibit_shared_encoder kind=varied colors=8 arm=1 tiles_per_trial=4096 median_ms=47.704 exact_bytes=true
+COMPACT_STAGED_TRIALS suite=multibit_shared_encoder kind=varied colors=8 arm=2 ms=[43.695499999999996, 40.686, 43.8152, 45.6355]
+COMPACT_STAGED_AB suite=multibit_shared_encoder kind=varied colors=8 arm=2 tiles_per_trial=4096 median_ms=43.755 exact_bytes=true
+COMPACT_STAGED_TRIALS suite=multibit_shared_encoder kind=varied colors=8 arm=3 ms=[44.247099999999996, 40.658899999999996, 44.2688, 46.1625]
+COMPACT_STAGED_AB suite=multibit_shared_encoder kind=varied colors=8 arm=3 tiles_per_trial=4096 median_ms=44.258 exact_bytes=true
+COMPACT_STAGED_CHECKED suite=multibit_shared_encoder kind=varied colors=8 output_bytes=34668544
+COMPACT_PACK_TRIALS kind=varied colors=9 arm=0 ms=[13.6747, 9.913, 10.4583, 10.331999999999999]
+COMPACT_PACK_AB kind=varied colors=9 arm=0 tiles_per_trial=10240 median_ms=10.395 exact_bytes=true
+COMPACT_PACK_TRIALS kind=varied colors=9 arm=1 ms=[13.5625, 9.9087, 10.5124, 10.3273]
+COMPACT_PACK_AB kind=varied colors=9 arm=1 tiles_per_trial=10240 median_ms=10.420 exact_bytes=true
+COMPACT_PACK_TRIALS kind=varied colors=9 arm=2 ms=[0.9197, 0.6951, 0.7846, 0.748]
+COMPACT_PACK_AB kind=varied colors=9 arm=2 tiles_per_trial=10240 median_ms=0.766 exact_bytes=true
+COMPACT_PACK_TRIALS kind=varied colors=9 arm=3 ms=[0.9438, 0.6521, 0.6957000000000001, 0.7123]
+COMPACT_PACK_AB kind=varied colors=9 arm=3 tiles_per_trial=10240 median_ms=0.704 exact_bytes=true
+COMPACT_STAGED_TRIALS suite=multibit_shared_encoder kind=varied colors=9 arm=0 ms=[64.1926, 64.1432, 55.5836, 61.1976]
+COMPACT_STAGED_AB suite=multibit_shared_encoder kind=varied colors=9 arm=0 tiles_per_trial=4096 median_ms=62.670 exact_bytes=true
+COMPACT_STAGED_TRIALS suite=multibit_shared_encoder kind=varied colors=9 arm=1 ms=[61.3168, 63.8804, 55.5468, 60.0308]
+COMPACT_STAGED_AB suite=multibit_shared_encoder kind=varied colors=9 arm=1 tiles_per_trial=4096 median_ms=60.674 exact_bytes=true
+COMPACT_STAGED_TRIALS suite=multibit_shared_encoder kind=varied colors=9 arm=2 ms=[55.1973, 56.9732, 51.7566, 55.635999999999996]
+COMPACT_STAGED_AB suite=multibit_shared_encoder kind=varied colors=9 arm=2 tiles_per_trial=4096 median_ms=55.417 exact_bytes=true
+COMPACT_STAGED_TRIALS suite=multibit_shared_encoder kind=varied colors=9 arm=3 ms=[55.9409, 56.711, 51.333499999999994, 56.3998]
+COMPACT_STAGED_AB suite=multibit_shared_encoder kind=varied colors=9 arm=3 tiles_per_trial=4096 median_ms=56.170 exact_bytes=true
+COMPACT_STAGED_CHECKED suite=multibit_shared_encoder kind=varied colors=9 output_bytes=34865152
+COMPACT_PACK_TRIALS kind=varied colors=16 arm=0 ms=[14.376999999999999, 12.298, 10.94, 11.3622]
+COMPACT_PACK_AB kind=varied colors=16 arm=0 tiles_per_trial=10240 median_ms=11.830 exact_bytes=true
+COMPACT_PACK_TRIALS kind=varied colors=16 arm=1 ms=[14.3452, 12.2691, 10.9743, 11.3506]
+COMPACT_PACK_AB kind=varied colors=16 arm=1 tiles_per_trial=10240 median_ms=11.810 exact_bytes=true
+COMPACT_PACK_TRIALS kind=varied colors=16 arm=2 ms=[1.1173000000000002, 0.959, 0.8166, 0.8535]
+COMPACT_PACK_AB kind=varied colors=16 arm=2 tiles_per_trial=10240 median_ms=0.906 exact_bytes=true
+COMPACT_PACK_TRIALS kind=varied colors=16 arm=3 ms=[1.1102, 0.9382, 0.8139, 0.8419]
+COMPACT_PACK_AB kind=varied colors=16 arm=3 tiles_per_trial=10240 median_ms=0.890 exact_bytes=true
+COMPACT_STAGED_TRIALS suite=multibit_shared_encoder kind=varied colors=16 arm=0 ms=[72.23880000000001, 73.1778, 79.001, 75.6675]
+COMPACT_STAGED_AB suite=multibit_shared_encoder kind=varied colors=16 arm=0 tiles_per_trial=4096 median_ms=74.423 exact_bytes=true
+COMPACT_STAGED_TRIALS suite=multibit_shared_encoder kind=varied colors=16 arm=1 ms=[73.5441, 74.1329, 78.02040000000001, 76.1828]
+COMPACT_STAGED_AB suite=multibit_shared_encoder kind=varied colors=16 arm=1 tiles_per_trial=4096 median_ms=75.158 exact_bytes=true
+COMPACT_STAGED_TRIALS suite=multibit_shared_encoder kind=varied colors=16 arm=2 ms=[68.1438, 67.34, 71.3698, 70.80799999999999]
+COMPACT_STAGED_AB suite=multibit_shared_encoder kind=varied colors=16 arm=2 tiles_per_trial=4096 median_ms=69.476 exact_bytes=true
+COMPACT_STAGED_TRIALS suite=multibit_shared_encoder kind=varied colors=16 arm=3 ms=[68.882, 68.41279999999999, 72.1704, 71.6726]
+COMPACT_STAGED_AB suite=multibit_shared_encoder kind=varied colors=16 arm=3 tiles_per_trial=4096 median_ms=70.277 exact_bytes=true
+COMPACT_STAGED_CHECKED suite=multibit_shared_encoder kind=varied colors=16 output_bytes=36241408
+COMPACT_STAGED_TRIALS suite=multibit_shared_encoder kind=varied colors=17 arm=0 ms=[10.580300000000001, 11.7798, 10.0938, 9.597100000000001]
+COMPACT_STAGED_AB suite=multibit_shared_encoder kind=varied colors=17 arm=0 tiles_per_trial=4096 median_ms=10.337 exact_bytes=true
+COMPACT_STAGED_TRIALS suite=multibit_shared_encoder kind=varied colors=17 arm=1 ms=[10.6359, 11.5573, 10.0131, 9.6146]
+COMPACT_STAGED_AB suite=multibit_shared_encoder kind=varied colors=17 arm=1 tiles_per_trial=4096 median_ms=10.325 exact_bytes=true
+COMPACT_STAGED_TRIALS suite=multibit_shared_encoder kind=varied colors=17 arm=2 ms=[10.8611, 11.952499999999999, 10.0724, 9.3844]
+COMPACT_STAGED_AB suite=multibit_shared_encoder kind=varied colors=17 arm=2 tiles_per_trial=4096 median_ms=10.467 exact_bytes=true
+COMPACT_STAGED_TRIALS suite=multibit_shared_encoder kind=varied colors=17 arm=3 ms=[10.4971, 11.6291, 10.0695, 9.4061]
+COMPACT_STAGED_AB suite=multibit_shared_encoder kind=varied colors=17 arm=3 tiles_per_trial=4096 median_ms=10.283 exact_bytes=true
+COMPACT_STAGED_CHECKED suite=multibit_shared_encoder kind=varied colors=17 output_bytes=198168576
+COMPACT_STAGED_TRIALS suite=multibit_shared_encoder kind=runs colors=4 arm=0 ms=[4.0548, 3.8707, 6.1866, 4.2724]
+COMPACT_STAGED_AB suite=multibit_shared_encoder kind=runs colors=4 arm=0 tiles_per_trial=4096 median_ms=4.164 exact_bytes=true
+COMPACT_STAGED_TRIALS suite=multibit_shared_encoder kind=runs colors=4 arm=1 ms=[4.0267, 3.9842999999999997, 6.4902, 4.21]
+COMPACT_STAGED_AB suite=multibit_shared_encoder kind=runs colors=4 arm=1 tiles_per_trial=4096 median_ms=4.118 exact_bytes=true
+COMPACT_STAGED_TRIALS suite=multibit_shared_encoder kind=runs colors=4 arm=2 ms=[4.1084, 3.8926, 6.4734, 4.205]
+COMPACT_STAGED_AB suite=multibit_shared_encoder kind=runs colors=4 arm=2 tiles_per_trial=4096 median_ms=4.157 exact_bytes=true
+COMPACT_STAGED_TRIALS suite=multibit_shared_encoder kind=runs colors=4 arm=3 ms=[4.0958000000000006, 3.8938, 6.277200000000001, 4.2144]
+COMPACT_STAGED_AB suite=multibit_shared_encoder kind=runs colors=4 arm=3 tiles_per_trial=4096 median_ms=4.155 exact_bytes=true
+COMPACT_STAGED_CHECKED suite=multibit_shared_encoder kind=runs colors=4 output_bytes=1163264
+COMPACT_STAGED_TRIALS suite=multibit_shared_encoder kind=mixed colors=257 arm=0 ms=[4.043, 6.7986, 4.071, 3.5423999999999998]
+COMPACT_STAGED_AB suite=multibit_shared_encoder kind=mixed colors=257 arm=0 tiles_per_trial=4096 median_ms=4.057 exact_bytes=true
+COMPACT_STAGED_TRIALS suite=multibit_shared_encoder kind=mixed colors=257 arm=1 ms=[4.0996, 6.866, 4.0517, 3.5974000000000004]
+COMPACT_STAGED_AB suite=multibit_shared_encoder kind=mixed colors=257 arm=1 tiles_per_trial=4096 median_ms=4.076 exact_bytes=true
+COMPACT_STAGED_TRIALS suite=multibit_shared_encoder kind=mixed colors=257 arm=2 ms=[4.1836, 6.8964, 4.1015, 3.6168]
+COMPACT_STAGED_AB suite=multibit_shared_encoder kind=mixed colors=257 arm=2 tiles_per_trial=4096 median_ms=4.143 exact_bytes=true
+COMPACT_STAGED_TRIALS suite=multibit_shared_encoder kind=mixed colors=257 arm=3 ms=[3.9926, 6.7936000000000005, 4.0805, 3.6077000000000004]
+COMPACT_STAGED_AB suite=multibit_shared_encoder kind=mixed colors=257 arm=3 tiles_per_trial=4096 median_ms=4.037 exact_bytes=true
+COMPACT_STAGED_CHECKED suite=multibit_shared_encoder kind=mixed colors=257 output_bytes=52302848
+COMPACT_STAGED_TRIALS suite=multibit_shared_encoder kind=late colors=16 arm=0 ms=[13.9185, 16.357400000000002, 19.889899999999997, 20.098100000000002]
+COMPACT_STAGED_AB suite=multibit_shared_encoder kind=late colors=16 arm=0 tiles_per_trial=4096 median_ms=18.124 exact_bytes=true
+COMPACT_STAGED_TRIALS suite=multibit_shared_encoder kind=late colors=16 arm=1 ms=[13.838, 16.232799999999997, 19.0757, 19.6558]
+COMPACT_STAGED_AB suite=multibit_shared_encoder kind=late colors=16 arm=1 tiles_per_trial=4096 median_ms=17.654 exact_bytes=true
+COMPACT_STAGED_TRIALS suite=multibit_shared_encoder kind=late colors=16 arm=2 ms=[9.912799999999999, 11.465, 12.9301, 13.418899999999999]
+COMPACT_STAGED_AB suite=multibit_shared_encoder kind=late colors=16 arm=2 tiles_per_trial=4096 median_ms=12.198 exact_bytes=true
+COMPACT_STAGED_TRIALS suite=multibit_shared_encoder kind=late colors=16 arm=3 ms=[9.953999999999999, 11.104899999999999, 12.969, 13.198]
+COMPACT_STAGED_AB suite=multibit_shared_encoder kind=late colors=16 arm=3 tiles_per_trial=4096 median_ms=12.037 exact_bytes=true
+COMPACT_STAGED_CHECKED suite=multibit_shared_encoder kind=late colors=16 output_bytes=36241408
+COMPACT_PACK_TRIALS kind=small colors=4 arm=0 ms=[0.8607, 0.8804000000000001, 0.5308, 0.5015]
+COMPACT_PACK_AB kind=small colors=4 arm=0 tiles_per_trial=10240 median_ms=0.696 exact_bytes=true
+COMPACT_PACK_TRIALS kind=small colors=4 arm=1 ms=[0.8284, 0.8542, 0.5075999999999999, 0.5256]
+COMPACT_PACK_AB kind=small colors=4 arm=1 tiles_per_trial=10240 median_ms=0.677 exact_bytes=true
+COMPACT_PACK_TRIALS kind=small colors=4 arm=2 ms=[0.8581, 0.8675, 0.5532, 0.5427000000000001]
+COMPACT_PACK_AB kind=small colors=4 arm=2 tiles_per_trial=10240 median_ms=0.706 exact_bytes=true
+COMPACT_PACK_TRIALS kind=small colors=4 arm=3 ms=[0.8579, 0.9383, 0.5273, 0.5146999999999999]
+COMPACT_PACK_AB kind=small colors=4 arm=3 tiles_per_trial=10240 median_ms=0.693 exact_bytes=true
+COMPACT_STAGED_TRIALS suite=multibit_shared_encoder kind=small colors=4 arm=0 ms=[1.5378, 1.47, 1.5805, 1.5102]
+COMPACT_STAGED_AB suite=multibit_shared_encoder kind=small colors=4 arm=0 tiles_per_trial=4096 median_ms=1.524 exact_bytes=true
+COMPACT_STAGED_TRIALS suite=multibit_shared_encoder kind=small colors=4 arm=1 ms=[1.4231, 1.4076, 1.4287, 1.3943]
+COMPACT_STAGED_AB suite=multibit_shared_encoder kind=small colors=4 arm=1 tiles_per_trial=4096 median_ms=1.415 exact_bytes=true
+COMPACT_STAGED_TRIALS suite=multibit_shared_encoder kind=small colors=4 arm=2 ms=[1.7474999999999998, 1.6951, 1.5405, 1.6096000000000001]
+COMPACT_STAGED_AB suite=multibit_shared_encoder kind=small colors=4 arm=2 tiles_per_trial=4096 median_ms=1.652 exact_bytes=true
+COMPACT_STAGED_TRIALS suite=multibit_shared_encoder kind=small colors=4 arm=3 ms=[1.5575999999999999, 1.5975, 1.5109, 1.5163]
+COMPACT_STAGED_AB suite=multibit_shared_encoder kind=small colors=4 arm=3 tiles_per_trial=4096 median_ms=1.537 exact_bytes=true
+COMPACT_STAGED_CHECKED suite=multibit_shared_encoder kind=small colors=4 output_bytes=1493504
+ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 292 filtered out; finished in 5.81s

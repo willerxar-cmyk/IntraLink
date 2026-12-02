@@ -259,3 +259,6 @@ fn compact_multibit_writer_balanced_ab() {
         );
     }
 }
+
+#[path = "compact_multibit_image_qualification.rs"]
+mod image_qualification;
