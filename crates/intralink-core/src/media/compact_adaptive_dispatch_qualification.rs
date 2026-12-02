@@ -4,7 +4,7 @@ use super::*;
 // Keep the selection logic identical to the shared reference, but allow the
 // builder call to be specialized at compile time. No protocol/runtime edits.
 #[inline(never)]
-fn static_encode(
+fn static_encode_impl<const STRATEGY: u8>(
     rgb: &[u8],
     out: &mut Vec<u8>,
     budget: usize,
@@ -30,10 +30,16 @@ fn static_encode(
     }
     // Stop counting runs as soon as they cannot beat the best candidate.
     // In particular, alternating text pixels need not be scanned twice.
-    let proven = palette
-        .as_ref()
-        .filter(|p| p.count == 2 && p.pixels >= 256)
-        .and_then(|p| qualification_binary_run_cutoff(&p.indices[..p.pixels], size, budget));
+    let proven = palette.as_ref().filter(|p| p.pixels >= 256).and_then(|p| {
+        let indices = &p.indices[..p.pixels];
+        if p.count == 2 {
+            qualification_binary_run_cutoff(indices, size, budget)
+        } else if STRATEGY != 0 {
+            multicolor_cutoff_qualification::prove::<STRATEGY>(indices, size, budget)
+        } else {
+            None
+        }
+    });
     let runs = proven.unwrap_or_else(|| {
         let mut runs = 0usize;
         for_runs(rgb, |_, _| {
@@ -64,6 +70,15 @@ fn static_encode(
         _ => out.extend_from_slice(rgb),
     }
     Some(mode)
+}
+
+fn static_encode(
+    rgb: &[u8],
+    out: &mut Vec<u8>,
+    budget: usize,
+    build: impl Fn(&[u8]) -> Option<Palette>,
+) -> Option<u8> {
+    static_encode_impl::<0>(rgb, out, budget, build)
 }
 
 #[inline(never)]
@@ -226,3 +241,6 @@ fn compact_adaptive_dispatch_size_matrix() {
 
 #[path = "compact_palette_rejection_qualification.rs"]
 mod rejection_qualification;
+
+#[path = "compact_multicolor_cutoff_qualification.rs"]
+mod multicolor_cutoff_qualification;

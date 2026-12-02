@@ -307,4 +307,4 @@ fn compact_multibit_generated_image_matrix() {
 #[path = "compact_local_roundtrip_qualification.rs"]
 mod local_roundtrip;
 
-pub(super) use local_roundtrip::compare_local_roundtrip;
+pub(super) use local_roundtrip::{compare_incremental_local_roundtrip, compare_local_roundtrip};

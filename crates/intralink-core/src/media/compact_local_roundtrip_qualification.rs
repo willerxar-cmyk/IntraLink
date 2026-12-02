@@ -21,9 +21,9 @@ fn measured_palette_alternative(mode: u8, data: &[u8], output: &mut [u32]) {
     }
 }
 
-// The same validated reconstruction, scratch storage and row copy are used
-// in every arm. Compare the reconstructed raster outside the measured phase.
-fn reconstruct(
+// Both variants validate before expanding each independently generated tile.
+// Only the RAW path changes; compressed paths keep the same scratch copy.
+fn reconstruct<const DIRECT_RAW: bool>(
     image: &LocalImage,
     output: &[TileResult],
     canvas: &mut [u32],
@@ -37,6 +37,16 @@ fn reconstruct(
         let target = &mut scratch[..tile.width * tile.height];
         if mode == RAW {
             assert_eq!(data.len(), target.len() * 3);
+            if DIRECT_RAW {
+                for (row, src) in data.chunks_exact(tile.width * 3).enumerate() {
+                    let start = (tile.y + row) * image.width + tile.x;
+                    let dst = &mut canvas[start..start + tile.width];
+                    for (pixel, bytes) in dst.iter_mut().zip(src.chunks_exact(3)) {
+                        *pixel = rgb32(bytes);
+                    }
+                }
+                continue;
+            }
             for (pixel, bytes) in target.iter_mut().zip(data.chunks_exact(3)) {
                 *pixel = rgb32(bytes);
             }
@@ -75,11 +85,48 @@ pub(in super::super) fn compare_local_roundtrip(
     encoders: [Encoder; 4],
     trials: usize,
 ) {
-    let methods: [LocalDecoder; 4] = [
-        reference,
-        reference,
-        reference,
-        measured_palette_alternative,
+    compare_roundtrip(width, height, pattern, encoders, trials, false);
+}
+
+pub(in super::super) fn compare_incremental_local_roundtrip(
+    width: usize,
+    height: usize,
+    pattern: Pattern,
+    encoders: [Encoder; 4],
+    trials: usize,
+) {
+    compare_roundtrip(width, height, pattern, encoders, trials, true);
+}
+
+type LocalReconstructor = fn(&LocalImage, &[TileResult], &mut [u32], LocalDecoder);
+
+fn compare_roundtrip(
+    width: usize,
+    height: usize,
+    pattern: Pattern,
+    encoders: [Encoder; 4],
+    trials: usize,
+    incremental: bool,
+) {
+    let methods: [LocalDecoder; 4] = if incremental {
+        [measured_palette_alternative; 4]
+    } else {
+        [
+            reference,
+            reference,
+            reference,
+            measured_palette_alternative,
+        ]
+    };
+    let reconstructors: [LocalReconstructor; 4] = [
+        reconstruct::<false>,
+        reconstruct::<false>,
+        reconstruct::<false>,
+        if incremental {
+            reconstruct::<true>
+        } else {
+            reconstruct::<false>
+        },
     ];
     let label = match pattern {
         Pattern::Colors(n) => format!("Colors{n}"),
@@ -118,7 +165,7 @@ pub(in super::super) fn compare_local_roundtrip(
                 let clock = Instant::now();
                 encode_image(black_box(&image), black_box(&mut actual), encoder);
                 let after_encode = clock.elapsed();
-                reconstruct(
+                black_box(reconstructors[arm])(
                     black_box(&image),
                     black_box(&actual),
                     black_box(&mut guarded[1..1 + width * height]),

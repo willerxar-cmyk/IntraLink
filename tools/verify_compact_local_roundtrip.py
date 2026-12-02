@@ -42,12 +42,16 @@ def case_key(groups):
 
 
 def parse_matrix(text):
-    records = evidence_lines(text, test_name="compact_generated_local_roundtrip_matrix")
-    require(len(records) == len(CASES) * (PER_ARM * len(ARMS) + 1),
+    return _parse_matrix(text, CASES, "compact_generated_local_roundtrip_matrix")
+
+
+def _parse_matrix(text, cases, test_name):
+    records = evidence_lines(text, test_name=test_name)
+    require(len(records) == len(cases) * (PER_ARM * len(ARMS) + 1),
             "incomplete or duplicate roundtrip records")
     cursor = iter(records)
     matrix = {}
-    for case in CASES:
+    for case in cases:
         name = label(case)
         samples = []
         for trial in range(TRIALS):
