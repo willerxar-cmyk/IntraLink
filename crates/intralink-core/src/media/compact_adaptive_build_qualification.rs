@@ -250,3 +250,6 @@ fn compact_adaptive_palette_balanced_ab() {
         compare("adaptive_shared_encoder", kind, count, &tiles, 64, ENCODERS);
     }
 }
+
+#[path = "compact_adaptive_dispatch_qualification.rs"]
+mod dispatch_qualification;
