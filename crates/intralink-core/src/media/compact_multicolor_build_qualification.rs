@@ -373,3 +373,6 @@ fn compact_multicolor_builder_balanced_ab() {
         );
     }
 }
+
+#[path = "compact_adaptive_build_qualification.rs"]
+mod adaptive_build_qualification;

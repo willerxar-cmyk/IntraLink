@@ -1,0 +1,330 @@
+
+running 1 test
+test media::compact::varied_qualification::staged_qualification::pack_qualification::multibit_qualification::multicolor_build_qualification::adaptive_build_qualification::compact_adaptive_palette_balanced_ab ... COMPACT_ADAPTIVE_ROUTE kind=varied colors=2 tiles=128 broad=1 restricted=0
+COMPACT_ADAPTIVE_TRIALS kind=varied colors=2 arm=0 ms=[6.445347, 6.378277, 6.367666, 6.336291]
+COMPACT_ADAPTIVE_BUILD kind=varied colors=2 arm=0 tiles_per_trial=4096 median_ms=6.373
+COMPACT_ADAPTIVE_TRIALS kind=varied colors=2 arm=1 ms=[6.409272, 6.449448, 6.335829, 6.296879]
+COMPACT_ADAPTIVE_BUILD kind=varied colors=2 arm=1 tiles_per_trial=4096 median_ms=6.373
+COMPACT_ADAPTIVE_TRIALS kind=varied colors=2 arm=2 ms=[6.506282000000001, 6.515859, 6.434783, 6.431467]
+COMPACT_ADAPTIVE_BUILD kind=varied colors=2 arm=2 tiles_per_trial=4096 median_ms=6.471
+COMPACT_ADAPTIVE_TRIALS kind=varied colors=2 arm=3 ms=[6.526892, 6.579117, 6.486136, 6.462512]
+COMPACT_ADAPTIVE_BUILD kind=varied colors=2 arm=3 tiles_per_trial=4096 median_ms=6.507
+COMPACT_ADAPTIVE_CHECK kind=varied colors=2 pixels=66056192 exact_palette=true
+COMPACT_STAGED_TRIALS suite=adaptive_shared_encoder kind=varied colors=2 arm=0 ms=[7.527302, 7.151281, 7.115606, 7.064864]
+COMPACT_STAGED_AB suite=adaptive_shared_encoder kind=varied colors=2 arm=0 tiles_per_trial=4096 median_ms=7.133 exact_bytes=true
+COMPACT_STAGED_TRIALS suite=adaptive_shared_encoder kind=varied colors=2 arm=1 ms=[7.0356689999999995, 7.0741249999999996, 7.051625, 7.048844]
+COMPACT_STAGED_AB suite=adaptive_shared_encoder kind=varied colors=2 arm=1 tiles_per_trial=4096 median_ms=7.050 exact_bytes=true
+COMPACT_STAGED_TRIALS suite=adaptive_shared_encoder kind=varied colors=2 arm=2 ms=[7.267956, 7.262325, 7.2139120000000005, 7.204263]
+COMPACT_STAGED_AB suite=adaptive_shared_encoder kind=varied colors=2 arm=2 tiles_per_trial=4096 median_ms=7.238 exact_bytes=true
+COMPACT_STAGED_TRIALS suite=adaptive_shared_encoder kind=varied colors=2 arm=3 ms=[7.231121, 7.288634, 7.190052, 7.189527]
+COMPACT_STAGED_AB suite=adaptive_shared_encoder kind=varied colors=2 arm=3 tiles_per_trial=4096 median_ms=7.211 exact_bytes=true
+COMPACT_STAGED_CHECKED suite=adaptive_shared_encoder kind=varied colors=2 output_bytes=8716288
+COMPACT_ADAPTIVE_ROUTE kind=varied colors=3 tiles=128 broad=128 restricted=128
+COMPACT_ADAPTIVE_TRIALS kind=varied colors=3 arm=0 ms=[58.382346, 53.871829000000005, 46.79439, 46.461938]
+COMPACT_ADAPTIVE_BUILD kind=varied colors=3 arm=0 tiles_per_trial=4096 median_ms=50.333
+COMPACT_ADAPTIVE_TRIALS kind=varied colors=3 arm=1 ms=[58.342973, 54.090243, 46.256312, 46.484821000000004]
+COMPACT_ADAPTIVE_BUILD kind=varied colors=3 arm=1 tiles_per_trial=4096 median_ms=50.288
+COMPACT_ADAPTIVE_TRIALS kind=varied colors=3 arm=2 ms=[34.919932, 32.482617999999995, 27.897644999999997, 27.935874]
+COMPACT_ADAPTIVE_BUILD kind=varied colors=3 arm=2 tiles_per_trial=4096 median_ms=30.209
+COMPACT_ADAPTIVE_TRIALS kind=varied colors=3 arm=3 ms=[34.886642, 32.377086, 28.281451, 28.359665]
+COMPACT_ADAPTIVE_BUILD kind=varied colors=3 arm=3 tiles_per_trial=4096 median_ms=30.368
+COMPACT_ADAPTIVE_CHECK kind=varied colors=3 pixels=66056192 exact_palette=true
+COMPACT_STAGED_TRIALS suite=adaptive_shared_encoder kind=varied colors=3 arm=0 ms=[50.075207, 50.009619, 50.088138, 50.088458]
+COMPACT_STAGED_AB suite=adaptive_shared_encoder kind=varied colors=3 arm=0 tiles_per_trial=4096 median_ms=50.082 exact_bytes=true
+COMPACT_STAGED_TRIALS suite=adaptive_shared_encoder kind=varied colors=3 arm=1 ms=[50.552765, 50.426602, 50.666186, 50.296963]
+COMPACT_STAGED_AB suite=adaptive_shared_encoder kind=varied colors=3 arm=1 tiles_per_trial=4096 median_ms=50.490 exact_bytes=true
+COMPACT_STAGED_TRIALS suite=adaptive_shared_encoder kind=varied colors=3 arm=2 ms=[31.637064, 31.574357999999997, 31.498430000000003, 31.652050000000003]
+COMPACT_STAGED_AB suite=adaptive_shared_encoder kind=varied colors=3 arm=2 tiles_per_trial=4096 median_ms=31.606 exact_bytes=true
+COMPACT_STAGED_TRIALS suite=adaptive_shared_encoder kind=varied colors=3 arm=3 ms=[31.612023000000004, 31.620963000000003, 31.595881, 31.533851000000002]
+COMPACT_STAGED_AB suite=adaptive_shared_encoder kind=varied colors=3 arm=3 tiles_per_trial=4096 median_ms=31.604 exact_bytes=true
+COMPACT_STAGED_CHECKED suite=adaptive_shared_encoder kind=varied colors=3 output_bytes=17170432
+COMPACT_ADAPTIVE_ROUTE kind=varied colors=4 tiles=128 broad=128 restricted=128
+COMPACT_ADAPTIVE_TRIALS kind=varied colors=4 arm=0 ms=[52.689403000000006, 53.133619, 52.365415, 52.587815000000006]
+COMPACT_ADAPTIVE_BUILD kind=varied colors=4 arm=0 tiles_per_trial=4096 median_ms=52.639
+COMPACT_ADAPTIVE_TRIALS kind=varied colors=4 arm=1 ms=[52.261013000000005, 52.321335, 52.437335000000004, 52.384469]
+COMPACT_ADAPTIVE_BUILD kind=varied colors=4 arm=1 tiles_per_trial=4096 median_ms=52.353
+COMPACT_ADAPTIVE_TRIALS kind=varied colors=4 arm=2 ms=[29.023756000000002, 29.000870000000003, 29.016154999999998, 29.092450999999997]
+COMPACT_ADAPTIVE_BUILD kind=varied colors=4 arm=2 tiles_per_trial=4096 median_ms=29.020
+COMPACT_ADAPTIVE_TRIALS kind=varied colors=4 arm=3 ms=[28.951083999999998, 29.038561, 29.295271, 29.218579000000002]
+COMPACT_ADAPTIVE_BUILD kind=varied colors=4 arm=3 tiles_per_trial=4096 median_ms=29.129
+COMPACT_ADAPTIVE_CHECK kind=varied colors=4 pixels=66056192 exact_palette=true
+COMPACT_STAGED_TRIALS suite=adaptive_shared_encoder kind=varied colors=4 arm=0 ms=[55.892095000000005, 55.433868, 55.436201, 56.385779]
+COMPACT_STAGED_AB suite=adaptive_shared_encoder kind=varied colors=4 arm=0 tiles_per_trial=4096 median_ms=55.664 exact_bytes=true
+COMPACT_STAGED_TRIALS suite=adaptive_shared_encoder kind=varied colors=4 arm=1 ms=[55.339021, 55.545137000000004, 55.896762, 56.38104]
+COMPACT_STAGED_AB suite=adaptive_shared_encoder kind=varied colors=4 arm=1 tiles_per_trial=4096 median_ms=55.721 exact_bytes=true
+COMPACT_STAGED_TRIALS suite=adaptive_shared_encoder kind=varied colors=4 arm=2 ms=[32.471986, 32.087814, 32.612575, 32.40755]
+COMPACT_STAGED_AB suite=adaptive_shared_encoder kind=varied colors=4 arm=2 tiles_per_trial=4096 median_ms=32.440 exact_bytes=true
+COMPACT_STAGED_TRIALS suite=adaptive_shared_encoder kind=varied colors=4 arm=3 ms=[32.066762999999995, 32.598688, 32.03235, 32.829614]
+COMPACT_STAGED_AB suite=adaptive_shared_encoder kind=varied colors=4 arm=3 tiles_per_trial=4096 median_ms=32.333 exact_bytes=true
+COMPACT_STAGED_CHECKED suite=adaptive_shared_encoder kind=varied colors=4 output_bytes=17367040
+COMPACT_ADAPTIVE_ROUTE kind=varied colors=5 tiles=128 broad=128 restricted=128
+COMPACT_ADAPTIVE_TRIALS kind=varied colors=5 arm=0 ms=[57.255776000000004, 56.698573, 56.559651, 56.904303000000006]
+COMPACT_ADAPTIVE_BUILD kind=varied colors=5 arm=0 tiles_per_trial=4096 median_ms=56.801
+COMPACT_ADAPTIVE_TRIALS kind=varied colors=5 arm=1 ms=[56.816963, 57.169918, 56.916424, 56.560639]
+COMPACT_ADAPTIVE_BUILD kind=varied colors=5 arm=1 tiles_per_trial=4096 median_ms=56.867
+COMPACT_ADAPTIVE_TRIALS kind=varied colors=5 arm=2 ms=[29.515397, 29.564531000000002, 29.666729, 29.820245]
+COMPACT_ADAPTIVE_BUILD kind=varied colors=5 arm=2 tiles_per_trial=4096 median_ms=29.616
+COMPACT_ADAPTIVE_TRIALS kind=varied colors=5 arm=3 ms=[29.981397, 29.469808, 29.53698, 29.483103]
+COMPACT_ADAPTIVE_BUILD kind=varied colors=5 arm=3 tiles_per_trial=4096 median_ms=29.510
+COMPACT_ADAPTIVE_CHECK kind=varied colors=5 pixels=66056192 exact_palette=true
+COMPACT_STAGED_TRIALS suite=adaptive_shared_encoder kind=varied colors=5 arm=0 ms=[60.205929, 60.215733, 60.586073, 60.156646]
+COMPACT_STAGED_AB suite=adaptive_shared_encoder kind=varied colors=5 arm=0 tiles_per_trial=4096 median_ms=60.211 exact_bytes=true
+COMPACT_STAGED_TRIALS suite=adaptive_shared_encoder kind=varied colors=5 arm=1 ms=[60.533529, 60.473988999999996, 60.296833, 60.542431]
+COMPACT_STAGED_AB suite=adaptive_shared_encoder kind=varied colors=5 arm=1 tiles_per_trial=4096 median_ms=60.504 exact_bytes=true
+COMPACT_STAGED_TRIALS suite=adaptive_shared_encoder kind=varied colors=5 arm=2 ms=[33.313948, 33.398747, 33.352993999999995, 33.611971]
+COMPACT_STAGED_AB suite=adaptive_shared_encoder kind=varied colors=5 arm=2 tiles_per_trial=4096 median_ms=33.376 exact_bytes=true
+COMPACT_STAGED_TRIALS suite=adaptive_shared_encoder kind=varied colors=5 arm=3 ms=[33.137316, 33.443659000000004, 33.245733, 33.119676]
+COMPACT_STAGED_AB suite=adaptive_shared_encoder kind=varied colors=5 arm=3 tiles_per_trial=4096 median_ms=33.192 exact_bytes=true
+COMPACT_STAGED_CHECKED suite=adaptive_shared_encoder kind=varied colors=5 output_bytes=34078720
+COMPACT_ADAPTIVE_ROUTE kind=varied colors=8 tiles=128 broad=128 restricted=128
+COMPACT_ADAPTIVE_TRIALS kind=varied colors=8 arm=0 ms=[66.507903, 66.90378600000001, 66.56325100000001, 66.46184199999999]
+COMPACT_ADAPTIVE_BUILD kind=varied colors=8 arm=0 tiles_per_trial=4096 median_ms=66.536
+COMPACT_ADAPTIVE_TRIALS kind=varied colors=8 arm=1 ms=[66.734147, 66.485885, 67.254635, 66.74645699999999]
+COMPACT_ADAPTIVE_BUILD kind=varied colors=8 arm=1 tiles_per_trial=4096 median_ms=66.740
+COMPACT_ADAPTIVE_TRIALS kind=varied colors=8 arm=2 ms=[34.233511, 34.567289, 34.272082000000005, 34.714822]
+COMPACT_ADAPTIVE_BUILD kind=varied colors=8 arm=2 tiles_per_trial=4096 median_ms=34.420
+COMPACT_ADAPTIVE_TRIALS kind=varied colors=8 arm=3 ms=[34.20347, 34.284017999999996, 34.2391, 34.254048000000004]
+COMPACT_ADAPTIVE_BUILD kind=varied colors=8 arm=3 tiles_per_trial=4096 median_ms=34.247
+COMPACT_ADAPTIVE_CHECK kind=varied colors=8 pixels=66056192 exact_palette=true
+COMPACT_STAGED_TRIALS suite=adaptive_shared_encoder kind=varied colors=8 arm=0 ms=[69.519448, 69.848623, 69.423578, 69.438575]
+COMPACT_STAGED_AB suite=adaptive_shared_encoder kind=varied colors=8 arm=0 tiles_per_trial=4096 median_ms=69.479 exact_bytes=true
+COMPACT_STAGED_TRIALS suite=adaptive_shared_encoder kind=varied colors=8 arm=1 ms=[69.803296, 69.413326, 69.43128899999999, 69.788054]
+COMPACT_STAGED_AB suite=adaptive_shared_encoder kind=varied colors=8 arm=1 tiles_per_trial=4096 median_ms=69.610 exact_bytes=true
+COMPACT_STAGED_TRIALS suite=adaptive_shared_encoder kind=varied colors=8 arm=2 ms=[37.702382, 37.731831, 37.26511, 37.273531]
+COMPACT_STAGED_AB suite=adaptive_shared_encoder kind=varied colors=8 arm=2 tiles_per_trial=4096 median_ms=37.488 exact_bytes=true
+COMPACT_STAGED_TRIALS suite=adaptive_shared_encoder kind=varied colors=8 arm=3 ms=[37.219983, 37.266919, 37.819382, 37.574512999999996]
+COMPACT_STAGED_AB suite=adaptive_shared_encoder kind=varied colors=8 arm=3 tiles_per_trial=4096 median_ms=37.421 exact_bytes=true
+COMPACT_STAGED_CHECKED suite=adaptive_shared_encoder kind=varied colors=8 output_bytes=34668544
+COMPACT_ADAPTIVE_ROUTE kind=varied colors=9 tiles=128 broad=128 restricted=128
+COMPACT_ADAPTIVE_TRIALS kind=varied colors=9 arm=0 ms=[69.54386799999999, 69.186412, 70.31121499999999, 73.80556]
+COMPACT_ADAPTIVE_BUILD kind=varied colors=9 arm=0 tiles_per_trial=4096 median_ms=69.928
+COMPACT_ADAPTIVE_TRIALS kind=varied colors=9 arm=1 ms=[70.020063, 69.54710299999999, 69.805924, 73.03133700000001]
+COMPACT_ADAPTIVE_BUILD kind=varied colors=9 arm=1 tiles_per_trial=4096 median_ms=69.913
+COMPACT_ADAPTIVE_TRIALS kind=varied colors=9 arm=2 ms=[36.309546, 36.286792, 36.568585, 38.619322999999994]
+COMPACT_ADAPTIVE_BUILD kind=varied colors=9 arm=2 tiles_per_trial=4096 median_ms=36.439
+COMPACT_ADAPTIVE_TRIALS kind=varied colors=9 arm=3 ms=[36.584626, 36.631378, 36.573462, 38.215917000000005]
+COMPACT_ADAPTIVE_BUILD kind=varied colors=9 arm=3 tiles_per_trial=4096 median_ms=36.608
+COMPACT_ADAPTIVE_CHECK kind=varied colors=9 pixels=66056192 exact_palette=true
+COMPACT_STAGED_TRIALS suite=adaptive_shared_encoder kind=varied colors=9 arm=0 ms=[75.363181, 72.872908, 72.633354, 72.36694200000001]
+COMPACT_STAGED_AB suite=adaptive_shared_encoder kind=varied colors=9 arm=0 tiles_per_trial=4096 median_ms=72.753 exact_bytes=true
+COMPACT_STAGED_TRIALS suite=adaptive_shared_encoder kind=varied colors=9 arm=1 ms=[75.396535, 73.098129, 72.67055, 72.313879]
+COMPACT_STAGED_AB suite=adaptive_shared_encoder kind=varied colors=9 arm=1 tiles_per_trial=4096 median_ms=72.884 exact_bytes=true
+COMPACT_STAGED_TRIALS suite=adaptive_shared_encoder kind=varied colors=9 arm=2 ms=[40.684893, 39.614033, 39.377029, 39.704123]
+COMPACT_STAGED_AB suite=adaptive_shared_encoder kind=varied colors=9 arm=2 tiles_per_trial=4096 median_ms=39.659 exact_bytes=true
+COMPACT_STAGED_TRIALS suite=adaptive_shared_encoder kind=varied colors=9 arm=3 ms=[41.028090000000006, 39.297069, 39.252283, 39.23898]
+COMPACT_STAGED_AB suite=adaptive_shared_encoder kind=varied colors=9 arm=3 tiles_per_trial=4096 median_ms=39.275 exact_bytes=true
+COMPACT_STAGED_CHECKED suite=adaptive_shared_encoder kind=varied colors=9 output_bytes=34865152
+COMPACT_ADAPTIVE_ROUTE kind=varied colors=16 tiles=128 broad=128 restricted=128
+COMPACT_ADAPTIVE_TRIALS kind=varied colors=16 arm=0 ms=[89.161176, 89.104502, 88.912367, 88.726452]
+COMPACT_ADAPTIVE_BUILD kind=varied colors=16 arm=0 tiles_per_trial=4096 median_ms=89.008
+COMPACT_ADAPTIVE_TRIALS kind=varied colors=16 arm=1 ms=[88.350148, 88.26029000000001, 88.86591, 89.35505]
+COMPACT_ADAPTIVE_BUILD kind=varied colors=16 arm=1 tiles_per_trial=4096 median_ms=88.608
+COMPACT_ADAPTIVE_TRIALS kind=varied colors=16 arm=2 ms=[49.606397, 49.609744, 49.70821, 49.602964]
+COMPACT_ADAPTIVE_BUILD kind=varied colors=16 arm=2 tiles_per_trial=4096 median_ms=49.608
+COMPACT_ADAPTIVE_TRIALS kind=varied colors=16 arm=3 ms=[50.045109, 49.709669999999996, 49.63042, 49.609795999999996]
+COMPACT_ADAPTIVE_BUILD kind=varied colors=16 arm=3 tiles_per_trial=4096 median_ms=49.670
+COMPACT_ADAPTIVE_CHECK kind=varied colors=16 pixels=66056192 exact_palette=true
+COMPACT_STAGED_TRIALS suite=adaptive_shared_encoder kind=varied colors=16 arm=0 ms=[91.10393499999999, 90.71161799999999, 91.40356299999999, 91.39000999999999]
+COMPACT_STAGED_AB suite=adaptive_shared_encoder kind=varied colors=16 arm=0 tiles_per_trial=4096 median_ms=91.247 exact_bytes=true
+COMPACT_STAGED_TRIALS suite=adaptive_shared_encoder kind=varied colors=16 arm=1 ms=[91.20993700000001, 91.15682, 90.903916, 90.823983]
+COMPACT_STAGED_AB suite=adaptive_shared_encoder kind=varied colors=16 arm=1 tiles_per_trial=4096 median_ms=91.030 exact_bytes=true
+COMPACT_STAGED_TRIALS suite=adaptive_shared_encoder kind=varied colors=16 arm=2 ms=[52.137652, 52.259836, 52.051676, 52.558316]
+COMPACT_STAGED_AB suite=adaptive_shared_encoder kind=varied colors=16 arm=2 tiles_per_trial=4096 median_ms=52.199 exact_bytes=true
+COMPACT_STAGED_TRIALS suite=adaptive_shared_encoder kind=varied colors=16 arm=3 ms=[52.666049, 52.723021, 52.482023000000005, 52.731126]
+COMPACT_STAGED_AB suite=adaptive_shared_encoder kind=varied colors=16 arm=3 tiles_per_trial=4096 median_ms=52.695 exact_bytes=true
+COMPACT_STAGED_CHECKED suite=adaptive_shared_encoder kind=varied colors=16 output_bytes=36241408
+COMPACT_ADAPTIVE_ROUTE kind=varied colors=17 tiles=128 broad=128 restricted=128
+COMPACT_ADAPTIVE_TRIALS kind=varied colors=17 arm=0 ms=[5.419282, 6.933159000000001, 5.479205, 5.418183]
+COMPACT_ADAPTIVE_BUILD kind=varied colors=17 arm=0 tiles_per_trial=4096 median_ms=5.449
+COMPACT_ADAPTIVE_TRIALS kind=varied colors=17 arm=1 ms=[5.332737, 6.827808999999999, 5.653988, 5.417619999999999]
+COMPACT_ADAPTIVE_BUILD kind=varied colors=17 arm=1 tiles_per_trial=4096 median_ms=5.536
+COMPACT_ADAPTIVE_TRIALS kind=varied colors=17 arm=2 ms=[4.049811, 5.052433000000001, 4.0873, 4.08128]
+COMPACT_ADAPTIVE_BUILD kind=varied colors=17 arm=2 tiles_per_trial=4096 median_ms=4.084
+COMPACT_ADAPTIVE_TRIALS kind=varied colors=17 arm=3 ms=[4.057642, 4.976284, 4.179138, 4.087967]
+COMPACT_ADAPTIVE_BUILD kind=varied colors=17 arm=3 tiles_per_trial=4096 median_ms=4.134
+COMPACT_ADAPTIVE_CHECK kind=varied colors=17 pixels=66056192 exact_palette=true
+COMPACT_STAGED_TRIALS suite=adaptive_shared_encoder kind=varied colors=17 arm=0 ms=[17.329662, 17.321744, 17.30056, 17.113605]
+COMPACT_STAGED_AB suite=adaptive_shared_encoder kind=varied colors=17 arm=0 tiles_per_trial=4096 median_ms=17.311 exact_bytes=true
+COMPACT_STAGED_TRIALS suite=adaptive_shared_encoder kind=varied colors=17 arm=1 ms=[17.701212, 17.25976, 17.308217, 17.427285]
+COMPACT_STAGED_AB suite=adaptive_shared_encoder kind=varied colors=17 arm=1 tiles_per_trial=4096 median_ms=17.368 exact_bytes=true
+COMPACT_STAGED_TRIALS suite=adaptive_shared_encoder kind=varied colors=17 arm=2 ms=[16.005812000000002, 16.04107, 16.391399, 15.742919]
+COMPACT_STAGED_AB suite=adaptive_shared_encoder kind=varied colors=17 arm=2 tiles_per_trial=4096 median_ms=16.023 exact_bytes=true
+COMPACT_STAGED_TRIALS suite=adaptive_shared_encoder kind=varied colors=17 arm=3 ms=[15.998054000000002, 16.023442, 15.989436, 15.743386000000001]
+COMPACT_STAGED_AB suite=adaptive_shared_encoder kind=varied colors=17 arm=3 tiles_per_trial=4096 median_ms=15.994 exact_bytes=true
+COMPACT_STAGED_CHECKED suite=adaptive_shared_encoder kind=varied colors=17 output_bytes=198168576
+COMPACT_ADAPTIVE_ROUTE kind=runs colors=4 tiles=128 broad=128 restricted=0
+COMPACT_ADAPTIVE_TRIALS kind=runs colors=4 arm=0 ms=[22.421844, 22.905108000000002, 22.185983, 22.612099999999998]
+COMPACT_ADAPTIVE_BUILD kind=runs colors=4 arm=0 tiles_per_trial=4096 median_ms=22.517
+COMPACT_ADAPTIVE_TRIALS kind=runs colors=4 arm=1 ms=[22.503372000000002, 22.32596, 22.267489, 22.157631000000002]
+COMPACT_ADAPTIVE_BUILD kind=runs colors=4 arm=1 tiles_per_trial=4096 median_ms=22.297
+COMPACT_ADAPTIVE_TRIALS kind=runs colors=4 arm=2 ms=[26.421984, 26.364325, 26.948980000000002, 26.443913]
+COMPACT_ADAPTIVE_BUILD kind=runs colors=4 arm=2 tiles_per_trial=4096 median_ms=26.433
+COMPACT_ADAPTIVE_TRIALS kind=runs colors=4 arm=3 ms=[22.622541, 22.337723, 22.179803, 22.44892]
+COMPACT_ADAPTIVE_BUILD kind=runs colors=4 arm=3 tiles_per_trial=4096 median_ms=22.393
+COMPACT_ADAPTIVE_CHECK kind=runs colors=4 pixels=66056192 exact_palette=true
+COMPACT_STAGED_TRIALS suite=adaptive_shared_encoder kind=runs colors=4 arm=0 ms=[7.728395, 8.053337, 7.725519, 7.78862]
+COMPACT_STAGED_AB suite=adaptive_shared_encoder kind=runs colors=4 arm=0 tiles_per_trial=4096 median_ms=7.759 exact_bytes=true
+COMPACT_STAGED_TRIALS suite=adaptive_shared_encoder kind=runs colors=4 arm=1 ms=[7.756399, 7.923926, 7.766563, 8.051279]
+COMPACT_STAGED_AB suite=adaptive_shared_encoder kind=runs colors=4 arm=1 tiles_per_trial=4096 median_ms=7.845 exact_bytes=true
+COMPACT_STAGED_TRIALS suite=adaptive_shared_encoder kind=runs colors=4 arm=2 ms=[7.733326, 7.960465999999999, 7.759607, 7.813033000000001]
+COMPACT_STAGED_AB suite=adaptive_shared_encoder kind=runs colors=4 arm=2 tiles_per_trial=4096 median_ms=7.786 exact_bytes=true
+COMPACT_STAGED_TRIALS suite=adaptive_shared_encoder kind=runs colors=4 arm=3 ms=[7.763546, 8.012818, 7.788773, 7.7412]
+COMPACT_STAGED_AB suite=adaptive_shared_encoder kind=runs colors=4 arm=3 tiles_per_trial=4096 median_ms=7.776 exact_bytes=true
+COMPACT_STAGED_CHECKED suite=adaptive_shared_encoder kind=runs colors=4 output_bytes=1163264
+COMPACT_ADAPTIVE_ROUTE kind=mixed colors=257 tiles=128 broad=96 restricted=32
+COMPACT_ADAPTIVE_TRIALS kind=mixed colors=257 arm=0 ms=[11.338684, 11.316293, 11.426680999999999, 11.270341]
+COMPACT_ADAPTIVE_BUILD kind=mixed colors=257 arm=0 tiles_per_trial=4096 median_ms=11.327
+COMPACT_ADAPTIVE_TRIALS kind=mixed colors=257 arm=1 ms=[11.223128, 11.157826, 11.665594, 11.196759]
+COMPACT_ADAPTIVE_BUILD kind=mixed colors=257 arm=1 tiles_per_trial=4096 median_ms=11.210
+COMPACT_ADAPTIVE_TRIALS kind=mixed colors=257 arm=2 ms=[14.720766, 14.644573, 14.802215, 14.785347000000002]
+COMPACT_ADAPTIVE_BUILD kind=mixed colors=257 arm=2 tiles_per_trial=4096 median_ms=14.753
+COMPACT_ADAPTIVE_TRIALS kind=mixed colors=257 arm=3 ms=[11.261331, 11.287091, 11.360251, 11.340157]
+COMPACT_ADAPTIVE_BUILD kind=mixed colors=257 arm=3 tiles_per_trial=4096 median_ms=11.314
+COMPACT_ADAPTIVE_CHECK kind=mixed colors=257 pixels=66056192 exact_palette=true
+COMPACT_STAGED_TRIALS suite=adaptive_shared_encoder kind=mixed colors=257 arm=0 ms=[7.596551, 7.964626000000001, 7.561578, 7.610899]
+COMPACT_STAGED_AB suite=adaptive_shared_encoder kind=mixed colors=257 arm=0 tiles_per_trial=4096 median_ms=7.604 exact_bytes=true
+COMPACT_STAGED_TRIALS suite=adaptive_shared_encoder kind=mixed colors=257 arm=1 ms=[7.5573619999999995, 7.55658, 7.589001, 7.5765210000000005]
+COMPACT_STAGED_AB suite=adaptive_shared_encoder kind=mixed colors=257 arm=1 tiles_per_trial=4096 median_ms=7.567 exact_bytes=true
+COMPACT_STAGED_TRIALS suite=adaptive_shared_encoder kind=mixed colors=257 arm=2 ms=[7.63722, 7.627855, 7.567553, 7.616409]
+COMPACT_STAGED_AB suite=adaptive_shared_encoder kind=mixed colors=257 arm=2 tiles_per_trial=4096 median_ms=7.622 exact_bytes=true
+COMPACT_STAGED_TRIALS suite=adaptive_shared_encoder kind=mixed colors=257 arm=3 ms=[7.53869, 7.550413, 7.580119, 7.533205000000001]
+COMPACT_STAGED_AB suite=adaptive_shared_encoder kind=mixed colors=257 arm=3 tiles_per_trial=4096 median_ms=7.545 exact_bytes=true
+COMPACT_STAGED_CHECKED suite=adaptive_shared_encoder kind=mixed colors=257 output_bytes=52302848
+COMPACT_ADAPTIVE_ROUTE kind=late colors=16 tiles=128 broad=1 restricted=0
+COMPACT_ADAPTIVE_TRIALS kind=late colors=16 arm=0 ms=[6.654039, 6.565257, 6.619214, 6.560436999999999]
+COMPACT_ADAPTIVE_BUILD kind=late colors=16 arm=0 tiles_per_trial=4096 median_ms=6.592
+COMPACT_ADAPTIVE_TRIALS kind=late colors=16 arm=1 ms=[6.507039, 6.4624239999999995, 6.488703999999999, 6.479319]
+COMPACT_ADAPTIVE_BUILD kind=late colors=16 arm=1 tiles_per_trial=4096 median_ms=6.484
+COMPACT_ADAPTIVE_TRIALS kind=late colors=16 arm=2 ms=[6.733439, 6.609128, 6.622257, 6.626365000000001]
+COMPACT_ADAPTIVE_BUILD kind=late colors=16 arm=2 tiles_per_trial=4096 median_ms=6.624
+COMPACT_ADAPTIVE_TRIALS kind=late colors=16 arm=3 ms=[6.803616, 7.1225510000000005, 6.716111000000001, 6.742848]
+COMPACT_ADAPTIVE_BUILD kind=late colors=16 arm=3 tiles_per_trial=4096 median_ms=6.773
+COMPACT_ADAPTIVE_CHECK kind=late colors=16 pixels=66056192 exact_palette=true
+COMPACT_STAGED_TRIALS suite=adaptive_shared_encoder kind=late colors=16 arm=0 ms=[16.019164999999997, 15.636341000000002, 15.663283, 15.660423]
+COMPACT_STAGED_AB suite=adaptive_shared_encoder kind=late colors=16 arm=0 tiles_per_trial=4096 median_ms=15.662 exact_bytes=true
+COMPACT_STAGED_TRIALS suite=adaptive_shared_encoder kind=late colors=16 arm=1 ms=[15.597750000000001, 15.611049999999999, 15.572123, 15.58519]
+COMPACT_STAGED_AB suite=adaptive_shared_encoder kind=late colors=16 arm=1 tiles_per_trial=4096 median_ms=15.591 exact_bytes=true
+COMPACT_STAGED_TRIALS suite=adaptive_shared_encoder kind=late colors=16 arm=2 ms=[15.569855, 15.503646, 15.921610999999999, 15.624509999999999]
+COMPACT_STAGED_AB suite=adaptive_shared_encoder kind=late colors=16 arm=2 tiles_per_trial=4096 median_ms=15.597 exact_bytes=true
+COMPACT_STAGED_TRIALS suite=adaptive_shared_encoder kind=late colors=16 arm=3 ms=[15.847997999999999, 15.866539999999999, 15.891905000000001, 15.861751]
+COMPACT_STAGED_AB suite=adaptive_shared_encoder kind=late colors=16 arm=3 tiles_per_trial=4096 median_ms=15.864 exact_bytes=true
+COMPACT_STAGED_CHECKED suite=adaptive_shared_encoder kind=late colors=16 output_bytes=36241408
+COMPACT_ADAPTIVE_ROUTE kind=small colors=4 tiles=128 broad=0 restricted=0
+COMPACT_ADAPTIVE_TRIALS kind=small colors=4 arm=0 ms=[2.431634, 2.414307, 2.4137389999999996, 2.381253]
+COMPACT_ADAPTIVE_BUILD kind=small colors=4 arm=0 tiles_per_trial=4096 median_ms=2.414
+COMPACT_ADAPTIVE_TRIALS kind=small colors=4 arm=1 ms=[2.442358, 2.3860729999999997, 2.405245, 2.399467]
+COMPACT_ADAPTIVE_BUILD kind=small colors=4 arm=1 tiles_per_trial=4096 median_ms=2.402
+COMPACT_ADAPTIVE_TRIALS kind=small colors=4 arm=2 ms=[2.49214, 2.42844, 2.422583, 2.433096]
+COMPACT_ADAPTIVE_BUILD kind=small colors=4 arm=2 tiles_per_trial=4096 median_ms=2.431
+COMPACT_ADAPTIVE_TRIALS kind=small colors=4 arm=3 ms=[2.440571, 2.462802, 2.475404, 2.409324]
+COMPACT_ADAPTIVE_BUILD kind=small colors=4 arm=3 tiles_per_trial=4096 median_ms=2.452
+COMPACT_ADAPTIVE_CHECK kind=small colors=4 pixels=2621952 exact_palette=true
+COMPACT_STAGED_TRIALS suite=adaptive_shared_encoder kind=small colors=4 arm=0 ms=[2.840896, 2.818751, 2.831957, 2.84051]
+COMPACT_STAGED_AB suite=adaptive_shared_encoder kind=small colors=4 arm=0 tiles_per_trial=4096 median_ms=2.836 exact_bytes=true
+COMPACT_STAGED_TRIALS suite=adaptive_shared_encoder kind=small colors=4 arm=1 ms=[2.832498, 2.841132, 2.8364879999999997, 2.8140639999999997]
+COMPACT_STAGED_AB suite=adaptive_shared_encoder kind=small colors=4 arm=1 tiles_per_trial=4096 median_ms=2.834 exact_bytes=true
+COMPACT_STAGED_TRIALS suite=adaptive_shared_encoder kind=small colors=4 arm=2 ms=[3.356815, 2.939715, 2.953663, 2.948862]
+COMPACT_STAGED_AB suite=adaptive_shared_encoder kind=small colors=4 arm=2 tiles_per_trial=4096 median_ms=2.951 exact_bytes=true
+COMPACT_STAGED_TRIALS suite=adaptive_shared_encoder kind=small colors=4 arm=3 ms=[2.965781, 2.9869139999999996, 3.002398, 2.971832]
+COMPACT_STAGED_AB suite=adaptive_shared_encoder kind=small colors=4 arm=3 tiles_per_trial=4096 median_ms=2.979 exact_bytes=true
+COMPACT_STAGED_CHECKED suite=adaptive_shared_encoder kind=small colors=4 output_bytes=1493504
+COMPACT_ADAPTIVE_ROUTE kind=late colors=3 tiles=128 broad=1 restricted=0
+COMPACT_ADAPTIVE_TRIALS kind=late colors=3 arm=0 ms=[6.140883, 6.145606, 6.211594, 6.1849289999999995]
+COMPACT_ADAPTIVE_BUILD kind=late colors=3 arm=0 tiles_per_trial=4096 median_ms=6.165
+COMPACT_ADAPTIVE_TRIALS kind=late colors=3 arm=1 ms=[6.1366700000000005, 6.124734, 6.101543, 6.462858]
+COMPACT_ADAPTIVE_BUILD kind=late colors=3 arm=1 tiles_per_trial=4096 median_ms=6.131
+COMPACT_ADAPTIVE_TRIALS kind=late colors=3 arm=2 ms=[6.36675, 6.283577999999999, 6.267107, 6.262346]
+COMPACT_ADAPTIVE_BUILD kind=late colors=3 arm=2 tiles_per_trial=4096 median_ms=6.275
+COMPACT_ADAPTIVE_TRIALS kind=late colors=3 arm=3 ms=[6.409675999999999, 6.391203, 6.380709, 6.352526]
+COMPACT_ADAPTIVE_BUILD kind=late colors=3 arm=3 tiles_per_trial=4096 median_ms=6.386
+COMPACT_ADAPTIVE_CHECK kind=late colors=3 pixels=66056192 exact_palette=true
+COMPACT_STAGED_TRIALS suite=adaptive_shared_encoder kind=late colors=3 arm=0 ms=[11.463011999999999, 11.449878, 11.880189, 11.397497]
+COMPACT_STAGED_AB suite=adaptive_shared_encoder kind=late colors=3 arm=0 tiles_per_trial=4096 median_ms=11.456 exact_bytes=true
+COMPACT_STAGED_TRIALS suite=adaptive_shared_encoder kind=late colors=3 arm=1 ms=[11.412985, 11.329732, 11.343405, 11.376265]
+COMPACT_STAGED_AB suite=adaptive_shared_encoder kind=late colors=3 arm=1 tiles_per_trial=4096 median_ms=11.360 exact_bytes=true
+COMPACT_STAGED_TRIALS suite=adaptive_shared_encoder kind=late colors=3 arm=2 ms=[11.323737000000001, 11.419007, 11.425407, 11.341113]
+COMPACT_STAGED_AB suite=adaptive_shared_encoder kind=late colors=3 arm=2 tiles_per_trial=4096 median_ms=11.380 exact_bytes=true
+COMPACT_STAGED_TRIALS suite=adaptive_shared_encoder kind=late colors=3 arm=3 ms=[11.538796, 11.48191, 11.517332999999999, 11.618418]
+COMPACT_STAGED_AB suite=adaptive_shared_encoder kind=late colors=3 arm=3 tiles_per_trial=4096 median_ms=11.528 exact_bytes=true
+COMPACT_STAGED_CHECKED suite=adaptive_shared_encoder kind=late colors=3 output_bytes=17170432
+COMPACT_ADAPTIVE_ROUTE kind=late colors=17 tiles=128 broad=1 restricted=0
+COMPACT_ADAPTIVE_TRIALS kind=late colors=17 arm=0 ms=[6.427821, 6.547338, 6.450418, 6.477587]
+COMPACT_ADAPTIVE_BUILD kind=late colors=17 arm=0 tiles_per_trial=4096 median_ms=6.464
+COMPACT_ADAPTIVE_TRIALS kind=late colors=17 arm=1 ms=[6.332916, 6.3893830000000005, 6.397305, 6.416947]
+COMPACT_ADAPTIVE_BUILD kind=late colors=17 arm=1 tiles_per_trial=4096 median_ms=6.393
+COMPACT_ADAPTIVE_TRIALS kind=late colors=17 arm=2 ms=[6.567011, 6.637695, 6.541487, 6.548042]
+COMPACT_ADAPTIVE_BUILD kind=late colors=17 arm=2 tiles_per_trial=4096 median_ms=6.558
+COMPACT_ADAPTIVE_TRIALS kind=late colors=17 arm=3 ms=[6.562091, 7.023525, 6.682702000000001, 6.678834]
+COMPACT_ADAPTIVE_BUILD kind=late colors=17 arm=3 tiles_per_trial=4096 median_ms=6.681
+COMPACT_ADAPTIVE_CHECK kind=late colors=17 pixels=66056192 exact_palette=true
+COMPACT_STAGED_TRIALS suite=adaptive_shared_encoder kind=late colors=17 arm=0 ms=[72.244108, 71.24293499999999, 71.471277, 70.88033300000001]
+COMPACT_STAGED_AB suite=adaptive_shared_encoder kind=late colors=17 arm=0 tiles_per_trial=4096 median_ms=71.357 exact_bytes=true
+COMPACT_STAGED_TRIALS suite=adaptive_shared_encoder kind=late colors=17 arm=1 ms=[72.307516, 71.443523, 70.935416, 71.214373]
+COMPACT_STAGED_AB suite=adaptive_shared_encoder kind=late colors=17 arm=1 tiles_per_trial=4096 median_ms=71.329 exact_bytes=true
+COMPACT_STAGED_TRIALS suite=adaptive_shared_encoder kind=late colors=17 arm=2 ms=[72.83827199999999, 71.130797, 71.024723, 70.97457899999999]
+COMPACT_STAGED_AB suite=adaptive_shared_encoder kind=late colors=17 arm=2 tiles_per_trial=4096 median_ms=71.078 exact_bytes=true
+COMPACT_STAGED_TRIALS suite=adaptive_shared_encoder kind=late colors=17 arm=3 ms=[72.255485, 72.197434, 71.62408400000001, 71.031004]
+COMPACT_STAGED_AB suite=adaptive_shared_encoder kind=late colors=17 arm=3 tiles_per_trial=4096 median_ms=71.911 exact_bytes=true
+COMPACT_STAGED_CHECKED suite=adaptive_shared_encoder kind=late colors=17 output_bytes=134041600
+COMPACT_ADAPTIVE_ROUTE kind=small colors=2 tiles=128 broad=0 restricted=0
+COMPACT_ADAPTIVE_TRIALS kind=small colors=2 arm=0 ms=[1.023237, 0.985685, 1.005574, 0.984108]
+COMPACT_ADAPTIVE_BUILD kind=small colors=2 arm=0 tiles_per_trial=4096 median_ms=0.996
+COMPACT_ADAPTIVE_TRIALS kind=small colors=2 arm=1 ms=[0.993524, 0.995466, 0.960274, 0.9706870000000001]
+COMPACT_ADAPTIVE_BUILD kind=small colors=2 arm=1 tiles_per_trial=4096 median_ms=0.982
+COMPACT_ADAPTIVE_TRIALS kind=small colors=2 arm=2 ms=[1.088295, 1.0952920000000002, 1.0593709999999998, 1.07518]
+COMPACT_ADAPTIVE_BUILD kind=small colors=2 arm=2 tiles_per_trial=4096 median_ms=1.082
+COMPACT_ADAPTIVE_TRIALS kind=small colors=2 arm=3 ms=[1.114914, 1.097747, 1.074899, 1.056704]
+COMPACT_ADAPTIVE_BUILD kind=small colors=2 arm=3 tiles_per_trial=4096 median_ms=1.086
+COMPACT_ADAPTIVE_CHECK kind=small colors=2 pixels=2621952 exact_palette=true
+COMPACT_STAGED_TRIALS suite=adaptive_shared_encoder kind=small colors=2 arm=0 ms=[1.304276, 1.2675690000000002, 1.2185139999999999, 1.229275]
+COMPACT_STAGED_AB suite=adaptive_shared_encoder kind=small colors=2 arm=0 tiles_per_trial=4096 median_ms=1.248 exact_bytes=true
+COMPACT_STAGED_TRIALS suite=adaptive_shared_encoder kind=small colors=2 arm=1 ms=[1.5899379999999999, 1.183981, 1.212831, 1.204052]
+COMPACT_STAGED_AB suite=adaptive_shared_encoder kind=small colors=2 arm=1 tiles_per_trial=4096 median_ms=1.208 exact_bytes=true
+COMPACT_STAGED_TRIALS suite=adaptive_shared_encoder kind=small colors=2 arm=2 ms=[1.3854600000000001, 1.362305, 1.343534, 1.3394570000000001]
+COMPACT_STAGED_AB suite=adaptive_shared_encoder kind=small colors=2 arm=2 tiles_per_trial=4096 median_ms=1.353 exact_bytes=true
+COMPACT_STAGED_TRIALS suite=adaptive_shared_encoder kind=small colors=2 arm=3 ms=[1.391378, 1.35276, 1.395561, 1.3767779999999998]
+COMPACT_STAGED_AB suite=adaptive_shared_encoder kind=small colors=2 arm=3 tiles_per_trial=4096 median_ms=1.384 exact_bytes=true
+COMPACT_STAGED_CHECKED suite=adaptive_shared_encoder kind=small colors=2 output_bytes=808448
+COMPACT_ADAPTIVE_ROUTE kind=varied colors=257 tiles=128 broad=128 restricted=128
+COMPACT_ADAPTIVE_TRIALS kind=varied colors=257 arm=0 ms=[1.342965, 1.3262420000000001, 1.302041, 1.319362]
+COMPACT_ADAPTIVE_BUILD kind=varied colors=257 arm=0 tiles_per_trial=4096 median_ms=1.323
+COMPACT_ADAPTIVE_TRIALS kind=varied colors=257 arm=1 ms=[1.310081, 1.309614, 1.305296, 1.3174599999999999]
+COMPACT_ADAPTIVE_BUILD kind=varied colors=257 arm=1 tiles_per_trial=4096 median_ms=1.310
+COMPACT_ADAPTIVE_TRIALS kind=varied colors=257 arm=2 ms=[1.2848009999999999, 1.336986, 1.270748, 1.2582579999999999]
+COMPACT_ADAPTIVE_BUILD kind=varied colors=257 arm=2 tiles_per_trial=4096 median_ms=1.278
+COMPACT_ADAPTIVE_TRIALS kind=varied colors=257 arm=3 ms=[1.2921230000000001, 1.275951, 1.27077, 1.263647]
+COMPACT_ADAPTIVE_BUILD kind=varied colors=257 arm=3 tiles_per_trial=4096 median_ms=1.273
+COMPACT_ADAPTIVE_CHECK kind=varied colors=257 pixels=66056192 exact_palette=true
+COMPACT_STAGED_TRIALS suite=adaptive_shared_encoder kind=varied colors=257 arm=0 ms=[9.551670999999999, 9.551748, 9.457182999999999, 9.466743]
+COMPACT_STAGED_AB suite=adaptive_shared_encoder kind=varied colors=257 arm=0 tiles_per_trial=4096 median_ms=9.509 exact_bytes=true
+COMPACT_STAGED_TRIALS suite=adaptive_shared_encoder kind=varied colors=257 arm=1 ms=[9.611735, 9.458188, 9.483407, 9.528794]
+COMPACT_STAGED_AB suite=adaptive_shared_encoder kind=varied colors=257 arm=1 tiles_per_trial=4096 median_ms=9.506 exact_bytes=true
+COMPACT_STAGED_TRIALS suite=adaptive_shared_encoder kind=varied colors=257 arm=2 ms=[9.605995, 9.486209, 9.523332, 9.530804]
+COMPACT_STAGED_AB suite=adaptive_shared_encoder kind=varied colors=257 arm=2 tiles_per_trial=4096 median_ms=9.527 exact_bytes=true
+COMPACT_STAGED_TRIALS suite=adaptive_shared_encoder kind=varied colors=257 arm=3 ms=[9.659784, 9.476886, 9.493715, 9.494565999999999]
+COMPACT_STAGED_AB suite=adaptive_shared_encoder kind=varied colors=257 arm=3 tiles_per_trial=4096 median_ms=9.494 exact_bytes=true
+COMPACT_STAGED_CHECKED suite=adaptive_shared_encoder kind=varied colors=257 output_bytes=198168576
+COMPACT_ADAPTIVE_ROUTE kind=prefix colors=2 tiles=128 broad=101 restricted=0
+COMPACT_ADAPTIVE_TRIALS kind=prefix colors=2 arm=0 ms=[29.398825, 29.718452, 29.561498, 29.524525999999998]
+COMPACT_ADAPTIVE_BUILD kind=prefix colors=2 arm=0 tiles_per_trial=4096 median_ms=29.543
+COMPACT_ADAPTIVE_TRIALS kind=prefix colors=2 arm=1 ms=[29.351067, 29.439561, 29.784666, 29.816353]
+COMPACT_ADAPTIVE_BUILD kind=prefix colors=2 arm=1 tiles_per_trial=4096 median_ms=29.612
+COMPACT_ADAPTIVE_TRIALS kind=prefix colors=2 arm=2 ms=[22.512503, 22.045459, 22.140407, 22.133758]
+COMPACT_ADAPTIVE_BUILD kind=prefix colors=2 arm=2 tiles_per_trial=4096 median_ms=22.137
+COMPACT_ADAPTIVE_TRIALS kind=prefix colors=2 arm=3 ms=[29.52607, 29.662525, 29.645867, 29.618776]
+COMPACT_ADAPTIVE_BUILD kind=prefix colors=2 arm=3 tiles_per_trial=4096 median_ms=29.632
+COMPACT_ADAPTIVE_CHECK kind=prefix colors=2 pixels=66056192 exact_palette=true
+COMPACT_STAGED_TRIALS suite=adaptive_shared_encoder kind=prefix colors=2 arm=0 ms=[31.965849999999996, 32.1104, 32.037676, 32.455301999999996]
+COMPACT_STAGED_AB suite=adaptive_shared_encoder kind=prefix colors=2 arm=0 tiles_per_trial=4096 median_ms=32.074 exact_bytes=true
+COMPACT_STAGED_TRIALS suite=adaptive_shared_encoder kind=prefix colors=2 arm=1 ms=[32.281105, 32.228683000000004, 31.896797999999997, 32.005429]
+COMPACT_STAGED_AB suite=adaptive_shared_encoder kind=prefix colors=2 arm=1 tiles_per_trial=4096 median_ms=32.117 exact_bytes=true
+COMPACT_STAGED_TRIALS suite=adaptive_shared_encoder kind=prefix colors=2 arm=2 ms=[24.634241000000003, 25.068633, 24.625014, 24.726625]
+COMPACT_STAGED_AB suite=adaptive_shared_encoder kind=prefix colors=2 arm=2 tiles_per_trial=4096 median_ms=24.680 exact_bytes=true
+COMPACT_STAGED_TRIALS suite=adaptive_shared_encoder kind=prefix colors=2 arm=3 ms=[35.471391, 35.488779, 35.896750999999995, 35.434384]
+COMPACT_STAGED_AB suite=adaptive_shared_encoder kind=prefix colors=2 arm=3 tiles_per_trial=4096 median_ms=35.480 exact_bytes=true
+COMPACT_STAGED_CHECKED suite=adaptive_shared_encoder kind=prefix colors=2 output_bytes=8716288
+ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 300 filtered out; finished in 14.54s
+
+WALL_S=14.53 PEAK_RSS_KIB=4156 CPU_USER_S=14.53 CPU_SYSTEM_S=0.00 CHILD_EXIT=0
