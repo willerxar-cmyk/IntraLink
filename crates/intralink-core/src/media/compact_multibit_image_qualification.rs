@@ -3,10 +3,11 @@
 use super::*;
 
 #[derive(Clone, Copy, Debug)]
-enum Pattern {
+pub(super) enum Pattern {
     Colors(usize),
     Mixed,
     Late,
+    Diverse,
 }
 
 impl Pattern {
@@ -15,6 +16,7 @@ impl Pattern {
             Self::Colors(count) => count,
             Self::Mixed => [2, 3, 4, 8, 16, 17][ordinal % 6],
             Self::Late => 16,
+            Self::Diverse => [2, 3, 4, 8, 16, 17, 257][ordinal % 7],
         }
     }
 }
@@ -54,6 +56,9 @@ impl LocalImage {
                             } else {
                                 varied(ordinal ^ phase, pixel) % 2
                             }
+                        } else if matches!(pattern, Pattern::Diverse) && ordinal % 3 != 0 {
+                            // Independently vary first-occurrence ordering.
+                            varied(ordinal.wrapping_mul(131) ^ phase, pixel) % count
                         } else {
                             // Establish the requested distinct colors where
                             // the tile geometry has enough pixels.
@@ -63,12 +68,22 @@ impl LocalImage {
                                 varied(ordinal ^ phase, pixel) % count
                             }
                         };
-                        let c = color(
-                            ordinal
-                                .wrapping_mul(257)
-                                .wrapping_add(phase * 31)
-                                .wrapping_add(index),
-                        );
+                        let c = if matches!(pattern, Pattern::Diverse) && ordinal % 5 == 0 {
+                            // Different channel layout, including colors
+                            // that are only distinct in the combined key.
+                            [
+                                (index % 8) as u8,
+                                (index / 8 % 8) as u8,
+                                ((index / 64) as u8).wrapping_add(phase as u8),
+                            ]
+                        } else {
+                            color(
+                                ordinal
+                                    .wrapping_mul(257)
+                                    .wrapping_add(phase * 31)
+                                    .wrapping_add(index),
+                            )
+                        };
                         packed.extend_from_slice(&c);
                         rgb[(y + row) * width + x + column] = rgb32(&c);
                     }
@@ -172,11 +187,30 @@ fn multibit_generated_images_preserve_reference_bytes_and_raster() {
 }
 
 fn image_matrix(width: usize, height: usize, pattern: Pattern) {
+    image_matrix_with_methods(width, height, pattern, METHODS, "");
+}
+
+// Deterministic non-cryptographic evidence over the ordered reference
+// records. Hashing is outside every measured interval.
+fn hash_bytes(hash: &mut u64, bytes: &[u8]) {
+    for byte in bytes {
+        *hash = (*hash ^ u64::from(*byte)).wrapping_mul(0x100_0000_01B3);
+    }
+}
+
+pub(super) fn image_matrix_with_methods(
+    width: usize,
+    height: usize,
+    pattern: Pattern,
+    methods: [Encoder; 4],
+    suite: &str,
+) {
     const FRAMES: usize = 4;
     const TRIALS: usize = 4;
     let mut samples: [Vec<f64>; 4] = std::array::from_fn(|_| Vec::with_capacity(TRIALS));
     let mut payload_bytes = 0usize;
     let mut checked_pixels = 0usize;
+    let mut fingerprint = 0xCBF2_9CE4_8422_2325u64;
     let mut canvas = vec![0; width * height];
     for trial in 0..TRIALS {
         let mut elapsed = [Duration::ZERO; 4];
@@ -185,6 +219,11 @@ fn image_matrix(width: usize, height: usize, pattern: Pattern) {
             let image = LocalImage::generated(width, height, pattern, trial * FRAMES + frame);
             let mut expected = buffers(&image);
             encode_image(&image, &mut expected, encode);
+            for (mode, payload) in &expected {
+                hash_bytes(&mut fingerprint, &[mode.unwrap()]);
+                hash_bytes(&mut fingerprint, &(payload.len() as u64).to_le_bytes());
+                hash_bytes(&mut fingerprint, payload);
+            }
             let mut actual = buffers(&image);
             // Shared output allocation for all methods. Generation, clearing,
             // reference encoding and exact reconstruction are outside timing.
@@ -193,7 +232,7 @@ fn image_matrix(width: usize, height: usize, pattern: Pattern) {
                 let arm = (position + trial + frame) % 4;
                 counts[arm] += 1;
                 reset(&mut actual);
-                let method = black_box(METHODS[arm]);
+                let method = black_box(methods[arm]);
                 let start = Instant::now();
                 encode_image(black_box(&image), black_box(&mut actual), method);
                 elapsed[arm] += start.elapsed();
@@ -218,21 +257,32 @@ fn image_matrix(width: usize, height: usize, pattern: Pattern) {
         Pattern::Colors(n) => format!("Colors{n}"),
         Pattern::Mixed => "Mixed".to_owned(),
         Pattern::Late => "Late16".to_owned(),
+        Pattern::Diverse => "Diverse".to_owned(),
+    };
+    let prefix = if suite.is_empty() {
+        String::new()
+    } else {
+        format!("suite={suite} ")
     };
     for (arm, times) in samples.iter_mut().enumerate() {
         println!(
-            "COMPACT_MULTIBIT_IMAGE_TRIALS width={width} height={height} pattern={label} arm={arm} ms={times:?}"
+            "COMPACT_MULTIBIT_IMAGE_TRIALS {prefix}width={width} height={height} pattern={label} arm={arm} ms={times:?}"
         );
         times.sort_by(f64::total_cmp);
         println!(
-            "COMPACT_MULTIBIT_IMAGE width={width} height={height} pattern={label} arm={arm} frames_per_trial={FRAMES} median_ms={:.3} max_trial_ms={:.3}",
+            "COMPACT_MULTIBIT_IMAGE {prefix}width={width} height={height} pattern={label} arm={arm} frames_per_trial={FRAMES} median_ms={:.3} max_trial_ms={:.3}",
             (times[1] + times[2]) / 2.0,
             times[3]
         );
     }
     println!(
-        "COMPACT_MULTIBIT_IMAGE_CHECK width={width} height={height} pattern={label} bytes={payload_bytes} pixels={checked_pixels} exact_bytes=true exact_pixels=true"
+        "COMPACT_MULTIBIT_IMAGE_CHECK {prefix}width={width} height={height} pattern={label} bytes={payload_bytes} pixels={checked_pixels} exact_bytes=true exact_pixels=true"
     );
+    if !suite.is_empty() {
+        println!(
+            "COMPACT_COMBINED_IMAGE_ID suite={suite} width={width} height={height} pattern={label} fingerprint={fingerprint:016x}"
+        );
+    }
 }
 
 #[test]

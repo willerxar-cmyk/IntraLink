@@ -348,3 +348,6 @@ fn compact_palette_rejection_matrix() {
         compare("reject_control", kind, count, &input, 32, arms::<256>());
     }
 }
+
+#[path = "compact_combined_image_qualification.rs"]
+mod combined_image_qualification;
