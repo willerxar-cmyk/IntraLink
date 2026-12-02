@@ -223,3 +223,6 @@ fn compact_adaptive_dispatch_size_matrix() {
         compare("threshold_control", kind, count, &tiles, 64, SIZE_ARMS);
     }
 }
+
+#[path = "compact_palette_rejection_qualification.rs"]
+mod rejection_qualification;
