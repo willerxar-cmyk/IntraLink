@@ -1,0 +1,265 @@
+
+running 1 test
+test media::compact::varied_qualification::staged_qualification::pack_qualification::multibit_qualification::decode_qualification::repeatability::compact_multibit_decode_repeatability_matrix ... COMPACT_DECODE_REPEAT_TRIAL pixels=32 colors=2 trial=0 tiles_per_arm=7680 a0_ns=175800 a1_ns=176000 explicit_ns=187300 lookup_ns=217500
+COMPACT_DECODE_REPEAT_TRIAL pixels=32 colors=2 trial=1 tiles_per_arm=7680 a0_ns=94200 a1_ns=93300 explicit_ns=98500 lookup_ns=100600
+COMPACT_DECODE_REPEAT_TRIAL pixels=32 colors=2 trial=2 tiles_per_arm=7680 a0_ns=93400 a1_ns=94300 explicit_ns=98700 lookup_ns=101200
+COMPACT_DECODE_REPEAT_TRIAL pixels=32 colors=2 trial=3 tiles_per_arm=7680 a0_ns=121900 a1_ns=118900 explicit_ns=146100 lookup_ns=130500
+COMPACT_DECODE_REPEAT_TRIAL pixels=32 colors=2 trial=4 tiles_per_arm=7680 a0_ns=106500 a1_ns=106000 explicit_ns=124600 lookup_ns=121600
+COMPACT_DECODE_REPEAT_TRIAL pixels=32 colors=2 trial=5 tiles_per_arm=7680 a0_ns=104300 a1_ns=103900 explicit_ns=109700 lookup_ns=110600
+COMPACT_DECODE_REPEAT_TRIAL pixels=32 colors=2 trial=6 tiles_per_arm=7680 a0_ns=110100 a1_ns=115600 explicit_ns=115600 lookup_ns=116500
+COMPACT_DECODE_REPEAT_TRIAL pixels=32 colors=2 trial=7 tiles_per_arm=7680 a0_ns=108100 a1_ns=109200 explicit_ns=112200 lookup_ns=113200
+COMPACT_DECODE_REPEAT_TRIAL pixels=32 colors=2 trial=8 tiles_per_arm=7680 a0_ns=104600 a1_ns=104800 explicit_ns=110000 lookup_ns=111200
+COMPACT_DECODE_REPEAT_TRIAL pixels=32 colors=2 trial=9 tiles_per_arm=7680 a0_ns=107200 a1_ns=106600 explicit_ns=111300 lookup_ns=116700
+COMPACT_DECODE_REPEAT_TRIAL pixels=32 colors=2 trial=10 tiles_per_arm=7680 a0_ns=113500 a1_ns=120900 explicit_ns=118400 lookup_ns=129700
+COMPACT_DECODE_REPEAT_TRIAL pixels=32 colors=2 trial=11 tiles_per_arm=7680 a0_ns=122200 a1_ns=126200 explicit_ns=125000 lookup_ns=135000
+COMPACT_DECODE_REPEAT_CHECK pixels=32 colors=2 trials=12 batches=120 bytes=4055040 checked_pixels=11796480 fingerprint=1ebbed774303d0e3 exact_pixels=true guards=true balanced=true
+COMPACT_DECODE_REPEAT_TRIAL pixels=32 colors=3 trial=0 tiles_per_arm=7680 a0_ns=117800 a1_ns=117400 explicit_ns=112000 lookup_ns=108200
+COMPACT_DECODE_REPEAT_TRIAL pixels=32 colors=3 trial=1 tiles_per_arm=7680 a0_ns=108700 a1_ns=108000 explicit_ns=103600 lookup_ns=97100
+COMPACT_DECODE_REPEAT_TRIAL pixels=32 colors=3 trial=2 tiles_per_arm=7680 a0_ns=108300 a1_ns=109700 explicit_ns=102200 lookup_ns=98500
+COMPACT_DECODE_REPEAT_TRIAL pixels=32 colors=3 trial=3 tiles_per_arm=7680 a0_ns=109300 a1_ns=109100 explicit_ns=103800 lookup_ns=99000
+COMPACT_DECODE_REPEAT_TRIAL pixels=32 colors=3 trial=4 tiles_per_arm=7680 a0_ns=110800 a1_ns=110500 explicit_ns=102500 lookup_ns=99300
+COMPACT_DECODE_REPEAT_TRIAL pixels=32 colors=3 trial=5 tiles_per_arm=7680 a0_ns=113600 a1_ns=110800 explicit_ns=105700 lookup_ns=102000
+COMPACT_DECODE_REPEAT_TRIAL pixels=32 colors=3 trial=6 tiles_per_arm=7680 a0_ns=111800 a1_ns=111300 explicit_ns=105800 lookup_ns=102400
+COMPACT_DECODE_REPEAT_TRIAL pixels=32 colors=3 trial=7 tiles_per_arm=7680 a0_ns=114000 a1_ns=114400 explicit_ns=106000 lookup_ns=103000
+COMPACT_DECODE_REPEAT_TRIAL pixels=32 colors=3 trial=8 tiles_per_arm=7680 a0_ns=114000 a1_ns=113200 explicit_ns=108500 lookup_ns=104700
+COMPACT_DECODE_REPEAT_TRIAL pixels=32 colors=3 trial=9 tiles_per_arm=7680 a0_ns=111800 a1_ns=111400 explicit_ns=106400 lookup_ns=102700
+COMPACT_DECODE_REPEAT_TRIAL pixels=32 colors=3 trial=10 tiles_per_arm=7680 a0_ns=112400 a1_ns=111900 explicit_ns=106100 lookup_ns=102400
+COMPACT_DECODE_REPEAT_TRIAL pixels=32 colors=3 trial=11 tiles_per_arm=7680 a0_ns=114700 a1_ns=116000 explicit_ns=108100 lookup_ns=105000
+COMPACT_DECODE_REPEAT_CHECK pixels=32 colors=3 trials=12 batches=120 bytes=6635520 checked_pixels=11796480 fingerprint=a221ed0773584a57 exact_pixels=true guards=true balanced=true
+COMPACT_DECODE_REPEAT_TRIAL pixels=32 colors=4 trial=0 tiles_per_arm=7680 a0_ns=118700 a1_ns=118500 explicit_ns=111100 lookup_ns=110900
+COMPACT_DECODE_REPEAT_TRIAL pixels=32 colors=4 trial=1 tiles_per_arm=7680 a0_ns=118600 a1_ns=118100 explicit_ns=111600 lookup_ns=115100
+COMPACT_DECODE_REPEAT_TRIAL pixels=32 colors=4 trial=2 tiles_per_arm=7680 a0_ns=117700 a1_ns=117900 explicit_ns=112400 lookup_ns=114600
+COMPACT_DECODE_REPEAT_TRIAL pixels=32 colors=4 trial=3 tiles_per_arm=7680 a0_ns=119100 a1_ns=118100 explicit_ns=111800 lookup_ns=114900
+COMPACT_DECODE_REPEAT_TRIAL pixels=32 colors=4 trial=4 tiles_per_arm=7680 a0_ns=118200 a1_ns=117700 explicit_ns=114500 lookup_ns=113700
+COMPACT_DECODE_REPEAT_TRIAL pixels=32 colors=4 trial=5 tiles_per_arm=7680 a0_ns=118400 a1_ns=117000 explicit_ns=111500 lookup_ns=108900
+COMPACT_DECODE_REPEAT_TRIAL pixels=32 colors=4 trial=6 tiles_per_arm=7680 a0_ns=117900 a1_ns=121600 explicit_ns=111300 lookup_ns=112700
+COMPACT_DECODE_REPEAT_TRIAL pixels=32 colors=4 trial=7 tiles_per_arm=7680 a0_ns=116200 a1_ns=117300 explicit_ns=112300 lookup_ns=114400
+COMPACT_DECODE_REPEAT_TRIAL pixels=32 colors=4 trial=8 tiles_per_arm=7680 a0_ns=118500 a1_ns=117900 explicit_ns=111600 lookup_ns=111100
+COMPACT_DECODE_REPEAT_TRIAL pixels=32 colors=4 trial=9 tiles_per_arm=7680 a0_ns=117900 a1_ns=117100 explicit_ns=111500 lookup_ns=112000
+COMPACT_DECODE_REPEAT_TRIAL pixels=32 colors=4 trial=10 tiles_per_arm=7680 a0_ns=117800 a1_ns=121600 explicit_ns=112300 lookup_ns=111000
+COMPACT_DECODE_REPEAT_TRIAL pixels=32 colors=4 trial=11 tiles_per_arm=7680 a0_ns=118000 a1_ns=117700 explicit_ns=111600 lookup_ns=108900
+COMPACT_DECODE_REPEAT_CHECK pixels=32 colors=4 trials=12 batches=120 bytes=7741440 checked_pixels=11796480 fingerprint=520a72dd0ba8f435 exact_pixels=true guards=true balanced=true
+COMPACT_DECODE_REPEAT_TRIAL pixels=32 colors=8 trial=0 tiles_per_arm=7680 a0_ns=141100 a1_ns=140900 explicit_ns=133100 lookup_ns=945200
+COMPACT_DECODE_REPEAT_TRIAL pixels=32 colors=8 trial=1 tiles_per_arm=7680 a0_ns=140900 a1_ns=140700 explicit_ns=133100 lookup_ns=943200
+COMPACT_DECODE_REPEAT_TRIAL pixels=32 colors=8 trial=2 tiles_per_arm=7680 a0_ns=140300 a1_ns=144200 explicit_ns=133000 lookup_ns=937700
+COMPACT_DECODE_REPEAT_TRIAL pixels=32 colors=8 trial=3 tiles_per_arm=7680 a0_ns=139600 a1_ns=139900 explicit_ns=136200 lookup_ns=929200
+COMPACT_DECODE_REPEAT_TRIAL pixels=32 colors=8 trial=4 tiles_per_arm=7680 a0_ns=147600 a1_ns=142200 explicit_ns=132200 lookup_ns=931400
+COMPACT_DECODE_REPEAT_TRIAL pixels=32 colors=8 trial=5 tiles_per_arm=7680 a0_ns=142700 a1_ns=140400 explicit_ns=132800 lookup_ns=930000
+COMPACT_DECODE_REPEAT_TRIAL pixels=32 colors=8 trial=6 tiles_per_arm=7680 a0_ns=142600 a1_ns=142800 explicit_ns=133100 lookup_ns=932500
+COMPACT_DECODE_REPEAT_TRIAL pixels=32 colors=8 trial=7 tiles_per_arm=7680 a0_ns=143700 a1_ns=140300 explicit_ns=132800 lookup_ns=932000
+COMPACT_DECODE_REPEAT_TRIAL pixels=32 colors=8 trial=8 tiles_per_arm=7680 a0_ns=141300 a1_ns=141200 explicit_ns=131100 lookup_ns=942300
+COMPACT_DECODE_REPEAT_TRIAL pixels=32 colors=8 trial=9 tiles_per_arm=7680 a0_ns=141400 a1_ns=141600 explicit_ns=133100 lookup_ns=933300
+COMPACT_DECODE_REPEAT_TRIAL pixels=32 colors=8 trial=10 tiles_per_arm=7680 a0_ns=141600 a1_ns=140900 explicit_ns=132300 lookup_ns=934800
+COMPACT_DECODE_REPEAT_TRIAL pixels=32 colors=8 trial=11 tiles_per_arm=7680 a0_ns=140600 a1_ns=141500 explicit_ns=129900 lookup_ns=936500
+COMPACT_DECODE_REPEAT_CHECK pixels=32 colors=8 trials=12 batches=120 bytes=15114240 checked_pixels=11796480 fingerprint=6edc06f5ead57b14 exact_pixels=true guards=true balanced=true
+COMPACT_DECODE_REPEAT_TRIAL pixels=32 colors=16 trial=0 tiles_per_arm=7680 a0_ns=165700 a1_ns=164900 explicit_ns=156100 lookup_ns=946900
+COMPACT_DECODE_REPEAT_TRIAL pixels=32 colors=16 trial=1 tiles_per_arm=7680 a0_ns=166000 a1_ns=167900 explicit_ns=153600 lookup_ns=963600
+COMPACT_DECODE_REPEAT_TRIAL pixels=32 colors=16 trial=2 tiles_per_arm=7680 a0_ns=168600 a1_ns=162100 explicit_ns=151200 lookup_ns=942600
+COMPACT_DECODE_REPEAT_TRIAL pixels=32 colors=16 trial=3 tiles_per_arm=7680 a0_ns=159800 a1_ns=163100 explicit_ns=150600 lookup_ns=935900
+COMPACT_DECODE_REPEAT_TRIAL pixels=32 colors=16 trial=4 tiles_per_arm=7680 a0_ns=161600 a1_ns=161900 explicit_ns=149800 lookup_ns=943100
+COMPACT_DECODE_REPEAT_TRIAL pixels=32 colors=16 trial=5 tiles_per_arm=7680 a0_ns=166800 a1_ns=167700 explicit_ns=155000 lookup_ns=967200
+COMPACT_DECODE_REPEAT_TRIAL pixels=32 colors=16 trial=6 tiles_per_arm=7680 a0_ns=166600 a1_ns=165800 explicit_ns=155900 lookup_ns=968700
+COMPACT_DECODE_REPEAT_TRIAL pixels=32 colors=16 trial=7 tiles_per_arm=7680 a0_ns=166000 a1_ns=164800 explicit_ns=154900 lookup_ns=968700
+COMPACT_DECODE_REPEAT_TRIAL pixels=32 colors=16 trial=8 tiles_per_arm=7680 a0_ns=164700 a1_ns=164900 explicit_ns=153700 lookup_ns=960000
+COMPACT_DECODE_REPEAT_TRIAL pixels=32 colors=16 trial=9 tiles_per_arm=7680 a0_ns=161400 a1_ns=162300 explicit_ns=150000 lookup_ns=951300
+COMPACT_DECODE_REPEAT_TRIAL pixels=32 colors=16 trial=10 tiles_per_arm=7680 a0_ns=163400 a1_ns=163200 explicit_ns=152500 lookup_ns=950700
+COMPACT_DECODE_REPEAT_TRIAL pixels=32 colors=16 trial=11 tiles_per_arm=7680 a0_ns=167400 a1_ns=166500 explicit_ns=154500 lookup_ns=969400
+COMPACT_DECODE_REPEAT_CHECK pixels=32 colors=16 trials=12 batches=120 bytes=23961600 checked_pixels=11796480 fingerprint=afab3684cd867c9d exact_pixels=true guards=true balanced=true
+COMPACT_DECODE_REPEAT_TRIAL pixels=96 colors=2 trial=0 tiles_per_arm=7680 a0_ns=244100 a1_ns=245300 explicit_ns=251000 lookup_ns=250300
+COMPACT_DECODE_REPEAT_TRIAL pixels=96 colors=2 trial=1 tiles_per_arm=7680 a0_ns=241300 a1_ns=241900 explicit_ns=252500 lookup_ns=245900
+COMPACT_DECODE_REPEAT_TRIAL pixels=96 colors=2 trial=2 tiles_per_arm=7680 a0_ns=238400 a1_ns=242600 explicit_ns=243300 lookup_ns=241600
+COMPACT_DECODE_REPEAT_TRIAL pixels=96 colors=2 trial=3 tiles_per_arm=7680 a0_ns=241700 a1_ns=241400 explicit_ns=245800 lookup_ns=245700
+COMPACT_DECODE_REPEAT_TRIAL pixels=96 colors=2 trial=4 tiles_per_arm=7680 a0_ns=368800 a1_ns=265100 explicit_ns=270300 lookup_ns=268500
+COMPACT_DECODE_REPEAT_TRIAL pixels=96 colors=2 trial=5 tiles_per_arm=7680 a0_ns=443500 a1_ns=539700 explicit_ns=540100 lookup_ns=541000
+COMPACT_DECODE_REPEAT_TRIAL pixels=96 colors=2 trial=6 tiles_per_arm=7680 a0_ns=416000 a1_ns=416100 explicit_ns=441500 lookup_ns=433200
+COMPACT_DECODE_REPEAT_TRIAL pixels=96 colors=2 trial=7 tiles_per_arm=7680 a0_ns=331500 a1_ns=258900 explicit_ns=276500 lookup_ns=265700
+COMPACT_DECODE_REPEAT_TRIAL pixels=96 colors=2 trial=8 tiles_per_arm=7680 a0_ns=215000 a1_ns=217100 explicit_ns=221100 lookup_ns=219400
+COMPACT_DECODE_REPEAT_TRIAL pixels=96 colors=2 trial=9 tiles_per_arm=7680 a0_ns=213000 a1_ns=218400 explicit_ns=216600 lookup_ns=217200
+COMPACT_DECODE_REPEAT_TRIAL pixels=96 colors=2 trial=10 tiles_per_arm=7680 a0_ns=210700 a1_ns=209700 explicit_ns=213500 lookup_ns=212100
+COMPACT_DECODE_REPEAT_TRIAL pixels=96 colors=2 trial=11 tiles_per_arm=7680 a0_ns=209300 a1_ns=209300 explicit_ns=212700 lookup_ns=211200
+COMPACT_DECODE_REPEAT_CHECK pixels=96 colors=2 trials=12 batches=120 bytes=7004160 checked_pixels=35389440 fingerprint=ef5ff312a99eea3c exact_pixels=true guards=true balanced=true
+COMPACT_DECODE_REPEAT_TRIAL pixels=96 colors=3 trial=0 tiles_per_arm=7680 a0_ns=198500 a1_ns=199300 explicit_ns=191800 lookup_ns=148900
+COMPACT_DECODE_REPEAT_TRIAL pixels=96 colors=3 trial=1 tiles_per_arm=7680 a0_ns=213200 a1_ns=217300 explicit_ns=196200 lookup_ns=148300
+COMPACT_DECODE_REPEAT_TRIAL pixels=96 colors=3 trial=2 tiles_per_arm=7680 a0_ns=218300 a1_ns=218900 explicit_ns=197600 lookup_ns=148700
+COMPACT_DECODE_REPEAT_TRIAL pixels=96 colors=3 trial=3 tiles_per_arm=7680 a0_ns=207800 a1_ns=208000 explicit_ns=204800 lookup_ns=163700
+COMPACT_DECODE_REPEAT_TRIAL pixels=96 colors=3 trial=4 tiles_per_arm=7680 a0_ns=211600 a1_ns=211200 explicit_ns=206500 lookup_ns=169400
+COMPACT_DECODE_REPEAT_TRIAL pixels=96 colors=3 trial=5 tiles_per_arm=7680 a0_ns=225400 a1_ns=226000 explicit_ns=207000 lookup_ns=166700
+COMPACT_DECODE_REPEAT_TRIAL pixels=96 colors=3 trial=6 tiles_per_arm=7680 a0_ns=220300 a1_ns=221100 explicit_ns=208100 lookup_ns=164700
+COMPACT_DECODE_REPEAT_TRIAL pixels=96 colors=3 trial=7 tiles_per_arm=7680 a0_ns=212000 a1_ns=211600 explicit_ns=207400 lookup_ns=168700
+COMPACT_DECODE_REPEAT_TRIAL pixels=96 colors=3 trial=8 tiles_per_arm=7680 a0_ns=211500 a1_ns=210900 explicit_ns=206700 lookup_ns=158700
+COMPACT_DECODE_REPEAT_TRIAL pixels=96 colors=3 trial=9 tiles_per_arm=7680 a0_ns=212500 a1_ns=212900 explicit_ns=207200 lookup_ns=157100
+COMPACT_DECODE_REPEAT_TRIAL pixels=96 colors=3 trial=10 tiles_per_arm=7680 a0_ns=231000 a1_ns=218800 explicit_ns=258300 lookup_ns=166000
+COMPACT_DECODE_REPEAT_TRIAL pixels=96 colors=3 trial=11 tiles_per_arm=7680 a0_ns=213200 a1_ns=212200 explicit_ns=215400 lookup_ns=161600
+COMPACT_DECODE_REPEAT_CHECK pixels=96 colors=3 trials=12 batches=120 bytes=12533760 checked_pixels=35389440 fingerprint=4937429014f5fe13 exact_pixels=true guards=true balanced=true
+COMPACT_DECODE_REPEAT_TRIAL pixels=96 colors=4 trial=0 tiles_per_arm=7680 a0_ns=219400 a1_ns=214500 explicit_ns=208700 lookup_ns=160300
+COMPACT_DECODE_REPEAT_TRIAL pixels=96 colors=4 trial=1 tiles_per_arm=7680 a0_ns=208600 a1_ns=206900 explicit_ns=201800 lookup_ns=165100
+COMPACT_DECODE_REPEAT_TRIAL pixels=96 colors=4 trial=2 tiles_per_arm=7680 a0_ns=200600 a1_ns=197100 explicit_ns=191600 lookup_ns=157300
+COMPACT_DECODE_REPEAT_TRIAL pixels=96 colors=4 trial=3 tiles_per_arm=7680 a0_ns=207200 a1_ns=198300 explicit_ns=189800 lookup_ns=152300
+COMPACT_DECODE_REPEAT_TRIAL pixels=96 colors=4 trial=4 tiles_per_arm=7680 a0_ns=205100 a1_ns=207500 explicit_ns=191700 lookup_ns=150800
+COMPACT_DECODE_REPEAT_TRIAL pixels=96 colors=4 trial=5 tiles_per_arm=7680 a0_ns=205200 a1_ns=206100 explicit_ns=196100 lookup_ns=151600
+COMPACT_DECODE_REPEAT_TRIAL pixels=96 colors=4 trial=6 tiles_per_arm=7680 a0_ns=203700 a1_ns=204000 explicit_ns=197800 lookup_ns=149200
+COMPACT_DECODE_REPEAT_TRIAL pixels=96 colors=4 trial=7 tiles_per_arm=7680 a0_ns=213800 a1_ns=213900 explicit_ns=206900 lookup_ns=160100
+COMPACT_DECODE_REPEAT_TRIAL pixels=96 colors=4 trial=8 tiles_per_arm=7680 a0_ns=228300 a1_ns=227900 explicit_ns=211600 lookup_ns=171600
+COMPACT_DECODE_REPEAT_TRIAL pixels=96 colors=4 trial=9 tiles_per_arm=7680 a0_ns=232900 a1_ns=233100 explicit_ns=225500 lookup_ns=180500
+COMPACT_DECODE_REPEAT_TRIAL pixels=96 colors=4 trial=10 tiles_per_arm=7680 a0_ns=233000 a1_ns=235400 explicit_ns=216600 lookup_ns=169000
+COMPACT_DECODE_REPEAT_TRIAL pixels=96 colors=4 trial=11 tiles_per_arm=7680 a0_ns=222000 a1_ns=222500 explicit_ns=216800 lookup_ns=175300
+COMPACT_DECODE_REPEAT_CHECK pixels=96 colors=4 trials=12 batches=120 bytes=13639680 checked_pixels=35389440 fingerprint=d99faa7ba3a95d5e exact_pixels=true guards=true balanced=true
+COMPACT_DECODE_REPEAT_TRIAL pixels=96 colors=8 trial=0 tiles_per_arm=7680 a0_ns=248900 a1_ns=250900 explicit_ns=232200 lookup_ns=899200
+COMPACT_DECODE_REPEAT_TRIAL pixels=96 colors=8 trial=1 tiles_per_arm=7680 a0_ns=248700 a1_ns=247100 explicit_ns=233800 lookup_ns=900900
+COMPACT_DECODE_REPEAT_TRIAL pixels=96 colors=8 trial=2 tiles_per_arm=7680 a0_ns=247800 a1_ns=248200 explicit_ns=233200 lookup_ns=905000
+COMPACT_DECODE_REPEAT_TRIAL pixels=96 colors=8 trial=3 tiles_per_arm=7680 a0_ns=247700 a1_ns=247600 explicit_ns=230900 lookup_ns=908500
+COMPACT_DECODE_REPEAT_TRIAL pixels=96 colors=8 trial=4 tiles_per_arm=7680 a0_ns=252800 a1_ns=252300 explicit_ns=238100 lookup_ns=925200
+COMPACT_DECODE_REPEAT_TRIAL pixels=96 colors=8 trial=5 tiles_per_arm=7680 a0_ns=253600 a1_ns=253600 explicit_ns=243400 lookup_ns=932700
+COMPACT_DECODE_REPEAT_TRIAL pixels=96 colors=8 trial=6 tiles_per_arm=7680 a0_ns=252900 a1_ns=252200 explicit_ns=236000 lookup_ns=932400
+COMPACT_DECODE_REPEAT_TRIAL pixels=96 colors=8 trial=7 tiles_per_arm=7680 a0_ns=254100 a1_ns=253900 explicit_ns=238400 lookup_ns=925800
+COMPACT_DECODE_REPEAT_TRIAL pixels=96 colors=8 trial=8 tiles_per_arm=7680 a0_ns=253000 a1_ns=257100 explicit_ns=238300 lookup_ns=922800
+COMPACT_DECODE_REPEAT_TRIAL pixels=96 colors=8 trial=9 tiles_per_arm=7680 a0_ns=253100 a1_ns=253400 explicit_ns=241200 lookup_ns=939800
+COMPACT_DECODE_REPEAT_TRIAL pixels=96 colors=8 trial=10 tiles_per_arm=7680 a0_ns=254200 a1_ns=254000 explicit_ns=238900 lookup_ns=924800
+COMPACT_DECODE_REPEAT_TRIAL pixels=96 colors=8 trial=11 tiles_per_arm=7680 a0_ns=253700 a1_ns=300100 explicit_ns=237400 lookup_ns=930800
+COMPACT_DECODE_REPEAT_CHECK pixels=96 colors=8 trials=12 batches=120 bytes=26910720 checked_pixels=35389440 fingerprint=2dfd12d401ddd72a exact_pixels=true guards=true balanced=true
+COMPACT_DECODE_REPEAT_TRIAL pixels=96 colors=16 trial=0 tiles_per_arm=7680 a0_ns=276100 a1_ns=276300 explicit_ns=263700 lookup_ns=962800
+COMPACT_DECODE_REPEAT_TRIAL pixels=96 colors=16 trial=1 tiles_per_arm=7680 a0_ns=277100 a1_ns=276900 explicit_ns=255600 lookup_ns=961600
+COMPACT_DECODE_REPEAT_TRIAL pixels=96 colors=16 trial=2 tiles_per_arm=7680 a0_ns=279800 a1_ns=275900 explicit_ns=255600 lookup_ns=960900
+COMPACT_DECODE_REPEAT_TRIAL pixels=96 colors=16 trial=3 tiles_per_arm=7680 a0_ns=277000 a1_ns=280200 explicit_ns=257600 lookup_ns=962100
+COMPACT_DECODE_REPEAT_TRIAL pixels=96 colors=16 trial=4 tiles_per_arm=7680 a0_ns=310900 a1_ns=408300 explicit_ns=460900 lookup_ns=1149700
+COMPACT_DECODE_REPEAT_TRIAL pixels=96 colors=16 trial=5 tiles_per_arm=7680 a0_ns=271200 a1_ns=270400 explicit_ns=249800 lookup_ns=964400
+COMPACT_DECODE_REPEAT_TRIAL pixels=96 colors=16 trial=6 tiles_per_arm=7680 a0_ns=275700 a1_ns=275500 explicit_ns=252100 lookup_ns=986200
+COMPACT_DECODE_REPEAT_TRIAL pixels=96 colors=16 trial=7 tiles_per_arm=7680 a0_ns=335700 a1_ns=338400 explicit_ns=304900 lookup_ns=1201400
+COMPACT_DECODE_REPEAT_TRIAL pixels=96 colors=16 trial=8 tiles_per_arm=7680 a0_ns=283500 a1_ns=284100 explicit_ns=262700 lookup_ns=1030900
+COMPACT_DECODE_REPEAT_TRIAL pixels=96 colors=16 trial=9 tiles_per_arm=7680 a0_ns=277500 a1_ns=276400 explicit_ns=258500 lookup_ns=1002300
+COMPACT_DECODE_REPEAT_TRIAL pixels=96 colors=16 trial=10 tiles_per_arm=7680 a0_ns=277200 a1_ns=277000 explicit_ns=254500 lookup_ns=1013400
+COMPACT_DECODE_REPEAT_TRIAL pixels=96 colors=16 trial=11 tiles_per_arm=7680 a0_ns=276500 a1_ns=277100 explicit_ns=253600 lookup_ns=1003000
+COMPACT_DECODE_REPEAT_CHECK pixels=96 colors=16 trials=12 batches=120 bytes=35758080 checked_pixels=35389440 fingerprint=96fc0d2b86c663a1 exact_pixels=true guards=true balanced=true
+COMPACT_DECODE_REPEAT_TRIAL pixels=256 colors=2 trial=0 tiles_per_arm=7680 a0_ns=371500 a1_ns=371900 explicit_ns=379000 lookup_ns=381200
+COMPACT_DECODE_REPEAT_TRIAL pixels=256 colors=2 trial=1 tiles_per_arm=7680 a0_ns=358100 a1_ns=357500 explicit_ns=367400 lookup_ns=366800
+COMPACT_DECODE_REPEAT_TRIAL pixels=256 colors=2 trial=2 tiles_per_arm=7680 a0_ns=351200 a1_ns=351600 explicit_ns=359300 lookup_ns=359800
+COMPACT_DECODE_REPEAT_TRIAL pixels=256 colors=2 trial=3 tiles_per_arm=7680 a0_ns=347200 a1_ns=344300 explicit_ns=354700 lookup_ns=357200
+COMPACT_DECODE_REPEAT_TRIAL pixels=256 colors=2 trial=4 tiles_per_arm=7680 a0_ns=340400 a1_ns=341100 explicit_ns=353000 lookup_ns=351200
+COMPACT_DECODE_REPEAT_TRIAL pixels=256 colors=2 trial=5 tiles_per_arm=7680 a0_ns=332600 a1_ns=333600 explicit_ns=341900 lookup_ns=342100
+COMPACT_DECODE_REPEAT_TRIAL pixels=256 colors=2 trial=6 tiles_per_arm=7680 a0_ns=330900 a1_ns=335000 explicit_ns=339700 lookup_ns=340500
+COMPACT_DECODE_REPEAT_TRIAL pixels=256 colors=2 trial=7 tiles_per_arm=7680 a0_ns=328600 a1_ns=330100 explicit_ns=333400 lookup_ns=338000
+COMPACT_DECODE_REPEAT_TRIAL pixels=256 colors=2 trial=8 tiles_per_arm=7680 a0_ns=328200 a1_ns=328800 explicit_ns=337200 lookup_ns=341400
+COMPACT_DECODE_REPEAT_TRIAL pixels=256 colors=2 trial=9 tiles_per_arm=7680 a0_ns=340800 a1_ns=340000 explicit_ns=348900 lookup_ns=352500
+COMPACT_DECODE_REPEAT_TRIAL pixels=256 colors=2 trial=10 tiles_per_arm=7680 a0_ns=343000 a1_ns=339900 explicit_ns=349300 lookup_ns=347800
+COMPACT_DECODE_REPEAT_TRIAL pixels=256 colors=2 trial=11 tiles_per_arm=7680 a0_ns=338000 a1_ns=337300 explicit_ns=349000 lookup_ns=346400
+COMPACT_DECODE_REPEAT_CHECK pixels=256 colors=2 trials=12 batches=120 bytes=14376960 checked_pixels=94371840 fingerprint=a56ed83002e86056 exact_pixels=true guards=true balanced=true
+COMPACT_DECODE_REPEAT_TRIAL pixels=256 colors=3 trial=0 tiles_per_arm=7680 a0_ns=480100 a1_ns=482200 explicit_ns=462000 lookup_ns=306900
+COMPACT_DECODE_REPEAT_TRIAL pixels=256 colors=3 trial=1 tiles_per_arm=7680 a0_ns=522700 a1_ns=522600 explicit_ns=478700 lookup_ns=316200
+COMPACT_DECODE_REPEAT_TRIAL pixels=256 colors=3 trial=2 tiles_per_arm=7680 a0_ns=549700 a1_ns=542800 explicit_ns=489600 lookup_ns=338000
+COMPACT_DECODE_REPEAT_TRIAL pixels=256 colors=3 trial=3 tiles_per_arm=7680 a0_ns=512800 a1_ns=510900 explicit_ns=497300 lookup_ns=328300
+COMPACT_DECODE_REPEAT_TRIAL pixels=256 colors=3 trial=4 tiles_per_arm=7680 a0_ns=515500 a1_ns=515300 explicit_ns=497500 lookup_ns=325400
+COMPACT_DECODE_REPEAT_TRIAL pixels=256 colors=3 trial=5 tiles_per_arm=7680 a0_ns=502700 a1_ns=507900 explicit_ns=492900 lookup_ns=328100
+COMPACT_DECODE_REPEAT_TRIAL pixels=256 colors=3 trial=6 tiles_per_arm=7680 a0_ns=541400 a1_ns=538500 explicit_ns=483700 lookup_ns=309700
+COMPACT_DECODE_REPEAT_TRIAL pixels=256 colors=3 trial=7 tiles_per_arm=7680 a0_ns=500100 a1_ns=502600 explicit_ns=482900 lookup_ns=330600
+COMPACT_DECODE_REPEAT_TRIAL pixels=256 colors=3 trial=8 tiles_per_arm=7680 a0_ns=648700 a1_ns=649700 explicit_ns=575100 lookup_ns=462600
+COMPACT_DECODE_REPEAT_TRIAL pixels=256 colors=3 trial=9 tiles_per_arm=7680 a0_ns=603100 a1_ns=553200 explicit_ns=554800 lookup_ns=337200
+COMPACT_DECODE_REPEAT_TRIAL pixels=256 colors=3 trial=10 tiles_per_arm=7680 a0_ns=573700 a1_ns=576800 explicit_ns=504100 lookup_ns=332700
+COMPACT_DECODE_REPEAT_TRIAL pixels=256 colors=3 trial=11 tiles_per_arm=7680 a0_ns=543900 a1_ns=546700 explicit_ns=493500 lookup_ns=330000
+COMPACT_DECODE_REPEAT_CHECK pixels=256 colors=3 trials=12 batches=120 bytes=27279360 checked_pixels=94371840 fingerprint=3ed27465c0dc3fdc exact_pixels=true guards=true balanced=true
+COMPACT_DECODE_REPEAT_TRIAL pixels=256 colors=4 trial=0 tiles_per_arm=7680 a0_ns=540800 a1_ns=538400 explicit_ns=500700 lookup_ns=320800
+COMPACT_DECODE_REPEAT_TRIAL pixels=256 colors=4 trial=1 tiles_per_arm=7680 a0_ns=524100 a1_ns=523700 explicit_ns=492000 lookup_ns=332200
+COMPACT_DECODE_REPEAT_TRIAL pixels=256 colors=4 trial=2 tiles_per_arm=7680 a0_ns=527100 a1_ns=526900 explicit_ns=495600 lookup_ns=328700
+COMPACT_DECODE_REPEAT_TRIAL pixels=256 colors=4 trial=3 tiles_per_arm=7680 a0_ns=505300 a1_ns=506200 explicit_ns=485800 lookup_ns=313300
+COMPACT_DECODE_REPEAT_TRIAL pixels=256 colors=4 trial=4 tiles_per_arm=7680 a0_ns=522600 a1_ns=521700 explicit_ns=477200 lookup_ns=315700
+COMPACT_DECODE_REPEAT_TRIAL pixels=256 colors=4 trial=5 tiles_per_arm=7680 a0_ns=512400 a1_ns=516200 explicit_ns=474500 lookup_ns=319300
+COMPACT_DECODE_REPEAT_TRIAL pixels=256 colors=4 trial=6 tiles_per_arm=7680 a0_ns=516600 a1_ns=519700 explicit_ns=474500 lookup_ns=321500
+COMPACT_DECODE_REPEAT_TRIAL pixels=256 colors=4 trial=7 tiles_per_arm=7680 a0_ns=500000 a1_ns=497400 explicit_ns=474900 lookup_ns=313600
+COMPACT_DECODE_REPEAT_TRIAL pixels=256 colors=4 trial=8 tiles_per_arm=7680 a0_ns=531600 a1_ns=532900 explicit_ns=492100 lookup_ns=332900
+COMPACT_DECODE_REPEAT_TRIAL pixels=256 colors=4 trial=9 tiles_per_arm=7680 a0_ns=531500 a1_ns=537100 explicit_ns=493000 lookup_ns=332700
+COMPACT_DECODE_REPEAT_TRIAL pixels=256 colors=4 trial=10 tiles_per_arm=7680 a0_ns=464500 a1_ns=462800 explicit_ns=450400 lookup_ns=303600
+COMPACT_DECODE_REPEAT_TRIAL pixels=256 colors=4 trial=11 tiles_per_arm=7680 a0_ns=452600 a1_ns=450000 explicit_ns=442700 lookup_ns=298300
+COMPACT_DECODE_REPEAT_CHECK pixels=256 colors=4 trials=12 batches=120 bytes=28385280 checked_pixels=94371840 fingerprint=0ada71beace6c2a5 exact_pixels=true guards=true balanced=true
+COMPACT_DECODE_REPEAT_TRIAL pixels=256 colors=8 trial=0 tiles_per_arm=7680 a0_ns=502300 a1_ns=505800 explicit_ns=439900 lookup_ns=979300
+COMPACT_DECODE_REPEAT_TRIAL pixels=256 colors=8 trial=1 tiles_per_arm=7680 a0_ns=513500 a1_ns=512800 explicit_ns=448200 lookup_ns=998600
+COMPACT_DECODE_REPEAT_TRIAL pixels=256 colors=8 trial=2 tiles_per_arm=7680 a0_ns=536900 a1_ns=537700 explicit_ns=467900 lookup_ns=1038900
+COMPACT_DECODE_REPEAT_TRIAL pixels=256 colors=8 trial=3 tiles_per_arm=7680 a0_ns=536300 a1_ns=537300 explicit_ns=469500 lookup_ns=1055500
+COMPACT_DECODE_REPEAT_TRIAL pixels=256 colors=8 trial=4 tiles_per_arm=7680 a0_ns=550900 a1_ns=551400 explicit_ns=474400 lookup_ns=1070800
+COMPACT_DECODE_REPEAT_TRIAL pixels=256 colors=8 trial=5 tiles_per_arm=7680 a0_ns=551000 a1_ns=551700 explicit_ns=478100 lookup_ns=1068700
+COMPACT_DECODE_REPEAT_TRIAL pixels=256 colors=8 trial=6 tiles_per_arm=7680 a0_ns=661800 a1_ns=685300 explicit_ns=591700 lookup_ns=6107400
+COMPACT_DECODE_REPEAT_TRIAL pixels=256 colors=8 trial=7 tiles_per_arm=7680 a0_ns=614700 a1_ns=591200 explicit_ns=499800 lookup_ns=1159600
+COMPACT_DECODE_REPEAT_TRIAL pixels=256 colors=8 trial=8 tiles_per_arm=7680 a0_ns=519700 a1_ns=519500 explicit_ns=437500 lookup_ns=1001800
+COMPACT_DECODE_REPEAT_TRIAL pixels=256 colors=8 trial=9 tiles_per_arm=7680 a0_ns=542900 a1_ns=547000 explicit_ns=451000 lookup_ns=1057100
+COMPACT_DECODE_REPEAT_TRIAL pixels=256 colors=8 trial=10 tiles_per_arm=7680 a0_ns=562600 a1_ns=563300 explicit_ns=464500 lookup_ns=1087700
+COMPACT_DECODE_REPEAT_TRIAL pixels=256 colors=8 trial=11 tiles_per_arm=7680 a0_ns=559200 a1_ns=559500 explicit_ns=467800 lookup_ns=1085500
+COMPACT_DECODE_REPEAT_CHECK pixels=256 colors=8 trials=12 batches=120 bytes=56401920 checked_pixels=94371840 fingerprint=9d310ff9b10d1cb5 exact_pixels=true guards=true balanced=true
+COMPACT_DECODE_REPEAT_TRIAL pixels=256 colors=16 trial=0 tiles_per_arm=7680 a0_ns=601300 a1_ns=594800 explicit_ns=501800 lookup_ns=1144700
+COMPACT_DECODE_REPEAT_TRIAL pixels=256 colors=16 trial=1 tiles_per_arm=7680 a0_ns=605800 a1_ns=608000 explicit_ns=508100 lookup_ns=1170800
+COMPACT_DECODE_REPEAT_TRIAL pixels=256 colors=16 trial=2 tiles_per_arm=7680 a0_ns=608200 a1_ns=607200 explicit_ns=514500 lookup_ns=1172500
+COMPACT_DECODE_REPEAT_TRIAL pixels=256 colors=16 trial=3 tiles_per_arm=7680 a0_ns=614300 a1_ns=609500 explicit_ns=518100 lookup_ns=1130100
+COMPACT_DECODE_REPEAT_TRIAL pixels=256 colors=16 trial=4 tiles_per_arm=7680 a0_ns=541400 a1_ns=553200 explicit_ns=462100 lookup_ns=1049500
+COMPACT_DECODE_REPEAT_TRIAL pixels=256 colors=16 trial=5 tiles_per_arm=7680 a0_ns=569200 a1_ns=569900 explicit_ns=458900 lookup_ns=1033900
+COMPACT_DECODE_REPEAT_TRIAL pixels=256 colors=16 trial=6 tiles_per_arm=7680 a0_ns=557900 a1_ns=556700 explicit_ns=460800 lookup_ns=1067600
+COMPACT_DECODE_REPEAT_TRIAL pixels=256 colors=16 trial=7 tiles_per_arm=7680 a0_ns=579400 a1_ns=566300 explicit_ns=476000 lookup_ns=1078200
+COMPACT_DECODE_REPEAT_TRIAL pixels=256 colors=16 trial=8 tiles_per_arm=7680 a0_ns=586100 a1_ns=588100 explicit_ns=502600 lookup_ns=1137600
+COMPACT_DECODE_REPEAT_TRIAL pixels=256 colors=16 trial=9 tiles_per_arm=7680 a0_ns=583400 a1_ns=594200 explicit_ns=496000 lookup_ns=1133800
+COMPACT_DECODE_REPEAT_TRIAL pixels=256 colors=16 trial=10 tiles_per_arm=7680 a0_ns=600900 a1_ns=587100 explicit_ns=510400 lookup_ns=1116500
+COMPACT_DECODE_REPEAT_TRIAL pixels=256 colors=16 trial=11 tiles_per_arm=7680 a0_ns=580100 a1_ns=581200 explicit_ns=484400 lookup_ns=1150000
+COMPACT_DECODE_REPEAT_CHECK pixels=256 colors=16 trials=12 batches=120 bytes=65249280 checked_pixels=94371840 fingerprint=b420e0fb81834274 exact_pixels=true guards=true balanced=true
+COMPACT_DECODE_REPEAT_TRIAL pixels=1024 colors=2 trial=0 tiles_per_arm=7680 a0_ns=996700 a1_ns=1011100 explicit_ns=1135900 lookup_ns=1018800
+COMPACT_DECODE_REPEAT_TRIAL pixels=1024 colors=2 trial=1 tiles_per_arm=7680 a0_ns=921600 a1_ns=927500 explicit_ns=1063900 lookup_ns=939600
+COMPACT_DECODE_REPEAT_TRIAL pixels=1024 colors=2 trial=2 tiles_per_arm=7680 a0_ns=911200 a1_ns=895100 explicit_ns=898300 lookup_ns=917400
+COMPACT_DECODE_REPEAT_TRIAL pixels=1024 colors=2 trial=3 tiles_per_arm=7680 a0_ns=923900 a1_ns=925300 explicit_ns=942200 lookup_ns=945500
+COMPACT_DECODE_REPEAT_TRIAL pixels=1024 colors=2 trial=4 tiles_per_arm=7680 a0_ns=981400 a1_ns=991900 explicit_ns=996000 lookup_ns=993200
+COMPACT_DECODE_REPEAT_TRIAL pixels=1024 colors=2 trial=5 tiles_per_arm=7680 a0_ns=1009000 a1_ns=998800 explicit_ns=1006300 lookup_ns=1014400
+COMPACT_DECODE_REPEAT_TRIAL pixels=1024 colors=2 trial=6 tiles_per_arm=7680 a0_ns=959900 a1_ns=959900 explicit_ns=970800 lookup_ns=970400
+COMPACT_DECODE_REPEAT_TRIAL pixels=1024 colors=2 trial=7 tiles_per_arm=7680 a0_ns=961600 a1_ns=968200 explicit_ns=970900 lookup_ns=970000
+COMPACT_DECODE_REPEAT_TRIAL pixels=1024 colors=2 trial=8 tiles_per_arm=7680 a0_ns=984400 a1_ns=983000 explicit_ns=1025900 lookup_ns=1005900
+COMPACT_DECODE_REPEAT_TRIAL pixels=1024 colors=2 trial=9 tiles_per_arm=7680 a0_ns=989800 a1_ns=991000 explicit_ns=1001000 lookup_ns=997700
+COMPACT_DECODE_REPEAT_TRIAL pixels=1024 colors=2 trial=10 tiles_per_arm=7680 a0_ns=984100 a1_ns=988000 explicit_ns=996900 lookup_ns=991500
+COMPACT_DECODE_REPEAT_TRIAL pixels=1024 colors=2 trial=11 tiles_per_arm=7680 a0_ns=959600 a1_ns=966200 explicit_ns=969800 lookup_ns=973500
+COMPACT_DECODE_REPEAT_CHECK pixels=1024 colors=2 trials=12 batches=120 bytes=49766400 checked_pixels=377487360 fingerprint=c5beee37245aad27 exact_pixels=true guards=true balanced=true
+COMPACT_DECODE_REPEAT_TRIAL pixels=1024 colors=3 trial=0 tiles_per_arm=7680 a0_ns=1913000 a1_ns=1913200 explicit_ns=1871000 lookup_ns=975300
+COMPACT_DECODE_REPEAT_TRIAL pixels=1024 colors=3 trial=1 tiles_per_arm=7680 a0_ns=1870900 a1_ns=1851800 explicit_ns=1855100 lookup_ns=986700
+COMPACT_DECODE_REPEAT_TRIAL pixels=1024 colors=3 trial=2 tiles_per_arm=7680 a0_ns=1801100 a1_ns=1810300 explicit_ns=1781200 lookup_ns=945900
+COMPACT_DECODE_REPEAT_TRIAL pixels=1024 colors=3 trial=3 tiles_per_arm=7680 a0_ns=1757400 a1_ns=1774500 explicit_ns=1711100 lookup_ns=917100
+COMPACT_DECODE_REPEAT_TRIAL pixels=1024 colors=3 trial=4 tiles_per_arm=7680 a0_ns=2096600 a1_ns=2108600 explicit_ns=2079100 lookup_ns=1098800
+COMPACT_DECODE_REPEAT_TRIAL pixels=1024 colors=3 trial=5 tiles_per_arm=7680 a0_ns=1987800 a1_ns=1999700 explicit_ns=1916500 lookup_ns=1027800
+COMPACT_DECODE_REPEAT_TRIAL pixels=1024 colors=3 trial=6 tiles_per_arm=7680 a0_ns=1903400 a1_ns=1902300 explicit_ns=1888100 lookup_ns=994400
+COMPACT_DECODE_REPEAT_TRIAL pixels=1024 colors=3 trial=7 tiles_per_arm=7680 a0_ns=1903200 a1_ns=1904000 explicit_ns=1875500 lookup_ns=987600
+COMPACT_DECODE_REPEAT_TRIAL pixels=1024 colors=3 trial=8 tiles_per_arm=7680 a0_ns=1932600 a1_ns=1932600 explicit_ns=1888700 lookup_ns=994000
+COMPACT_DECODE_REPEAT_TRIAL pixels=1024 colors=3 trial=9 tiles_per_arm=7680 a0_ns=1966100 a1_ns=1959600 explicit_ns=1938200 lookup_ns=1010300
+COMPACT_DECODE_REPEAT_TRIAL pixels=1024 colors=3 trial=10 tiles_per_arm=7680 a0_ns=2497100 a1_ns=2430900 explicit_ns=2872200 lookup_ns=1354900
+COMPACT_DECODE_REPEAT_TRIAL pixels=1024 colors=3 trial=11 tiles_per_arm=7680 a0_ns=1963600 a1_ns=1966600 explicit_ns=1944300 lookup_ns=1041000
+COMPACT_DECODE_REPEAT_CHECK pixels=1024 colors=3 trials=12 batches=120 bytes=98058240 checked_pixels=377487360 fingerprint=cb7e08c2fb67f68c exact_pixels=true guards=true balanced=true
+COMPACT_DECODE_REPEAT_TRIAL pixels=1024 colors=4 trial=0 tiles_per_arm=7680 a0_ns=1968600 a1_ns=1959800 explicit_ns=1962700 lookup_ns=1058000
+COMPACT_DECODE_REPEAT_TRIAL pixels=1024 colors=4 trial=1 tiles_per_arm=7680 a0_ns=1940000 a1_ns=1938600 explicit_ns=1883300 lookup_ns=992100
+COMPACT_DECODE_REPEAT_TRIAL pixels=1024 colors=4 trial=2 tiles_per_arm=7680 a0_ns=1882400 a1_ns=1898600 explicit_ns=1845000 lookup_ns=997200
+COMPACT_DECODE_REPEAT_TRIAL pixels=1024 colors=4 trial=3 tiles_per_arm=7680 a0_ns=1866100 a1_ns=1890400 explicit_ns=1813200 lookup_ns=971500
+COMPACT_DECODE_REPEAT_TRIAL pixels=1024 colors=4 trial=4 tiles_per_arm=7680 a0_ns=2628700 a1_ns=2603900 explicit_ns=2659100 lookup_ns=1358200
+COMPACT_DECODE_REPEAT_TRIAL pixels=1024 colors=4 trial=5 tiles_per_arm=7680 a0_ns=1990200 a1_ns=1975600 explicit_ns=1941400 lookup_ns=1031700
+COMPACT_DECODE_REPEAT_TRIAL pixels=1024 colors=4 trial=6 tiles_per_arm=7680 a0_ns=1919200 a1_ns=1914700 explicit_ns=1885600 lookup_ns=1020800
+COMPACT_DECODE_REPEAT_TRIAL pixels=1024 colors=4 trial=7 tiles_per_arm=7680 a0_ns=1894600 a1_ns=1898800 explicit_ns=1860900 lookup_ns=992900
+COMPACT_DECODE_REPEAT_TRIAL pixels=1024 colors=4 trial=8 tiles_per_arm=7680 a0_ns=1989400 a1_ns=1991500 explicit_ns=1950200 lookup_ns=1060900
+COMPACT_DECODE_REPEAT_TRIAL pixels=1024 colors=4 trial=9 tiles_per_arm=7680 a0_ns=1974300 a1_ns=1966700 explicit_ns=1965900 lookup_ns=1039500
+COMPACT_DECODE_REPEAT_TRIAL pixels=1024 colors=4 trial=10 tiles_per_arm=7680 a0_ns=2420200 a1_ns=2443200 explicit_ns=2427600 lookup_ns=1230500
+COMPACT_DECODE_REPEAT_TRIAL pixels=1024 colors=4 trial=11 tiles_per_arm=7680 a0_ns=1863200 a1_ns=1882400 explicit_ns=1832400 lookup_ns=959600
+COMPACT_DECODE_REPEAT_CHECK pixels=1024 colors=4 trials=12 batches=120 bytes=99164160 checked_pixels=377487360 fingerprint=ee2a21f5f35009ca exact_pixels=true guards=true balanced=true
+COMPACT_DECODE_REPEAT_TRIAL pixels=1024 colors=8 trial=0 tiles_per_arm=7680 a0_ns=1909800 a1_ns=1905300 explicit_ns=1721100 lookup_ns=1793700
+COMPACT_DECODE_REPEAT_TRIAL pixels=1024 colors=8 trial=1 tiles_per_arm=7680 a0_ns=1925800 a1_ns=1924100 explicit_ns=1736500 lookup_ns=1804500
+COMPACT_DECODE_REPEAT_TRIAL pixels=1024 colors=8 trial=2 tiles_per_arm=7680 a0_ns=1900100 a1_ns=1906200 explicit_ns=1715600 lookup_ns=1785800
+COMPACT_DECODE_REPEAT_TRIAL pixels=1024 colors=8 trial=3 tiles_per_arm=7680 a0_ns=1931500 a1_ns=1921500 explicit_ns=1730800 lookup_ns=1807900
+COMPACT_DECODE_REPEAT_TRIAL pixels=1024 colors=8 trial=4 tiles_per_arm=7680 a0_ns=2440400 a1_ns=2468300 explicit_ns=2196200 lookup_ns=2375700
+COMPACT_DECODE_REPEAT_TRIAL pixels=1024 colors=8 trial=5 tiles_per_arm=7680 a0_ns=2120400 a1_ns=2112300 explicit_ns=1917100 lookup_ns=1993700
+COMPACT_DECODE_REPEAT_TRIAL pixels=1024 colors=8 trial=6 tiles_per_arm=7680 a0_ns=1952400 a1_ns=1949200 explicit_ns=1760900 lookup_ns=1832900
+COMPACT_DECODE_REPEAT_TRIAL pixels=1024 colors=8 trial=7 tiles_per_arm=7680 a0_ns=1892800 a1_ns=1891100 explicit_ns=1704400 lookup_ns=1775800
+COMPACT_DECODE_REPEAT_TRIAL pixels=1024 colors=8 trial=8 tiles_per_arm=7680 a0_ns=1903500 a1_ns=1907800 explicit_ns=1724400 lookup_ns=1789100
+COMPACT_DECODE_REPEAT_TRIAL pixels=1024 colors=8 trial=9 tiles_per_arm=7680 a0_ns=1843800 a1_ns=1878400 explicit_ns=1816100 lookup_ns=1738400
+COMPACT_DECODE_REPEAT_TRIAL pixels=1024 colors=8 trial=10 tiles_per_arm=7680 a0_ns=2580200 a1_ns=2683800 explicit_ns=2403300 lookup_ns=2439000
+COMPACT_DECODE_REPEAT_TRIAL pixels=1024 colors=8 trial=11 tiles_per_arm=7680 a0_ns=1883300 a1_ns=1875000 explicit_ns=1708800 lookup_ns=1738000
+COMPACT_DECODE_REPEAT_CHECK pixels=1024 colors=8 trials=12 batches=120 bytes=197959680 checked_pixels=377487360 fingerprint=074ed3cc851afc75 exact_pixels=true guards=true balanced=true
+COMPACT_DECODE_REPEAT_TRIAL pixels=1024 colors=16 trial=0 tiles_per_arm=7680 a0_ns=1973900 a1_ns=1970100 explicit_ns=1786500 lookup_ns=1834600
+COMPACT_DECODE_REPEAT_TRIAL pixels=1024 colors=16 trial=1 tiles_per_arm=7680 a0_ns=1864500 a1_ns=1902500 explicit_ns=1669400 lookup_ns=1739200
+COMPACT_DECODE_REPEAT_TRIAL pixels=1024 colors=16 trial=2 tiles_per_arm=7680 a0_ns=1762600 a1_ns=1776600 explicit_ns=1603700 lookup_ns=1664600
+COMPACT_DECODE_REPEAT_TRIAL pixels=1024 colors=16 trial=3 tiles_per_arm=7680 a0_ns=1953000 a1_ns=1891200 explicit_ns=1714000 lookup_ns=1773300
+COMPACT_DECODE_REPEAT_TRIAL pixels=1024 colors=16 trial=4 tiles_per_arm=7680 a0_ns=2530700 a1_ns=2598600 explicit_ns=2302100 lookup_ns=2513900
+COMPACT_DECODE_REPEAT_TRIAL pixels=1024 colors=16 trial=5 tiles_per_arm=7680 a0_ns=2147700 a1_ns=2147400 explicit_ns=1931800 lookup_ns=2016800
+COMPACT_DECODE_REPEAT_TRIAL pixels=1024 colors=16 trial=6 tiles_per_arm=7680 a0_ns=2151000 a1_ns=2167400 explicit_ns=1998000 lookup_ns=2043900
+COMPACT_DECODE_REPEAT_TRIAL pixels=1024 colors=16 trial=7 tiles_per_arm=7680 a0_ns=2087400 a1_ns=2067800 explicit_ns=1883700 lookup_ns=1951200
+COMPACT_DECODE_REPEAT_TRIAL pixels=1024 colors=16 trial=8 tiles_per_arm=7680 a0_ns=1953700 a1_ns=1948400 explicit_ns=1742900 lookup_ns=1822500
+COMPACT_DECODE_REPEAT_TRIAL pixels=1024 colors=16 trial=9 tiles_per_arm=7680 a0_ns=2004400 a1_ns=1993100 explicit_ns=1789000 lookup_ns=1889300
+COMPACT_DECODE_REPEAT_TRIAL pixels=1024 colors=16 trial=10 tiles_per_arm=7680 a0_ns=3550700 a1_ns=2776600 explicit_ns=2312400 lookup_ns=2389400
+COMPACT_DECODE_REPEAT_TRIAL pixels=1024 colors=16 trial=11 tiles_per_arm=7680 a0_ns=2151700 a1_ns=2150600 explicit_ns=1937100 lookup_ns=2026500
+COMPACT_DECODE_REPEAT_CHECK pixels=1024 colors=16 trials=12 batches=120 bytes=206807040 checked_pixels=377487360 fingerprint=7d6c90af8c0d7157 exact_pixels=true guards=true balanced=true
+ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 312 filtered out; finished in 1.43s

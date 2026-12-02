@@ -228,3 +228,6 @@ fn compact_multibit_decode_matrix() {
         }
     }
 }
+
+#[path = "compact_multibit_decode_repeatability.rs"]
+mod repeatability;
