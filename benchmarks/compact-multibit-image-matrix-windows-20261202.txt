@@ -1,0 +1,140 @@
+
+running 1 test
+test media::compact::varied_qualification::staged_qualification::pack_qualification::multibit_qualification::image_qualification::compact_multibit_generated_image_matrix ... COMPACT_MULTIBIT_IMAGE_TRIALS width=960 height=540 pattern=Colors2 arm=0 ms=[1.5204000000000002, 1.3853, 1.8847, 1.5244]
+COMPACT_MULTIBIT_IMAGE width=960 height=540 pattern=Colors2 arm=0 frames_per_trial=4 median_ms=1.522 max_trial_ms=1.885
+COMPACT_MULTIBIT_IMAGE_TRIALS width=960 height=540 pattern=Colors2 arm=1 ms=[1.4101000000000001, 1.3749, 1.7043, 1.4927]
+COMPACT_MULTIBIT_IMAGE width=960 height=540 pattern=Colors2 arm=1 frames_per_trial=4 median_ms=1.451 max_trial_ms=1.704
+COMPACT_MULTIBIT_IMAGE_TRIALS width=960 height=540 pattern=Colors2 arm=2 ms=[1.5201, 1.3766, 1.8680999999999999, 1.5266]
+COMPACT_MULTIBIT_IMAGE width=960 height=540 pattern=Colors2 arm=2 frames_per_trial=4 median_ms=1.523 max_trial_ms=1.868
+COMPACT_MULTIBIT_IMAGE_TRIALS width=960 height=540 pattern=Colors2 arm=3 ms=[1.519, 1.3432, 1.7975, 1.5287]
+COMPACT_MULTIBIT_IMAGE width=960 height=540 pattern=Colors2 arm=3 frames_per_trial=4 median_ms=1.524 max_trial_ms=1.798
+COMPACT_MULTIBIT_IMAGE_CHECK width=960 height=540 pattern=Colors2 bytes=4375680 pixels=33177600 exact_bytes=true exact_pixels=true
+COMPACT_MULTIBIT_IMAGE_TRIALS width=960 height=540 pattern=Colors3 arm=0 ms=[21.9818, 20.0069, 17.282100000000003, 18.5234]
+COMPACT_MULTIBIT_IMAGE width=960 height=540 pattern=Colors3 arm=0 frames_per_trial=4 median_ms=19.265 max_trial_ms=21.982
+COMPACT_MULTIBIT_IMAGE_TRIALS width=960 height=540 pattern=Colors3 arm=1 ms=[20.6982, 19.4292, 17.3506, 18.3375]
+COMPACT_MULTIBIT_IMAGE width=960 height=540 pattern=Colors3 arm=1 frames_per_trial=4 median_ms=18.883 max_trial_ms=20.698
+COMPACT_MULTIBIT_IMAGE_TRIALS width=960 height=540 pattern=Colors3 arm=2 ms=[19.664399999999997, 19.0178, 16.515800000000002, 17.0949]
+COMPACT_MULTIBIT_IMAGE width=960 height=540 pattern=Colors3 arm=2 frames_per_trial=4 median_ms=18.056 max_trial_ms=19.664
+COMPACT_MULTIBIT_IMAGE_TRIALS width=960 height=540 pattern=Colors3 arm=3 ms=[20.1257, 19.375, 15.988900000000001, 17.0541]
+COMPACT_MULTIBIT_IMAGE width=960 height=540 pattern=Colors3 arm=3 frames_per_trial=4 median_ms=18.215 max_trial_ms=20.126
+COMPACT_MULTIBIT_IMAGE_CHECK width=960 height=540 pattern=Colors3 bytes=8620800 pixels=33177600 exact_bytes=true exact_pixels=true
+COMPACT_MULTIBIT_IMAGE_TRIALS width=960 height=540 pattern=Colors4 arm=0 ms=[18.8674, 20.1911, 19.9336, 19.589100000000002]
+COMPACT_MULTIBIT_IMAGE width=960 height=540 pattern=Colors4 arm=0 frames_per_trial=4 median_ms=19.761 max_trial_ms=20.191
+COMPACT_MULTIBIT_IMAGE_TRIALS width=960 height=540 pattern=Colors4 arm=1 ms=[19.8753, 20.7713, 19.528299999999998, 19.8325]
+COMPACT_MULTIBIT_IMAGE width=960 height=540 pattern=Colors4 arm=1 frames_per_trial=4 median_ms=19.854 max_trial_ms=20.771
+COMPACT_MULTIBIT_IMAGE_TRIALS width=960 height=540 pattern=Colors4 arm=2 ms=[17.6202, 18.4215, 18.583599999999997, 19.7089]
+COMPACT_MULTIBIT_IMAGE width=960 height=540 pattern=Colors4 arm=2 frames_per_trial=4 median_ms=18.503 max_trial_ms=19.709
+COMPACT_MULTIBIT_IMAGE_TRIALS width=960 height=540 pattern=Colors4 arm=3 ms=[18.0057, 18.817, 18.5716, 18.9235]
+COMPACT_MULTIBIT_IMAGE width=960 height=540 pattern=Colors4 arm=3 frames_per_trial=4 median_ms=18.694 max_trial_ms=18.924
+COMPACT_MULTIBIT_IMAGE_CHECK width=960 height=540 pattern=Colors4 bytes=8718720 pixels=33177600 exact_bytes=true exact_pixels=true
+COMPACT_MULTIBIT_IMAGE_TRIALS width=960 height=540 pattern=Colors5 arm=0 ms=[18.9021, 18.7032, 20.3046, 22.0724]
+COMPACT_MULTIBIT_IMAGE width=960 height=540 pattern=Colors5 arm=0 frames_per_trial=4 median_ms=19.603 max_trial_ms=22.072
+COMPACT_MULTIBIT_IMAGE_TRIALS width=960 height=540 pattern=Colors5 arm=1 ms=[18.828, 18.5311, 20.823999999999998, 20.922]
+COMPACT_MULTIBIT_IMAGE width=960 height=540 pattern=Colors5 arm=1 frames_per_trial=4 median_ms=19.826 max_trial_ms=20.922
+COMPACT_MULTIBIT_IMAGE_TRIALS width=960 height=540 pattern=Colors5 arm=2 ms=[17.6967, 17.0973, 19.3398, 19.313899999999997]
+COMPACT_MULTIBIT_IMAGE width=960 height=540 pattern=Colors5 arm=2 frames_per_trial=4 median_ms=18.505 max_trial_ms=19.340
+COMPACT_MULTIBIT_IMAGE_TRIALS width=960 height=540 pattern=Colors5 arm=3 ms=[16.9447, 17.5352, 17.9086, 19.0169]
+COMPACT_MULTIBIT_IMAGE width=960 height=540 pattern=Colors5 arm=3 frames_per_trial=4 median_ms=17.722 max_trial_ms=19.017
+COMPACT_MULTIBIT_IMAGE_CHECK width=960 height=540 pattern=Colors5 bytes=17111040 pixels=33177600 exact_bytes=true exact_pixels=true
+COMPACT_MULTIBIT_IMAGE_TRIALS width=960 height=540 pattern=Colors8 arm=0 ms=[24.8492, 25.3463, 21.841900000000003, 23.2611]
+COMPACT_MULTIBIT_IMAGE width=960 height=540 pattern=Colors8 arm=0 frames_per_trial=4 median_ms=24.055 max_trial_ms=25.346
+COMPACT_MULTIBIT_IMAGE_TRIALS width=960 height=540 pattern=Colors8 arm=1 ms=[24.0577, 24.5738, 22.98, 24.0598]
+COMPACT_MULTIBIT_IMAGE width=960 height=540 pattern=Colors8 arm=1 frames_per_trial=4 median_ms=24.059 max_trial_ms=24.574
+COMPACT_MULTIBIT_IMAGE_TRIALS width=960 height=540 pattern=Colors8 arm=2 ms=[21.8265, 22.5793, 21.2286, 22.0881]
+COMPACT_MULTIBIT_IMAGE width=960 height=540 pattern=Colors8 arm=2 frames_per_trial=4 median_ms=21.957 max_trial_ms=22.579
+COMPACT_MULTIBIT_IMAGE_TRIALS width=960 height=540 pattern=Colors8 arm=3 ms=[23.3067, 22.8076, 19.764, 21.8767]
+COMPACT_MULTIBIT_IMAGE width=960 height=540 pattern=Colors8 arm=3 frames_per_trial=4 median_ms=22.342 max_trial_ms=23.307
+COMPACT_MULTIBIT_IMAGE_CHECK width=960 height=540 pattern=Colors8 bytes=17404800 pixels=33177600 exact_bytes=true exact_pixels=true
+COMPACT_MULTIBIT_IMAGE_TRIALS width=960 height=540 pattern=Colors9 arm=0 ms=[24.315199999999997, 26.4636, 24.683400000000002, 24.8951]
+COMPACT_MULTIBIT_IMAGE width=960 height=540 pattern=Colors9 arm=0 frames_per_trial=4 median_ms=24.789 max_trial_ms=26.464
+COMPACT_MULTIBIT_IMAGE_TRIALS width=960 height=540 pattern=Colors9 arm=1 ms=[25.2166, 26.0668, 25.2854, 24.6646]
+COMPACT_MULTIBIT_IMAGE width=960 height=540 pattern=Colors9 arm=1 frames_per_trial=4 median_ms=25.251 max_trial_ms=26.067
+COMPACT_MULTIBIT_IMAGE_TRIALS width=960 height=540 pattern=Colors9 arm=2 ms=[24.4947, 24.0387, 23.540399999999998, 24.2191]
+COMPACT_MULTIBIT_IMAGE width=960 height=540 pattern=Colors9 arm=2 frames_per_trial=4 median_ms=24.129 max_trial_ms=24.495
+COMPACT_MULTIBIT_IMAGE_TRIALS width=960 height=540 pattern=Colors9 arm=3 ms=[24.9844, 23.903299999999998, 23.007199999999997, 22.4985]
+COMPACT_MULTIBIT_IMAGE width=960 height=540 pattern=Colors9 arm=3 frames_per_trial=4 median_ms=23.455 max_trial_ms=24.984
+COMPACT_MULTIBIT_IMAGE_CHECK width=960 height=540 pattern=Colors9 bytes=17502720 pixels=33177600 exact_bytes=true exact_pixels=true
+COMPACT_MULTIBIT_IMAGE_TRIALS width=960 height=540 pattern=Colors16 arm=0 ms=[29.2524, 28.3403, 29.3063, 31.1907]
+COMPACT_MULTIBIT_IMAGE width=960 height=540 pattern=Colors16 arm=0 frames_per_trial=4 median_ms=29.279 max_trial_ms=31.191
+COMPACT_MULTIBIT_IMAGE_TRIALS width=960 height=540 pattern=Colors16 arm=1 ms=[28.6746, 28.0248, 27.485200000000003, 30.729599999999998]
+COMPACT_MULTIBIT_IMAGE width=960 height=540 pattern=Colors16 arm=1 frames_per_trial=4 median_ms=28.350 max_trial_ms=30.730
+COMPACT_MULTIBIT_IMAGE_TRIALS width=960 height=540 pattern=Colors16 arm=2 ms=[26.8079, 25.8547, 25.4985, 28.797]
+COMPACT_MULTIBIT_IMAGE width=960 height=540 pattern=Colors16 arm=2 frames_per_trial=4 median_ms=26.331 max_trial_ms=28.797
+COMPACT_MULTIBIT_IMAGE_TRIALS width=960 height=540 pattern=Colors16 arm=3 ms=[27.682499999999997, 25.5182, 25.886, 29.1545]
+COMPACT_MULTIBIT_IMAGE width=960 height=540 pattern=Colors16 arm=3 frames_per_trial=4 median_ms=26.784 max_trial_ms=29.154
+COMPACT_MULTIBIT_IMAGE_CHECK width=960 height=540 pattern=Colors16 bytes=18188160 pixels=33177600 exact_bytes=true exact_pixels=true
+COMPACT_MULTIBIT_IMAGE_TRIALS width=960 height=540 pattern=Colors17 arm=0 ms=[2.9213, 2.9142, 2.7509, 2.7386]
+COMPACT_MULTIBIT_IMAGE width=960 height=540 pattern=Colors17 arm=0 frames_per_trial=4 median_ms=2.833 max_trial_ms=2.921
+COMPACT_MULTIBIT_IMAGE_TRIALS width=960 height=540 pattern=Colors17 arm=1 ms=[2.8958, 2.9072, 2.6997, 2.6068]
+COMPACT_MULTIBIT_IMAGE width=960 height=540 pattern=Colors17 arm=1 frames_per_trial=4 median_ms=2.798 max_trial_ms=2.907
+COMPACT_MULTIBIT_IMAGE_TRIALS width=960 height=540 pattern=Colors17 arm=2 ms=[2.8866, 2.9366000000000003, 2.6867, 2.4729]
+COMPACT_MULTIBIT_IMAGE width=960 height=540 pattern=Colors17 arm=2 frames_per_trial=4 median_ms=2.787 max_trial_ms=2.937
+COMPACT_MULTIBIT_IMAGE_TRIALS width=960 height=540 pattern=Colors17 arm=3 ms=[2.9072999999999998, 2.9153000000000002, 2.7702, 2.7144]
+COMPACT_MULTIBIT_IMAGE width=960 height=540 pattern=Colors17 arm=3 frames_per_trial=4 median_ms=2.839 max_trial_ms=2.915
+COMPACT_MULTIBIT_IMAGE_CHECK width=960 height=540 pattern=Colors17 bytes=99532800 pixels=33177600 exact_bytes=true exact_pixels=true
+COMPACT_MULTIBIT_IMAGE_TRIALS width=97 height=79 pattern=Colors4 arm=0 ms=[0.2752, 0.27399999999999997, 0.2858, 0.2852]
+COMPACT_MULTIBIT_IMAGE width=97 height=79 pattern=Colors4 arm=0 frames_per_trial=4 median_ms=0.280 max_trial_ms=0.286
+COMPACT_MULTIBIT_IMAGE_TRIALS width=97 height=79 pattern=Colors4 arm=1 ms=[0.28919999999999996, 0.2698, 0.2878, 0.2828]
+COMPACT_MULTIBIT_IMAGE width=97 height=79 pattern=Colors4 arm=1 frames_per_trial=4 median_ms=0.285 max_trial_ms=0.289
+COMPACT_MULTIBIT_IMAGE_TRIALS width=97 height=79 pattern=Colors4 arm=2 ms=[0.2602, 0.25549999999999995, 0.2655, 0.2694]
+COMPACT_MULTIBIT_IMAGE width=97 height=79 pattern=Colors4 arm=2 frames_per_trial=4 median_ms=0.263 max_trial_ms=0.269
+COMPACT_MULTIBIT_IMAGE_TRIALS width=97 height=79 pattern=Colors4 arm=3 ms=[0.2563, 0.25999999999999995, 0.2668, 0.2653]
+COMPACT_MULTIBIT_IMAGE width=97 height=79 pattern=Colors4 arm=3 frames_per_trial=4 median_ms=0.263 max_trial_ms=0.267
+COMPACT_MULTIBIT_IMAGE_CHECK width=97 height=79 pattern=Colors4 bytes=132608 pixels=490432 exact_bytes=true exact_pixels=true
+COMPACT_MULTIBIT_IMAGE_TRIALS width=960 height=540 pattern=Late16 arm=0 ms=[6.7754, 6.7692000000000005, 6.4678, 6.5781]
+COMPACT_MULTIBIT_IMAGE width=960 height=540 pattern=Late16 arm=0 frames_per_trial=4 median_ms=6.674 max_trial_ms=6.775
+COMPACT_MULTIBIT_IMAGE_TRIALS width=960 height=540 pattern=Late16 arm=1 ms=[6.9008, 6.7478, 6.4751, 6.5791]
+COMPACT_MULTIBIT_IMAGE width=960 height=540 pattern=Late16 arm=1 frames_per_trial=4 median_ms=6.663 max_trial_ms=6.901
+COMPACT_MULTIBIT_IMAGE_TRIALS width=960 height=540 pattern=Late16 arm=2 ms=[5.1224, 4.9541, 4.8991, 4.817]
+COMPACT_MULTIBIT_IMAGE width=960 height=540 pattern=Late16 arm=2 frames_per_trial=4 median_ms=4.927 max_trial_ms=5.122
+COMPACT_MULTIBIT_IMAGE_TRIALS width=960 height=540 pattern=Late16 arm=3 ms=[4.9863, 4.9093, 4.7202, 4.8363]
+COMPACT_MULTIBIT_IMAGE width=960 height=540 pattern=Late16 arm=3 frames_per_trial=4 median_ms=4.873 max_trial_ms=4.986
+COMPACT_MULTIBIT_IMAGE_CHECK width=960 height=540 pattern=Late16 bytes=18188160 pixels=33177600 exact_bytes=true exact_pixels=true
+COMPACT_MULTIBIT_IMAGE_TRIALS width=960 height=540 pattern=Mixed arm=0 ms=[15.8655, 16.7292, 16.5367, 17.1375]
+COMPACT_MULTIBIT_IMAGE width=960 height=540 pattern=Mixed arm=0 frames_per_trial=4 median_ms=16.633 max_trial_ms=17.137
+COMPACT_MULTIBIT_IMAGE_TRIALS width=960 height=540 pattern=Mixed arm=1 ms=[15.497, 15.866200000000001, 16.5743, 17.4696]
+COMPACT_MULTIBIT_IMAGE width=960 height=540 pattern=Mixed arm=1 frames_per_trial=4 median_ms=16.220 max_trial_ms=17.470
+COMPACT_MULTIBIT_IMAGE_TRIALS width=960 height=540 pattern=Mixed arm=2 ms=[14.9964, 15.492, 15.2061, 16.8361]
+COMPACT_MULTIBIT_IMAGE width=960 height=540 pattern=Mixed arm=2 frames_per_trial=4 median_ms=15.349 max_trial_ms=16.836
+COMPACT_MULTIBIT_IMAGE_TRIALS width=960 height=540 pattern=Mixed arm=3 ms=[14.8462, 14.992, 15.0824, 16.3643]
+COMPACT_MULTIBIT_IMAGE width=960 height=540 pattern=Mixed arm=3 frames_per_trial=4 median_ms=15.037 max_trial_ms=16.364
+COMPACT_MULTIBIT_IMAGE_CHECK width=960 height=540 pattern=Mixed bytes=26140160 pixels=33177600 exact_bytes=true exact_pixels=true
+COMPACT_MULTIBIT_IMAGE_TRIALS width=1920 height=1080 pattern=Colors2 arm=0 ms=[5.1389000000000005, 5.5033, 5.1839, 5.4247000000000005]
+COMPACT_MULTIBIT_IMAGE width=1920 height=1080 pattern=Colors2 arm=0 frames_per_trial=4 median_ms=5.304 max_trial_ms=5.503
+COMPACT_MULTIBIT_IMAGE_TRIALS width=1920 height=1080 pattern=Colors2 arm=1 ms=[5.346100000000001, 5.4389, 5.4828, 4.9982999999999995]
+COMPACT_MULTIBIT_IMAGE width=1920 height=1080 pattern=Colors2 arm=1 frames_per_trial=4 median_ms=5.393 max_trial_ms=5.483
+COMPACT_MULTIBIT_IMAGE_TRIALS width=1920 height=1080 pattern=Colors2 arm=2 ms=[4.7238999999999995, 5.6226, 5.3319, 5.0866]
+COMPACT_MULTIBIT_IMAGE width=1920 height=1080 pattern=Colors2 arm=2 frames_per_trial=4 median_ms=5.209 max_trial_ms=5.623
+COMPACT_MULTIBIT_IMAGE_TRIALS width=1920 height=1080 pattern=Colors2 arm=3 ms=[4.8376, 5.8116, 5.3495, 5.0669]
+COMPACT_MULTIBIT_IMAGE width=1920 height=1080 pattern=Colors2 arm=3 frames_per_trial=4 median_ms=5.208 max_trial_ms=5.812
+COMPACT_MULTIBIT_IMAGE_CHECK width=1920 height=1080 pattern=Colors2 bytes=17502720 pixels=132710400 exact_bytes=true exact_pixels=true
+COMPACT_MULTIBIT_IMAGE_TRIALS width=1920 height=1080 pattern=Colors3 arm=0 ms=[72.1131, 72.4827, 72.382, 69.92660000000001]
+COMPACT_MULTIBIT_IMAGE width=1920 height=1080 pattern=Colors3 arm=0 frames_per_trial=4 median_ms=72.248 max_trial_ms=72.483
+COMPACT_MULTIBIT_IMAGE_TRIALS width=1920 height=1080 pattern=Colors3 arm=1 ms=[70.7366, 78.4637, 74.4169, 69.8318]
+COMPACT_MULTIBIT_IMAGE width=1920 height=1080 pattern=Colors3 arm=1 frames_per_trial=4 median_ms=72.577 max_trial_ms=78.464
+COMPACT_MULTIBIT_IMAGE_TRIALS width=1920 height=1080 pattern=Colors3 arm=2 ms=[70.508, 72.1126, 70.961, 63.9044]
+COMPACT_MULTIBIT_IMAGE width=1920 height=1080 pattern=Colors3 arm=2 frames_per_trial=4 median_ms=70.734 max_trial_ms=72.113
+COMPACT_MULTIBIT_IMAGE_TRIALS width=1920 height=1080 pattern=Colors3 arm=3 ms=[66.8629, 72.54629999999999, 69.2028, 66.62089999999999]
+COMPACT_MULTIBIT_IMAGE width=1920 height=1080 pattern=Colors3 arm=3 frames_per_trial=4 median_ms=68.033 max_trial_ms=72.546
+COMPACT_MULTIBIT_IMAGE_CHECK width=1920 height=1080 pattern=Colors3 bytes=34483200 pixels=132710400 exact_bytes=true exact_pixels=true
+COMPACT_MULTIBIT_IMAGE_TRIALS width=1920 height=1080 pattern=Colors16 arm=0 ms=[120.9848, 121.8306, 148.20739999999998, 147.41099999999997]
+COMPACT_MULTIBIT_IMAGE width=1920 height=1080 pattern=Colors16 arm=0 frames_per_trial=4 median_ms=134.621 max_trial_ms=148.207
+COMPACT_MULTIBIT_IMAGE_TRIALS width=1920 height=1080 pattern=Colors16 arm=1 ms=[114.0033, 118.6052, 131.8649, 169.03199999999998]
+COMPACT_MULTIBIT_IMAGE width=1920 height=1080 pattern=Colors16 arm=1 frames_per_trial=4 median_ms=125.235 max_trial_ms=169.032
+COMPACT_MULTIBIT_IMAGE_TRIALS width=1920 height=1080 pattern=Colors16 arm=2 ms=[109.49839999999999, 110.4525, 127.39410000000001, 135.14260000000002]
+COMPACT_MULTIBIT_IMAGE width=1920 height=1080 pattern=Colors16 arm=2 frames_per_trial=4 median_ms=118.923 max_trial_ms=135.143
+COMPACT_MULTIBIT_IMAGE_TRIALS width=1920 height=1080 pattern=Colors16 arm=3 ms=[111.8998, 113.3315, 129.3346, 157.3356]
+COMPACT_MULTIBIT_IMAGE width=1920 height=1080 pattern=Colors16 arm=3 frames_per_trial=4 median_ms=121.333 max_trial_ms=157.336
+COMPACT_MULTIBIT_IMAGE_CHECK width=1920 height=1080 pattern=Colors16 bytes=72752640 pixels=132710400 exact_bytes=true exact_pixels=true
+COMPACT_MULTIBIT_IMAGE_TRIALS width=1920 height=1080 pattern=Mixed arm=0 ms=[87.7066, 84.9295, 84.95360000000001, 93.34570000000001]
+COMPACT_MULTIBIT_IMAGE width=1920 height=1080 pattern=Mixed arm=0 frames_per_trial=4 median_ms=86.330 max_trial_ms=93.346
+COMPACT_MULTIBIT_IMAGE_TRIALS width=1920 height=1080 pattern=Mixed arm=1 ms=[94.9722, 83.0418, 81.6259, 87.4786]
+COMPACT_MULTIBIT_IMAGE width=1920 height=1080 pattern=Mixed arm=1 frames_per_trial=4 median_ms=85.260 max_trial_ms=94.972
+COMPACT_MULTIBIT_IMAGE_TRIALS width=1920 height=1080 pattern=Mixed arm=2 ms=[78.4459, 76.4797, 79.2587, 77.944]
+COMPACT_MULTIBIT_IMAGE width=1920 height=1080 pattern=Mixed arm=2 frames_per_trial=4 median_ms=78.195 max_trial_ms=79.259
+COMPACT_MULTIBIT_IMAGE_TRIALS width=1920 height=1080 pattern=Mixed arm=3 ms=[81.1996, 75.25460000000001, 79.3722, 79.8243]
+COMPACT_MULTIBIT_IMAGE width=1920 height=1080 pattern=Mixed arm=3 frames_per_trial=4 median_ms=79.598 max_trial_ms=81.200
+COMPACT_MULTIBIT_IMAGE_CHECK width=1920 height=1080 pattern=Mixed bytes=104560640 pixels=132710400 exact_bytes=true exact_pixels=true
+ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 294 filtered out; finished in 11.78s
