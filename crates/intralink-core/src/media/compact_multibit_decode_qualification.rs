@@ -11,7 +11,7 @@ fn reference(data: &[u8], output: &mut [u32]) {
 // Compare ordinary array expansion against per-tile lookup preparation.
 // The input is always a locally generated and validated palette.
 #[inline(never)]
-fn expand<const LOOKUP: bool>(data: &[u8], output: &mut [u32]) {
+pub(super) fn expand<const LOOKUP: bool>(data: &[u8], output: &mut [u32]) {
     let count = usize::from(data[0]);
     if count == 2 {
         reference(data, output);

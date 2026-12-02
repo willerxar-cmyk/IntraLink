@@ -47,3 +47,43 @@ fn compact_combined_generated_image_matrix() {
         image_matrix_with_methods(width, height, pattern, REJECTION, "rejection");
     }
 }
+
+#[test]
+fn local_roundtrip_preserves_generated_partial_rasters() {
+    use super::super::super::super::super::image_qualification::compare_local_roundtrip;
+    for (width, height, pattern) in [
+        (1, 1, Pattern::Colors(2)),
+        (31, 33, Pattern::Mixed),
+        (97, 79, Pattern::Diverse),
+    ] {
+        compare_local_roundtrip(
+            width,
+            height,
+            pattern,
+            [encode, encode, split::<256>, split::<256>],
+            1,
+        );
+    }
+}
+
+#[test]
+#[ignore = "explicit local generated RGB encoding and reconstruction comparison"]
+fn compact_generated_local_roundtrip_matrix() {
+    use super::super::super::super::super::image_qualification::compare_local_roundtrip;
+    for (width, height, pattern) in [
+        (960, 540, Pattern::Colors(2)),
+        (960, 540, Pattern::Colors(4)),
+        (960, 540, Pattern::Colors(16)),
+        (960, 540, Pattern::Diverse),
+        (1920, 1080, Pattern::Mixed),
+        (1920, 1080, Pattern::Diverse),
+    ] {
+        compare_local_roundtrip(
+            width,
+            height,
+            pattern,
+            [encode, encode, split::<256>, split::<256>],
+            4,
+        );
+    }
+}

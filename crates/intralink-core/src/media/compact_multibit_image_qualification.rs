@@ -303,3 +303,8 @@ fn compact_multibit_generated_image_matrix() {
         image_matrix(width, height, pattern);
     }
 }
+
+#[path = "compact_local_roundtrip_qualification.rs"]
+mod local_roundtrip;
+
+pub(super) use local_roundtrip::compare_local_roundtrip;
