@@ -1,0 +1,165 @@
+
+running 1 test
+test media::compact::varied_qualification::staged_qualification::pack_qualification::multibit_qualification::multicolor_build_qualification::adaptive_build_qualification::dispatch_qualification::rejection_qualification::combined_image_qualification::compact_combined_generated_image_matrix ... COMPACT_MULTIBIT_IMAGE_TRIALS suite=combined width=960 height=540 pattern=Colors2 arm=0 ms=[1.072, 1.0919, 1.1517000000000002, 1.1017]
+COMPACT_MULTIBIT_IMAGE suite=combined width=960 height=540 pattern=Colors2 arm=0 frames_per_trial=4 median_ms=1.097 max_trial_ms=1.152
+COMPACT_MULTIBIT_IMAGE_TRIALS suite=combined width=960 height=540 pattern=Colors2 arm=1 ms=[1.0272000000000001, 1.1047, 1.0947, 1.2742]
+COMPACT_MULTIBIT_IMAGE suite=combined width=960 height=540 pattern=Colors2 arm=1 frames_per_trial=4 median_ms=1.100 max_trial_ms=1.274
+COMPACT_MULTIBIT_IMAGE_TRIALS suite=combined width=960 height=540 pattern=Colors2 arm=2 ms=[1.0436, 1.0575, 1.1081, 1.2016]
+COMPACT_MULTIBIT_IMAGE suite=combined width=960 height=540 pattern=Colors2 arm=2 frames_per_trial=4 median_ms=1.083 max_trial_ms=1.202
+COMPACT_MULTIBIT_IMAGE_TRIALS suite=combined width=960 height=540 pattern=Colors2 arm=3 ms=[1.0677, 1.0893000000000002, 1.1406999999999998, 1.1139999999999999]
+COMPACT_MULTIBIT_IMAGE suite=combined width=960 height=540 pattern=Colors2 arm=3 frames_per_trial=4 median_ms=1.102 max_trial_ms=1.141
+COMPACT_MULTIBIT_IMAGE_CHECK suite=combined width=960 height=540 pattern=Colors2 bytes=4375680 pixels=33177600 exact_bytes=true exact_pixels=true
+COMPACT_COMBINED_IMAGE_ID suite=combined width=960 height=540 pattern=Colors2 fingerprint=60e41812e180ac18
+COMPACT_MULTIBIT_IMAGE_TRIALS suite=rejection width=960 height=540 pattern=Colors2 arm=0 ms=[1.2026000000000001, 1.1892999999999998, 1.2124, 1.3037999999999998]
+COMPACT_MULTIBIT_IMAGE suite=rejection width=960 height=540 pattern=Colors2 arm=0 frames_per_trial=4 median_ms=1.208 max_trial_ms=1.304
+COMPACT_MULTIBIT_IMAGE_TRIALS suite=rejection width=960 height=540 pattern=Colors2 arm=1 ms=[1.2087999999999999, 1.1923000000000001, 1.2071, 1.2141000000000002]
+COMPACT_MULTIBIT_IMAGE suite=rejection width=960 height=540 pattern=Colors2 arm=1 frames_per_trial=4 median_ms=1.208 max_trial_ms=1.214
+COMPACT_MULTIBIT_IMAGE_TRIALS suite=rejection width=960 height=540 pattern=Colors2 arm=2 ms=[1.195, 1.1641, 1.1741, 1.1957]
+COMPACT_MULTIBIT_IMAGE suite=rejection width=960 height=540 pattern=Colors2 arm=2 frames_per_trial=4 median_ms=1.185 max_trial_ms=1.196
+COMPACT_MULTIBIT_IMAGE_TRIALS suite=rejection width=960 height=540 pattern=Colors2 arm=3 ms=[1.2141000000000002, 1.1950999999999998, 1.1602999999999999, 1.2126000000000001]
+COMPACT_MULTIBIT_IMAGE suite=rejection width=960 height=540 pattern=Colors2 arm=3 frames_per_trial=4 median_ms=1.204 max_trial_ms=1.214
+COMPACT_MULTIBIT_IMAGE_CHECK suite=rejection width=960 height=540 pattern=Colors2 bytes=4375680 pixels=33177600 exact_bytes=true exact_pixels=true
+COMPACT_COMBINED_IMAGE_ID suite=rejection width=960 height=540 pattern=Colors2 fingerprint=60e41812e180ac18
+COMPACT_MULTIBIT_IMAGE_TRIALS suite=combined width=960 height=540 pattern=Colors4 arm=0 ms=[17.049000000000003, 16.913899999999998, 16.488699999999998, 16.706200000000003]
+COMPACT_MULTIBIT_IMAGE suite=combined width=960 height=540 pattern=Colors4 arm=0 frames_per_trial=4 median_ms=16.810 max_trial_ms=17.049
+COMPACT_MULTIBIT_IMAGE_TRIALS suite=combined width=960 height=540 pattern=Colors4 arm=1 ms=[16.9542, 17.0118, 16.0588, 16.8053]
+COMPACT_MULTIBIT_IMAGE suite=combined width=960 height=540 pattern=Colors4 arm=1 frames_per_trial=4 median_ms=16.880 max_trial_ms=17.012
+COMPACT_MULTIBIT_IMAGE_TRIALS suite=combined width=960 height=540 pattern=Colors4 arm=2 ms=[6.012700000000001, 5.9376999999999995, 5.4866, 5.9491]
+COMPACT_MULTIBIT_IMAGE suite=combined width=960 height=540 pattern=Colors4 arm=2 frames_per_trial=4 median_ms=5.943 max_trial_ms=6.013
+COMPACT_MULTIBIT_IMAGE_TRIALS suite=combined width=960 height=540 pattern=Colors4 arm=3 ms=[6.0059, 5.9492, 5.6995, 5.7503]
+COMPACT_MULTIBIT_IMAGE suite=combined width=960 height=540 pattern=Colors4 arm=3 frames_per_trial=4 median_ms=5.850 max_trial_ms=6.006
+COMPACT_MULTIBIT_IMAGE_CHECK suite=combined width=960 height=540 pattern=Colors4 bytes=8718720 pixels=33177600 exact_bytes=true exact_pixels=true
+COMPACT_COMBINED_IMAGE_ID suite=combined width=960 height=540 pattern=Colors4 fingerprint=cc8d7eed9fca5a43
+COMPACT_MULTIBIT_IMAGE_TRIALS suite=rejection width=960 height=540 pattern=Colors4 arm=0 ms=[5.6908, 5.876799999999999, 5.9721, 5.9373000000000005]
+COMPACT_MULTIBIT_IMAGE suite=rejection width=960 height=540 pattern=Colors4 arm=0 frames_per_trial=4 median_ms=5.907 max_trial_ms=5.972
+COMPACT_MULTIBIT_IMAGE_TRIALS suite=rejection width=960 height=540 pattern=Colors4 arm=1 ms=[5.7767, 5.7427, 5.7939, 6.0102]
+COMPACT_MULTIBIT_IMAGE suite=rejection width=960 height=540 pattern=Colors4 arm=1 frames_per_trial=4 median_ms=5.785 max_trial_ms=6.010
+COMPACT_MULTIBIT_IMAGE_TRIALS suite=rejection width=960 height=540 pattern=Colors4 arm=2 ms=[5.829400000000001, 5.8842, 5.9444, 5.8821]
+COMPACT_MULTIBIT_IMAGE suite=rejection width=960 height=540 pattern=Colors4 arm=2 frames_per_trial=4 median_ms=5.883 max_trial_ms=5.944
+COMPACT_MULTIBIT_IMAGE_TRIALS suite=rejection width=960 height=540 pattern=Colors4 arm=3 ms=[5.6908, 5.7104, 5.8477, 5.9052]
+COMPACT_MULTIBIT_IMAGE suite=rejection width=960 height=540 pattern=Colors4 arm=3 frames_per_trial=4 median_ms=5.779 max_trial_ms=5.905
+COMPACT_MULTIBIT_IMAGE_CHECK suite=rejection width=960 height=540 pattern=Colors4 bytes=8718720 pixels=33177600 exact_bytes=true exact_pixels=true
+COMPACT_COMBINED_IMAGE_ID suite=rejection width=960 height=540 pattern=Colors4 fingerprint=cc8d7eed9fca5a43
+COMPACT_MULTIBIT_IMAGE_TRIALS suite=combined width=960 height=540 pattern=Colors16 arm=0 ms=[25.441100000000002, 25.7412, 25.4267, 26.3247]
+COMPACT_MULTIBIT_IMAGE suite=combined width=960 height=540 pattern=Colors16 arm=0 frames_per_trial=4 median_ms=25.591 max_trial_ms=26.325
+COMPACT_MULTIBIT_IMAGE_TRIALS suite=combined width=960 height=540 pattern=Colors16 arm=1 ms=[26.0548, 25.0041, 25.3691, 25.1388]
+COMPACT_MULTIBIT_IMAGE suite=combined width=960 height=540 pattern=Colors16 arm=1 frames_per_trial=4 median_ms=25.254 max_trial_ms=26.055
+COMPACT_MULTIBIT_IMAGE_TRIALS suite=combined width=960 height=540 pattern=Colors16 arm=2 ms=[12.132499999999999, 12.6287, 12.092600000000001, 12.006400000000001]
+COMPACT_MULTIBIT_IMAGE suite=combined width=960 height=540 pattern=Colors16 arm=2 frames_per_trial=4 median_ms=12.113 max_trial_ms=12.629
+COMPACT_MULTIBIT_IMAGE_TRIALS suite=combined width=960 height=540 pattern=Colors16 arm=3 ms=[11.8344, 12.2231, 12.3424, 12.0565]
+COMPACT_MULTIBIT_IMAGE suite=combined width=960 height=540 pattern=Colors16 arm=3 frames_per_trial=4 median_ms=12.140 max_trial_ms=12.342
+COMPACT_MULTIBIT_IMAGE_CHECK suite=combined width=960 height=540 pattern=Colors16 bytes=18188160 pixels=33177600 exact_bytes=true exact_pixels=true
+COMPACT_COMBINED_IMAGE_ID suite=combined width=960 height=540 pattern=Colors16 fingerprint=b96ecacf89c7a3c6
+COMPACT_MULTIBIT_IMAGE_TRIALS suite=rejection width=960 height=540 pattern=Colors16 arm=0 ms=[11.9991, 12.6976, 11.8507, 12.4397]
+COMPACT_MULTIBIT_IMAGE suite=rejection width=960 height=540 pattern=Colors16 arm=0 frames_per_trial=4 median_ms=12.219 max_trial_ms=12.698
+COMPACT_MULTIBIT_IMAGE_TRIALS suite=rejection width=960 height=540 pattern=Colors16 arm=1 ms=[12.1, 12.3387, 12.234200000000001, 12.2096]
+COMPACT_MULTIBIT_IMAGE suite=rejection width=960 height=540 pattern=Colors16 arm=1 frames_per_trial=4 median_ms=12.222 max_trial_ms=12.339
+COMPACT_MULTIBIT_IMAGE_TRIALS suite=rejection width=960 height=540 pattern=Colors16 arm=2 ms=[11.876, 12.038699999999999, 12.226600000000001, 12.043800000000001]
+COMPACT_MULTIBIT_IMAGE suite=rejection width=960 height=540 pattern=Colors16 arm=2 frames_per_trial=4 median_ms=12.041 max_trial_ms=12.227
+COMPACT_MULTIBIT_IMAGE_TRIALS suite=rejection width=960 height=540 pattern=Colors16 arm=3 ms=[11.937700000000001, 12.220699999999999, 11.693800000000001, 11.9436]
+COMPACT_MULTIBIT_IMAGE suite=rejection width=960 height=540 pattern=Colors16 arm=3 frames_per_trial=4 median_ms=11.941 max_trial_ms=12.221
+COMPACT_MULTIBIT_IMAGE_CHECK suite=rejection width=960 height=540 pattern=Colors16 bytes=18188160 pixels=33177600 exact_bytes=true exact_pixels=true
+COMPACT_COMBINED_IMAGE_ID suite=rejection width=960 height=540 pattern=Colors16 fingerprint=b96ecacf89c7a3c6
+COMPACT_MULTIBIT_IMAGE_TRIALS suite=combined width=960 height=540 pattern=Colors17 arm=0 ms=[2.5368, 2.5736, 2.448, 2.4781999999999997]
+COMPACT_MULTIBIT_IMAGE suite=combined width=960 height=540 pattern=Colors17 arm=0 frames_per_trial=4 median_ms=2.507 max_trial_ms=2.574
+COMPACT_MULTIBIT_IMAGE_TRIALS suite=combined width=960 height=540 pattern=Colors17 arm=1 ms=[2.4692, 2.4434, 2.4274, 2.4682]
+COMPACT_MULTIBIT_IMAGE suite=combined width=960 height=540 pattern=Colors17 arm=1 frames_per_trial=4 median_ms=2.456 max_trial_ms=2.469
+COMPACT_MULTIBIT_IMAGE_TRIALS suite=combined width=960 height=540 pattern=Colors17 arm=2 ms=[2.3925, 2.4369, 2.4377999999999997, 2.5359]
+COMPACT_MULTIBIT_IMAGE suite=combined width=960 height=540 pattern=Colors17 arm=2 frames_per_trial=4 median_ms=2.437 max_trial_ms=2.536
+COMPACT_MULTIBIT_IMAGE_TRIALS suite=combined width=960 height=540 pattern=Colors17 arm=3 ms=[2.2359, 2.2558000000000002, 2.4466, 2.2375]
+COMPACT_MULTIBIT_IMAGE suite=combined width=960 height=540 pattern=Colors17 arm=3 frames_per_trial=4 median_ms=2.247 max_trial_ms=2.447
+COMPACT_MULTIBIT_IMAGE_CHECK suite=combined width=960 height=540 pattern=Colors17 bytes=99532800 pixels=33177600 exact_bytes=true exact_pixels=true
+COMPACT_COMBINED_IMAGE_ID suite=combined width=960 height=540 pattern=Colors17 fingerprint=35ceb921562d725b
+COMPACT_MULTIBIT_IMAGE_TRIALS suite=rejection width=960 height=540 pattern=Colors17 arm=0 ms=[2.4504, 2.4574000000000003, 2.4881, 2.5172]
+COMPACT_MULTIBIT_IMAGE suite=rejection width=960 height=540 pattern=Colors17 arm=0 frames_per_trial=4 median_ms=2.473 max_trial_ms=2.517
+COMPACT_MULTIBIT_IMAGE_TRIALS suite=rejection width=960 height=540 pattern=Colors17 arm=1 ms=[2.5244, 2.5368999999999997, 2.5238, 2.5069]
+COMPACT_MULTIBIT_IMAGE suite=rejection width=960 height=540 pattern=Colors17 arm=1 frames_per_trial=4 median_ms=2.524 max_trial_ms=2.537
+COMPACT_MULTIBIT_IMAGE_TRIALS suite=rejection width=960 height=540 pattern=Colors17 arm=2 ms=[2.2916, 2.1981, 2.2942, 2.2070000000000003]
+COMPACT_MULTIBIT_IMAGE suite=rejection width=960 height=540 pattern=Colors17 arm=2 frames_per_trial=4 median_ms=2.249 max_trial_ms=2.294
+COMPACT_MULTIBIT_IMAGE_TRIALS suite=rejection width=960 height=540 pattern=Colors17 arm=3 ms=[2.4499, 2.4631000000000003, 2.4548, 2.4652]
+COMPACT_MULTIBIT_IMAGE suite=rejection width=960 height=540 pattern=Colors17 arm=3 frames_per_trial=4 median_ms=2.459 max_trial_ms=2.465
+COMPACT_MULTIBIT_IMAGE_CHECK suite=rejection width=960 height=540 pattern=Colors17 bytes=99532800 pixels=33177600 exact_bytes=true exact_pixels=true
+COMPACT_COMBINED_IMAGE_ID suite=rejection width=960 height=540 pattern=Colors17 fingerprint=35ceb921562d725b
+COMPACT_MULTIBIT_IMAGE_TRIALS suite=combined width=960 height=540 pattern=Diverse arm=0 ms=[12.5573, 12.255, 12.3746, 12.5636]
+COMPACT_MULTIBIT_IMAGE suite=combined width=960 height=540 pattern=Diverse arm=0 frames_per_trial=4 median_ms=12.466 max_trial_ms=12.564
+COMPACT_MULTIBIT_IMAGE_TRIALS suite=combined width=960 height=540 pattern=Diverse arm=1 ms=[12.4193, 12.7338, 12.6244, 12.6087]
+COMPACT_MULTIBIT_IMAGE suite=combined width=960 height=540 pattern=Diverse arm=1 frames_per_trial=4 median_ms=12.617 max_trial_ms=12.734
+COMPACT_MULTIBIT_IMAGE_TRIALS suite=combined width=960 height=540 pattern=Diverse arm=2 ms=[5.1711, 5.5423, 5.1538, 5.1528]
+COMPACT_MULTIBIT_IMAGE suite=combined width=960 height=540 pattern=Diverse arm=2 frames_per_trial=4 median_ms=5.162 max_trial_ms=5.542
+COMPACT_MULTIBIT_IMAGE_TRIALS suite=combined width=960 height=540 pattern=Diverse arm=3 ms=[5.0193, 5.233, 5.1887, 5.2338000000000005]
+COMPACT_MULTIBIT_IMAGE suite=combined width=960 height=540 pattern=Diverse arm=3 frames_per_trial=4 median_ms=5.211 max_trial_ms=5.234
+COMPACT_MULTIBIT_IMAGE_CHECK suite=combined width=960 height=540 pattern=Diverse bytes=36489728 pixels=33177600 exact_bytes=true exact_pixels=true
+COMPACT_COMBINED_IMAGE_ID suite=combined width=960 height=540 pattern=Diverse fingerprint=33d6a25b0cd9e463
+COMPACT_MULTIBIT_IMAGE_TRIALS suite=rejection width=960 height=540 pattern=Diverse arm=0 ms=[5.1506, 5.3679, 5.1734, 5.1206000000000005]
+COMPACT_MULTIBIT_IMAGE suite=rejection width=960 height=540 pattern=Diverse arm=0 frames_per_trial=4 median_ms=5.162 max_trial_ms=5.368
+COMPACT_MULTIBIT_IMAGE_TRIALS suite=rejection width=960 height=540 pattern=Diverse arm=1 ms=[5.2037, 5.1613, 4.9823, 5.2574]
+COMPACT_MULTIBIT_IMAGE suite=rejection width=960 height=540 pattern=Diverse arm=1 frames_per_trial=4 median_ms=5.183 max_trial_ms=5.257
+COMPACT_MULTIBIT_IMAGE_TRIALS suite=rejection width=960 height=540 pattern=Diverse arm=2 ms=[5.1859, 5.334700000000001, 5.0449, 5.2748]
+COMPACT_MULTIBIT_IMAGE suite=rejection width=960 height=540 pattern=Diverse arm=2 frames_per_trial=4 median_ms=5.230 max_trial_ms=5.335
+COMPACT_MULTIBIT_IMAGE_TRIALS suite=rejection width=960 height=540 pattern=Diverse arm=3 ms=[5.149800000000001, 5.3416999999999994, 5.1288, 5.1703]
+COMPACT_MULTIBIT_IMAGE suite=rejection width=960 height=540 pattern=Diverse arm=3 frames_per_trial=4 median_ms=5.160 max_trial_ms=5.342
+COMPACT_MULTIBIT_IMAGE_CHECK suite=rejection width=960 height=540 pattern=Diverse bytes=36489728 pixels=33177600 exact_bytes=true exact_pixels=true
+COMPACT_COMBINED_IMAGE_ID suite=rejection width=960 height=540 pattern=Diverse fingerprint=33d6a25b0cd9e463
+COMPACT_MULTIBIT_IMAGE_TRIALS suite=combined width=97 height=79 pattern=Diverse arm=0 ms=[0.1737, 0.1695, 0.1714, 0.2031]
+COMPACT_MULTIBIT_IMAGE suite=combined width=97 height=79 pattern=Diverse arm=0 frames_per_trial=4 median_ms=0.173 max_trial_ms=0.203
+COMPACT_MULTIBIT_IMAGE_TRIALS suite=combined width=97 height=79 pattern=Diverse arm=1 ms=[0.16899999999999998, 0.1696, 0.2625, 0.2049]
+COMPACT_MULTIBIT_IMAGE suite=combined width=97 height=79 pattern=Diverse arm=1 frames_per_trial=4 median_ms=0.187 max_trial_ms=0.263
+COMPACT_MULTIBIT_IMAGE_TRIALS suite=combined width=97 height=79 pattern=Diverse arm=2 ms=[0.0699, 0.07830000000000001, 0.1234, 0.0872]
+COMPACT_MULTIBIT_IMAGE suite=combined width=97 height=79 pattern=Diverse arm=2 frames_per_trial=4 median_ms=0.083 max_trial_ms=0.123
+COMPACT_MULTIBIT_IMAGE_TRIALS suite=combined width=97 height=79 pattern=Diverse arm=3 ms=[0.0675, 0.0761, 0.0703, 0.0812]
+COMPACT_MULTIBIT_IMAGE suite=combined width=97 height=79 pattern=Diverse arm=3 frames_per_trial=4 median_ms=0.073 max_trial_ms=0.081
+COMPACT_MULTIBIT_IMAGE_CHECK suite=combined width=97 height=79 pattern=Diverse bytes=511772 pixels=490432 exact_bytes=true exact_pixels=true
+COMPACT_COMBINED_IMAGE_ID suite=combined width=97 height=79 pattern=Diverse fingerprint=ea1ddca5d173bb2e
+COMPACT_MULTIBIT_IMAGE_TRIALS suite=rejection width=97 height=79 pattern=Diverse arm=0 ms=[0.09069999999999999, 0.0889, 0.0752, 0.0742]
+COMPACT_MULTIBIT_IMAGE suite=rejection width=97 height=79 pattern=Diverse arm=0 frames_per_trial=4 median_ms=0.082 max_trial_ms=0.091
+COMPACT_MULTIBIT_IMAGE_TRIALS suite=rejection width=97 height=79 pattern=Diverse arm=1 ms=[0.0844, 0.0787, 0.0684, 0.0672]
+COMPACT_MULTIBIT_IMAGE suite=rejection width=97 height=79 pattern=Diverse arm=1 frames_per_trial=4 median_ms=0.074 max_trial_ms=0.084
+COMPACT_MULTIBIT_IMAGE_TRIALS suite=rejection width=97 height=79 pattern=Diverse arm=2 ms=[0.08270000000000001, 0.0761, 0.06999999999999999, 0.07229999999999999]
+COMPACT_MULTIBIT_IMAGE suite=rejection width=97 height=79 pattern=Diverse arm=2 frames_per_trial=4 median_ms=0.074 max_trial_ms=0.083
+COMPACT_MULTIBIT_IMAGE_TRIALS suite=rejection width=97 height=79 pattern=Diverse arm=3 ms=[0.095, 0.0901, 0.0789, 0.08009999999999999]
+COMPACT_MULTIBIT_IMAGE suite=rejection width=97 height=79 pattern=Diverse arm=3 frames_per_trial=4 median_ms=0.085 max_trial_ms=0.095
+COMPACT_MULTIBIT_IMAGE_CHECK suite=rejection width=97 height=79 pattern=Diverse bytes=511772 pixels=490432 exact_bytes=true exact_pixels=true
+COMPACT_COMBINED_IMAGE_ID suite=rejection width=97 height=79 pattern=Diverse fingerprint=ea1ddca5d173bb2e
+COMPACT_MULTIBIT_IMAGE_TRIALS suite=combined width=1920 height=1080 pattern=Mixed arm=0 ms=[59.214000000000006, 56.7467, 57.8292, 58.0348]
+COMPACT_MULTIBIT_IMAGE suite=combined width=1920 height=1080 pattern=Mixed arm=0 frames_per_trial=4 median_ms=57.932 max_trial_ms=59.214
+COMPACT_MULTIBIT_IMAGE_TRIALS suite=combined width=1920 height=1080 pattern=Mixed arm=1 ms=[57.0252, 58.6162, 58.3288, 59.238]
+COMPACT_MULTIBIT_IMAGE suite=combined width=1920 height=1080 pattern=Mixed arm=1 frames_per_trial=4 median_ms=58.472 max_trial_ms=59.238
+COMPACT_MULTIBIT_IMAGE_TRIALS suite=combined width=1920 height=1080 pattern=Mixed arm=2 ms=[23.685299999999998, 24.197400000000002, 23.9449, 23.0239]
+COMPACT_MULTIBIT_IMAGE suite=combined width=1920 height=1080 pattern=Mixed arm=2 frames_per_trial=4 median_ms=23.815 max_trial_ms=24.197
+COMPACT_MULTIBIT_IMAGE_TRIALS suite=combined width=1920 height=1080 pattern=Mixed arm=3 ms=[23.3033, 23.6662, 23.1901, 23.9282]
+COMPACT_MULTIBIT_IMAGE suite=combined width=1920 height=1080 pattern=Mixed arm=3 frames_per_trial=4 median_ms=23.485 max_trial_ms=23.928
+COMPACT_MULTIBIT_IMAGE_CHECK suite=combined width=1920 height=1080 pattern=Mixed bytes=104560640 pixels=132710400 exact_bytes=true exact_pixels=true
+COMPACT_COMBINED_IMAGE_ID suite=combined width=1920 height=1080 pattern=Mixed fingerprint=002a8771fe1ffb49
+COMPACT_MULTIBIT_IMAGE_TRIALS suite=rejection width=1920 height=1080 pattern=Mixed arm=0 ms=[23.782700000000002, 25.0148, 23.982400000000002, 24.4786]
+COMPACT_MULTIBIT_IMAGE suite=rejection width=1920 height=1080 pattern=Mixed arm=0 frames_per_trial=4 median_ms=24.230 max_trial_ms=25.015
+COMPACT_MULTIBIT_IMAGE_TRIALS suite=rejection width=1920 height=1080 pattern=Mixed arm=1 ms=[23.291, 25.3282, 23.096, 24.4517]
+COMPACT_MULTIBIT_IMAGE suite=rejection width=1920 height=1080 pattern=Mixed arm=1 frames_per_trial=4 median_ms=23.871 max_trial_ms=25.328
+COMPACT_MULTIBIT_IMAGE_TRIALS suite=rejection width=1920 height=1080 pattern=Mixed arm=2 ms=[24.5307, 25.5729, 23.800700000000003, 23.596700000000002]
+COMPACT_MULTIBIT_IMAGE suite=rejection width=1920 height=1080 pattern=Mixed arm=2 frames_per_trial=4 median_ms=24.166 max_trial_ms=25.573
+COMPACT_MULTIBIT_IMAGE_TRIALS suite=rejection width=1920 height=1080 pattern=Mixed arm=3 ms=[24.1898, 25.1675, 24.5227, 24.2523]
+COMPACT_MULTIBIT_IMAGE suite=rejection width=1920 height=1080 pattern=Mixed arm=3 frames_per_trial=4 median_ms=24.388 max_trial_ms=25.168
+COMPACT_MULTIBIT_IMAGE_CHECK suite=rejection width=1920 height=1080 pattern=Mixed bytes=104560640 pixels=132710400 exact_bytes=true exact_pixels=true
+COMPACT_COMBINED_IMAGE_ID suite=rejection width=1920 height=1080 pattern=Mixed fingerprint=002a8771fe1ffb49
+COMPACT_MULTIBIT_IMAGE_TRIALS suite=combined width=1920 height=1080 pattern=Diverse arm=0 ms=[51.4645, 53.042100000000005, 51.3283, 51.4479]
+COMPACT_MULTIBIT_IMAGE suite=combined width=1920 height=1080 pattern=Diverse arm=0 frames_per_trial=4 median_ms=51.456 max_trial_ms=53.042
+COMPACT_MULTIBIT_IMAGE_TRIALS suite=combined width=1920 height=1080 pattern=Diverse arm=1 ms=[53.305699999999995, 52.4112, 51.1481, 51.478]
+COMPACT_MULTIBIT_IMAGE suite=combined width=1920 height=1080 pattern=Diverse arm=1 frames_per_trial=4 median_ms=51.945 max_trial_ms=53.306
+COMPACT_MULTIBIT_IMAGE_TRIALS suite=combined width=1920 height=1080 pattern=Diverse arm=2 ms=[21.1265, 20.9142, 20.3293, 20.5655]
+COMPACT_MULTIBIT_IMAGE suite=combined width=1920 height=1080 pattern=Diverse arm=2 frames_per_trial=4 median_ms=20.740 max_trial_ms=21.127
+COMPACT_MULTIBIT_IMAGE_TRIALS suite=combined width=1920 height=1080 pattern=Diverse arm=3 ms=[20.418300000000002, 22.158, 20.9417, 21.5249]
+COMPACT_MULTIBIT_IMAGE suite=combined width=1920 height=1080 pattern=Diverse arm=3 frames_per_trial=4 median_ms=21.233 max_trial_ms=22.158
+COMPACT_MULTIBIT_IMAGE_CHECK suite=combined width=1920 height=1080 pattern=Diverse bytes=146337152 pixels=132710400 exact_bytes=true exact_pixels=true
+COMPACT_COMBINED_IMAGE_ID suite=combined width=1920 height=1080 pattern=Diverse fingerprint=cbd7af215ebf4903
+COMPACT_MULTIBIT_IMAGE_TRIALS suite=rejection width=1920 height=1080 pattern=Diverse arm=0 ms=[20.4303, 20.5761, 24.4571, 22.5633]
+COMPACT_MULTIBIT_IMAGE suite=rejection width=1920 height=1080 pattern=Diverse arm=0 frames_per_trial=4 median_ms=21.570 max_trial_ms=24.457
+COMPACT_MULTIBIT_IMAGE_TRIALS suite=rejection width=1920 height=1080 pattern=Diverse arm=1 ms=[20.928800000000003, 21.253, 25.831500000000002, 22.229599999999998]
+COMPACT_MULTIBIT_IMAGE suite=rejection width=1920 height=1080 pattern=Diverse arm=1 frames_per_trial=4 median_ms=21.741 max_trial_ms=25.832
+COMPACT_MULTIBIT_IMAGE_TRIALS suite=rejection width=1920 height=1080 pattern=Diverse arm=2 ms=[21.2087, 20.3338, 27.097199999999997, 22.1788]
+COMPACT_MULTIBIT_IMAGE suite=rejection width=1920 height=1080 pattern=Diverse arm=2 frames_per_trial=4 median_ms=21.694 max_trial_ms=27.097
+COMPACT_MULTIBIT_IMAGE_TRIALS suite=rejection width=1920 height=1080 pattern=Diverse arm=3 ms=[20.4969, 20.1076, 24.4188, 22.580099999999998]
+COMPACT_MULTIBIT_IMAGE suite=rejection width=1920 height=1080 pattern=Diverse arm=3 frames_per_trial=4 median_ms=21.538 max_trial_ms=24.419
+COMPACT_MULTIBIT_IMAGE_CHECK suite=rejection width=1920 height=1080 pattern=Diverse bytes=146337152 pixels=132710400 exact_bytes=true exact_pixels=true
+COMPACT_COMBINED_IMAGE_ID suite=rejection width=1920 height=1080 pattern=Diverse fingerprint=cbd7af215ebf4903
+ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 307 filtered out; finished in 7.19s
