@@ -1,0 +1,259 @@
+
+running 1 test
+test media::compact::varied_qualification::staged_qualification::pack_qualification::multibit_qualification::decode_qualification::compact_multibit_decode_matrix ... COMPACT_MULTIBIT_DECODE_TRIALS pixels=32 colors=2 arm=0 ms=[0.064575, 0.062490000000000004, 0.062679, 0.062433]
+COMPACT_MULTIBIT_DECODE pixels=32 colors=2 arm=0 tiles_per_trial=1024 median_ms=0.062585 max_trial_ms=0.064575
+COMPACT_MULTIBIT_DECODE_TRIALS pixels=32 colors=2 arm=1 ms=[0.062475, 0.062681, 0.06222, 0.079958]
+COMPACT_MULTIBIT_DECODE pixels=32 colors=2 arm=1 tiles_per_trial=1024 median_ms=0.062578 max_trial_ms=0.079958
+COMPACT_MULTIBIT_DECODE_TRIALS pixels=32 colors=2 arm=2 ms=[0.065174, 0.064669, 0.064618, 0.064792]
+COMPACT_MULTIBIT_DECODE pixels=32 colors=2 arm=2 tiles_per_trial=1024 median_ms=0.064730 max_trial_ms=0.065174
+COMPACT_MULTIBIT_DECODE_TRIALS pixels=32 colors=2 arm=3 ms=[0.06401000000000001, 0.063971, 0.06375700000000001, 0.063659]
+COMPACT_MULTIBIT_DECODE pixels=32 colors=2 arm=3 tiles_per_trial=1024 median_ms=0.063864 max_trial_ms=0.064010
+COMPACT_MULTIBIT_DECODE_CHECK pixels=32 colors=2 bytes=180224 checked_pixels=524288 exact_pixels=true guards=true
+COMPACT_MULTIBIT_DECODE_TRIALS pixels=32 colors=3 arm=0 ms=[0.057775, 0.057602, 0.069126, 0.05763]
+COMPACT_MULTIBIT_DECODE pixels=32 colors=3 arm=0 tiles_per_trial=1024 median_ms=0.057703 max_trial_ms=0.069126
+COMPACT_MULTIBIT_DECODE_TRIALS pixels=32 colors=3 arm=1 ms=[0.057354, 0.057368999999999996, 0.057296999999999994, 0.057568999999999995]
+COMPACT_MULTIBIT_DECODE pixels=32 colors=3 arm=1 tiles_per_trial=1024 median_ms=0.057362 max_trial_ms=0.057569
+COMPACT_MULTIBIT_DECODE_TRIALS pixels=32 colors=3 arm=2 ms=[0.056053, 0.055411, 0.055522, 0.055506]
+COMPACT_MULTIBIT_DECODE pixels=32 colors=3 arm=2 tiles_per_trial=1024 median_ms=0.055514 max_trial_ms=0.056053
+COMPACT_MULTIBIT_DECODE_TRIALS pixels=32 colors=3 arm=3 ms=[0.055163000000000004, 0.054369, 0.054764, 0.054659]
+COMPACT_MULTIBIT_DECODE pixels=32 colors=3 arm=3 tiles_per_trial=1024 median_ms=0.054711 max_trial_ms=0.055163
+COMPACT_MULTIBIT_DECODE_CHECK pixels=32 colors=3 bytes=294912 checked_pixels=524288 exact_pixels=true guards=true
+COMPACT_MULTIBIT_DECODE_TRIALS pixels=32 colors=4 arm=0 ms=[0.059867000000000004, 0.059712, 0.05971, 0.056932]
+COMPACT_MULTIBIT_DECODE pixels=32 colors=4 arm=0 tiles_per_trial=1024 median_ms=0.059711 max_trial_ms=0.059867
+COMPACT_MULTIBIT_DECODE_TRIALS pixels=32 colors=4 arm=1 ms=[0.059636, 0.059437000000000004, 0.059493000000000004, 0.056922999999999994]
+COMPACT_MULTIBIT_DECODE pixels=32 colors=4 arm=1 tiles_per_trial=1024 median_ms=0.059465 max_trial_ms=0.059636
+COMPACT_MULTIBIT_DECODE_TRIALS pixels=32 colors=4 arm=2 ms=[0.058331, 0.058171, 0.058139, 0.055494]
+COMPACT_MULTIBIT_DECODE pixels=32 colors=4 arm=2 tiles_per_trial=1024 median_ms=0.058155 max_trial_ms=0.058331
+COMPACT_MULTIBIT_DECODE_TRIALS pixels=32 colors=4 arm=3 ms=[0.056961, 0.056304, 0.056403999999999996, 0.0843]
+COMPACT_MULTIBIT_DECODE pixels=32 colors=4 arm=3 tiles_per_trial=1024 median_ms=0.056682 max_trial_ms=0.084300
+COMPACT_MULTIBIT_DECODE_CHECK pixels=32 colors=4 bytes=344064 checked_pixels=524288 exact_pixels=true guards=true
+COMPACT_MULTIBIT_DECODE_TRIALS pixels=32 colors=5 arm=0 ms=[0.059468, 0.064669, 0.059242, 0.059027]
+COMPACT_MULTIBIT_DECODE pixels=32 colors=5 arm=0 tiles_per_trial=1024 median_ms=0.059355 max_trial_ms=0.064669
+COMPACT_MULTIBIT_DECODE_TRIALS pixels=32 colors=5 arm=1 ms=[0.059115, 0.061564999999999995, 0.058824, 0.058821]
+COMPACT_MULTIBIT_DECODE pixels=32 colors=5 arm=1 tiles_per_trial=1024 median_ms=0.058970 max_trial_ms=0.061565
+COMPACT_MULTIBIT_DECODE_TRIALS pixels=32 colors=5 arm=2 ms=[0.056267000000000005, 0.058692, 0.056174, 0.056171]
+COMPACT_MULTIBIT_DECODE pixels=32 colors=5 arm=2 tiles_per_trial=1024 median_ms=0.056220 max_trial_ms=0.058692
+COMPACT_MULTIBIT_DECODE_TRIALS pixels=32 colors=5 arm=3 ms=[0.433205, 0.44082000000000005, 0.43043200000000004, 0.432809]
+COMPACT_MULTIBIT_DECODE pixels=32 colors=5 arm=3 tiles_per_trial=1024 median_ms=0.433007 max_trial_ms=0.440820
+COMPACT_MULTIBIT_DECODE_CHECK pixels=32 colors=5 bytes=524288 checked_pixels=524288 exact_pixels=true guards=true
+COMPACT_MULTIBIT_DECODE_TRIALS pixels=32 colors=8 arm=0 ms=[0.0645, 0.064163, 0.063934, 0.060736000000000005]
+COMPACT_MULTIBIT_DECODE pixels=32 colors=8 arm=0 tiles_per_trial=1024 median_ms=0.064049 max_trial_ms=0.064500
+COMPACT_MULTIBIT_DECODE_TRIALS pixels=32 colors=8 arm=1 ms=[0.063845, 0.077747, 0.066578, 0.060401]
+COMPACT_MULTIBIT_DECODE pixels=32 colors=8 arm=1 tiles_per_trial=1024 median_ms=0.065212 max_trial_ms=0.077747
+COMPACT_MULTIBIT_DECODE_TRIALS pixels=32 colors=8 arm=2 ms=[0.06302799999999999, 0.062427, 0.064163, 0.059601]
+COMPACT_MULTIBIT_DECODE pixels=32 colors=8 arm=2 tiles_per_trial=1024 median_ms=0.062728 max_trial_ms=0.064163
+COMPACT_MULTIBIT_DECODE_TRIALS pixels=32 colors=8 arm=3 ms=[0.430504, 0.437388, 0.458465, 0.41207499999999997]
+COMPACT_MULTIBIT_DECODE pixels=32 colors=8 arm=3 tiles_per_trial=1024 median_ms=0.433946 max_trial_ms=0.458465
+COMPACT_MULTIBIT_DECODE_CHECK pixels=32 colors=8 bytes=671744 checked_pixels=524288 exact_pixels=true guards=true
+COMPACT_MULTIBIT_DECODE_TRIALS pixels=32 colors=9 arm=0 ms=[0.062719, 0.062638, 0.062451, 0.062704]
+COMPACT_MULTIBIT_DECODE pixels=32 colors=9 arm=0 tiles_per_trial=1024 median_ms=0.062671 max_trial_ms=0.062719
+COMPACT_MULTIBIT_DECODE_TRIALS pixels=32 colors=9 arm=1 ms=[0.062314, 0.06236099999999999, 0.062236999999999994, 0.062524]
+COMPACT_MULTIBIT_DECODE pixels=32 colors=9 arm=1 tiles_per_trial=1024 median_ms=0.062337 max_trial_ms=0.062524
+COMPACT_MULTIBIT_DECODE_TRIALS pixels=32 colors=9 arm=2 ms=[0.060836, 0.060881000000000005, 0.060799, 0.06072399999999999]
+COMPACT_MULTIBIT_DECODE pixels=32 colors=9 arm=2 tiles_per_trial=1024 median_ms=0.060817 max_trial_ms=0.060881
+COMPACT_MULTIBIT_DECODE_TRIALS pixels=32 colors=9 arm=3 ms=[0.411425, 0.40861800000000004, 0.40403100000000003, 0.409311]
+COMPACT_MULTIBIT_DECODE pixels=32 colors=9 arm=3 tiles_per_trial=1024 median_ms=0.408965 max_trial_ms=0.411425
+COMPACT_MULTIBIT_DECODE_CHECK pixels=32 colors=9 bytes=720896 checked_pixels=524288 exact_pixels=true guards=true
+COMPACT_MULTIBIT_DECODE_TRIALS pixels=32 colors=16 arm=0 ms=[0.07058299999999999, 0.069172, 0.07081799999999999, 0.069254]
+COMPACT_MULTIBIT_DECODE pixels=32 colors=16 arm=0 tiles_per_trial=1024 median_ms=0.069918 max_trial_ms=0.070818
+COMPACT_MULTIBIT_DECODE_TRIALS pixels=32 colors=16 arm=1 ms=[0.082623, 0.074303, 0.06913, 0.069028]
+COMPACT_MULTIBIT_DECODE pixels=32 colors=16 arm=1 tiles_per_trial=1024 median_ms=0.071717 max_trial_ms=0.082623
+COMPACT_MULTIBIT_DECODE_TRIALS pixels=32 colors=16 arm=2 ms=[0.06809899999999999, 0.066767, 0.069288, 0.066855]
+COMPACT_MULTIBIT_DECODE pixels=32 colors=16 arm=2 tiles_per_trial=1024 median_ms=0.067477 max_trial_ms=0.069288
+COMPACT_MULTIBIT_DECODE_TRIALS pixels=32 colors=16 arm=3 ms=[0.409467, 0.394635, 0.416515, 0.39478]
+COMPACT_MULTIBIT_DECODE pixels=32 colors=16 arm=3 tiles_per_trial=1024 median_ms=0.402124 max_trial_ms=0.416515
+COMPACT_MULTIBIT_DECODE_CHECK pixels=32 colors=16 bytes=1064960 checked_pixels=524288 exact_pixels=true guards=true
+COMPACT_MULTIBIT_DECODE_TRIALS pixels=96 colors=2 arm=0 ms=[0.107638, 0.10744000000000001, 0.133932, 0.107249]
+COMPACT_MULTIBIT_DECODE pixels=96 colors=2 arm=0 tiles_per_trial=1024 median_ms=0.107539 max_trial_ms=0.133932
+COMPACT_MULTIBIT_DECODE_TRIALS pixels=96 colors=2 arm=1 ms=[0.107627, 0.107518, 0.107738, 0.107518]
+COMPACT_MULTIBIT_DECODE pixels=96 colors=2 arm=1 tiles_per_trial=1024 median_ms=0.107573 max_trial_ms=0.107738
+COMPACT_MULTIBIT_DECODE_TRIALS pixels=96 colors=2 arm=2 ms=[0.109507, 0.109207, 0.109407, 0.109101]
+COMPACT_MULTIBIT_DECODE pixels=96 colors=2 arm=2 tiles_per_trial=1024 median_ms=0.109307 max_trial_ms=0.109507
+COMPACT_MULTIBIT_DECODE_TRIALS pixels=96 colors=2 arm=3 ms=[0.116062, 0.10851799999999999, 0.10851000000000001, 0.108458]
+COMPACT_MULTIBIT_DECODE pixels=96 colors=2 arm=3 tiles_per_trial=1024 median_ms=0.108514 max_trial_ms=0.116062
+COMPACT_MULTIBIT_DECODE_CHECK pixels=96 colors=2 bytes=311296 checked_pixels=1572864 exact_pixels=true guards=true
+COMPACT_MULTIBIT_DECODE_TRIALS pixels=96 colors=3 arm=0 ms=[0.101647, 0.101175, 0.101125, 0.101138]
+COMPACT_MULTIBIT_DECODE pixels=96 colors=3 arm=0 tiles_per_trial=1024 median_ms=0.101157 max_trial_ms=0.101647
+COMPACT_MULTIBIT_DECODE_TRIALS pixels=96 colors=3 arm=1 ms=[0.100782, 0.12138099999999999, 0.100804, 0.101138]
+COMPACT_MULTIBIT_DECODE pixels=96 colors=3 arm=1 tiles_per_trial=1024 median_ms=0.100971 max_trial_ms=0.121381
+COMPACT_MULTIBIT_DECODE_TRIALS pixels=96 colors=3 arm=2 ms=[0.100838, 0.10065400000000001, 0.10065500000000001, 0.100505]
+COMPACT_MULTIBIT_DECODE pixels=96 colors=3 arm=2 tiles_per_trial=1024 median_ms=0.100654 max_trial_ms=0.100838
+COMPACT_MULTIBIT_DECODE_TRIALS pixels=96 colors=3 arm=3 ms=[0.071412, 0.071035, 0.07105199999999999, 0.070955]
+COMPACT_MULTIBIT_DECODE pixels=96 colors=3 arm=3 tiles_per_trial=1024 median_ms=0.071043 max_trial_ms=0.071412
+COMPACT_MULTIBIT_DECODE_CHECK pixels=96 colors=3 bytes=557056 checked_pixels=1572864 exact_pixels=true guards=true
+COMPACT_MULTIBIT_DECODE_TRIALS pixels=96 colors=4 arm=0 ms=[0.104069, 0.10376400000000001, 0.103745, 0.10381699999999999]
+COMPACT_MULTIBIT_DECODE pixels=96 colors=4 arm=0 tiles_per_trial=1024 median_ms=0.103791 max_trial_ms=0.104069
+COMPACT_MULTIBIT_DECODE_TRIALS pixels=96 colors=4 arm=1 ms=[0.11500700000000001, 0.10348199999999999, 0.103642, 0.10359399999999999]
+COMPACT_MULTIBIT_DECODE pixels=96 colors=4 arm=1 tiles_per_trial=1024 median_ms=0.103618 max_trial_ms=0.115007
+COMPACT_MULTIBIT_DECODE_TRIALS pixels=96 colors=4 arm=2 ms=[0.104169, 0.129056, 0.103662, 0.103533]
+COMPACT_MULTIBIT_DECODE pixels=96 colors=4 arm=2 tiles_per_trial=1024 median_ms=0.103916 max_trial_ms=0.129056
+COMPACT_MULTIBIT_DECODE_TRIALS pixels=96 colors=4 arm=3 ms=[0.07238, 0.072104, 0.072136, 0.072259]
+COMPACT_MULTIBIT_DECODE pixels=96 colors=4 arm=3 tiles_per_trial=1024 median_ms=0.072198 max_trial_ms=0.072380
+COMPACT_MULTIBIT_DECODE_CHECK pixels=96 colors=4 bytes=606208 checked_pixels=1572864 exact_pixels=true guards=true
+COMPACT_MULTIBIT_DECODE_TRIALS pixels=96 colors=5 arm=0 ms=[0.107031, 0.119602, 0.106501, 0.106487]
+COMPACT_MULTIBIT_DECODE pixels=96 colors=5 arm=0 tiles_per_trial=1024 median_ms=0.106766 max_trial_ms=0.119602
+COMPACT_MULTIBIT_DECODE_TRIALS pixels=96 colors=5 arm=1 ms=[0.106445, 0.106337, 0.131266, 0.122373]
+COMPACT_MULTIBIT_DECODE pixels=96 colors=5 arm=1 tiles_per_trial=1024 median_ms=0.114409 max_trial_ms=0.131266
+COMPACT_MULTIBIT_DECODE_TRIALS pixels=96 colors=5 arm=2 ms=[0.097683, 0.09721300000000001, 0.096949, 0.096813]
+COMPACT_MULTIBIT_DECODE pixels=96 colors=5 arm=2 tiles_per_trial=1024 median_ms=0.097081 max_trial_ms=0.097683
+COMPACT_MULTIBIT_DECODE_TRIALS pixels=96 colors=5 arm=3 ms=[0.41534, 0.405138, 0.404811, 0.405034]
+COMPACT_MULTIBIT_DECODE pixels=96 colors=5 arm=3 tiles_per_trial=1024 median_ms=0.405086 max_trial_ms=0.415340
+COMPACT_MULTIBIT_DECODE_CHECK pixels=96 colors=5 bytes=1048576 checked_pixels=1572864 exact_pixels=true guards=true
+COMPACT_MULTIBIT_DECODE_TRIALS pixels=96 colors=8 arm=0 ms=[0.11104, 0.110858, 0.110762, 0.110915]
+COMPACT_MULTIBIT_DECODE pixels=96 colors=8 arm=0 tiles_per_trial=1024 median_ms=0.110886 max_trial_ms=0.111040
+COMPACT_MULTIBIT_DECODE_TRIALS pixels=96 colors=8 arm=1 ms=[0.126066, 0.11068700000000001, 0.110699, 0.110485]
+COMPACT_MULTIBIT_DECODE pixels=96 colors=8 arm=1 tiles_per_trial=1024 median_ms=0.110693 max_trial_ms=0.126066
+COMPACT_MULTIBIT_DECODE_TRIALS pixels=96 colors=8 arm=2 ms=[0.103399, 0.103668, 0.10312800000000001, 0.10297200000000001]
+COMPACT_MULTIBIT_DECODE pixels=96 colors=8 arm=2 tiles_per_trial=1024 median_ms=0.103264 max_trial_ms=0.103668
+COMPACT_MULTIBIT_DECODE_TRIALS pixels=96 colors=8 arm=3 ms=[0.409308, 0.40954799999999997, 0.424507, 0.42422899999999997]
+COMPACT_MULTIBIT_DECODE pixels=96 colors=8 arm=3 tiles_per_trial=1024 median_ms=0.416888 max_trial_ms=0.424507
+COMPACT_MULTIBIT_DECODE_CHECK pixels=96 colors=8 bytes=1196032 checked_pixels=1572864 exact_pixels=true guards=true
+COMPACT_MULTIBIT_DECODE_TRIALS pixels=96 colors=9 arm=0 ms=[0.113719, 0.117321, 0.113011, 0.112759]
+COMPACT_MULTIBIT_DECODE pixels=96 colors=9 arm=0 tiles_per_trial=1024 median_ms=0.113365 max_trial_ms=0.117321
+COMPACT_MULTIBIT_DECODE_TRIALS pixels=96 colors=9 arm=1 ms=[0.11252999999999999, 0.112637, 0.112624, 0.1129]
+COMPACT_MULTIBIT_DECODE pixels=96 colors=9 arm=1 tiles_per_trial=1024 median_ms=0.112630 max_trial_ms=0.112900
+COMPACT_MULTIBIT_DECODE_TRIALS pixels=96 colors=9 arm=2 ms=[0.105626, 0.10801100000000001, 0.104011, 0.10568000000000001]
+COMPACT_MULTIBIT_DECODE pixels=96 colors=9 arm=2 tiles_per_trial=1024 median_ms=0.105653 max_trial_ms=0.108011
+COMPACT_MULTIBIT_DECODE_TRIALS pixels=96 colors=9 arm=3 ms=[0.419006, 0.42504400000000003, 0.42955899999999997, 0.40994]
+COMPACT_MULTIBIT_DECODE pixels=96 colors=9 arm=3 tiles_per_trial=1024 median_ms=0.422025 max_trial_ms=0.429559
+COMPACT_MULTIBIT_DECODE_CHECK pixels=96 colors=9 bytes=1245184 checked_pixels=1572864 exact_pixels=true guards=true
+COMPACT_MULTIBIT_DECODE_TRIALS pixels=96 colors=16 arm=0 ms=[0.130942, 0.130557, 0.14166600000000001, 0.217517]
+COMPACT_MULTIBIT_DECODE pixels=96 colors=16 arm=0 tiles_per_trial=1024 median_ms=0.136304 max_trial_ms=0.217517
+COMPACT_MULTIBIT_DECODE_TRIALS pixels=96 colors=16 arm=1 ms=[0.13023900000000002, 0.13008, 0.511722, 0.217616]
+COMPACT_MULTIBIT_DECODE pixels=96 colors=16 arm=1 tiles_per_trial=1024 median_ms=0.173927 max_trial_ms=0.511722
+COMPACT_MULTIBIT_DECODE_TRIALS pixels=96 colors=16 arm=2 ms=[0.11450700000000001, 0.129746, 0.129128, 0.22147]
+COMPACT_MULTIBIT_DECODE pixels=96 colors=16 arm=2 tiles_per_trial=1024 median_ms=0.129437 max_trial_ms=0.221470
+COMPACT_MULTIBIT_DECODE_TRIALS pixels=96 colors=16 arm=3 ms=[0.43687000000000004, 0.42097, 0.456408, 0.701251]
+COMPACT_MULTIBIT_DECODE pixels=96 colors=16 arm=3 tiles_per_trial=1024 median_ms=0.446639 max_trial_ms=0.701251
+COMPACT_MULTIBIT_DECODE_CHECK pixels=96 colors=16 bytes=1589248 checked_pixels=1572864 exact_pixels=true guards=true
+COMPACT_MULTIBIT_DECODE_TRIALS pixels=256 colors=2 arm=0 ms=[0.169442, 0.10841200000000001, 0.125738, 0.111201]
+COMPACT_MULTIBIT_DECODE pixels=256 colors=2 arm=0 tiles_per_trial=1024 median_ms=0.118469 max_trial_ms=0.169442
+COMPACT_MULTIBIT_DECODE_TRIALS pixels=256 colors=2 arm=1 ms=[0.20754, 0.10832, 0.10875, 0.108848]
+COMPACT_MULTIBIT_DECODE pixels=256 colors=2 arm=1 tiles_per_trial=1024 median_ms=0.108799 max_trial_ms=0.207540
+COMPACT_MULTIBIT_DECODE_TRIALS pixels=256 colors=2 arm=2 ms=[0.174525, 0.110254, 0.110128, 0.110388]
+COMPACT_MULTIBIT_DECODE pixels=256 colors=2 arm=2 tiles_per_trial=1024 median_ms=0.110321 max_trial_ms=0.174525
+COMPACT_MULTIBIT_DECODE_TRIALS pixels=256 colors=2 arm=3 ms=[0.185138, 0.110349, 0.110298, 0.11022499999999999]
+COMPACT_MULTIBIT_DECODE pixels=256 colors=2 arm=3 tiles_per_trial=1024 median_ms=0.110323 max_trial_ms=0.185138
+COMPACT_MULTIBIT_DECODE_CHECK pixels=256 colors=2 bytes=638976 checked_pixels=4194304 exact_pixels=true guards=true
+COMPACT_MULTIBIT_DECODE_TRIALS pixels=256 colors=3 arm=0 ms=[0.23497500000000002, 0.235121, 0.24642499999999998, 0.24904700000000002]
+COMPACT_MULTIBIT_DECODE pixels=256 colors=3 arm=0 tiles_per_trial=1024 median_ms=0.240773 max_trial_ms=0.249047
+COMPACT_MULTIBIT_DECODE_TRIALS pixels=256 colors=3 arm=1 ms=[0.234995, 0.240614, 0.241356, 0.25095100000000004]
+COMPACT_MULTIBIT_DECODE pixels=256 colors=3 arm=1 tiles_per_trial=1024 median_ms=0.240985 max_trial_ms=0.250951
+COMPACT_MULTIBIT_DECODE_TRIALS pixels=256 colors=3 arm=2 ms=[0.235925, 0.246914, 0.235729, 0.236908]
+COMPACT_MULTIBIT_DECODE pixels=256 colors=3 arm=2 tiles_per_trial=1024 median_ms=0.236417 max_trial_ms=0.246914
+COMPACT_MULTIBIT_DECODE_TRIALS pixels=256 colors=3 arm=3 ms=[0.14056100000000002, 0.139406, 0.14332799999999998, 0.154384]
+COMPACT_MULTIBIT_DECODE pixels=256 colors=3 arm=3 tiles_per_trial=1024 median_ms=0.141945 max_trial_ms=0.154384
+COMPACT_MULTIBIT_DECODE_CHECK pixels=256 colors=3 bytes=1212416 checked_pixels=4194304 exact_pixels=true guards=true
+COMPACT_MULTIBIT_DECODE_TRIALS pixels=256 colors=4 arm=0 ms=[0.236083, 0.23622, 0.236236, 0.23604999999999998]
+COMPACT_MULTIBIT_DECODE pixels=256 colors=4 arm=0 tiles_per_trial=1024 median_ms=0.236151 max_trial_ms=0.236236
+COMPACT_MULTIBIT_DECODE_TRIALS pixels=256 colors=4 arm=1 ms=[0.253342, 0.23572099999999999, 0.236121, 0.241525]
+COMPACT_MULTIBIT_DECODE pixels=256 colors=4 arm=1 tiles_per_trial=1024 median_ms=0.238823 max_trial_ms=0.253342
+COMPACT_MULTIBIT_DECODE_TRIALS pixels=256 colors=4 arm=2 ms=[0.237461, 0.246932, 0.260905, 0.237198]
+COMPACT_MULTIBIT_DECODE pixels=256 colors=4 arm=2 tiles_per_trial=1024 median_ms=0.242197 max_trial_ms=0.260905
+COMPACT_MULTIBIT_DECODE_TRIALS pixels=256 colors=4 arm=3 ms=[0.165661, 0.140518, 0.141038, 0.14071]
+COMPACT_MULTIBIT_DECODE pixels=256 colors=4 arm=3 tiles_per_trial=1024 median_ms=0.140874 max_trial_ms=0.165661
+COMPACT_MULTIBIT_DECODE_CHECK pixels=256 colors=4 bytes=1261568 checked_pixels=4194304 exact_pixels=true guards=true
+COMPACT_MULTIBIT_DECODE_TRIALS pixels=256 colors=5 arm=0 ms=[0.24852099999999996, 0.248099, 0.24811400000000003, 0.24843400000000002]
+COMPACT_MULTIBIT_DECODE pixels=256 colors=5 arm=0 tiles_per_trial=1024 median_ms=0.248274 max_trial_ms=0.248521
+COMPACT_MULTIBIT_DECODE_TRIALS pixels=256 colors=5 arm=1 ms=[0.25392200000000004, 0.269675, 0.24836699999999998, 0.264071]
+COMPACT_MULTIBIT_DECODE pixels=256 colors=5 arm=1 tiles_per_trial=1024 median_ms=0.258997 max_trial_ms=0.269675
+COMPACT_MULTIBIT_DECODE_TRIALS pixels=256 colors=5 arm=2 ms=[0.239454, 0.242033, 0.242515, 0.25664]
+COMPACT_MULTIBIT_DECODE pixels=256 colors=5 arm=2 tiles_per_trial=1024 median_ms=0.242274 max_trial_ms=0.256640
+COMPACT_MULTIBIT_DECODE_TRIALS pixels=256 colors=5 arm=3 ms=[0.48042, 0.479992, 0.48005, 0.479798]
+COMPACT_MULTIBIT_DECODE pixels=256 colors=5 arm=3 tiles_per_trial=1024 median_ms=0.480021 max_trial_ms=0.480420
+COMPACT_MULTIBIT_DECODE_CHECK pixels=256 colors=5 bytes=2359296 checked_pixels=4194304 exact_pixels=true guards=true
+COMPACT_MULTIBIT_DECODE_TRIALS pixels=256 colors=8 arm=0 ms=[0.2523, 0.252286, 0.261741, 0.263776]
+COMPACT_MULTIBIT_DECODE pixels=256 colors=8 arm=0 tiles_per_trial=1024 median_ms=0.257020 max_trial_ms=0.263776
+COMPACT_MULTIBIT_DECODE_TRIALS pixels=256 colors=8 arm=1 ms=[0.252186, 0.252131, 0.25608899999999996, 0.252315]
+COMPACT_MULTIBIT_DECODE pixels=256 colors=8 arm=1 tiles_per_trial=1024 median_ms=0.252251 max_trial_ms=0.256089
+COMPACT_MULTIBIT_DECODE_TRIALS pixels=256 colors=8 arm=2 ms=[0.24330200000000002, 0.23679, 0.250323, 0.23744900000000002]
+COMPACT_MULTIBIT_DECODE pixels=256 colors=8 arm=2 tiles_per_trial=1024 median_ms=0.240376 max_trial_ms=0.250323
+COMPACT_MULTIBIT_DECODE_TRIALS pixels=256 colors=8 arm=3 ms=[0.48416699999999996, 0.483583, 0.492401, 0.4858]
+COMPACT_MULTIBIT_DECODE pixels=256 colors=8 arm=3 tiles_per_trial=1024 median_ms=0.484983 max_trial_ms=0.492401
+COMPACT_MULTIBIT_DECODE_CHECK pixels=256 colors=8 bytes=2506752 checked_pixels=4194304 exact_pixels=true guards=true
+COMPACT_MULTIBIT_DECODE_TRIALS pixels=256 colors=9 arm=0 ms=[0.25389, 0.25912999999999997, 0.254365, 0.253616]
+COMPACT_MULTIBIT_DECODE pixels=256 colors=9 arm=0 tiles_per_trial=1024 median_ms=0.254128 max_trial_ms=0.259130
+COMPACT_MULTIBIT_DECODE_TRIALS pixels=256 colors=9 arm=1 ms=[0.25299699999999997, 0.252968, 0.25428, 0.253642]
+COMPACT_MULTIBIT_DECODE pixels=256 colors=9 arm=1 tiles_per_trial=1024 median_ms=0.253319 max_trial_ms=0.254280
+COMPACT_MULTIBIT_DECODE_TRIALS pixels=256 colors=9 arm=2 ms=[0.237883, 0.237922, 0.238454, 0.251334]
+COMPACT_MULTIBIT_DECODE pixels=256 colors=9 arm=2 tiles_per_trial=1024 median_ms=0.238188 max_trial_ms=0.251334
+COMPACT_MULTIBIT_DECODE_TRIALS pixels=256 colors=9 arm=3 ms=[0.493264, 0.49149199999999993, 0.510307, 0.496095]
+COMPACT_MULTIBIT_DECODE pixels=256 colors=9 arm=3 tiles_per_trial=1024 median_ms=0.494679 max_trial_ms=0.510307
+COMPACT_MULTIBIT_DECODE_CHECK pixels=256 colors=9 bytes=2555904 checked_pixels=4194304 exact_pixels=true guards=true
+COMPACT_MULTIBIT_DECODE_TRIALS pixels=256 colors=16 arm=0 ms=[0.285208, 0.27563400000000005, 0.263754, 0.26431099999999996]
+COMPACT_MULTIBIT_DECODE pixels=256 colors=16 arm=0 tiles_per_trial=1024 median_ms=0.269973 max_trial_ms=0.285208
+COMPACT_MULTIBIT_DECODE_TRIALS pixels=256 colors=16 arm=1 ms=[0.291086, 0.26347000000000004, 0.264151, 0.26908]
+COMPACT_MULTIBIT_DECODE pixels=256 colors=16 arm=1 tiles_per_trial=1024 median_ms=0.266616 max_trial_ms=0.291086
+COMPACT_MULTIBIT_DECODE_TRIALS pixels=256 colors=16 arm=2 ms=[0.248733, 0.24841400000000002, 0.253965, 0.248325]
+COMPACT_MULTIBIT_DECODE pixels=256 colors=16 arm=2 tiles_per_trial=1024 median_ms=0.248574 max_trial_ms=0.253965
+COMPACT_MULTIBIT_DECODE_TRIALS pixels=256 colors=16 arm=3 ms=[0.496395, 0.510833, 0.49437000000000003, 0.49926099999999995]
+COMPACT_MULTIBIT_DECODE pixels=256 colors=16 arm=3 tiles_per_trial=1024 median_ms=0.497828 max_trial_ms=0.510833
+COMPACT_MULTIBIT_DECODE_CHECK pixels=256 colors=16 bytes=2899968 checked_pixels=4194304 exact_pixels=true guards=true
+COMPACT_MULTIBIT_DECODE_TRIALS pixels=1024 colors=2 arm=0 ms=[0.326702, 0.329288, 0.338379, 0.326333]
+COMPACT_MULTIBIT_DECODE pixels=1024 colors=2 arm=0 tiles_per_trial=1024 median_ms=0.327995 max_trial_ms=0.338379
+COMPACT_MULTIBIT_DECODE_TRIALS pixels=1024 colors=2 arm=1 ms=[0.333699, 0.326742, 0.325816, 0.325964]
+COMPACT_MULTIBIT_DECODE pixels=1024 colors=2 arm=1 tiles_per_trial=1024 median_ms=0.326353 max_trial_ms=0.333699
+COMPACT_MULTIBIT_DECODE_TRIALS pixels=1024 colors=2 arm=2 ms=[0.32914499999999997, 0.32915700000000003, 0.329299, 0.328816]
+COMPACT_MULTIBIT_DECODE pixels=1024 colors=2 arm=2 tiles_per_trial=1024 median_ms=0.329151 max_trial_ms=0.329299
+COMPACT_MULTIBIT_DECODE_TRIALS pixels=1024 colors=2 arm=3 ms=[0.329701, 0.337471, 0.329505, 0.339417]
+COMPACT_MULTIBIT_DECODE pixels=1024 colors=2 arm=3 tiles_per_trial=1024 median_ms=0.333586 max_trial_ms=0.339417
+COMPACT_MULTIBIT_DECODE_CHECK pixels=1024 colors=2 bytes=2211840 checked_pixels=16777216 exact_pixels=true guards=true
+COMPACT_MULTIBIT_DECODE_TRIALS pixels=1024 colors=3 arm=0 ms=[0.841605, 0.854194, 0.8706039999999999, 0.8581110000000001]
+COMPACT_MULTIBIT_DECODE pixels=1024 colors=3 arm=0 tiles_per_trial=1024 median_ms=0.856152 max_trial_ms=0.870604
+COMPACT_MULTIBIT_DECODE_TRIALS pixels=1024 colors=3 arm=1 ms=[0.8623069999999999, 0.848054, 0.847007, 0.84108]
+COMPACT_MULTIBIT_DECODE pixels=1024 colors=3 arm=1 tiles_per_trial=1024 median_ms=0.847530 max_trial_ms=0.862307
+COMPACT_MULTIBIT_DECODE_TRIALS pixels=1024 colors=3 arm=2 ms=[0.8602930000000001, 0.8577049999999999, 0.852386, 0.8507840000000001]
+COMPACT_MULTIBIT_DECODE pixels=1024 colors=3 arm=2 tiles_per_trial=1024 median_ms=0.855046 max_trial_ms=0.860293
+COMPACT_MULTIBIT_DECODE_TRIALS pixels=1024 colors=3 arm=3 ms=[0.44748, 0.442437, 0.4416, 0.442411]
+COMPACT_MULTIBIT_DECODE pixels=1024 colors=3 arm=3 tiles_per_trial=1024 median_ms=0.442424 max_trial_ms=0.447480
+COMPACT_MULTIBIT_DECODE_CHECK pixels=1024 colors=3 bytes=4358144 checked_pixels=16777216 exact_pixels=true guards=true
+COMPACT_MULTIBIT_DECODE_TRIALS pixels=1024 colors=4 arm=0 ms=[0.877857, 0.8723179999999999, 0.84965, 0.875423]
+COMPACT_MULTIBIT_DECODE pixels=1024 colors=4 arm=0 tiles_per_trial=1024 median_ms=0.873870 max_trial_ms=0.877857
+COMPACT_MULTIBIT_DECODE_TRIALS pixels=1024 colors=4 arm=1 ms=[0.842898, 0.84851, 0.848479, 0.8424780000000001]
+COMPACT_MULTIBIT_DECODE pixels=1024 colors=4 arm=1 tiles_per_trial=1024 median_ms=0.845688 max_trial_ms=0.848510
+COMPACT_MULTIBIT_DECODE_TRIALS pixels=1024 colors=4 arm=2 ms=[0.861943, 0.850062, 0.8500479999999999, 0.855283]
+COMPACT_MULTIBIT_DECODE pixels=1024 colors=4 arm=2 tiles_per_trial=1024 median_ms=0.852673 max_trial_ms=0.861943
+COMPACT_MULTIBIT_DECODE_TRIALS pixels=1024 colors=4 arm=3 ms=[0.468788, 0.44283799999999995, 0.44181899999999996, 0.442988]
+COMPACT_MULTIBIT_DECODE pixels=1024 colors=4 arm=3 tiles_per_trial=1024 median_ms=0.442913 max_trial_ms=0.468788
+COMPACT_MULTIBIT_DECODE_CHECK pixels=1024 colors=4 bytes=4407296 checked_pixels=16777216 exact_pixels=true guards=true
+COMPACT_MULTIBIT_DECODE_TRIALS pixels=1024 colors=5 arm=0 ms=[0.89425, 0.8998160000000001, 0.8849170000000001, 0.884367]
+COMPACT_MULTIBIT_DECODE pixels=1024 colors=5 arm=0 tiles_per_trial=1024 median_ms=0.889583 max_trial_ms=0.899816
+COMPACT_MULTIBIT_DECODE_TRIALS pixels=1024 colors=5 arm=1 ms=[0.885203, 0.885587, 0.908683, 0.884606]
+COMPACT_MULTIBIT_DECODE pixels=1024 colors=5 arm=1 tiles_per_trial=1024 median_ms=0.885395 max_trial_ms=0.908683
+COMPACT_MULTIBIT_DECODE_TRIALS pixels=1024 colors=5 arm=2 ms=[0.860307, 0.838903, 0.8389890000000001, 0.900435]
+COMPACT_MULTIBIT_DECODE pixels=1024 colors=5 arm=2 tiles_per_trial=1024 median_ms=0.849648 max_trial_ms=0.900435
+COMPACT_MULTIBIT_DECODE_TRIALS pixels=1024 colors=5 arm=3 ms=[0.8367939999999999, 0.820065, 0.8360810000000001, 0.820915]
+COMPACT_MULTIBIT_DECODE pixels=1024 colors=5 arm=3 tiles_per_trial=1024 median_ms=0.828498 max_trial_ms=0.836794
+COMPACT_MULTIBIT_DECODE_CHECK pixels=1024 colors=5 bytes=8650752 checked_pixels=16777216 exact_pixels=true guards=true
+COMPACT_MULTIBIT_DECODE_TRIALS pixels=1024 colors=8 arm=0 ms=[0.890265, 0.8889250000000001, 0.913364, 0.888269]
+COMPACT_MULTIBIT_DECODE pixels=1024 colors=8 arm=0 tiles_per_trial=1024 median_ms=0.889595 max_trial_ms=0.913364
+COMPACT_MULTIBIT_DECODE_TRIALS pixels=1024 colors=8 arm=1 ms=[0.8882329999999999, 0.8880309999999999, 0.894189, 0.939614]
+COMPACT_MULTIBIT_DECODE pixels=1024 colors=8 arm=1 tiles_per_trial=1024 median_ms=0.891211 max_trial_ms=0.939614
+COMPACT_MULTIBIT_DECODE_TRIALS pixels=1024 colors=8 arm=2 ms=[0.884112, 0.8443860000000001, 0.874792, 0.844639]
+COMPACT_MULTIBIT_DECODE pixels=1024 colors=8 arm=2 tiles_per_trial=1024 median_ms=0.859715 max_trial_ms=0.884112
+COMPACT_MULTIBIT_DECODE_TRIALS pixels=1024 colors=8 arm=3 ms=[0.855803, 0.840755, 0.828147, 0.825435]
+COMPACT_MULTIBIT_DECODE pixels=1024 colors=8 arm=3 tiles_per_trial=1024 median_ms=0.834451 max_trial_ms=0.855803
+COMPACT_MULTIBIT_DECODE_CHECK pixels=1024 colors=8 bytes=8798208 checked_pixels=16777216 exact_pixels=true guards=true
+COMPACT_MULTIBIT_DECODE_TRIALS pixels=1024 colors=9 arm=0 ms=[0.893012, 0.891656, 0.891999, 0.9328770000000001]
+COMPACT_MULTIBIT_DECODE pixels=1024 colors=9 arm=0 tiles_per_trial=1024 median_ms=0.892505 max_trial_ms=0.932877
+COMPACT_MULTIBIT_DECODE_TRIALS pixels=1024 colors=9 arm=1 ms=[0.924474, 0.892358, 0.904841, 0.8920980000000001]
+COMPACT_MULTIBIT_DECODE pixels=1024 colors=9 arm=1 tiles_per_trial=1024 median_ms=0.898599 max_trial_ms=0.924474
+COMPACT_MULTIBIT_DECODE_TRIALS pixels=1024 colors=9 arm=2 ms=[0.8469, 0.8671059999999999, 0.847034, 0.846129]
+COMPACT_MULTIBIT_DECODE pixels=1024 colors=9 arm=2 tiles_per_trial=1024 median_ms=0.846967 max_trial_ms=0.867106
+COMPACT_MULTIBIT_DECODE_TRIALS pixels=1024 colors=9 arm=3 ms=[0.825915, 0.840495, 0.861402, 0.8340529999999999]
+COMPACT_MULTIBIT_DECODE pixels=1024 colors=9 arm=3 tiles_per_trial=1024 median_ms=0.837274 max_trial_ms=0.861402
+COMPACT_MULTIBIT_DECODE_CHECK pixels=1024 colors=9 bytes=8847360 checked_pixels=16777216 exact_pixels=true guards=true
+COMPACT_MULTIBIT_DECODE_TRIALS pixels=1024 colors=16 arm=0 ms=[0.935934, 0.939509, 0.922133, 0.9207799999999999]
+COMPACT_MULTIBIT_DECODE pixels=1024 colors=16 arm=0 tiles_per_trial=1024 median_ms=0.929034 max_trial_ms=0.939509
+COMPACT_MULTIBIT_DECODE_TRIALS pixels=1024 colors=16 arm=1 ms=[0.904548, 0.942136, 0.9511679999999999, 0.905733]
+COMPACT_MULTIBIT_DECODE pixels=1024 colors=16 arm=1 tiles_per_trial=1024 median_ms=0.923934 max_trial_ms=0.951168
+COMPACT_MULTIBIT_DECODE_TRIALS pixels=1024 colors=16 arm=2 ms=[0.856934, 0.856163, 0.88098, 0.856812]
+COMPACT_MULTIBIT_DECODE pixels=1024 colors=16 arm=2 tiles_per_trial=1024 median_ms=0.856873 max_trial_ms=0.880980
+COMPACT_MULTIBIT_DECODE_TRIALS pixels=1024 colors=16 arm=3 ms=[0.84368, 0.841621, 0.8425400000000001, 0.843504]
+COMPACT_MULTIBIT_DECODE pixels=1024 colors=16 arm=3 tiles_per_trial=1024 median_ms=0.843022 max_trial_ms=0.843680
+COMPACT_MULTIBIT_DECODE_CHECK pixels=1024 colors=16 bytes=9191424 checked_pixels=16777216 exact_pixels=true guards=true
+ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 310 filtered out; finished in 0.29s
+
+WALL_S=0.29 PEAK_RSS_KIB=3972 CPU_USER_S=0.28 CPU_SYSTEM_S=0.00 CHILD_EXIT=0

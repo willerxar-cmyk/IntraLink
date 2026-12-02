@@ -265,3 +265,6 @@ mod image_qualification;
 
 #[path = "compact_multicolor_build_qualification.rs"]
 mod multicolor_build_qualification;
+
+#[path = "compact_multibit_decode_qualification.rs"]
+mod decode_qualification;
