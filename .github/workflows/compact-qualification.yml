@@ -1,0 +1,33 @@
+name: Compact qualification
+on:
+  push:
+    branches: ['qualification/**']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  clean-core:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@1.96.0
+        with:
+          components: rustfmt, clippy
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: cargo fmt --all -- --check
+      - run: cargo clippy --locked -p intralink-core --release --tests -- -D warnings
+      - run: cargo test --locked -p intralink-core --release
+      - name: Reconcile local Compact evidence
+        run: >-
+          python -B -m unittest discover -s tools -p "test_compact*.py"
+      - name: Verify endurance parsers
+        run: |
+          python -B tools/test_compare_compact_endurance.py
+          python -B tools/test_qualify_compact_pair.py
+          python -B tools/test_verify_compact_endurance.py

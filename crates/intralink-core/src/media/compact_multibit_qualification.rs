@@ -1,6 +1,87 @@
 //! Local generated palette packing comparison; the production codec remains unchanged.
 use super::*;
 
+// Keep the experimental proof self-contained. The released encoder need not
+// expose a private optimization for this local qualification to compile.
+#[inline(never)]
+fn qualification_binary_run_cutoff(indices: &[u8], size: usize, budget: usize) -> Option<usize> {
+    if indices.is_empty() {
+        return None;
+    }
+    debug_assert!(indices.iter().all(|&index| index <= 1));
+    let cap = size
+        .saturating_sub(2)
+        .div_ceil(4)
+        .max(1)
+        .min(budget.saturating_sub(2) / 4 + 1);
+    if cap == 1 {
+        return Some(1);
+    }
+    // Only a lower bound: incomplete groups and forced 256-pixel splits
+    // may be omitted. Inconclusive cases fall back to exact RGB counting.
+    let (left, _) = indices[..indices.len() - 1].as_chunks::<8>();
+    let (right, _) = indices[1..].as_chunks::<8>();
+    let mut lower = 1usize;
+    for (a, b) in left.iter().zip(right) {
+        lower += (u64::from_ne_bytes(*a) ^ u64::from_ne_bytes(*b)).count_ones() as usize;
+        if lower >= cap {
+            return Some(cap);
+        }
+    }
+    None
+}
+
+#[test]
+fn qualification_binary_cutoff_is_conservative_and_self_contained() {
+    assert_eq!(qualification_binary_run_cutoff(&[], 32, 32), None);
+    let mut checked = 0usize;
+    let mut proven = 0usize;
+    let mut inconclusive = 0usize;
+    let mut verify = |indices: &[u8]| {
+        let rgb: Vec<_> = indices.iter().flat_map(|&i| [i, i, i]).collect();
+        for (size, budget) in [
+            (1, 0),
+            (7, 7),
+            (15, 15),
+            (32, 31),
+            (135, 3072),
+            (260, 3072),
+            (520, 3072),
+            (3072, 0),
+            (3072, 3072),
+        ] {
+            let mut expected = 0;
+            for_runs(&rgb, |_, _| {
+                expected += 1;
+                let length = 2 + 4 * expected;
+                length < size && length <= budget
+            });
+            match qualification_binary_run_cutoff(indices, size, budget) {
+                Some(count) => {
+                    assert_eq!(count, expected);
+                    proven += 1;
+                }
+                None => inconclusive += 1,
+            }
+            checked += 1;
+        }
+    };
+    for pattern in 0..512usize {
+        let indices: [u8; 9] = std::array::from_fn(|i| ((pattern >> i) & 1) as u8);
+        for length in 1..=9 {
+            verify(&indices[..length]);
+        }
+    }
+    for length in 1..=MAX_PIXELS {
+        for period in [1, 3, 31, 255, 256, 257, 1024] {
+            let indices: Vec<_> = (0..length).map(|i| ((i / period) % 2) as u8).collect();
+            verify(&indices);
+        }
+    }
+    assert!(proven > 0 && inconclusive > 0);
+    println!("BINARY_CUTOFF_CHECK cases={checked} proven={proven} inconclusive={inconclusive}");
+}
+
 fn pack_groups<const GROUP: usize>(
     indices: &[u8],
     packed: &mut [u8],
@@ -83,7 +164,7 @@ fn encode_with_multibit_writer(
     let proven = palette
         .as_ref()
         .filter(|p| p.count == 2 && p.pixels >= 256)
-        .and_then(|p| binary_run_cutoff(&p.indices[..p.pixels], size, budget));
+        .and_then(|p| qualification_binary_run_cutoff(&p.indices[..p.pixels], size, budget));
     let runs = proven.unwrap_or_else(|| {
         let mut runs = 0usize;
         for_runs(rgb, |_, _| {

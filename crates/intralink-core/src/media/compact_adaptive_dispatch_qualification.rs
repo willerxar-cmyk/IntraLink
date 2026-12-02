@@ -33,7 +33,7 @@ fn static_encode(
     let proven = palette
         .as_ref()
         .filter(|p| p.count == 2 && p.pixels >= 256)
-        .and_then(|p| binary_run_cutoff(&p.indices[..p.pixels], size, budget));
+        .and_then(|p| qualification_binary_run_cutoff(&p.indices[..p.pixels], size, budget));
     let runs = proven.unwrap_or_else(|| {
         let mut runs = 0usize;
         for_runs(rgb, |_, _| {
