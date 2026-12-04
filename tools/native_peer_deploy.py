@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Render a private Iroh 1.5.0 rendezvous bundle; never install or start it."""
+"""Render an Iroh 1.5.0 rendezvous bundle (private allowlist or bounded public beta)."""
 import argparse
 import json
 from pathlib import Path
@@ -41,8 +41,39 @@ manual_key_path = "/etc/intralink-relay/tls/privkey.pem"
 """ % json.dumps(sorted(ids))
 
 
+def render_public_config():
+    """Bounded public rendezvous for Open Beta / official direct P2P bootstrap.
+
+    Allows any IntraLink peer to exchange encrypted signaling and QUIC address
+    discovery while throttling per-client RX bandwidth to prevent unapproved
+    bulk video relaying.
+    """
+    return """enable_relay = true
+enable_metrics = false
+enable_quic_addr_discovery = true
+http_bind_addr = "127.0.0.1:8080"
+key_cache_capacity = 8192
+access = "everyone"
+
+[limits]
+accept_conn_limit = 5.0
+accept_conn_burst = 10
+
+[limits.client.rx]
+bytes_per_second = 262144
+max_burst_bytes = 524288
+
+[tls]
+https_bind_addr = "0.0.0.0:443"
+quic_bind_addr = "0.0.0.0:7842"
+cert_mode = "Reloading"
+manual_cert_path = "/etc/intralink-relay/tls/fullchain.pem"
+manual_key_path = "/etc/intralink-relay/tls/privkey.pem"
+"""
+
+
 UNIT = """[Unit]
-Description=IntraLink private native peer rendezvous
+Description=IntraLink native peer rendezvous
 Wants=network-online.target
 After=network-online.target
 
@@ -72,8 +103,10 @@ WantedBy=multi-user.target
 """
 
 
-def render(output, ids):
-    config = render_config(ids)
+def render(output, ids=None, *, public_beta=False):
+    if public_beta and ids:
+        raise ValueError("Choose either --public-beta or explicit --identity entries, never both")
+    config = render_public_config() if public_beta else render_config(ids or [])
     path = Path(output)
     path.mkdir(mode=0o700, parents=False, exist_ok=False)
     for name, content in {
@@ -88,16 +121,19 @@ def render(output, ids):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--identity", action="append", required=True,
-                        help="Repeat each reviewed IntraLink public identity")
+    group = parser.add_mutually_exclusive_group(required=True)
+    group.add_argument("--identity", action="append",
+                       help="Repeat each reviewed IntraLink public identity (2-64)")
+    group.add_argument("--public-beta", action="store_true",
+                       help="Render a rate-limited public bootstrap rendezvous config")
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args()
     try:
-        out = render(args.output, args.identity)
+        out = render(args.output, args.identity, public_beta=args.public_beta)
     except (ValueError, OSError) as error:
         parser.error(str(error))
     print(f"Generated {out}; requires Iroh relay {VERSION} and trusted TLS files.")
-    print("Review identity allowlist and rate limits. No installation or network changes.")
+    print("Review access policy and rate limits. No installation or network changes.")
 
 
 if __name__ == "__main__":

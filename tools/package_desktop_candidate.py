@@ -94,9 +94,14 @@ def contents(args, revision):
         if b"not found" in files["linux-runtime-libraries.txt"]:
             raise ValueError("Missing Linux runtime library")
     else:
+        signed = has_authenticode(files[name])
         note.extend([
             "Open Start-IntraLink.cmd for graphical setup and pairing.",
-            "Run .\\intralink.exe --help for session commands. This is unsigned.",
+            (
+                "Run .\\intralink.exe --help for session commands. Authenticode signature embedded."
+                if signed
+                else "Run .\\intralink.exe --help for session commands. This is unsigned."
+            ),
             "The input preview is foreground-only and requires local consent.",
         ])
     files["CANDIDATE.txt"] = ("\n".join(note) + "\n").encode()

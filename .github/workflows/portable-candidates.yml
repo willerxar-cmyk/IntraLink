@@ -1,8 +1,16 @@
 name: Portable desktop candidates
 on:
   workflow_dispatch:
+    inputs:
+      require_signed:
+        description: "Require Authenticode signing on Windows executable"
+        required: false
+        default: false
+        type: boolean
 permissions:
   contents: read
+env:
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
 jobs:
   build:
     strategy:
@@ -70,6 +78,16 @@ jobs:
             linux-runtime-libraries.txt
           if-no-files-found: error
       # This intermediate build-only artifact is not a distributable release.
+      - name: Sign Windows executable when authorized certificate secret is present
+        if: runner.os == 'Windows'
+        shell: bash
+        env:
+          INTRALINK_WINDOWS_PFX_BASE64: ${{ secrets.INTRALINK_WINDOWS_PFX_BASE64 }}
+          INTRALINK_WINDOWS_PFX_PASSWORD: ${{ secrets.INTRALINK_WINDOWS_PFX_PASSWORD }}
+        run: |
+          if [ -n "$INTRALINK_WINDOWS_PFX_BASE64" ]; then
+            python tools/sign_windows_binary.py "target/${{ matrix.target }}/release/${{ matrix.binary }}"
+          fi
       - name: Inventory locked dependencies and original notices
         shell: bash
         env:
@@ -81,8 +99,11 @@ jobs:
         shell: bash
         run: |
           python tools/package_desktop_candidate.py --platform "${{ matrix.platform }}" --binary "target/${{ matrix.target }}/release/${{ matrix.binary }}" --notices candidate-notices.zip --output candidate
+          python -B tools/test_sign_windows_binary.py -v
           python -B tools/test_verify_desktop_candidate.py -v
-          python -B tools/verify_desktop_candidate.py candidate/*-candidate.* --platform "${{ matrix.platform }}" --revision "$GITHUB_SHA"
+          sign_flag=""
+          if [ "${{ inputs.require_signed }}" = "true" ]; then sign_flag="--require-signed"; fi
+          python -B tools/verify_desktop_candidate.py candidate/*-candidate.* --platform "${{ matrix.platform }}" --revision "$GITHUB_SHA" $sign_flag
       - name: Retain candidate and checksum
         uses: actions/upload-artifact@v4
         with:

@@ -7,6 +7,7 @@ import tempfile
 import unittest
 
 from package_desktop_candidate import TARGETS, write_archive
+from test_sign_windows_binary import make_pe64
 from verify_desktop_candidate import manifest, source_blob, source_docs, valid_name, verify
 
 
@@ -23,7 +24,7 @@ class CandidateVerificationTests(unittest.TestCase):
         cls.docs = {name: source_blob(cls.revision, name)
                     for name in source_docs(cls.revision)}
 
-    def candidate(self, folder, platform, *, changed_doc=False, extra_path=None):
+    def candidate(self, folder, platform, *, changed_doc=False, extra_path=None, signed_pe=False):
         binary = "intralink.exe" if platform == "windows" else "intralink"
         files = dict(self.docs)
         if changed_doc:
@@ -31,7 +32,7 @@ class CandidateVerificationTests(unittest.TestCase):
         features = ["intralink/jpeg-simd", "intralink/jpeg-parallel",
                     "intralink/resource-monitor"]
         if platform == "windows":
-            files[binary] = b"MZ test-only header"
+            files[binary] = make_pe64(signed=True) if signed_pe else b"MZ test-only header"
             features.extend(["intralink/wgc-preview", "intralink/input-preview"])
         else:
             files[binary] = b"\x7fELF test-only header"
@@ -93,6 +94,18 @@ class CandidateVerificationTests(unittest.TestCase):
             path = self.candidate(Path(folder), "linux", extra_path="../escape")
             with self.assertRaisesRegex(ValueError, "Unsafe or duplicate"):
                 verify(path, self.revision, "linux")
+
+    def test_windows_signing_gate_enforces_authenticode_when_requested(self):
+        with tempfile.TemporaryDirectory() as unsigned_dir:
+            unsigned = self.candidate(Path(unsigned_dir), "windows", signed_pe=False)
+            res = verify(unsigned, self.revision, "windows")
+            self.assertFalse(res["binary_signed"])
+            with self.assertRaisesRegex(ValueError, "Authenticode-signed"):
+                verify(unsigned, self.revision, "windows", require_signed=True)
+        with tempfile.TemporaryDirectory() as signed_dir:
+            signed = self.candidate(Path(signed_dir), "windows", signed_pe=True)
+            res = verify(signed, self.revision, "windows", require_signed=True)
+            self.assertTrue(res["binary_signed"])
 
 
 if __name__ == "__main__":

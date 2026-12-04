@@ -6,9 +6,11 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
+env:
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
 jobs:
   format:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@1.96.0
@@ -20,6 +22,8 @@ jobs:
           python3 -B tools/test_headscale_deploy.py
           python3 -B tools/test_headscale_policy.py
           python3 -B tools/test_native_peer_deploy.py
+          python3 -B tools/test_sign_windows_binary.py
+          python3 -B tools/test_verify_desktop_candidate.py
           python3 -B tools/test_android_candidate_validation.py
           python3 -B tools/test_android_physical_candidate.py
           python3 -B tools/test_android_screen_physical.py
@@ -125,7 +129,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest]
+        os: [ubuntu-24.04, windows-latest]
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4

@@ -13,6 +13,7 @@ import tarfile
 import zipfile
 
 from package_desktop_candidate import TARGETS
+from sign_windows_binary import has_authenticode
 
 MAX_FILES = 4096
 MAX_ENTRY_BYTES = 256 * 1024 * 1024
@@ -161,8 +162,11 @@ def check_archive(archive, platform, revision, x11):
             "Candidate feature graph mismatch")
     require(members["THIRD-PARTY-NOTICES.txt"][1] > 0, "Missing original notices")
     with open_entry(binary) as stream:
-        require(stream.read(4).startswith(b"MZ" if platform == "windows" else b"\x7fELF"),
-                "Invalid native executable magic")
+        binary_data = stream.read(MAX_ENTRY_BYTES + 1)
+    require(len(binary_data) == members[binary][1], "Binary size mismatch")
+    require(binary_data[:4].startswith(b"MZ" if platform == "windows" else b"\x7fELF"),
+            "Invalid native executable magic")
+    binary_signed = has_authenticode(binary_data) if platform == "windows" else False
     review = [f"{p['name']} {p['version']}" for p in inventory["packages"]
               if p.get("review_required")]
     return {
@@ -172,12 +176,13 @@ def check_archive(archive, platform, revision, x11):
         "archive_entries": len(members),
         "binary_bytes": members[binary][1],
         "binary_sha256": entries[binary],
+        "binary_signed": binary_signed,
         "dependency_packages": len(inventory["packages"]),
         "review_required": review,
     }
 
 
-def verify(path, revision, platform, x11=False):
+def verify(path, revision, platform, x11=False, require_signed=False):
     require(REVISION.fullmatch(revision), "Use the exact 40-character Git commit")
     require(not x11 or platform == "linux", "X11 candidate is Linux-only")
     require(path.stat().st_size <= MAX_TOTAL_BYTES, "Candidate archive too large")
@@ -195,6 +200,9 @@ def verify(path, revision, platform, x11=False):
     mode = "r" if platform == "windows" else "r:gz"
     with opener(path, mode) as archive:
         result = check_archive(archive, platform, revision, x11)
+    if require_signed and platform == "windows":
+        require(result["binary_signed"],
+                "Distribution gate requires an Authenticode-signed Windows executable")
     result["archive_sha256"] = digest
     result["archive_bytes"] = path.stat().st_size
     return result
@@ -206,9 +214,10 @@ def main():
     parser.add_argument("--revision", required=True)
     parser.add_argument("--platform", choices=TARGETS, required=True)
     parser.add_argument("--x11-input-preview", action="store_true")
+    parser.add_argument("--require-signed", action="store_true")
     args = parser.parse_args()
     print(json.dumps(verify(args.archive, args.revision, args.platform,
-                            args.x11_input_preview), indent=2))
+                            args.x11_input_preview, args.require_signed), indent=2))
 
 
 if __name__ == "__main__":
