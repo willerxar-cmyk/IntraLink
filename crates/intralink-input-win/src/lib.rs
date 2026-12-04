@@ -1,17 +1,21 @@
 //! Windows input boundary; no hooks, elevation, services, or screen capture.
 #![cfg(target_os = "windows")]
 
+mod control_badge;
 mod entry_portal;
 mod foreground_capture;
+pub use control_badge::ControlBadge;
 pub use foreground_capture::{ForegroundCapture, neutral_for_handoff};
 mod physical;
 mod raw_motion;
+mod system_tray;
 pub use entry_portal::{EntryPortal, PortalPhase, PortalStyle};
 pub use physical::{
     indicator_on_input_desktop, indicator_visible, physical_cursor, physical_primary,
-    with_physical_dpi,
+    primary_monitor_bounds, with_physical_dpi,
 };
 pub use raw_motion::{Batch as RawMotionBatch, RawMotion};
+pub use system_tray::{SystemTray, TrayAction};
 
 use anyhow::{Context, Result, ensure};
 use intralink_core::input::{Button, Event, Key, Record, State};

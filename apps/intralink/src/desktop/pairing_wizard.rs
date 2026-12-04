@@ -1,8 +1,7 @@
 //! Graphical setup, signed pairing and explicitly reviewed screen sessions.
-//! Runs inside a single persistent native window (`app_shell::Scope`) so
-//! onboarding, unlock, dashboard navigation, QR pairing, and settings stay
-//! continuously open until the operator explicitly clicks LOCK & EXIT or closes
-//! the window.
+//! Runs inside a single persistent native window (`app_shell::Scope`) with
+//! System Tray integration: closing the window parks IntraLink in the tray
+//! (left-click reopens, right-click offers Open or Quit).
 use super::{
     pairing::{CodePanel, approve_window},
     pairing_form::{self, Kind},
@@ -67,11 +66,18 @@ fn role_name(role: Role) -> &'static str {
     }
 }
 
+fn root_close_label() -> &'static str {
+    if super::app_shell::has_tray() {
+        "HIDE TO TRAY"
+    } else {
+        "EXIT APP"
+    }
+}
+
 enum SetupStep {
     Role,
     Name(Role),
     Passphrase(Role, String),
-    ConfirmPassphrase(Role, String, Zeroizing<String>),
     ReviewCreate(Role, String, Zeroizing<String>),
 }
 
@@ -87,7 +93,7 @@ fn setup(
                     "CHOOSE THIS DEVICE ROLE",
                     "BASE CONTROLS OTHER DEVICES / CLIENT RECEIVES SESSIONS",
                     &["BASE / CONTROL OTHER DEVICES", "CLIENT / RECEIVE CONTROL"],
-                    "EXIT APP",
+                    root_close_label(),
                 )?;
                 let role = if selected == 0 {
                     Role::Controller
@@ -107,40 +113,13 @@ fn setup(
                 Err(err) => return Err(err),
             },
             SetupStep::Passphrase(role, name) => match pairing_form::entry(
-                "CREATE VAULT PASSPHRASE",
-                "ENTER 12 OR MORE CHARACTERS TO PROTECT THIS DEVICE",
+                "CREATE VAULT PASSWORD",
+                "HIDDEN BY DEFAULT — USE SHOW PASSWORD TO CHECK BEFORE CONTINUING",
                 Kind::Password,
                 cb,
             ) {
-                Ok(pass) => SetupStep::ConfirmPassphrase(role, name, pass),
+                Ok(pass) => SetupStep::ReviewCreate(role, name, pass),
                 Err(err) if err.is::<pairing_form::Canceled>() => SetupStep::Name(role),
-                Err(err) => return Err(err),
-            },
-            SetupStep::ConfirmPassphrase(role, name, pass) => match pairing_form::entry(
-                "REPEAT VAULT PASSPHRASE",
-                "RE-ENTER YOUR PASSPHRASE TO CONFIRM",
-                Kind::Password,
-                cb,
-            ) {
-                Ok(repeat) => {
-                    if *pass == *repeat {
-                        drop(repeat);
-                        SetupStep::ReviewCreate(role, name, pass)
-                    } else {
-                        drop(repeat);
-                        drop(pass);
-                        if let Err(err) = pairing_form::choose(
-                            "PASSPHRASES DID NOT MATCH",
-                            "PLEASE ENTER AND CONFIRM THE SAME PASSPHRASE",
-                            &["TRY AGAIN"],
-                        ) && err.is::<super::app_shell::WindowClosed>()
-                        {
-                            return Err(err);
-                        }
-                        SetupStep::Passphrase(role, name)
-                    }
-                }
-                Err(err) if err.is::<pairing_form::Canceled>() => SetupStep::Passphrase(role, name),
                 Err(err) => return Err(err),
             },
             SetupStep::ReviewCreate(role, name, pass) => {
@@ -180,10 +159,10 @@ fn unlock_vault(
             Some((saved, _)) => saved.clone(),
             None => pairing_form::entry_with_back(
                 "UNLOCK LOCAL IDENTITY",
-                "ENTER YOUR VAULT PASSPHRASE (12 OR MORE CHARACTERS)",
+                "ENTER YOUR VAULT PASSWORD (12+ CHARS / CLICK SHOW PASSWORD TO VIEW)",
                 Kind::Password,
                 cb,
-                "EXIT APP",
+                root_close_label(),
                 false,
             )?,
         };
@@ -196,7 +175,7 @@ fn unlock_vault(
                     "LOCAL VAULT IN USE",
                     "CLOSE OTHER ACTIVE SESSIONS OR VAULT COMMANDS, THEN RETRY",
                     &["RETRY UNLOCK"],
-                    "EXIT APP",
+                    root_close_label(),
                 )?;
                 continue;
             }
@@ -213,9 +192,9 @@ fn unlock_vault(
                 drop(vault);
                 pairing_form::choose_root(
                     "COULD NOT UNLOCK VAULT",
-                    "INCORRECT PASSPHRASE / CHECK CAPS LOCK AND TRY AGAIN",
+                    "INCORRECT PASSWORD / USE SHOW PASSWORD TO VERIFY CAPS LOCK",
                     &["TRY AGAIN"],
-                    "EXIT APP",
+                    root_close_label(),
                 )?;
             }
         }
@@ -243,7 +222,7 @@ fn create_invite(
     );
     let card = pairing_form::entry(
         "ADD THE BASE CONNECTION CARD",
-        "COPY THE PUBLIC CARD FROM THE OTHER DEVICE",
+        "PRESS CTRL+V TO PASTE THE PUBLIC CARD FROM THE BASE",
         Kind::BaseCard,
         cb,
     )?;
@@ -297,7 +276,7 @@ fn receive_code(
     };
     let code = pairing_form::entry(
         title,
-        "COPY THE COMPLETE SIGNED CODE FROM THE OTHER DEVICE",
+        "PRESS CTRL+V TO PASTE THE COMPLETE SIGNED CODE",
         if action == Action::Accept {
             Kind::Offer
         } else {
@@ -563,9 +542,14 @@ fn dashboard_heading(profile: &Profile) -> String {
 
 fn choose_home(profile: &Profile, detail: &str) -> Result<HomeSelection> {
     let heading = dashboard_heading(profile);
+    let close_label = if super::app_shell::has_tray() {
+        "HIDE TO TRAY"
+    } else {
+        "LOCK & EXIT"
+    };
     if let Some(entries) = direct_home_entries(profile) {
         let labels = entries.iter().map(|(_, label)| *label).collect::<Vec<_>>();
-        let index = pairing_form::choose_root(&heading, detail, &labels, "LOCK & EXIT")?;
+        let index = pairing_form::choose_root(&heading, detail, &labels, close_label)?;
         return Ok(entries[index].0);
     }
     let mut actions = home_actions(profile);
@@ -578,8 +562,7 @@ fn choose_home(profile: &Profile, detail: &str) -> Result<HomeSelection> {
         .map(|group| group.label())
         .collect::<Vec<_>>();
     loop {
-        let selected =
-            grouped[pairing_form::choose_root(&heading, detail, &labels, "LOCK & EXIT")?];
+        let selected = grouped[pairing_form::choose_root(&heading, detail, &labels, close_label)?];
         match selected {
             HomeGroup::Pair => return Ok(HomeSelection::Route(HomeAction::Pair)),
             HomeGroup::Manage => return Ok(HomeSelection::Route(HomeAction::Manage)),
@@ -607,6 +590,10 @@ fn choose_home(profile: &Profile, detail: &str) -> Result<HomeSelection> {
             }
         }
     }
+}
+
+fn is_fatal_window_exit(err: &anyhow::Error) -> bool {
+    err.is::<super::app_shell::WindowClosed>() || err.is::<super::app_shell::QuitApp>()
 }
 
 fn run_pairing_action(
@@ -651,14 +638,12 @@ fn run_pairing_action(
     drop(pass);
     drop(vault);
     if let Some((code, panel, expires, heading, detail)) = output {
-        panel
-            .show_copy(&code, heading, detail, expires, cb)
-            .context("Code display failed; any saved grant or invitation is unchanged")?;
+        panel.show_copy(&code, heading, detail, expires, cb)?;
     } else if let Err(err) = pairing_form::choose(
         "PAIRING SAVED",
         "DEVICE LINKED / SESSION ACCESS STILL REQUIRES LOCAL APPROVAL",
         &["RETURN TO DASHBOARD"],
-    ) && err.is::<super::app_shell::WindowClosed>()
+    ) && is_fatal_window_exit(&err)
     {
         return Err(err);
     }
@@ -688,7 +673,7 @@ fn error_banner(error: &anyhow::Error) -> String {
 
 pub(crate) fn run(path: &Path) -> Result<()> {
     super::require_graphical_environment()?;
-    let _shell = super::app_shell::Scope::enter();
+    let _shell = super::app_shell::Scope::enter_with_tray();
     let mut cb = None;
     let mut cached_pass: Option<(Zeroizing<String>, std::time::Instant)> = None;
     loop {
@@ -701,10 +686,14 @@ pub(crate) fn run(path: &Path) -> Result<()> {
         let (vault, profile, pass) = if path.try_exists()? {
             match unlock_vault(path, &mut cb, &mut cached_pass) {
                 Ok(unlocked) => unlocked,
+                Err(error) if error.is::<super::app_shell::QuitApp>() => return Ok(()),
                 Err(error)
                     if error.is::<pairing_form::Canceled>()
                         || error.is::<super::app_shell::WindowClosed>() =>
                 {
+                    if super::app_shell::wait_in_tray_or_exit() {
+                        continue;
+                    }
                     return Ok(());
                 }
                 Err(error) => return Err(error),
@@ -715,10 +704,14 @@ pub(crate) fn run(path: &Path) -> Result<()> {
                     cached_pass = Some((pass.clone(), std::time::Instant::now()));
                     (vault, profile, pass)
                 }
+                Err(error) if error.is::<super::app_shell::QuitApp>() => return Ok(()),
                 Err(error)
                     if error.is::<pairing_form::Canceled>()
                         || error.is::<super::app_shell::WindowClosed>() =>
                 {
+                    if super::app_shell::wait_in_tray_or_exit() {
+                        continue;
+                    }
                     return Ok(());
                 }
                 Err(error) => return Err(error),
@@ -754,10 +747,15 @@ pub(crate) fn run(path: &Path) -> Result<()> {
         };
         let home_choice = match choose_home(&profile, &detail) {
             Ok(choice) => choice,
+            Err(error) if error.is::<super::app_shell::QuitApp>() => return Ok(()),
             Err(error)
                 if error.is::<pairing_form::Canceled>()
                     || error.is::<super::app_shell::WindowClosed>() =>
             {
+                drop((profile, pass, vault));
+                if super::app_shell::wait_in_tray_or_exit() {
+                    continue;
+                }
                 return Ok(());
             }
             Err(error) => return Err(error),
@@ -770,7 +768,13 @@ pub(crate) fn run(path: &Path) -> Result<()> {
                     *since = std::time::Instant::now();
                 }
             }
-            Err(error) if error.is::<super::app_shell::WindowClosed>() => return Ok(()),
+            Err(error) if error.is::<super::app_shell::QuitApp>() => return Ok(()),
+            Err(error) if error.is::<super::app_shell::WindowClosed>() => {
+                if super::app_shell::wait_in_tray_or_exit() {
+                    continue;
+                }
+                return Ok(());
+            }
             Err(error) if error.is::<pairing_form::Canceled>() => {
                 if let Some((_, since)) = &mut cached_pass {
                     *since = std::time::Instant::now();
@@ -779,11 +783,19 @@ pub(crate) fn run(path: &Path) -> Result<()> {
             Err(error) => {
                 eprintln!("Action not completed: {error:#}");
                 let summary = error_banner(&error);
-                if let Err(close_err) =
-                    pairing_form::choose("ACTION NOT COMPLETED", &summary, &["RETURN TO DASHBOARD"])
-                    && close_err.is::<super::app_shell::WindowClosed>()
-                {
-                    return Ok(());
+                match pairing_form::choose(
+                    "ACTION NOT COMPLETED",
+                    &summary,
+                    &["RETURN TO DASHBOARD"],
+                ) {
+                    Err(close_err) if close_err.is::<super::app_shell::QuitApp>() => return Ok(()),
+                    Err(close_err) if close_err.is::<super::app_shell::WindowClosed>() => {
+                        if super::app_shell::wait_in_tray_or_exit() {
+                            continue;
+                        }
+                        return Ok(());
+                    }
+                    _ => {}
                 }
                 if let Some((_, since)) = &mut cached_pass {
                     *since = std::time::Instant::now();
@@ -823,15 +835,12 @@ fn dispatch_home(
                     summary,
                     "LOCAL ENCRYPTED VAULT UPDATED / NO NEW REMOTE ACCESS",
                     &["RETURN TO DASHBOARD"],
-                ) && err.is::<super::app_shell::WindowClosed>()
+                ) && is_fatal_window_exit(&err)
                 {
                     return Err(err);
                 }
             }
-            Err(error)
-                if error.is::<pairing_form::Canceled>()
-                    || error.is::<super::app_shell::WindowClosed>() =>
-            {
+            Err(error) if error.is::<pairing_form::Canceled>() || is_fatal_window_exit(&error) => {
                 return Err(error);
             }
             Err(error) => {
@@ -840,7 +849,7 @@ fn dispatch_home(
                     "CHECK LOCAL VAULT",
                     "CHANGE COULD NOT BE CONFIRMED / REVIEW SAVED STATE",
                     &["RETURN TO DASHBOARD"],
-                ) && err.is::<super::app_shell::WindowClosed>()
+                ) && is_fatal_window_exit(&err)
                 {
                     return Err(err);
                 }
@@ -917,17 +926,14 @@ fn dispatch_home(
     };
     match result {
         Ok(()) => Ok(()),
-        Err(error)
-            if error.is::<pairing_form::Canceled>()
-                || error.is::<super::app_shell::WindowClosed>() =>
-        {
+        Err(error) if error.is::<pairing_form::Canceled>() || is_fatal_window_exit(&error) => {
             Err(error)
         }
         Err(error) => {
             eprintln!("Guided device session: {error:#}");
             let (title, detail) = super::session_notice::guidance(&error);
             if let Err(err) = pairing_form::choose(title, detail, &["RETURN TO DASHBOARD"])
-                && err.is::<super::app_shell::WindowClosed>()
+                && is_fatal_window_exit(&err)
             {
                 return Err(err);
             }

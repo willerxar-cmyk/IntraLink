@@ -47,16 +47,9 @@ pub fn with_physical_dpi<T>(operation: impl FnOnce() -> Result<T>) -> Result<T> 
     operation()
 }
 
-/// For now refuse multi-monitor local desktops: an OS neighbor must never
-/// be confused with a remote target at the same physical edge.
-pub fn physical_primary() -> Result<PhysicalScreen> {
+/// Primary monitor physical pixel rectangle regardless of total monitor count.
+pub fn primary_monitor_bounds() -> Result<PhysicalScreen> {
     let _dpi = PhysicalDpi::enter()?;
-    // SAFETY: read-only system metrics, no window handles or borrowed pointers.
-    ensure!(
-        // SAFETY: read-only count of monitors on the current desktop.
-        unsafe { GetSystemMetrics(SM_CMONITORS) } == 1,
-        "Physical-edge preview requires exactly one local monitor"
-    );
     // SAFETY: a value POINT and documented primary-monitor selection flag.
     let monitor = unsafe { MonitorFromPoint(POINT { x: 0, y: 0 }, MONITOR_DEFAULTTOPRIMARY) };
     ensure!(!monitor.is_invalid(), "No physical primary monitor");
@@ -64,7 +57,6 @@ pub fn physical_primary() -> Result<PhysicalScreen> {
         cbSize: std::mem::size_of::<MONITORINFO>() as u32,
         ..Default::default()
     };
-    // SAFETY: initialized MONITORINFO of exactly the declared size, live through the call.
     ensure!(
         // SAFETY: monitor handle and initialized MONITORINFO are valid for this call.
         unsafe { GetMonitorInfoW(monitor, &mut info) }.as_bool(),
@@ -87,6 +79,19 @@ pub fn physical_primary() -> Result<PhysicalScreen> {
         .try_into()?;
     PhysicalScreen::new(rect.left, rect.top, width, height)
         .ok_or_else(|| anyhow::anyhow!("Unsupported physical monitor geometry"))
+}
+
+/// For now refuse multi-monitor local desktops: an OS neighbor must never
+/// be confused with a remote target at the same physical edge.
+pub fn physical_primary() -> Result<PhysicalScreen> {
+    let _dpi = PhysicalDpi::enter()?;
+    // SAFETY: read-only system metrics, no window handles or borrowed pointers.
+    ensure!(
+        // SAFETY: read-only count of monitors on the current desktop.
+        unsafe { GetSystemMetrics(SM_CMONITORS) } == 1,
+        "Physical-edge preview requires exactly one local monitor"
+    );
+    primary_monitor_bounds()
 }
 
 /// Read-only visibility check for an existing, caller-owned UI indicator.

@@ -1,5 +1,9 @@
 //! One binary for controller, host and hybrid profiles.
 #![forbid(unsafe_code)]
+#![cfg_attr(
+    all(target_os = "windows", feature = "desktop-preview", not(test)),
+    windows_subsystem = "windows"
+)]
 
 mod ddns;
 #[cfg(all(

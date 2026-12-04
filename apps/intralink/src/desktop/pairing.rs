@@ -556,11 +556,11 @@ impl CodePanel {
                 _ => {}
             }
         }
-        if !window.is_open() {
-            let err = window.closed_or_canceled("Code display closed");
-            if err.is::<super::app_shell::WindowClosed>() {
-                return Err(err);
-            }
+        let closed_check = window.closed_or_canceled("Code display closed");
+        if closed_check.is::<super::app_shell::WindowClosed>()
+            || closed_check.is::<super::app_shell::QuitApp>()
+        {
+            return Err(closed_check);
         }
         Ok(())
     }

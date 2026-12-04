@@ -45,6 +45,14 @@ struct LocalInput {
 pub(crate) struct WindowsInput {
     native: intralink_input_win::NativeInput,
     portal: Option<ArrivalCue>,
+    badge: Option<LocalControlBadge>,
+}
+
+#[cfg(target_os = "windows")]
+struct LocalControlBadge {
+    surface: intralink_input_win::ControlBadge,
+    active: bool,
+    connected: bool,
 }
 
 #[cfg(target_os = "windows")]
@@ -105,7 +113,29 @@ impl WindowsInput {
                     None
                 }
             }),
+            badge: intralink_input_win::ControlBadge::new()
+                .ok()
+                .map(|surface| LocalControlBadge {
+                    surface,
+                    active: false,
+                    connected: false,
+                }),
         })
+    }
+
+    pub(crate) fn set_remote_connected(&mut self, connected: bool) {
+        if let Some(badge) = self.badge.as_mut() {
+            badge.connected = connected;
+            if !connected && !badge.active {
+                badge.surface.hide();
+            } else if let Ok(screen) = intralink_input_win::primary_monitor_bounds() {
+                let _ = badge.surface.set_controlling(
+                    badge.connected || badge.active,
+                    screen,
+                    Instant::now(),
+                );
+            }
+        }
     }
 
     pub(crate) fn poll(&mut self, visible: bool) -> Result<()> {
@@ -120,11 +150,45 @@ impl WindowsInput {
                 cue.gate = ArrivalGate::default();
             }
         }
+        if let Some(badge) = self.badge.as_mut() {
+            if visible && (badge.active || badge.connected) {
+                if let Ok(screen) = intralink_input_win::primary_monitor_bounds()
+                    && let Err(error) = badge.surface.set_controlling(true, screen, Instant::now())
+                {
+                    eprintln!("Local control side badge disabled: {error:#}");
+                    self.badge = None;
+                }
+            } else {
+                badge.surface.hide();
+            }
+        }
         Ok(())
     }
 
     pub(crate) fn apply(&mut self, record: Record) -> Result<()> {
         self.native.apply(record)?;
+        if let Some(badge) = self.badge.as_mut() {
+            match record.event {
+                Event::Activate => {
+                    badge.active = true;
+                    if let Ok(screen) = intralink_input_win::primary_monitor_bounds() {
+                        let _ = badge.surface.set_controlling(true, screen, Instant::now());
+                    }
+                }
+                Event::Deactivate => {
+                    badge.active = false;
+                    if !badge.connected {
+                        badge.surface.hide();
+                    }
+                }
+                Event::End => {
+                    badge.active = false;
+                    badge.connected = false;
+                    badge.surface.hide();
+                }
+                _ => {}
+            }
+        }
         if let Some(cue) = self.portal.as_mut() {
             let result = match cue.gate.accepted(record.event) {
                 CueAction::None => Ok(()),
@@ -158,6 +222,11 @@ impl WindowsInput {
         if let Some(cue) = self.portal.as_mut() {
             cue.surface.hide();
             cue.gate = ArrivalGate::default();
+        }
+        if let Some(badge) = self.badge.as_mut() {
+            badge.active = false;
+            badge.connected = false;
+            badge.surface.hide();
         }
         self.native.release_all()
     }

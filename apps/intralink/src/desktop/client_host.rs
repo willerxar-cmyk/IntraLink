@@ -281,6 +281,8 @@ impl InputLane {
             "Native input acceptance failed"
         );
         self.ready = true;
+        self.native
+            .set_remote_connected(!matches!(event, Event::End));
         match event {
             Event::Activate => self.active = true,
             Event::Deactivate | Event::End => self.active = false,
