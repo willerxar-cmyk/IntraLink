@@ -556,6 +556,7 @@ impl Args {
                 )?;
             }
         }
+        crate::desktop::app_shell::suspend();
         let mut panel = ClientPanel::open(
             observed,
             ClientDetails {

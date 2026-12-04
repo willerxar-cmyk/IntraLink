@@ -1,5 +1,8 @@
 //! Graphical setup, signed pairing and explicitly reviewed screen sessions.
-//! Reuse existing vault, capability leases and foreground engines; no implicit access.
+//! Runs inside a single persistent native window (`app_shell::Scope`) so
+//! onboarding, unlock, dashboard navigation, QR pairing, and settings stay
+//! continuously open until the operator explicitly clicks LOCK & EXIT or closes
+//! the window.
 use super::{
     pairing::{CodePanel, approve_window},
     pairing_form::{self, Kind},
@@ -11,6 +14,7 @@ use intralink_vault::{Direction, Invitation, PairingRoute, Peer, Profile, Route,
 use std::path::Path;
 use zeroize::Zeroizing;
 
+const SESSION_IDLE_SECS: u64 = 1800;
 const TTL: u64 = 300;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -28,8 +32,18 @@ impl Action {
             Self::BaseCard => "1 / SHOW MY BASE CONNECTION QR",
             Self::Accept => "2 / ACCEPT CLIENT INVITATION",
             Self::NativeInvite => "1 / CREATE DIRECT P2P INVITATION",
-            Self::LanInvite => "1 / CREATE LOCAL NETWORK INVITATION",
+            Self::LanInvite => "2 / CREATE LOCAL NETWORK INVITATION",
             Self::Confirm => "3 / CONFIRM SIGNED BASE REPLY",
+        }
+    }
+
+    fn home_label(self) -> &'static str {
+        match self {
+            Self::BaseCard => "SHOW MY BASE QR & CONNECTION CARD",
+            Self::Accept => "ACCEPT CLIENT INVITATION CODE",
+            Self::NativeInvite => "CREATE DIRECT P2P INVITATION (INTERNET)",
+            Self::LanInvite => "CREATE LOCAL NETWORK INVITATION (LAN)",
+            Self::Confirm => "CONFIRM SIGNED BASE REPLY",
         }
     }
 }
@@ -45,51 +59,167 @@ fn actions(role: Role) -> Vec<Action> {
     actions
 }
 
-fn password(cb: &mut Option<arboard::Clipboard>) -> Result<Zeroizing<String>> {
-    pairing_form::entry(
-        "UNLOCK LOCAL IDENTITY",
-        "ENTER YOUR VAULT PASSPHRASE (12 OR MORE BYTES)",
-        Kind::Password,
-        cb,
-    )
+fn role_name(role: Role) -> &'static str {
+    match role {
+        Role::Controller => "BASE",
+        Role::Host => "CLIENT",
+        Role::Hybrid => "HYBRID",
+    }
+}
+
+enum SetupStep {
+    Role,
+    Name(Role),
+    Passphrase(Role, String),
+    ConfirmPassphrase(Role, String, Zeroizing<String>),
+    ReviewCreate(Role, String, Zeroizing<String>),
 }
 
 fn setup(
     path: &Path,
     cb: &mut Option<arboard::Clipboard>,
 ) -> Result<(Vault, Profile, Zeroizing<String>)> {
-    let role = match pairing_form::choose(
-        "CHOOSE THIS DEVICE ROLE",
-        "BASE CONTROLS / CLIENT RECEIVES",
-        &["BASE / CONTROL OTHER DEVICES", "CLIENT / RECEIVE CONTROL"],
-    )? {
-        0 => Role::Controller,
-        _ => Role::Host,
-    };
-    let name = pairing_form::entry(
-        "NAME THIS DEVICE",
-        "CHOOSE A SHORT NAME YOU WILL RECOGNIZE",
-        Kind::DeviceName,
-        cb,
-    )?;
-    let pass = password(cb)?;
-    let repeat = pairing_form::entry(
-        "REPEAT PASSPHRASE",
-        "CONFIRM YOUR LOCAL VAULT PASSPHRASE",
-        Kind::Password,
-        cb,
-    )?;
-    ensure!(*pass == *repeat, "Passphrases do not match");
-    drop(repeat);
-    let profile = Profile::new_named(role, &name)?;
-    pairing_form::choose(
-        "CREATE LOCAL IDENTITY",
-        "NO DEVICE OR REMOTE ACCESS IS APPROVED",
-        &["CREATE ENCRYPTED IDENTITY"],
-    )?;
-    let vault = Vault::lock(path)?;
-    vault.initialize(&profile, pass.as_bytes())?;
-    Ok((vault, profile, pass))
+    let mut step = SetupStep::Role;
+    loop {
+        step = match step {
+            SetupStep::Role => {
+                let selected = pairing_form::choose_root(
+                    "CHOOSE THIS DEVICE ROLE",
+                    "BASE CONTROLS OTHER DEVICES / CLIENT RECEIVES SESSIONS",
+                    &["BASE / CONTROL OTHER DEVICES", "CLIENT / RECEIVE CONTROL"],
+                    "EXIT APP",
+                )?;
+                let role = if selected == 0 {
+                    Role::Controller
+                } else {
+                    Role::Host
+                };
+                SetupStep::Name(role)
+            }
+            SetupStep::Name(role) => match pairing_form::entry(
+                "NAME THIS DEVICE",
+                "CHOOSE A SHORT NAME YOU WILL RECOGNIZE",
+                Kind::DeviceName,
+                cb,
+            ) {
+                Ok(name) => SetupStep::Passphrase(role, name.trim().to_owned()),
+                Err(err) if err.is::<pairing_form::Canceled>() => SetupStep::Role,
+                Err(err) => return Err(err),
+            },
+            SetupStep::Passphrase(role, name) => match pairing_form::entry(
+                "CREATE VAULT PASSPHRASE",
+                "ENTER 12 OR MORE CHARACTERS TO PROTECT THIS DEVICE",
+                Kind::Password,
+                cb,
+            ) {
+                Ok(pass) => SetupStep::ConfirmPassphrase(role, name, pass),
+                Err(err) if err.is::<pairing_form::Canceled>() => SetupStep::Name(role),
+                Err(err) => return Err(err),
+            },
+            SetupStep::ConfirmPassphrase(role, name, pass) => match pairing_form::entry(
+                "REPEAT VAULT PASSPHRASE",
+                "RE-ENTER YOUR PASSPHRASE TO CONFIRM",
+                Kind::Password,
+                cb,
+            ) {
+                Ok(repeat) => {
+                    if *pass == *repeat {
+                        drop(repeat);
+                        SetupStep::ReviewCreate(role, name, pass)
+                    } else {
+                        drop(repeat);
+                        drop(pass);
+                        if let Err(err) = pairing_form::choose(
+                            "PASSPHRASES DID NOT MATCH",
+                            "PLEASE ENTER AND CONFIRM THE SAME PASSPHRASE",
+                            &["TRY AGAIN"],
+                        ) && err.is::<super::app_shell::WindowClosed>()
+                        {
+                            return Err(err);
+                        }
+                        SetupStep::Passphrase(role, name)
+                    }
+                }
+                Err(err) if err.is::<pairing_form::Canceled>() => SetupStep::Passphrase(role, name),
+                Err(err) => return Err(err),
+            },
+            SetupStep::ReviewCreate(role, name, pass) => {
+                let profile = Profile::new_named(role, &name)?;
+                let summary = format!(
+                    "ROLE: {} / DEVICE: {} / NO REMOTE ACCESS APPROVED YET",
+                    role_name(role),
+                    profile.device_name().unwrap_or(&name)
+                );
+                match pairing_form::choose(
+                    "CREATE LOCAL IDENTITY",
+                    &summary,
+                    &["CREATE IDENTITY & OPEN DASHBOARD"],
+                ) {
+                    Ok(_) => {
+                        let vault = Vault::lock(path)?;
+                        vault.initialize(&profile, pass.as_bytes())?;
+                        return Ok((vault, profile, pass));
+                    }
+                    Err(err) if err.is::<pairing_form::Canceled>() => {
+                        SetupStep::Passphrase(role, name)
+                    }
+                    Err(err) => return Err(err),
+                }
+            }
+        };
+    }
+}
+
+fn unlock_vault(
+    path: &Path,
+    cb: &mut Option<arboard::Clipboard>,
+    cached_pass: &mut Option<(Zeroizing<String>, std::time::Instant)>,
+) -> Result<(Vault, Profile, Zeroizing<String>)> {
+    loop {
+        let pass = match cached_pass.as_ref() {
+            Some((saved, _)) => saved.clone(),
+            None => pairing_form::entry_with_back(
+                "UNLOCK LOCAL IDENTITY",
+                "ENTER YOUR VAULT PASSPHRASE (12 OR MORE CHARACTERS)",
+                Kind::Password,
+                cb,
+                "EXIT APP",
+                false,
+            )?,
+        };
+        let vault = match Vault::lock(path) {
+            Ok(vault) => vault,
+            Err(error) => {
+                drop(pass);
+                eprintln!("Local vault unavailable: {error:#}");
+                pairing_form::choose_root(
+                    "LOCAL VAULT IN USE",
+                    "CLOSE OTHER ACTIVE SESSIONS OR VAULT COMMANDS, THEN RETRY",
+                    &["RETRY UNLOCK"],
+                    "EXIT APP",
+                )?;
+                continue;
+            }
+        };
+        match vault.load(pass.as_bytes()) {
+            Ok(profile) => {
+                *cached_pass = Some((pass.clone(), std::time::Instant::now()));
+                return Ok((vault, profile, pass));
+            }
+            Err(error) => {
+                eprintln!("Vault unlock rejected: {error:#}");
+                *cached_pass = None;
+                drop(pass);
+                drop(vault);
+                pairing_form::choose_root(
+                    "COULD NOT UNLOCK VAULT",
+                    "INCORRECT PASSPHRASE / CHECK CAPS LOCK AND TRY AGAIN",
+                    &["TRY AGAIN"],
+                    "EXIT APP",
+                )?;
+            }
+        }
+    }
 }
 
 fn base_card(profile: &Profile) -> Result<String> {
@@ -308,7 +438,7 @@ impl HomeAction {
             Self::Control => "CONTROL DEVICES / SCREEN AND KEYBOARD",
             Self::AllowControl => "ALLOW CONTROL / INDEPENDENT APPROVAL",
             Self::Pair => "PAIR A DEVICE / SECURE QR AND CODES",
-            Self::Manage => "MANAGE SAVED LINKS & VAULT",
+            Self::Manage => "VAULT SETTINGS, LINKS & BACKUP",
         }
     }
 }
@@ -353,240 +483,139 @@ fn groups(actions: &[HomeAction]) -> Vec<HomeGroup> {
     .collect()
 }
 
-fn choose_home(profile: &Profile, detail: &str) -> Result<HomeAction> {
-    let actions = home_actions(profile);
-    let groups = groups(&actions);
-    let labels = groups.iter().map(|group| group.label()).collect::<Vec<_>>();
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum HomeSelection {
+    Route(HomeAction),
+    PairAction(Action),
+}
+
+fn direct_home_entries(profile: &Profile) -> Option<Vec<(HomeSelection, &'static str)>> {
+    if profile.peers().is_empty() {
+        match profile.role() {
+            Role::Controller => {
+                return Some(vec![
+                    (
+                        HomeSelection::PairAction(Action::BaseCard),
+                        Action::BaseCard.home_label(),
+                    ),
+                    (
+                        HomeSelection::PairAction(Action::Accept),
+                        Action::Accept.home_label(),
+                    ),
+                    (
+                        HomeSelection::Route(HomeAction::Manage),
+                        HomeAction::Manage.label(),
+                    ),
+                ]);
+            }
+            Role::Host => {
+                return Some(vec![
+                    (
+                        HomeSelection::PairAction(Action::NativeInvite),
+                        Action::NativeInvite.home_label(),
+                    ),
+                    (
+                        HomeSelection::PairAction(Action::LanInvite),
+                        Action::LanInvite.home_label(),
+                    ),
+                    (
+                        HomeSelection::PairAction(Action::Confirm),
+                        Action::Confirm.home_label(),
+                    ),
+                    (
+                        HomeSelection::Route(HomeAction::Manage),
+                        HomeAction::Manage.label(),
+                    ),
+                ]);
+            }
+            Role::Hybrid => {}
+        }
+    }
+    let mut list = home_actions(profile);
+    if !list.contains(&HomeAction::Manage) {
+        list.push(HomeAction::Manage);
+    }
+    (list.len() <= 5).then(|| {
+        list.into_iter()
+            .map(|action| (HomeSelection::Route(action), action.label()))
+            .collect()
+    })
+}
+
+fn dashboard_heading(profile: &Profile) -> String {
+    let role = role_name(profile.role());
+    match profile.device_name() {
+        Some(name) if !name.trim().is_empty() => {
+            let clean: String = name
+                .chars()
+                .filter(|c| c.is_ascii_graphic() || *c == ' ')
+                .take(24)
+                .collect();
+            if clean.trim().is_empty() {
+                format!("INTRALINK {role} DASHBOARD")
+            } else {
+                format!("{role} / {}", clean.trim().to_ascii_uppercase())
+            }
+        }
+        _ => format!("INTRALINK {role} DASHBOARD"),
+    }
+}
+
+fn choose_home(profile: &Profile, detail: &str) -> Result<HomeSelection> {
+    let heading = dashboard_heading(profile);
+    if let Some(entries) = direct_home_entries(profile) {
+        let labels = entries.iter().map(|(_, label)| *label).collect::<Vec<_>>();
+        let index = pairing_form::choose_root(&heading, detail, &labels, "LOCK & EXIT")?;
+        return Ok(entries[index].0);
+    }
+    let mut actions = home_actions(profile);
+    if !actions.contains(&HomeAction::Manage) {
+        actions.push(HomeAction::Manage);
+    }
+    let grouped = groups(&actions);
+    let labels = grouped
+        .iter()
+        .map(|group| group.label())
+        .collect::<Vec<_>>();
     loop {
-        let selected = groups[pairing_form::choose("YOUR DEVICES", detail, &labels)?];
+        let selected =
+            grouped[pairing_form::choose_root(&heading, detail, &labels, "LOCK & EXIT")?];
         match selected {
-            HomeGroup::Pair => return Ok(HomeAction::Pair),
-            HomeGroup::Manage => return Ok(HomeAction::Manage),
+            HomeGroup::Pair => return Ok(HomeSelection::Route(HomeAction::Pair)),
+            HomeGroup::Manage => return Ok(HomeSelection::Route(HomeAction::Manage)),
             HomeGroup::Connect | HomeGroup::Receive => {
                 let choices = actions
                     .iter()
                     .copied()
                     .filter(|a| a.group() == selected)
                     .collect::<Vec<_>>();
-                let mut labels = choices.iter().map(|a| a.label()).collect::<Vec<_>>();
-                labels.push("BACK TO YOUR DEVICES");
+                let sub_labels = choices.iter().map(|a| a.label()).collect::<Vec<_>>();
                 let title = if selected == HomeGroup::Connect {
                     "CONNECT TO CLIENTS"
                 } else {
                     "ALLOW LOCAL ACCESS"
                 };
-                let choice = pairing_form::choose(
+                match pairing_form::choose(
                     title,
                     "SELECT A CAPABILITY / NO SESSION STARTS YET",
-                    &labels,
-                )?;
-                if let Some(action) = choices.get(choice) {
-                    return Ok(*action);
+                    &sub_labels,
+                ) {
+                    Ok(choice) => return Ok(HomeSelection::Route(choices[choice])),
+                    Err(err) if err.is::<pairing_form::Canceled>() => continue,
+                    Err(err) => return Err(err),
                 }
             }
         }
     }
 }
 
-pub(crate) fn run(path: &Path) -> Result<()> {
-    super::require_graphical_environment()?;
-    let mut cb = None;
-    let mut cached_pass: Option<(Zeroizing<String>, std::time::Instant)> = None;
-    loop {
-        if cached_pass
-            .as_ref()
-            .is_some_and(|(_, since)| since.elapsed().as_secs() >= TTL)
-        {
-            cached_pass = None;
-        }
-        match run_action(path, &mut cb, &mut cached_pass) {
-            Ok(()) => {}
-            Err(error) if error.is::<pairing_form::Canceled>() => return Ok(()),
-            Err(error) => return Err(error),
-        }
-        // Vault file lock is already released before any QR display or session.
-        // Allow immediate return to home within the bounded idle window, or explicit lock.
-        match pairing_form::choose(
-            "INTRALINK / HOME",
-            "ACTION FINISHED / VAULT FILE LOCK RELEASED",
-            &["RETURN TO HOME", "LOCK VAULT & EXIT"],
-        ) {
-            Ok(0) => {
-                if let Some((_, since)) = &mut cached_pass {
-                    *since = std::time::Instant::now();
-                }
-            }
-            Ok(_) => return Ok(()),
-            Err(error) if error.is::<pairing_form::Canceled>() => return Ok(()),
-            Err(error) => return Err(error),
-        }
-    }
-}
-
-fn run_action(
-    path: &Path,
+fn run_pairing_action(
+    action: Action,
+    vault: Vault,
+    mut profile: Profile,
+    pass: Zeroizing<String>,
     cb: &mut Option<arboard::Clipboard>,
-    cached_pass: &mut Option<(Zeroizing<String>, std::time::Instant)>,
 ) -> Result<()> {
-    let (vault, mut profile, pass) = if path.try_exists()? {
-        let pass = match cached_pass.as_ref() {
-            Some((saved, _)) => saved.clone(),
-            None => password(cb)?,
-        };
-        let vault = match Vault::lock(path) {
-            Ok(vault) => vault,
-            Err(error) => {
-                drop(pass);
-                eprintln!("Local vault unavailable: {error:#}");
-                pairing_form::choose(
-                    "LOCAL VAULT NOT AVAILABLE",
-                    "CLOSE ACTIVE SCREEN / INPUT SESSIONS OR OTHER VAULT ACTIONS",
-                    &["BACK"],
-                )?;
-                return Ok(());
-            }
-        };
-        let profile = match vault.load(pass.as_bytes()) {
-            Ok(profile) => profile,
-            Err(error) => {
-                *cached_pass = None;
-                drop(pass);
-                drop(vault);
-                let _ = pairing_form::choose(
-                    "COULD NOT UNLOCK",
-                    "CHECK PASSPHRASE AND LOCAL VAULT",
-                    &["CLOSE"],
-                );
-                return Err(error);
-            }
-        };
-        *cached_pass = Some((pass.clone(), std::time::Instant::now()));
-        (vault, profile, pass)
-    } else {
-        let (vault, profile, pass) = setup(path, cb)?;
-        *cached_pass = Some((pass.clone(), std::time::Instant::now()));
-        (vault, profile, pass)
-    };
-    let role = match profile.role() {
-        Role::Controller => "BASE",
-        Role::Host => "CLIENT",
-        Role::Hybrid => "HYBRID",
-    };
-    let clients = profile
-        .peers()
-        .iter()
-        .filter(|peer| peer.direction() == Direction::Outbound)
-        .count();
-    let bases = profile.peers().len() - clients;
-    let detail = format!("{role} / {clients} SAVED CLIENTS / {bases} SAVED BASES / NOT CONNECTED");
-    let selection = choose_home(&profile, &detail)?;
-    if selection == HomeAction::Manage {
-        let result = super::guided_links::run_with_vault_settings(
-            &vault,
-            path,
-            &profile,
-            pass.as_bytes(),
-            cb,
-        );
-        drop((profile, pass, vault));
-        match result {
-            Ok(summary) => {
-                let _ = pairing_form::choose(
-                    summary,
-                    "LOCAL ENCRYPTED VAULT UPDATED / NO NEW REMOTE ACCESS",
-                    &["DONE"],
-                );
-            }
-            Err(error) if error.is::<pairing_form::Canceled>() => {}
-            Err(error) => {
-                eprintln!("Local management: {error:#}");
-                pairing_form::choose(
-                    "CHECK LOCAL VAULT",
-                    "CHANGE COULD NOT BE CONFIRMED / REVIEW SAVED STATE",
-                    &["BACK"],
-                )?;
-            }
-        }
-        return Ok(());
-    }
-
-    if selection != HomeAction::Pair {
-        let native = if matches!(
-            selection,
-            HomeAction::NativeScreens | HomeAction::ShareNative
-        ) {
-            let chosen =
-                super::guided_rendezvous::select_or_enter(profile.trusted_rendezvous(), cb)?;
-            if let Some(origin) = &chosen.persist {
-                let _ = vault.set_trusted_rendezvous(pass.as_bytes(), Some(origin));
-            }
-            Some(chosen.route)
-        } else {
-            None
-        };
-        #[cfg(any(
-            all(target_os = "windows", feature = "input-preview"),
-            all(target_os = "linux", feature = "input-x11-preview")
-        ))]
-        let routes = super::guided_control::RouteOptions::from_profile(
-            &profile,
-            selection == HomeAction::AllowControl,
-        );
-        let identity = profile.public_id();
-        let role = profile.role();
-        drop(profile);
-        drop(vault);
-        let result = if matches!(selection, HomeAction::Control | HomeAction::AllowControl) {
-            #[cfg(any(
-                all(target_os = "windows", feature = "input-preview"),
-                all(target_os = "linux", feature = "input-x11-preview")
-            ))]
-            {
-                let unlock = super::guided_control::Unlock::new(pass, identity, role);
-                crate::local::run_async(|| {
-                    super::guided_control::run(
-                        path,
-                        unlock,
-                        selection == HomeAction::AllowControl,
-                        routes,
-                        cb,
-                    )
-                })
-            }
-            #[cfg(not(any(
-                all(target_os = "windows", feature = "input-preview"),
-                all(target_os = "linux", feature = "input-x11-preview")
-            )))]
-            {
-                anyhow::bail!("Combined desktop control is unavailable in this build")
-            }
-        } else if matches!(selection, HomeAction::ShareLocal | HomeAction::ShareNative) {
-            crate::local::run_async(|| {
-                super::guided_host::run(path, pass, identity, role, native, cb)
-            })
-        } else {
-            crate::local::run_async(|| {
-                super::workspace::run_graphical(path, pass, identity, role, native)
-            })
-        };
-        match result {
-            Ok(()) => {}
-            Err(error) if error.is::<pairing_form::Canceled>() => {}
-            Err(error) => {
-                eprintln!("Guided device session: {error:#}");
-                let (title, detail) = super::session_notice::guidance(&error);
-                pairing_form::choose(title, detail, &["BACK"])?;
-            }
-        }
-        return Ok(());
-    }
-    let choices = actions(profile.role());
-    let labels: Vec<_> = choices.iter().map(|a| a.label()).collect();
-    let action = choices[pairing_form::choose(
-        "CONNECT A DEVICE",
-        "PAIRING DOES NOT START SCREEN SHARING OR INPUT",
-        &labels,
-    )?];
     let output = match action {
         Action::BaseCard => {
             let code = base_card(&profile)?;
@@ -622,21 +651,289 @@ fn run_action(
     drop(pass);
     drop(vault);
     if let Some((code, panel, expires, heading, detail)) = output {
-        if let Err(error) = panel.show_copy(&code, heading, detail, expires, cb) {
-            return Err(
-                error.context("Code display failed; any saved grant or invitation is unchanged")
-            );
-        }
-    } else {
-        // Confirmation is already persisted. Closing this notice is not a
-        // rollback and never opens a remote session.
-        let _ = pairing_form::choose(
-            "PAIRING SAVED",
-            "SESSION ACCESS STILL REQUIRES LOCAL APPROVAL",
-            &["DONE"],
-        );
+        panel
+            .show_copy(&code, heading, detail, expires, cb)
+            .context("Code display failed; any saved grant or invitation is unchanged")?;
+    } else if let Err(err) = pairing_form::choose(
+        "PAIRING SAVED",
+        "DEVICE LINKED / SESSION ACCESS STILL REQUIRES LOCAL APPROVAL",
+        &["RETURN TO DASHBOARD"],
+    ) && err.is::<super::app_shell::WindowClosed>()
+    {
+        return Err(err);
     }
     Ok(())
+}
+
+fn error_banner(error: &anyhow::Error) -> String {
+    let raw = error.to_string();
+    let clean: String = raw
+        .chars()
+        .map(|c| {
+            if c.is_ascii_graphic() || c == ' ' {
+                c.to_ascii_uppercase()
+            } else {
+                ' '
+            }
+        })
+        .take(72)
+        .collect();
+    let trimmed = clean.trim();
+    if trimmed.is_empty() {
+        "CHECK INPUT FORMAT OR EXPIRATION AND TRY AGAIN".into()
+    } else {
+        trimmed.to_owned()
+    }
+}
+
+pub(crate) fn run(path: &Path) -> Result<()> {
+    super::require_graphical_environment()?;
+    let _shell = super::app_shell::Scope::enter();
+    let mut cb = None;
+    let mut cached_pass: Option<(Zeroizing<String>, std::time::Instant)> = None;
+    loop {
+        if cached_pass
+            .as_ref()
+            .is_some_and(|(_, since)| since.elapsed().as_secs() >= SESSION_IDLE_SECS)
+        {
+            cached_pass = None;
+        }
+        let (vault, profile, pass) = if path.try_exists()? {
+            match unlock_vault(path, &mut cb, &mut cached_pass) {
+                Ok(unlocked) => unlocked,
+                Err(error)
+                    if error.is::<pairing_form::Canceled>()
+                        || error.is::<super::app_shell::WindowClosed>() =>
+                {
+                    return Ok(());
+                }
+                Err(error) => return Err(error),
+            }
+        } else {
+            match setup(path, &mut cb) {
+                Ok((vault, profile, pass)) => {
+                    cached_pass = Some((pass.clone(), std::time::Instant::now()));
+                    (vault, profile, pass)
+                }
+                Err(error)
+                    if error.is::<pairing_form::Canceled>()
+                        || error.is::<super::app_shell::WindowClosed>() =>
+                {
+                    return Ok(());
+                }
+                Err(error) => return Err(error),
+            }
+        };
+
+        let clients = profile
+            .peers()
+            .iter()
+            .filter(|peer| peer.direction() == Direction::Outbound)
+            .count();
+        let bases = profile.peers().len() - clients;
+        let id = profile.public_id().to_string();
+        let detail = match profile.role() {
+            Role::Controller => {
+                format!(
+                    "ID {} / {clients} PAIRED CLIENTS / READY FOR DIRECT USE",
+                    &id[..12]
+                )
+            }
+            Role::Host => {
+                format!(
+                    "ID {} / {bases} PAIRED BASES / READY FOR DIRECT USE",
+                    &id[..12]
+                )
+            }
+            Role::Hybrid => {
+                format!(
+                    "ID {} / {clients} CLIENTS / {bases} BASES / READY",
+                    &id[..12]
+                )
+            }
+        };
+        let home_choice = match choose_home(&profile, &detail) {
+            Ok(choice) => choice,
+            Err(error)
+                if error.is::<pairing_form::Canceled>()
+                    || error.is::<super::app_shell::WindowClosed>() =>
+            {
+                return Ok(());
+            }
+            Err(error) => return Err(error),
+        };
+
+        let outcome = dispatch_home(home_choice, path, vault, profile, pass, &mut cb);
+        match outcome {
+            Ok(()) => {
+                if let Some((_, since)) = &mut cached_pass {
+                    *since = std::time::Instant::now();
+                }
+            }
+            Err(error) if error.is::<super::app_shell::WindowClosed>() => return Ok(()),
+            Err(error) if error.is::<pairing_form::Canceled>() => {
+                if let Some((_, since)) = &mut cached_pass {
+                    *since = std::time::Instant::now();
+                }
+            }
+            Err(error) => {
+                eprintln!("Action not completed: {error:#}");
+                let summary = error_banner(&error);
+                if let Err(close_err) =
+                    pairing_form::choose("ACTION NOT COMPLETED", &summary, &["RETURN TO DASHBOARD"])
+                    && close_err.is::<super::app_shell::WindowClosed>()
+                {
+                    return Ok(());
+                }
+                if let Some((_, since)) = &mut cached_pass {
+                    *since = std::time::Instant::now();
+                }
+            }
+        }
+    }
+}
+
+fn dispatch_home(
+    selection: HomeSelection,
+    path: &Path,
+    vault: Vault,
+    profile: Profile,
+    pass: Zeroizing<String>,
+    cb: &mut Option<arboard::Clipboard>,
+) -> Result<()> {
+    let selection = match selection {
+        HomeSelection::PairAction(action) => {
+            return run_pairing_action(action, vault, profile, pass, cb);
+        }
+        HomeSelection::Route(route) => route,
+    };
+
+    if selection == HomeAction::Manage {
+        let result = super::guided_links::run_with_vault_settings(
+            &vault,
+            path,
+            &profile,
+            pass.as_bytes(),
+            cb,
+        );
+        drop((profile, pass, vault));
+        match result {
+            Ok(summary) => {
+                if let Err(err) = pairing_form::choose(
+                    summary,
+                    "LOCAL ENCRYPTED VAULT UPDATED / NO NEW REMOTE ACCESS",
+                    &["RETURN TO DASHBOARD"],
+                ) && err.is::<super::app_shell::WindowClosed>()
+                {
+                    return Err(err);
+                }
+            }
+            Err(error)
+                if error.is::<pairing_form::Canceled>()
+                    || error.is::<super::app_shell::WindowClosed>() =>
+            {
+                return Err(error);
+            }
+            Err(error) => {
+                eprintln!("Local management: {error:#}");
+                if let Err(err) = pairing_form::choose(
+                    "CHECK LOCAL VAULT",
+                    "CHANGE COULD NOT BE CONFIRMED / REVIEW SAVED STATE",
+                    &["RETURN TO DASHBOARD"],
+                ) && err.is::<super::app_shell::WindowClosed>()
+                {
+                    return Err(err);
+                }
+            }
+        }
+        return Ok(());
+    }
+
+    if selection == HomeAction::Pair {
+        let choices = actions(profile.role());
+        let labels: Vec<_> = choices.iter().map(|a| a.label()).collect();
+        let action = choices[pairing_form::choose(
+            "CONNECT A DEVICE",
+            "PAIRING DOES NOT START SCREEN SHARING OR INPUT",
+            &labels,
+        )?];
+        return run_pairing_action(action, vault, profile, pass, cb);
+    }
+
+    let native = if matches!(
+        selection,
+        HomeAction::NativeScreens | HomeAction::ShareNative
+    ) {
+        let chosen = super::guided_rendezvous::select_or_enter(profile.trusted_rendezvous(), cb)?;
+        if let Some(origin) = &chosen.persist {
+            let _ = vault.set_trusted_rendezvous(pass.as_bytes(), Some(origin));
+        }
+        Some(chosen.route)
+    } else {
+        None
+    };
+    #[cfg(any(
+        all(target_os = "windows", feature = "input-preview"),
+        all(target_os = "linux", feature = "input-x11-preview")
+    ))]
+    let routes = super::guided_control::RouteOptions::from_profile(
+        &profile,
+        selection == HomeAction::AllowControl,
+    );
+    let identity = profile.public_id();
+    let role = profile.role();
+    drop(profile);
+    drop(vault);
+    let result = if matches!(selection, HomeAction::Control | HomeAction::AllowControl) {
+        #[cfg(any(
+            all(target_os = "windows", feature = "input-preview"),
+            all(target_os = "linux", feature = "input-x11-preview")
+        ))]
+        {
+            let unlock = super::guided_control::Unlock::new(pass, identity, role);
+            crate::local::run_async(|| {
+                super::guided_control::run(
+                    path,
+                    unlock,
+                    selection == HomeAction::AllowControl,
+                    routes,
+                    cb,
+                )
+            })
+        }
+        #[cfg(not(any(
+            all(target_os = "windows", feature = "input-preview"),
+            all(target_os = "linux", feature = "input-x11-preview")
+        )))]
+        {
+            anyhow::bail!("Combined desktop control is unavailable in this build")
+        }
+    } else if matches!(selection, HomeAction::ShareLocal | HomeAction::ShareNative) {
+        crate::local::run_async(|| super::guided_host::run(path, pass, identity, role, native, cb))
+    } else {
+        crate::local::run_async(|| {
+            super::workspace::run_graphical(path, pass, identity, role, native)
+        })
+    };
+    match result {
+        Ok(()) => Ok(()),
+        Err(error)
+            if error.is::<pairing_form::Canceled>()
+                || error.is::<super::app_shell::WindowClosed>() =>
+        {
+            Err(error)
+        }
+        Err(error) => {
+            eprintln!("Guided device session: {error:#}");
+            let (title, detail) = super::session_notice::guidance(&error);
+            if let Err(err) = pairing_form::choose(title, detail, &["RETURN TO DASHBOARD"])
+                && err.is::<super::app_shell::WindowClosed>()
+            {
+                return Err(err);
+            }
+            Ok(())
+        }
+    }
 }
 
 #[cfg(test)]
@@ -654,6 +951,37 @@ mod tests {
         );
         assert_eq!(actions(Role::Hybrid).len(), 5);
         assert!(base_card(&Profile::new(Role::Host)).is_err());
+    }
+    #[test]
+    fn fresh_base_and_client_dashboards_expose_immediate_direct_actions() -> Result<()> {
+        let base = Profile::new_named(Role::Controller, "Estacao-Base")?;
+        let base_entries = direct_home_entries(&base).expect("Direct BASE dashboard");
+        assert_eq!(
+            base_entries.iter().map(|(sel, _)| *sel).collect::<Vec<_>>(),
+            vec![
+                HomeSelection::PairAction(Action::BaseCard),
+                HomeSelection::PairAction(Action::Accept),
+                HomeSelection::Route(HomeAction::Manage),
+            ]
+        );
+        assert_eq!(dashboard_heading(&base), "BASE / ESTACAO-BASE");
+
+        let client = Profile::new_named(Role::Host, "Notebook-Remoto")?;
+        let client_entries = direct_home_entries(&client).expect("Direct CLIENT dashboard");
+        assert_eq!(
+            client_entries
+                .iter()
+                .map(|(sel, _)| *sel)
+                .collect::<Vec<_>>(),
+            vec![
+                HomeSelection::PairAction(Action::NativeInvite),
+                HomeSelection::PairAction(Action::LanInvite),
+                HomeSelection::PairAction(Action::Confirm),
+                HomeSelection::Route(HomeAction::Manage),
+            ]
+        );
+        assert_eq!(dashboard_heading(&client), "CLIENT / NOTEBOOK-REMOTO");
+        Ok(())
     }
     #[test]
     fn home_route_actions_reflect_saved_grants_without_claiming_connectivity() -> Result<()> {
@@ -676,6 +1004,7 @@ mod tests {
         }
         expected.extend([HomeAction::Pair, HomeAction::Manage]);
         assert_eq!(home_actions(&client), expected);
+        assert!(direct_home_entries(&client).is_some());
         base.add_peer(Peer::new_with_route(
             "native",
             client.public_id(),
@@ -703,6 +1032,7 @@ mod tests {
         )?)?;
         expected_base.insert(0, HomeAction::LocalScreens);
         assert_eq!(home_actions(&base), expected_base);
+        assert!(direct_home_entries(&base).is_some());
         Ok(())
     }
     #[test]

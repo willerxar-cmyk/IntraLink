@@ -4,6 +4,7 @@
     all(target_os = "linux", feature = "input-x11-preview")
 ))]
 pub(crate) mod app_canvas_view;
+pub(crate) mod app_shell;
 mod calibration;
 mod capture_fixture;
 pub use capture_fixture::PatternArgs;
@@ -120,6 +121,10 @@ fn require_graphical_terminal() -> Result<()> {
         "A local interactive graphical terminal is required"
     );
     require_graphical_environment()
+}
+
+pub fn can_open_graphical_app() -> bool {
+    require_graphical_environment().is_ok()
 }
 
 // Local windows require an actual graphical environment. Legacy CLI

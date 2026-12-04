@@ -211,6 +211,7 @@ async fn run_inner(
             targets.len()
         ))?;
     }
+    crate::desktop::app_shell::suspend();
     if targets.len() > 1 {
         return multi::run(path, targets, &secret, shared_route).await;
     }

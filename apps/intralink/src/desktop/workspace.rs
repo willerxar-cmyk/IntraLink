@@ -501,6 +501,7 @@ async fn run_loaded(
     drop(profile);
     let mut overview_panel =
         Overview::new(targets.len()).context("Invalid device overview layout")?;
+    crate::desktop::app_shell::suspend();
     let mut window = open_window(fullscreen, monitor_id)?;
     println!(
         "Each Host must locally authorize its own view session. No automatic reconnect or input control."

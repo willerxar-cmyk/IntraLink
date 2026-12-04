@@ -3,7 +3,9 @@
 use super::overview::text;
 use anyhow::{Result, ensure};
 use intralink_core::overview::{self, HEIGHT, Rect, WIDTH};
-use minifb::{Key, MouseButton, MouseMode, Window, WindowOptions};
+#[cfg(test)]
+use minifb::WindowOptions;
+use minifb::{Key, MouseButton, MouseMode, Window};
 use qrcode::{Color, QrCode};
 use std::time::Instant;
 
@@ -277,6 +279,7 @@ fn render_review(canvas: &mut [u32], review: &Review<'_>, remaining: u64, verifi
     );
 }
 
+#[cfg(test)]
 pub(super) fn window(title: &str) -> Result<Window> {
     let mut window = Window::new(title, WIDTH, HEIGHT, WindowOptions::default())
         .map_err(|error| anyhow::anyhow!("Pairing window: {error}"))?;
@@ -307,12 +310,12 @@ pub(crate) fn approve(review: &Review<'_>) -> Result<()> {
 
 pub(super) fn approve_window(review: &Review<'_>) -> Result<()> {
     super::require_graphical_environment()?;
-    let mut window = window("IntraLink | Review secure pairing")?;
+    let mut window = super::app_shell::acquire("IntraLink | Review secure pairing")?;
     let mut canvas = vec![0; WIDTH * HEIGHT];
     let start = Instant::now();
     let mut input = ReviewInput::default();
     let mut painted = None;
-    while window.is_open() && !window.is_key_down(Key::Escape) {
+    while window.is_open() && !window.escape_pressed(true) {
         let remaining = 300u64.saturating_sub(start.elapsed().as_secs());
         let remaining = match review.time {
             ReviewTime::New(_) => remaining,
@@ -326,7 +329,7 @@ pub(super) fn approve_window(review: &Review<'_>) -> Result<()> {
             painted = Some(state);
         }
         present(&mut window, &canvas)?;
-        if !window.is_open() || window.is_key_down(Key::Escape) {
+        if !window.is_open() || window.escape_pressed(true) {
             break;
         }
         let at = position(&window).and_then(|(x, y)| hit(x, y));
@@ -342,7 +345,7 @@ pub(super) fn approve_window(review: &Review<'_>) -> Result<()> {
             _ => {}
         }
     }
-    anyhow::bail!("Pairing canceled; no change made")
+    Err(window.closed_or_canceled("Pairing canceled; no change made"))
 }
 
 /// An integer-scaled QR with the complete four-module white quiet zone.
@@ -460,13 +463,13 @@ impl CodePanel {
             w: 394,
             h: 38,
         };
-        let mut window = window("IntraLink | Connection code")?;
+        let mut window = super::app_shell::acquire("IntraLink | Connection code")?;
         let mut canvas = vec![0; WIDTH * HEIGHT];
         let start = Instant::now();
         let mut last = None;
         let mut feedback = "";
         let mut click = ReviewInput::default();
-        while window.is_open() && !window.is_key_down(Key::Escape) {
+        while window.is_open() && !window.escape_pressed(true) {
             let remaining = 300u64.saturating_sub(start.elapsed().as_secs());
             let remaining = match expires {
                 Some(expires) => remaining.min(expires.saturating_sub(now()?)),
@@ -512,7 +515,7 @@ impl CodePanel {
                 last = Some(remaining);
             }
             present(&mut window, &canvas)?;
-            if !window.is_open() || window.is_key_down(Key::Escape) {
+            if !window.is_open() || window.escape_pressed(true) {
                 break;
             }
             let at = position(&window).and_then(|(x, y)| {
@@ -551,6 +554,12 @@ impl CodePanel {
                     }
                 }
                 _ => {}
+            }
+        }
+        if !window.is_open() {
+            let err = window.closed_or_canceled("Code display closed");
+            if err.is::<super::app_shell::WindowClosed>() {
+                return Err(err);
             }
         }
         Ok(())

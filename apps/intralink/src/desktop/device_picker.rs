@@ -11,7 +11,9 @@ use intralink_core::{
 };
 use intralink_vault::{Direction, Peer, Profile};
 use iroh::EndpointId;
-use minifb::{Key, MouseButton, MouseMode, Window, WindowOptions};
+use minifb::{MouseButton, MouseMode};
+#[cfg(test)]
+use minifb::{Window, WindowOptions};
 use std::collections::BTreeSet;
 use tokio::task::JoinHandle;
 
@@ -470,14 +472,7 @@ async fn choose_inner(
         !devices.is_empty(),
         "No paired CLIENT supports the selected route; review pairing or choose native P2P"
     );
-    let mut window = Window::new(
-        "IntraLink | Select paired devices",
-        WIDTH,
-        HEIGHT,
-        WindowOptions::default(),
-    )
-    .map_err(|e| anyhow::anyhow!("Device selector: {e}"))?;
-    window.set_target_fps(30);
+    let mut window = super::app_shell::acquire("IntraLink | Select paired devices")?;
     let mut canvas = vec![0; WIDTH * HEIGHT];
     let mut selection = Selection::new(devices.len());
     #[cfg(any(
@@ -499,7 +494,7 @@ async fn choose_inner(
     let started = std::time::Instant::now();
     let result: Result<Vec<String>> = async {
         while window.is_open()
-            && !window.is_key_down(Key::Escape)
+            && !window.escape_pressed(true)
             && (!bounded || started.elapsed().as_secs() < 300)
         {
             if worker.as_ref().is_some_and(|task| task.is_finished()) {
@@ -524,7 +519,7 @@ async fn choose_inner(
             } else {
                 window.update();
             }
-            if !window.is_open() || window.is_key_down(Key::Escape) {
+            if !window.is_open() || window.escape_pressed(true) {
                 break;
             }
             let at = window
@@ -570,10 +565,7 @@ async fn choose_inner(
             }
             tokio::task::yield_now().await;
         }
-        Err(
-            super::pairing_form::Canceled("Device selection canceled; no session was opened")
-                .into(),
-        )
+        Err(window.closed_or_canceled("Device selection canceled; no session was opened"))
     }
     .await;
     drop(window);

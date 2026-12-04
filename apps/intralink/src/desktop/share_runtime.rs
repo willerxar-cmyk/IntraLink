@@ -94,6 +94,7 @@ pub(super) async fn run(vault: SessionVault, approval: ApprovedShare) -> Result<
     }
     // Open and paint the stop window before the listener. Do not capture if the
     // indicator cannot be displayed. It remains local throughout the session.
+    crate::desktop::app_shell::suspend();
     let mut indicator = Window::new(
         "IntraLink: Waiting - ESC to cancel",
         320,

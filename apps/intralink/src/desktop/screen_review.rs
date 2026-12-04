@@ -3,7 +3,7 @@
 use super::{
     pairing::{
         ACCENT, APPROVE, Action, BG, CANCEL, INK, MUTED, ReviewInput, SURFACE, VERIFIED, button,
-        hit, label, position, present, window,
+        hit, label, position, present,
     },
     workspace::Target,
 };
@@ -214,11 +214,11 @@ pub(super) fn approve_local_page(
     mut render_content: impl FnMut(&mut [u32], u64),
 ) -> Result<()> {
     super::require_graphical_environment()?;
-    let mut window = window(title)?;
+    let mut window = super::app_shell::acquire(title)?;
     let mut canvas = vec![0; WIDTH * HEIGHT];
     let mut input = ReviewInput::default();
     let mut painted = None;
-    while window.is_open() && !window.is_key_down(Key::Escape) {
+    while window.is_open() && !window.escape_pressed(true) {
         let remaining = deadline.saturating_duration_since(Instant::now()).as_secs();
         ensure!(remaining > 0, "Local review expired; no action authorized");
         let state = (remaining, input.verified);
@@ -265,7 +265,7 @@ pub(super) fn approve_local_page(
             painted = Some(state);
         }
         present(&mut window, &canvas)?;
-        if !window.is_open() || window.is_key_down(Key::Escape) {
+        if !window.is_open() || window.escape_pressed(true) {
             break;
         }
         let at = position(&window).and_then(|(x, y)| hit(x, y));
@@ -287,7 +287,7 @@ pub(super) fn approve_local_page(
             _ => {}
         }
     }
-    Err(super::pairing_form::Canceled("Local review canceled; no action authorized").into())
+    Err(window.closed_or_canceled("Local review canceled; no action authorized"))
 }
 
 pub(super) fn approve(targets: &[Target], native: Option<&RelayRoute>) -> Result<()> {

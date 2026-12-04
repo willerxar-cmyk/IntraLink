@@ -252,6 +252,7 @@ impl Args {
                 )?;
             }
         }
+        crate::desktop::app_shell::suspend();
         let mut dashboard = Dashboard::open()?;
         println!(
             "BASE: {} ({peer})\nPrimary monitor: {} / {}x{}\nReview the separate permissions in the visible dashboard. No listener is open.",

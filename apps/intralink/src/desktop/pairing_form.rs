@@ -7,11 +7,9 @@ use intralink_core::{
     pair_card::{Card, DEFAULT_PORT, MAX_CARD_BYTES},
 };
 use intralink_vault::MAX_CODE_BYTES;
-use minifb::{InputCallback, Key, KeyRepeat, MouseButton, MouseMode, Window, WindowOptions};
+use minifb::{Key, KeyRepeat, MouseButton, MouseMode, Window};
 use std::{
-    cell::RefCell,
     net::{Ipv4Addr, SocketAddrV4},
-    rc::Rc,
     time::Instant,
 };
 use zeroize::{Zeroize, Zeroizing};
@@ -236,18 +234,6 @@ fn pasted(kind: Kind, slot: &mut Option<arboard::Clipboard>) -> Result<Zeroizing
     Ok(Zeroizing::new(trimmed.to_owned()))
 }
 
-struct Chars(Rc<RefCell<Zeroizing<String>>>);
-impl InputCallback for Chars {
-    fn add_char(&mut self, uni_char: u32) {
-        if let Some(c) = char::from_u32(uni_char) {
-            let mut value = self.0.borrow_mut();
-            if !c.is_control() && value.len() + c.len_utf8() <= MAX_CODE_BYTES {
-                value.push(c);
-            }
-        }
-    }
-}
-
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum Hit {
     Next,
@@ -282,13 +268,6 @@ fn button(canvas: &mut [u32], rect: Rect, s: &str, color: u32) {
         INK,
     );
 }
-fn window(title: &str) -> Result<Window> {
-    super::require_graphical_environment()?;
-    let mut result = Window::new(title, WIDTH, HEIGHT, WindowOptions::default())
-        .map_err(|e| anyhow::anyhow!("Local pairing window: {e}"))?;
-    result.set_target_fps(30);
-    Ok(result)
-}
 fn present(window: &mut Window, canvas: &[u32]) -> Result<()> {
     window
         .update_with_buffer(canvas, WIDTH, HEIGHT)
@@ -306,9 +285,19 @@ pub(super) fn entry(
     kind: Kind,
     cb: &mut Option<arboard::Clipboard>,
 ) -> Result<Zeroizing<String>> {
-    let mut window = window("IntraLink | Secure pairing")?;
-    let chars = Rc::new(RefCell::new(Zeroizing::new(String::new())));
-    window.set_input_callback(Box::new(Chars(Rc::clone(&chars))));
+    entry_with_back(title, hint, kind, cb, "BACK", true)
+}
+
+pub(super) fn entry_with_back(
+    title: &str,
+    hint: &str,
+    kind: Kind,
+    cb: &mut Option<arboard::Clipboard>,
+    back_label: &str,
+    allow_escape: bool,
+) -> Result<Zeroizing<String>> {
+    let mut window = super::app_shell::acquire("IntraLink | Secure pairing")?;
+    window.clear_chars();
     let mut value = Zeroizing::new(String::with_capacity(kind.max()));
     let mut canvas = vec![BG; WIDTH * HEIGHT];
     let mut click = Click::default();
@@ -316,7 +305,10 @@ pub(super) fn entry(
     let mut status = "";
     let mut dirty = true;
     let start = Instant::now();
-    while window.is_open() && !window.is_key_down(Key::Escape) && start.elapsed().as_secs() < 300 {
+    while window.is_open()
+        && !window.escape_pressed(allow_escape)
+        && (!allow_escape || start.elapsed().as_secs() < 300)
+    {
         if dirty {
             canvas.fill(BG);
             label(&mut canvas, 48, 22, "INTRALINK / SECURE PAIRING", 2, ACCENT);
@@ -352,7 +344,11 @@ pub(super) fn entry(
                 &mut canvas,
                 48,
                 391,
-                "TYPE OR CTRL+V PASTE / BACKSPACE EDIT / ESC CANCEL",
+                if allow_escape {
+                    "TYPE OR CTRL+V PASTE / ENTER CONTINUE / BACKSPACE EDIT / ESC BACK"
+                } else {
+                    "TYPE OR CTRL+V PASTE / ENTER CONTINUE / BACKSPACE EDIT"
+                },
                 1,
                 MUTED,
             );
@@ -369,7 +365,7 @@ pub(super) fn entry(
                 );
             }
             button(&mut canvas, CLEAR, "CLEAR", CARD);
-            button(&mut canvas, BACK, "CANCEL", CARD);
+            button(&mut canvas, BACK, back_label, CARD);
             button(
                 &mut canvas,
                 NEXT,
@@ -381,11 +377,11 @@ pub(super) fn entry(
         } else {
             window.update();
         }
-        if !window.is_open() || window.is_key_down(Key::Escape) {
+        if !window.is_open() || window.escape_pressed(allow_escape) {
             break;
         }
         let focused = window.is_active();
-        let pending = chars.replace(Zeroizing::new(String::new()));
+        let pending = window.take_chars();
         let ctrl_paste = focused
             && focused_before
             && kind.can_paste()
@@ -399,6 +395,7 @@ pub(super) fn entry(
             }
             dirty |= before != value.len() || !pending.is_empty();
         }
+        let enter_submit = window.enter_released();
         focused_before = focused;
         let hit = pointer(&window).and_then(|(x, y)| {
             if BACK.contains(x, y) {
@@ -413,10 +410,13 @@ pub(super) fn entry(
                 None
             }
         });
+        let clicked = click.step(focused, window.get_mouse_down(MouseButton::Left), hit);
         let action = if ctrl_paste {
             Some(Hit::Paste)
+        } else if enter_submit {
+            Some(Hit::Next)
         } else {
-            click.step(focused, window.get_mouse_down(MouseButton::Left), hit)
+            clicked
         };
         dirty |= action.is_some();
         match action {
@@ -448,23 +448,46 @@ pub(super) fn entry(
             _ => {}
         }
     }
-    Err(Canceled("Local entry canceled or expired").into())
+    Err(window.closed_or_canceled("Local entry canceled or expired"))
 }
 
 pub(super) fn choose(title: &str, detail: &str, actions: &[&str]) -> Result<usize> {
-    choose_until(
+    choose_until_opts(
         title,
         detail,
         actions,
-        Instant::now() + std::time::Duration::from_secs(300),
+        Some(Instant::now() + std::time::Duration::from_secs(300)),
+        "BACK",
+        true,
     )
 }
+
+pub(super) fn choose_root(
+    title: &str,
+    detail: &str,
+    actions: &[&str],
+    exit_label: &str,
+) -> Result<usize> {
+    choose_until_opts(title, detail, actions, None, exit_label, false)
+}
+
 fn choose_until(title: &str, detail: &str, actions: &[&str], deadline: Instant) -> Result<usize> {
+    choose_until_opts(title, detail, actions, Some(deadline), "BACK", true)
+}
+
+fn choose_until_opts(
+    title: &str,
+    detail: &str,
+    actions: &[&str],
+    deadline: Option<Instant>,
+    back_label: &str,
+    allow_escape: bool,
+) -> Result<usize> {
     ensure!(
         (1..=5).contains(&actions.len()),
         "Invalid local action count"
     );
-    let mut window = window("IntraLink | Secure connection")?;
+    let mut window = super::app_shell::acquire("IntraLink | Secure connection")?;
     let mut canvas = vec![BG; WIDTH * HEIGHT];
     let mut click = Click::default();
     let rect = |i| Rect {
@@ -492,11 +515,14 @@ fn choose_until(title: &str, detail: &str, actions: &[&str], deadline: Instant) 
             if i == 0 { PRIMARY } else { CARD },
         );
     }
-    button(&mut canvas, BACK, "CLOSE", CARD);
+    button(&mut canvas, BACK, back_label, CARD);
     present(&mut window, &canvas)?;
-    while window.is_open() && !window.is_key_down(Key::Escape) && Instant::now() < deadline {
+    while window.is_open()
+        && !window.escape_pressed(allow_escape)
+        && deadline.is_none_or(|d| Instant::now() < d)
+    {
         window.update();
-        if !window.is_open() || window.is_key_down(Key::Escape) {
+        if !window.is_open() || window.escape_pressed(allow_escape) {
             break;
         }
         let at = pointer(&window).and_then(|(x, y)| {
@@ -513,12 +539,12 @@ fn choose_until(title: &str, detail: &str, actions: &[&str], deadline: Instant) 
             window.get_mouse_down(MouseButton::Left),
             at,
         ) {
-            Some(Hit::Choice(i)) if Instant::now() < deadline => return Ok(i),
+            Some(Hit::Choice(i)) if deadline.is_none_or(|d| Instant::now() < d) => return Ok(i),
             Some(Hit::Back) => break,
             _ => {}
         }
     }
-    Err(Canceled("Local selection canceled or expired").into())
+    Err(window.closed_or_canceled("Local selection canceled or expired"))
 }
 
 pub(super) fn choose_list(title: &str, detail: &str, actions: &[String]) -> Result<usize> {

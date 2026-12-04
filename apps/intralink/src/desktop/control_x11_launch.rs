@@ -219,6 +219,7 @@ impl Args {
         println!(
             "Choose each capability locally. CLIENT must approve separately. ARM INPUT, enter content. F12 releases; Escape closes. No global input."
         );
+        crate::desktop::app_shell::suspend();
         let mut window = Window::open_visual()?;
         let mut control = Control::new(entries)?;
         control.spatial.set_path(path);

@@ -400,8 +400,15 @@ use local::run_async;
 
 fn main() -> Result<()> {
     if std::env::args_os().len() == 1 {
-        use std::io::IsTerminal;
         let path = local::vault_path(None)?;
+        #[cfg(all(
+            feature = "desktop-preview",
+            any(target_os = "windows", target_os = "linux")
+        ))]
+        if desktop::can_open_graphical_app() {
+            return desktop::pairing_wizard::run(&path);
+        }
+        use std::io::IsTerminal;
         if !path.try_exists()? && std::io::stdin().is_terminal() && std::io::stdout().is_terminal()
         {
             return local::setup(&path, None, None);

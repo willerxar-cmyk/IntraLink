@@ -113,6 +113,13 @@ pub fn setup(path: &Path, role: Option<Role>, name: Option<&str>) -> Result<()> 
         !path.try_exists()?,
         "A local identity already exists; use identity, set-role or rename-device"
     );
+    #[cfg(all(
+        feature = "desktop-preview",
+        any(target_os = "windows", target_os = "linux")
+    ))]
+    if role.is_none() && name.is_none() && crate::desktop::can_open_graphical_app() {
+        return crate::desktop::pairing_wizard::run(path);
+    }
     let role = match role {
         Some(role) => role,
         None => select_role()?,
