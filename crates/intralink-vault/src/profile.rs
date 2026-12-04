@@ -229,6 +229,8 @@ pub struct Profile {
     private_key: [u8; 32],
     #[serde(default, skip_serializing_if = "Option::is_none")]
     device_name: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    trusted_rendezvous: Option<String>,
     peers: Vec<Peer>,
     // Additive fields allow loading an original v0.2 vault without resetting identity.
     #[serde(default)]
@@ -250,6 +252,7 @@ impl Profile {
             role,
             private_key: SecretKey::generate().to_bytes(),
             device_name: None,
+            trusted_rendezvous: None,
             peers: Vec::new(),
             pending_invite: None,
             used_invites: Vec::new(),
@@ -265,6 +268,18 @@ impl Profile {
 
     pub fn device_name(&self) -> Option<&str> {
         self.device_name.as_deref()
+    }
+
+    pub fn trusted_rendezvous(&self) -> Option<&str> {
+        self.trusted_rendezvous.as_deref()
+    }
+
+    pub(crate) fn set_trusted_rendezvous(&mut self, origin: Option<&str>) -> Result<()> {
+        self.trusted_rendezvous = match origin {
+            Some(raw) => Some(validate_rendezvous_origin(raw)?),
+            None => None,
+        };
+        Ok(())
     }
 
     pub(crate) fn rename_device(&mut self, name: &str) -> Result<()> {
@@ -493,6 +508,12 @@ impl Profile {
         if let Some(name) = &self.device_name {
             validate_device_name(name)?;
         }
+        if let Some(origin) = &self.trusted_rendezvous {
+            ensure!(
+                &validate_rendezvous_origin(origin)? == origin,
+                "Noncanonical trusted rendezvous origin"
+            );
+        }
         for (index, used) in self.used_invites.iter().enumerate() {
             ensure!(
                 !self.used_invites[..index]
@@ -533,6 +554,78 @@ fn validate_device_name(name: &str) -> Result<()> {
         "Device name must contain 1-64 UTF-8 bytes without control characters"
     );
     Ok(())
+}
+
+/// Validate and canonicalize an owner-selected HTTPS rendezvous origin (`https://host[:port]/`).
+pub fn validate_rendezvous_origin(value: &str) -> Result<String> {
+    ensure!(
+        value.len() <= 512
+            && value.is_ascii()
+            && !value.bytes().any(|b| b.is_ascii_whitespace())
+            && value.chars().all(
+                |c| c.is_ascii_alphanumeric() || matches!(c, '.' | ':' | '/' | '-' | '[' | ']')
+            ),
+        "Use an explicit HTTPS origin without credentials, path, query or whitespace"
+    );
+    let rest = value
+        .strip_prefix("https://")
+        .or_else(|| value.strip_prefix("HTTPS://"))
+        .context("Rendezvous origin must start with https://")?;
+    let authority = rest.strip_suffix('/').unwrap_or(rest);
+    ensure!(
+        !authority.is_empty() && !authority.contains('/'),
+        "Rendezvous origin must not include a URL path"
+    );
+    let (host_part, port_part) = if let Some(after_bracket) = authority.strip_prefix('[') {
+        let (ipv6, tail) = after_bracket
+            .split_once(']')
+            .context("Unclosed IPv6 bracket in rendezvous origin")?;
+        let addr: IpAddr = ipv6.parse().context("Invalid IPv6 rendezvous host")?;
+        ensure!(
+            addr.is_ipv6() && !addr.is_unspecified() && !addr.is_multicast(),
+            "Invalid IPv6 rendezvous address"
+        );
+        let port = match tail {
+            "" => None,
+            _ => Some(
+                tail.strip_prefix(':')
+                    .context("Unexpected characters after IPv6 host")?,
+            ),
+        };
+        (format!("[{}]", addr), port)
+    } else if let Some((h, p)) = authority.rsplit_once(':') {
+        ensure!(!h.contains(':'), "Bracket IPv6 hosts in HTTPS origins");
+        (h.to_ascii_lowercase(), Some(p))
+    } else {
+        (authority.to_ascii_lowercase(), None)
+    };
+    if !host_part.starts_with('[') {
+        ensure!(
+            valid_host(&host_part),
+            "Invalid rendezvous hostname or IPv4"
+        );
+    }
+    let port_suffix = if let Some(raw_port) = port_part {
+        ensure!(
+            !raw_port.is_empty() && !raw_port.starts_with('0'),
+            "Noncanonical rendezvous port"
+        );
+        let port: u16 = raw_port.parse().context("Invalid rendezvous port")?;
+        ensure!(port != 0, "Rendezvous port must be nonzero");
+        if port == 443 {
+            String::new()
+        } else {
+            format!(":{port}")
+        }
+    } else {
+        String::new()
+    };
+    let canonical = format!("https://{host_part}{port_suffix}/");
+    ensure!(
+        canonical.len() <= 512,
+        "Canonical rendezvous origin too long"
+    );
+    Ok(canonical)
 }
 
 #[cfg(test)]

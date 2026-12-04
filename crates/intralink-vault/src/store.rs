@@ -240,6 +240,75 @@ impl Vault {
         self.write(&current, password, true)
     }
 
+    /// Persist or clear the owner-reviewed HTTPS rendezvous bootstrap origin.
+    pub fn set_trusted_rendezvous(
+        &self,
+        password: &[u8],
+        origin: Option<&str>,
+    ) -> Result<Option<String>> {
+        let mut current = self.load(password)?;
+        current.set_trusted_rendezvous(origin)?;
+        let saved = current.trusted_rendezvous().map(ToOwned::to_owned);
+        self.write(&current, password, true)?;
+        Ok(saved)
+    }
+
+    /// Export a freshly sealed authenticated copy (`ILVAULT2`) to a new path.
+    /// Never overwrites an existing file or follows symlinks.
+    pub fn export_backup(&self, password: &[u8], destination: &Path) -> Result<iroh::EndpointId> {
+        let profile = self.load(password)?;
+        let parent = destination
+            .parent()
+            .filter(|p| !p.as_os_str().is_empty())
+            .unwrap_or(Path::new("."));
+        fs::create_dir_all(parent).context("Could not create backup directory")?;
+        let parent = parent
+            .canonicalize()
+            .context("Could not resolve backup directory")?;
+        let filename = destination
+            .file_name()
+            .context("Backup path requires a file name")?;
+        let resolved = parent.join(filename);
+        ensure!(
+            resolved != self.path,
+            "Backup destination must differ from the active vault path"
+        );
+        reject_symlink(&resolved)?;
+        ensure!(
+            !resolved.try_exists()?,
+            "Backup destination already exists; refusing to overwrite"
+        );
+        let bytes = envelope::seal(&profile, password)?;
+        let mut staging = NamedTempFile::new_in(&parent).context("Could not stage vault backup")?;
+        staging.write_all(&bytes)?;
+        staging.as_file().sync_all()?;
+        staging.persist_noclobber(&resolved).map_err(|_| {
+            anyhow::anyhow!("Could not write backup; existing file is never overwritten")
+        })?;
+        Ok(profile.public_id())
+    }
+
+    /// Authenticate an encrypted backup archive and initialize a new local vault
+    /// without overwriting any existing profile.
+    pub fn import_backup(
+        source: &Path,
+        destination: &Path,
+        password: &[u8],
+    ) -> Result<iroh::EndpointId> {
+        let profile = load_profile(source, password)?;
+        ensure!(
+            !destination.try_exists()?,
+            "Destination vault already exists; refusing to overwrite"
+        );
+        let target = Self::lock(destination)?;
+        ensure!(
+            source.canonicalize()? != target.path,
+            "Backup source and destination must be distinct files"
+        );
+        target.initialize(&profile, password)?;
+        Ok(profile.public_id())
+    }
+
     fn write(&self, profile: &Profile, password: &[u8], replace: bool) -> Result<()> {
         reject_symlink(&self.path)?;
         let bytes = envelope::seal(profile, password)?;
