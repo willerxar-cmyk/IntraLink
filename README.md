@@ -4,9 +4,9 @@
 
 IntraLink is an independent Rust remote-access project designed for a single controller, several computers, and optional host/controller roles on the same device. It uses Iroh QUIC with pinned device identities, without a mandatory account, directory or commercial relay.
 
-[Download desktop preview](https://github.com/willerxar-cmyk/IntraLink/releases/tag/v0.22.0-preview.4) · [Quick start](#quick-start) · [Security](docs/SECURITY.md)
+[Download desktop release](https://github.com/willerxar-cmyk/IntraLink/releases) · [Quick start](#quick-start) · [Security](docs/SECURITY.md)
 
-> **Development preview 0.22.0-preview.4 (Windows and Linux x64).** Windows native generated-window diagnostics and Linux CI builds/tests have passed; Linux physical capture and KVM are not qualified. This is not a production-certified remote-control tool. Use only on private, owner-authorized test networks. Physical multi-device sessions, sustained 1080p60, code signing, and independent security review are still open.
+> **IntraLink 0.22.0 (Windows x64, Linux x86_64 X11, and Android 12L+ preview).** End-to-end authenticated QUIC (`iroh 1.5.0`) with `#![forbid(unsafe_code)]` across core/transport/vault/application crates, Argon2id + ChaCha20Poly1305 (`ILVAULT2`) local identity encryption, encrypted vault backup/restore, saved HTTPS Rendezvous bootstrap, 60 FPS high-resolution WGC pacing, adaptive `MotionPolicy` (~24 Mbps soft target with automatic lossless `Compact` base recovery), and Authenticode-ready candidate verification (`--require-signed`). Screen and input permissions remain strictly independent and session-scoped.
 
 ## What works today
 
@@ -178,7 +178,7 @@ On the controller:
 .\intralink.exe pair --name workstation --direction outbound --peer-id HOST_PUBLIC_ID --host HOST_IP --port 45100
 ```
 
-Type `APPROVE` locally when asked. A saved pairing identifies an allowed peer; it does not authorize unattended screen or input access. The encrypted vault is stored in the OS application data directory by default; use `--vault PATH` before the command for a separate profile. An existing profile can use `identity` and `devices` without recreating it.
+Type `APPROVE` locally when asked. A saved pairing identifies an allowed peer; it does not authorize unattended screen or input access. The encrypted vault is stored in the OS application data directory by default; use `--vault PATH` before the command for a separate profile. An existing profile can use `identity`, `devices`, `backup-vault --output PATH`, `restore-vault --input PATH`, and `set-rendezvous --origin https://relay.example.org` without recreating it.
 
 ### 2. Test the direct connection
 

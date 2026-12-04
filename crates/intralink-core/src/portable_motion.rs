@@ -6,7 +6,7 @@ const TARGET_BITS_PER_SECOND: usize = 24_000_000;
 const OVERSIZE_STREAK: u8 = 3;
 const RECOVERY_STREAK: u8 = 45;
 
-pub(crate) struct MotionPolicy {
+pub struct MotionPolicy {
     ceiling: u8,
     jpeg_quality: u8,
     target: usize,
@@ -16,7 +16,7 @@ pub(crate) struct MotionPolicy {
 }
 
 impl MotionPolicy {
-    pub(crate) fn new(config: VideoConfig) -> Self {
+    pub fn new(config: VideoConfig) -> Self {
         Self {
             ceiling: config.quality(),
             jpeg_quality: config.quality(),
@@ -30,7 +30,7 @@ impl MotionPolicy {
     /// Sample a small fixed fraction of pixels, spread over the whole canvas.
     /// Heuristic only; never determines whether pixels are unchanged. Uniform
     /// fills and sparse text remain eligible for exact lossless encoding.
-    pub(crate) fn dense(previous: &[u8], current: &[u8], width: usize, height: usize) -> bool {
+    pub fn dense(previous: &[u8], current: &[u8], width: usize, height: usize) -> bool {
         let mut samples = 0usize;
         let mut changed = 0usize;
         let mut detail = 0usize;
@@ -57,11 +57,11 @@ impl MotionPolicy {
         samples != 0 && changed * 8 >= samples * 3 && detail * 4 >= samples
     }
 
-    pub(crate) fn prefer_jpeg(&self, dense: bool) -> bool {
+    pub fn prefer_jpeg(&self, dense: bool) -> bool {
         dense && self.expensive >= 2
     }
 
-    pub(crate) fn delta_budget(&self, budget: usize, dense: bool) -> usize {
+    pub fn delta_budget(&self, budget: usize, dense: bool) -> usize {
         if dense {
             budget.min(self.target.saturating_mul(2).max(32 * 1024))
         } else {
@@ -69,7 +69,7 @@ impl MotionPolicy {
         }
     }
 
-    pub(crate) fn quality(&self, receipt_ceiling: u8, dense: bool) -> u8 {
+    pub fn quality(&self, receipt_ceiling: u8, dense: bool) -> u8 {
         // The motion-only payload target must not permanently degrade a
         // later sparse UI keyframe. Receipt pressure still applies.
         if dense {
@@ -79,7 +79,7 @@ impl MotionPolicy {
         }
     }
 
-    pub(crate) fn committed(&mut self, jpeg: bool, bytes: usize, dense: bool) {
+    pub fn committed(&mut self, jpeg: bool, bytes: usize, dense: bool) {
         if jpeg {
             self.expensive = self.expensive.saturating_add(1);
             if dense && bytes > self.target * 5 / 4 {

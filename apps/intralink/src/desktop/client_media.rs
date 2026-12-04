@@ -61,6 +61,7 @@ struct ScreenTransport {
     window: LocalCreditLimit,
     adaptive: bool,
     precise: bool,
+    high_res_pacer: bool,
 }
 
 impl ApprovedMedia {
@@ -71,6 +72,10 @@ impl ApprovedMedia {
             window: self.window,
             adaptive: self.adaptive_window,
             precise: self.precise_pacing,
+            #[cfg(target_os = "windows")]
+            high_res_pacer: matches!(self.backend, CaptureBackend::Wgc | CaptureBackend::WgcGpu),
+            #[cfg(not(target_os = "windows"))]
+            high_res_pacer: false,
         }
     }
 }
@@ -312,15 +317,21 @@ impl ScreenLane {
                     result
                 }
                 Listener::Routed(connection) => {
-                    tokio::select! {
+                    let mut waiter = crate::desktop::session_pacer::AdaptiveWaiter::start_enabled(
+                        screen.high_res_pacer,
+                    )
+                    .await;
+                    let result = tokio::select! {
                         biased;
                         _=&mut stopped=>Ok(None),
                         result=async{
                             let binding=screen.binding.context("Missing online screen binding")?;
                             let connection=connection.await.context("Online screen approval ended")?;
-                            intralink_transport::desktop::serve_bound_connection(connection,peer,config,source,binding).await
+                            intralink_transport::desktop::serve_bound_connection_with_waiter(connection,peer,config,source,binding,&mut waiter).await
                         }=>result.map(Some),
-                    }
+                    };
+                    let _ = waiter.close();
+                    result
                 }
             }
         });
@@ -376,6 +387,7 @@ impl ScreenLane {
                 parallel,
                 precise,
                 adaptive: precise,
+                high_res_pacer: false,
                 window: if precise {
                     LocalCreditLimit::new(2).unwrap()
                 } else {
@@ -567,7 +579,7 @@ impl Media {
             capture,
             #[cfg(target_os = "linux")]
             raw: Vec::new(),
-            encoder: Encoder::new(selected),
+            encoder: Encoder::new(selected).with_motion_policy(true),
             selected,
             quality: AdaptiveQuality::new(selected),
             resolution: approved

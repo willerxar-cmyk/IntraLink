@@ -87,14 +87,16 @@ impl Kind {
     fn can_paste(self) -> bool {
         matches!(
             self,
-            Self::BaseCard | Self::Offer | Self::Reply | Self::Rendezvous
+            Self::Password | Self::BaseCard | Self::Offer | Self::Reply | Self::Rendezvous
         )
     }
 
     fn allows(self, c: char) -> bool {
         match self {
             Self::Password => !c.is_control(),
-            Self::DeviceName => c.is_ascii_alphanumeric() || matches!(c, ' ' | '-' | '_'),
+            Self::DeviceName => {
+                c.is_alphanumeric() || matches!(c, ' ' | '-' | '_' | '\'' | '.' | '(' | ')')
+            }
             Self::PeerName => c.is_ascii_alphanumeric() || matches!(c, '-' | '_'),
             Self::BaseCard => c.is_ascii_graphic(),
             Self::Offer | Self::Reply => c.is_ascii_alphanumeric() || matches!(c, '.' | '_' | '-'),
@@ -350,7 +352,7 @@ pub(super) fn entry(
                 &mut canvas,
                 48,
                 391,
-                "TYPE LOCALLY / BACKSPACE EDIT / ESC CANCEL",
+                "TYPE OR CTRL+V PASTE / BACKSPACE EDIT / ESC CANCEL",
                 1,
                 MUTED,
             );
@@ -358,10 +360,10 @@ pub(super) fn entry(
                 button(
                     &mut canvas,
                     PASTE,
-                    if matches!(kind, Kind::Rendezvous) {
-                        "PASTE HTTPS ORIGIN"
-                    } else {
-                        "PASTE CONNECTION CODE"
+                    match kind {
+                        Kind::Password => "PASTE PASSPHRASE",
+                        Kind::Rendezvous => "PASTE HTTPS ORIGIN",
+                        _ => "PASTE CONNECTION CODE",
                     },
                     CARD,
                 );
@@ -384,16 +386,18 @@ pub(super) fn entry(
         }
         let focused = window.is_active();
         let pending = chars.replace(Zeroizing::new(String::new()));
-        if focused && focused_before {
+        let ctrl_paste = focused
+            && focused_before
+            && kind.can_paste()
+            && (window.is_key_down(Key::LeftCtrl) || window.is_key_down(Key::RightCtrl))
+            && window.is_key_pressed(Key::V, KeyRepeat::No);
+        if focused && focused_before && !ctrl_paste {
             let before = value.len();
             kind.append(&mut value, &pending);
             if window.is_key_pressed(Key::Backspace, KeyRepeat::Yes) && value.pop().is_some() {
                 dirty = true;
             }
             dirty |= before != value.len() || !pending.is_empty();
-        } else if kind.secret() && !value.is_empty() {
-            value.zeroize();
-            dirty = true;
         }
         focused_before = focused;
         let hit = pointer(&window).and_then(|(x, y)| {
@@ -409,7 +413,11 @@ pub(super) fn entry(
                 None
             }
         });
-        let action = click.step(focused, window.get_mouse_down(MouseButton::Left), hit);
+        let action = if ctrl_paste {
+            Some(Hit::Paste)
+        } else {
+            click.step(focused, window.get_mouse_down(MouseButton::Left), hit)
+        };
         dirty |= action.is_some();
         match action {
             Some(Hit::Back) => break,
@@ -422,11 +430,19 @@ pub(super) fn entry(
             Some(Hit::Paste) => match pasted(kind, cb) {
                 Ok(next) => {
                     value = next;
-                    status = "CODE LOADED / REVIEW IS STILL REQUIRED";
+                    status = if kind.secret() {
+                        "PASSPHRASE LOADED / HIDDEN"
+                    } else {
+                        "CODE LOADED / REVIEW IS STILL REQUIRED"
+                    };
                 }
                 Err(_) => {
                     value.zeroize();
-                    status = "NO VALID EXPECTED CODE IN CLIPBOARD";
+                    status = if kind.secret() {
+                        "CLIPBOARD PASSPHRASE MUST BE 12-1024 BYTES"
+                    } else {
+                        "NO VALID EXPECTED CODE IN CLIPBOARD"
+                    };
                 }
             },
             _ => {}
@@ -556,14 +572,18 @@ pub(super) fn choose_list(title: &str, detail: &str, actions: &[String]) -> Resu
 mod tests {
     use super::*;
     #[test]
-    fn input_policy_is_bounded_and_never_pastes_password() {
-        assert!(!Kind::Password.can_paste());
+    fn input_policy_is_bounded_and_hides_password_bytes() {
+        assert!(Kind::Password.can_paste());
         assert!(!Kind::PeerName.can_paste());
         assert!(Kind::BaseCard.can_paste() && Kind::Offer.can_paste() && Kind::Reply.can_paste());
+        assert!(!Kind::Password.valid("short123456"));
+        assert!(!Kind::Password.valid("bad-control\x07pass"));
+        assert!(Kind::Password.valid("correct-horse-battery-staple"));
         let mut password = String::new();
         Kind::Password.append(&mut password, &"x".repeat(2000));
         assert_eq!(password.len(), 1024);
         assert!(!Kind::Password.display(&password).contains("xxx"));
+        assert!(Kind::DeviceName.valid("Estação São Paulo (I9)"));
         let mut code = String::new();
         Kind::Offer.append(&mut code, "IL2I.aB_-\n");
         assert_eq!(code, "IL2I.aB_-");
@@ -614,7 +634,6 @@ mod tests {
         }
         assert!(!Kind::Rendezvous.valid(&format!("https://{}.example", "a".repeat(512))));
         assert!(Kind::Rendezvous.can_paste());
-        assert!(!Kind::Password.can_paste());
     }
 
     #[test]

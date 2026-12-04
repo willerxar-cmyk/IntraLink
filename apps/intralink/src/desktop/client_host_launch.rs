@@ -27,7 +27,7 @@ impl Args {
             adaptive_media_window: false,
             precise_pacing: false,
             capture: CaptureBackend::Wgc,
-            seconds: 300,
+            seconds: 3600,
             fps: 60,
             height: 1080,
             quality: 75,

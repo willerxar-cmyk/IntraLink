@@ -127,6 +127,7 @@ struct SelectedRoute {
     address: Option<SocketAddr>,
     input: Option<u16>,
     origin: Option<RelayRoute>,
+    persist_origin: Option<String>,
     edges: bool,
 }
 
@@ -145,14 +146,16 @@ impl RouteChoice {
         }
     }
 }
-#[derive(Clone, Copy)]
+#[derive(Clone)]
 pub(super) struct RouteOptions {
     lan: bool,
     native: bool,
     spatial: bool,
+    saved_rendezvous: Option<String>,
 }
 impl RouteOptions {
     pub(super) fn from_profile(profile: &Profile, host: bool) -> Self {
+        let saved_rendezvous = profile.trusted_rendezvous().map(ToOwned::to_owned);
         if host {
             let inbound = profile.role().can_receive()
                 && profile
@@ -163,6 +166,7 @@ impl RouteOptions {
                 lan: inbound,
                 native: inbound,
                 spatial: false,
+                saved_rendezvous,
             };
         }
         let count = profile
@@ -179,9 +183,10 @@ impl RouteOptions {
                     .any(super::device_picker::supports_private_screen),
             native: base && count > 0,
             spatial: base && count >= 2,
+            saved_rendezvous,
         }
     }
-    fn choices(self) -> Vec<RouteChoice> {
+    fn choices(&self) -> Vec<RouteChoice> {
         [
             (self.lan, RouteChoice::Lan),
             (self.native, RouteChoice::Native),
@@ -210,16 +215,13 @@ fn choose_route(
         &options,
     )?];
     if selected != RouteChoice::Lan {
-        let origin = pairing_form::entry(
-            "TRUSTED HTTPS RENDEZVOUS",
-            "USE THE SAME OWNER-TRUSTED HTTPS ORIGIN ON BOTH DEVICES",
-            Kind::Rendezvous,
-            cb,
-        )?;
+        let chosen =
+            super::guided_rendezvous::select_or_enter(routes.saved_rendezvous.as_deref(), cb)?;
         return Ok(SelectedRoute {
             address: None,
             input: None,
-            origin: Some(pairing_form::rendezvous(&origin)?),
+            origin: Some(chosen.route),
+            persist_origin: chosen.persist,
             edges: selected == RouteChoice::Spatial,
         });
     }
@@ -237,6 +239,7 @@ fn choose_route(
         address,
         input: Some(port),
         origin: None,
+        persist_origin: None,
         edges: false,
     })
 }
@@ -258,8 +261,16 @@ pub(super) async fn run(
         address,
         input,
         origin,
+        persist_origin,
         edges,
     } = choose_route(host, routes, cb)?;
+    if let Some(canonical) = persist_origin
+        && let Ok(vault) = intralink_vault::Vault::lock(path)
+        && let Ok(loaded) = vault.load(unlock.password.as_bytes())
+        && unlock.verify(&loaded).is_ok()
+    {
+        let _ = vault.set_trusted_rendezvous(unlock.password.as_bytes(), Some(&canonical));
+    }
     #[cfg(target_os = "windows")]
     {
         if host {

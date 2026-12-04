@@ -39,9 +39,12 @@ pub struct Encoder {
     jpeg_quality: u8,
     resizer: super::resize::CanvasResizer,
     jpeg: super::jpeg_parallel::JpegWorkspace,
+    motion: Option<intralink_core::portable_motion::MotionPolicy>,
     scratch: Arc<Vec<u8>>,
     previous: Arc<Vec<u8>>,
     has_previous: bool,
+    lossy_base: bool,
+    lossy_recovery_tried: bool,
     last_keyframe_size: usize,
     deltas_since_keyframe: u16,
 }
@@ -61,12 +64,23 @@ impl Encoder {
             jpeg_quality: config.quality(),
             resizer: super::resize::CanvasResizer::default(),
             jpeg: super::jpeg_parallel::JpegWorkspace::default(),
+            motion: None,
             scratch: Arc::new(vec![0; size]),
             previous: Arc::new(vec![0; size]),
             has_previous: false,
+            lossy_base: false,
+            lossy_recovery_tried: false,
             last_keyframe_size: 0,
             deltas_since_keyframe: 0,
         }
+    }
+
+    /// Enable soft payload-aware dense-motion adaptation (~24 Mbps target) with
+    /// automatic lossless Compact base recovery once sparse UI activity resumes.
+    pub fn with_motion_policy(mut self, enabled: bool) -> Self {
+        self.motion =
+            enabled.then(|| intralink_core::portable_motion::MotionPolicy::new(self.config));
+        self
     }
 
     /// JPEG quality may change without altering the negotiated canvas or tile state.
@@ -101,7 +115,12 @@ impl Encoder {
             scratch.resize(size, 0);
             previous.resize(size, 0);
             self.config = config;
+            if self.motion.is_some() {
+                self.motion = Some(intralink_core::portable_motion::MotionPolicy::new(config));
+            }
             self.has_previous = false;
+            self.lossy_base = false;
+            self.lossy_recovery_tried = false;
             self.last_keyframe_size = 0;
             self.deltas_since_keyframe = 0;
         }
@@ -143,16 +162,73 @@ impl Encoder {
         }
         let tile_start = stages.as_ref().map(|_| Instant::now());
         jpeg.clear();
+        if self.has_previous && self.scratch == self.previous {
+            if let (Some(stages), Some(start)) = (stages.as_deref_mut(), tile_start) {
+                stages.tiles = start.elapsed();
+            }
+            return Ok(Capture::Repeat(jpeg));
+        }
+        let dense = self.has_previous
+            && self.motion.is_some()
+            && intralink_core::portable_motion::MotionPolicy::dense(
+                &self.previous,
+                &self.scratch,
+                width as usize,
+                height as usize,
+            );
+        if self.motion.is_some()
+            && self.lossy_base
+            && !self.lossy_recovery_tried
+            && !dense
+            && self.config.mode().supports_compact()
+        {
+            self.lossy_recovery_tried = true;
+            if media::encode_keyframe(
+                self.config,
+                &self.scratch,
+                &mut jpeg,
+                LOSSLESS_ATTEMPT_BUDGET,
+            )
+            .map_err(|err| anyhow::anyhow!("Lossless keyframe encoder failed: {err:?}"))?
+            {
+                if let (Some(stages), Some(start)) = (stages.as_deref_mut(), tile_start) {
+                    stages.tiles = start.elapsed();
+                }
+                ensure!(
+                    jpeg.len() > 1 && jpeg.len() <= MAX_FRAME_BYTES,
+                    "Encoded frame exceeds wire limit; select lower quality or resolution"
+                );
+                self.last_keyframe_size = jpeg.len();
+                self.deltas_since_keyframe = 0;
+                self.lossy_base = false;
+                if let Some(policy) = &mut self.motion {
+                    policy.committed(false, jpeg.len(), false);
+                }
+                std::mem::swap(&mut self.scratch, &mut self.previous);
+                self.has_previous = true;
+                return Ok(Capture::Frame(jpeg));
+            }
+            jpeg.clear();
+        }
+        let prefer_jpeg = self
+            .motion
+            .as_ref()
+            .is_some_and(|policy| policy.prefer_jpeg(dense));
         // Hybrid is explicitly selected by both peers. Refresh after a bounded
         // number of changed records; static screens still use repeat records.
-        let mut exact_possible = true;
-        let delta = if self.config.mode().supports_tiles()
+        let mut exact_possible = !dense;
+        let delta = if !prefer_jpeg
+            && self.config.mode().supports_tiles()
             && self.has_previous
             && self.deltas_since_keyframe < 120
         {
-            let budget = self
+            let raw_budget = self
                 .last_keyframe_size
                 .clamp(MIN_DELTA_BUDGET, media::MAX_DELTA_BYTES);
+            let budget = self
+                .motion
+                .as_ref()
+                .map_or(raw_budget, |policy| policy.delta_budget(raw_budget, dense));
             let delta = media::encode_delta(
                 self.config,
                 &self.previous,
@@ -165,10 +241,9 @@ impl Encoder {
             // the unchanged tiles, with the same per-tile representation.
             // If that subset already exceeds the keyframe budget, a second
             // lossless attempt is provably impossible.
-            exact_possible = delta != Delta::KeyframeRequired || budget < LOSSLESS_ATTEMPT_BUDGET;
+            exact_possible =
+                !dense && (delta != Delta::KeyframeRequired || budget < LOSSLESS_ATTEMPT_BUDGET);
             delta
-        } else if self.has_previous && self.scratch == self.previous {
-            Delta::Unchanged
         } else {
             Delta::KeyframeRequired
         };
@@ -184,6 +259,9 @@ impl Encoder {
                     stages.tiles = start.elapsed();
                 }
                 self.deltas_since_keyframe += 1;
+                if let Some(policy) = &mut self.motion {
+                    policy.committed(false, jpeg.len(), dense);
+                }
             }
             Delta::KeyframeRequired => {
                 let exact = exact_possible
@@ -200,12 +278,27 @@ impl Encoder {
                 }
                 if !exact {
                     let jpeg_start = stages.as_ref().map(|_| Instant::now());
-                    self.jpeg.encode_shared(
-                        self.config,
-                        self.jpeg_quality,
-                        &self.scratch,
-                        &mut jpeg,
-                    )?;
+                    let quality = self.motion.as_ref().map_or(self.jpeg_quality, |policy| {
+                        policy.quality(self.jpeg_quality, dense)
+                    });
+                    if let Err(err) =
+                        self.jpeg
+                            .encode_shared(self.config, quality, &self.scratch, &mut jpeg)
+                    {
+                        if self.motion.is_some()
+                            && quality > intralink_core::quality::MIN_JPEG_QUALITY
+                        {
+                            jpeg.clear();
+                            self.jpeg.encode_shared(
+                                self.config,
+                                intralink_core::quality::MIN_JPEG_QUALITY,
+                                &self.scratch,
+                                &mut jpeg,
+                            )?;
+                        } else {
+                            return Err(err);
+                        }
+                    }
                     if let (Some(stages), Some(start)) = (stages, jpeg_start) {
                         stages.jpeg = start.elapsed();
                     }
@@ -216,6 +309,13 @@ impl Encoder {
                 );
                 self.last_keyframe_size = jpeg.len();
                 self.deltas_since_keyframe = 0;
+                self.lossy_base = !exact;
+                if !exact {
+                    self.lossy_recovery_tried = false;
+                }
+                if let Some(policy) = &mut self.motion {
+                    policy.committed(!exact, jpeg.len(), dense);
+                }
             }
         }
         std::mem::swap(&mut self.scratch, &mut self.previous);
@@ -502,6 +602,81 @@ mod tests {
                 .decode_into(config, &wrong, &mut pixels)
                 .is_err()
         );
+        Ok(())
+    }
+
+    #[test]
+    fn motion_policy_bounds_dense_payloads_and_recovers_exact_compact_base() -> Result<()> {
+        let config = VideoConfig::new(1080, 60, 75, 30)
+            .unwrap()
+            .with_mode(CodecMode::Compact);
+        let mut encoder = Encoder::new(config).with_motion_policy(true);
+        let mut decoder = Decoder::default();
+        let mut pixels = Vec::new();
+        let calm = RgbaImage::from_pixel(config.width(), config.height(), Rgba([18, 28, 42, 255]));
+        let initial = changed(encoder.encode(&calm, Vec::new())?);
+        assert_eq!(initial[0], LOSSLESS_KEYFRAME_TAG);
+        decoder.decode_into(config, &initial, &mut pixels)?;
+
+        let mut first_dense_len = 0usize;
+        let mut last_dense_len = 0usize;
+        for step in 0..8u32 {
+            let dense = RgbaImage::from_fn(config.width(), config.height(), |x, y| {
+                let p = step.wrapping_mul(37);
+                Rgba([
+                    ((x.wrapping_mul(13) ^ y.wrapping_mul(7)).wrapping_add(p) % 256) as u8,
+                    ((x.wrapping_mul(5).wrapping_add(y.wrapping_mul(11))).wrapping_add(p * 3) % 256)
+                        as u8,
+                    ((x.wrapping_mul(17) ^ y.wrapping_mul(19)).wrapping_add(p * 5) % 256) as u8,
+                    255,
+                ])
+            });
+            let payload = changed(encoder.encode(&dense, Vec::new())?);
+            assert_eq!(payload[0], JPEG_TAG);
+            decoder.decode_into(config, &payload, &mut pixels)?;
+            if step == 0 {
+                first_dense_len = payload.len();
+            }
+            last_dense_len = payload.len();
+        }
+        assert!(
+            last_dense_len < first_dense_len,
+            "motion policy must reduce dense JPEG payload size ({last_dense_len} vs {first_dense_len})"
+        );
+
+        let settled =
+            RgbaImage::from_pixel(config.width(), config.height(), Rgba([34, 55, 89, 255]));
+        let recovered = changed(encoder.encode(&settled, Vec::new())?);
+        assert_eq!(recovered[0], LOSSLESS_KEYFRAME_TAG);
+        decoder.decode_into(config, &recovered, &mut pixels)?;
+        assert!(pixels.iter().all(|&p| p == 0x223759));
+        Ok(())
+    }
+
+    #[test]
+    fn motion_policy_high_entropy_background_falls_back_to_tiles_without_keyframe_loop()
+    -> Result<()> {
+        let config = config().with_mode(CodecMode::Compact);
+        let mut encoder = Encoder::new(config).with_motion_policy(true);
+        let mut decoder = Decoder::default();
+        let mut pixels = Vec::new();
+        let mut state = 0x243f_6a88u32;
+        let mut frame = RgbaImage::from_fn(config.width(), config.height(), |_, _| {
+            state = state.wrapping_mul(1664525).wrapping_add(1013904223);
+            Rgba([
+                (state >> 24) as u8,
+                (state >> 16) as u8,
+                (state >> 8) as u8,
+                255,
+            ])
+        });
+        let first = changed(encoder.encode(&frame, Vec::new())?);
+        assert_eq!(first[0], JPEG_TAG);
+        decoder.decode_into(config, &first, &mut pixels)?;
+        frame.put_pixel(0, 0, Rgba([255, 0, 0, 255]));
+        let delta = changed(encoder.encode(&frame, Vec::new())?);
+        assert_eq!(delta[0], TILE_TAG);
+        decoder.decode_into(config, &delta, &mut pixels)?;
         Ok(())
     }
 }

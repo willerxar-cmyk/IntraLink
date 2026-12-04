@@ -1,8 +1,8 @@
 //! Direct approved screen transport policy. No consent or capture ownership.
 use super::*;
 use intralink_transport::desktop::{
-    BoundHostPolicy, serve_bound_view, serve_bound_view_observed,
-    serve_parallel_bound_view_with_limit, serve_view_with_protocol,
+    BoundHostPolicy, serve_bound_view_observed, serve_bound_view_with_waiter,
+    serve_parallel_bound_view_with_limit, serve_view_with_protocol_and_waiter,
 };
 
 pub(super) async fn serve(
@@ -68,9 +68,24 @@ pub(super) async fn serve(
             )
             .await
         }
-    } else if let Some(binding) = screen.binding {
-        serve_bound_view(endpoint, peer, config, source, binding).await
     } else {
-        serve_view_with_protocol(endpoint, peer, config, source, protocol).await
+        let mut waiter =
+            crate::desktop::session_pacer::AdaptiveWaiter::start_enabled(screen.high_res_pacer)
+                .await;
+        let result = if let Some(binding) = screen.binding {
+            serve_bound_view_with_waiter(endpoint, peer, config, source, binding, &mut waiter).await
+        } else {
+            serve_view_with_protocol_and_waiter(
+                endpoint,
+                peer,
+                config,
+                source,
+                protocol,
+                &mut waiter,
+            )
+            .await
+        };
+        let _ = waiter.close();
+        result
     }
 }

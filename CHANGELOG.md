@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.22.0 - Official Open Beta & Release Candidate Readiness
+
+- **End-to-End Real-Time Media Efficiency (`Compact`, `MotionPolicy`, 60 FPS Pacer & Tile Recycling)**:
+  - Optimize 32x32 `Compact` tile profiling with single-pass row/solid detection, flattened 16-entry color frequency tables and packed nibble indexing (`crates/intralink-core/src/media/compact.rs`).
+  - Recycle retired presentation canvases selectively on same-geometry deltas (`PresentationSurface` + `decoder_surface.rs`), avoiding full 1920x1080 surface copies when external snapshots overlap.
+  - Wire `MotionPolicy` (~24 Mbps soft payload target) into the desktop `Encoder` for non-fixed-quality sharing and combined CLIENT lanes, bounding dense motion JPEG sizes while automatically restoring an exact lossless `Compact` base once sparse UI activity resumes.
+  - Enable the cancellation-safe Windows high-resolution waitable timer (`AdaptiveWaiter` / `DeadlineTimer`) for WGC `v12`/`v13` screen sessions (`serve_view_with_protocol_and_waiter` and `serve_bound_connection_with_waiter`), eliminating the ~32 FPS `tokio::time::sleep` 15.6 ms timer bottleneck while falling back transparently elsewhere.
+- **Encrypted Vault Backup, Restore & Saved Trusted Rendezvous (`ILVAULT2`)**:
+  - Add canonical HTTPS rendezvous origin validation (`validate_rendezvous_origin`) and backward-compatible `trusted_rendezvous` persistence in `intralink-vault`, plus non-clobbering authenticated `export_backup` / `import_backup` (`backup-vault`, `restore-vault`, `set-rendezvous`).
+- **Guided Desktop UX & Session Continuity**:
+  - Retain a bounded 300-second in-memory passphrase lease across wizard actions (while releasing OS vault file locks before QR display or session start) with an explicit `LOCK VAULT & EXIT` control, validated passphrase clipboard paste (`Ctrl+V` / `PASTE PASSPHRASE`), Latin UTF-8 glyph folding in bitmap labels, 1-click saved HTTPS Rendezvous reuse, GPU-scaled WGC backend priority, and a 60-minute (`3600`s) guided session ceiling selector.
+- **CI/CD Modernization, Authenticode Code Signing & Public Beta Rendezvous**:
+  - Upgrade GitHub Actions workflows to Node 24 (`FORCE_JAVASCRIPT_ACTIONS_TO_NODE24`) and `ubuntu-24.04` runners across format, workspace and desktop preview jobs.
+  - Add `tools/sign_windows_binary.py` (`signtool.exe` SHA-256 + RFC3161 timestamping), Authenticode signature recording and `--require-signed` enforcement in `package_desktop_candidate.py` / `verify_desktop_candidate.py`, and `--public-beta` rate-limited `iroh-relay 1.5.0` configuration generation in `tools/native_peer_deploy.py`.
+
 ## Unreleased - Explicit adaptive v14 local credit admission
 
 - Add opt-in adaptive credit admission for direct bound v14 JPEG CLIENTs on Windows/X11, retaining the original ordered ledger, reviewed maximum, byte reservation, decode fence and fixed defaults.

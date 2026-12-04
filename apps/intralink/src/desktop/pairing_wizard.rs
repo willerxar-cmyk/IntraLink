@@ -289,7 +289,10 @@ fn home_actions(profile: &Profile) -> Vec<HomeAction> {
         }
     }
     choices.push(HomeAction::Pair);
-    if !profile.peers().is_empty() || profile.pending_invite().is_some() {
+    if !profile.peers().is_empty()
+        || profile.pending_invite().is_some()
+        || profile.trusted_rendezvous().is_some()
+    {
         choices.push(HomeAction::Manage);
     }
     choices
@@ -305,7 +308,7 @@ impl HomeAction {
             Self::Control => "CONTROL DEVICES / SCREEN AND KEYBOARD",
             Self::AllowControl => "ALLOW CONTROL / INDEPENDENT APPROVAL",
             Self::Pair => "PAIR A DEVICE / SECURE QR AND CODES",
-            Self::Manage => "MANAGE SAVED LINKS",
+            Self::Manage => "MANAGE SAVED LINKS & VAULT",
         }
     }
 }
@@ -388,31 +391,48 @@ fn choose_home(profile: &Profile, detail: &str) -> Result<HomeAction> {
 pub(crate) fn run(path: &Path) -> Result<()> {
     super::require_graphical_environment()?;
     let mut cb = None;
+    let mut cached_pass: Option<(Zeroizing<String>, std::time::Instant)> = None;
     loop {
-        match run_action(path, &mut cb) {
+        if cached_pass
+            .as_ref()
+            .is_some_and(|(_, since)| since.elapsed().as_secs() >= TTL)
+        {
+            cached_pass = None;
+        }
+        match run_action(path, &mut cb, &mut cached_pass) {
             Ok(()) => {}
             Err(error) if error.is::<pairing_form::Canceled>() => return Ok(()),
             Err(error) => return Err(error),
         }
-        // Do not retain an unlocked vault across code display or a session.
-        // X11 clipboard ownership stays with the application until exit.
+        // Vault file lock is already released before any QR display or session.
+        // Allow immediate return to home within the bounded idle window, or explicit lock.
         match pairing_form::choose(
             "INTRALINK / HOME",
-            "ACTION FINISHED / UNLOCK AGAIN FOR ANOTHER ACTION",
-            &["RETURN TO HOME"],
+            "ACTION FINISHED / VAULT FILE LOCK RELEASED",
+            &["RETURN TO HOME", "LOCK VAULT & EXIT"],
         ) {
-            Ok(_) => {}
+            Ok(0) => {
+                if let Some((_, since)) = &mut cached_pass {
+                    *since = std::time::Instant::now();
+                }
+            }
+            Ok(_) => return Ok(()),
             Err(error) if error.is::<pairing_form::Canceled>() => return Ok(()),
             Err(error) => return Err(error),
         }
     }
 }
 
-fn run_action(path: &Path, cb: &mut Option<arboard::Clipboard>) -> Result<()> {
-    // Exactly one local action per unlock. No second unlock after creating
-    // an identity, and no decrypted profile/password while displaying a code.
+fn run_action(
+    path: &Path,
+    cb: &mut Option<arboard::Clipboard>,
+    cached_pass: &mut Option<(Zeroizing<String>, std::time::Instant)>,
+) -> Result<()> {
     let (vault, mut profile, pass) = if path.try_exists()? {
-        let pass = password(cb)?;
+        let pass = match cached_pass.as_ref() {
+            Some((saved, _)) => saved.clone(),
+            None => password(cb)?,
+        };
         let vault = match Vault::lock(path) {
             Ok(vault) => vault,
             Err(error) => {
@@ -429,6 +449,7 @@ fn run_action(path: &Path, cb: &mut Option<arboard::Clipboard>) -> Result<()> {
         let profile = match vault.load(pass.as_bytes()) {
             Ok(profile) => profile,
             Err(error) => {
+                *cached_pass = None;
                 drop(pass);
                 drop(vault);
                 let _ = pairing_form::choose(
@@ -439,9 +460,12 @@ fn run_action(path: &Path, cb: &mut Option<arboard::Clipboard>) -> Result<()> {
                 return Err(error);
             }
         };
+        *cached_pass = Some((pass.clone(), std::time::Instant::now()));
         (vault, profile, pass)
     } else {
-        setup(path, cb)?
+        let (vault, profile, pass) = setup(path, cb)?;
+        *cached_pass = Some((pass.clone(), std::time::Instant::now()));
+        (vault, profile, pass)
     };
     let role = match profile.role() {
         Role::Controller => "BASE",
@@ -457,13 +481,19 @@ fn run_action(path: &Path, cb: &mut Option<arboard::Clipboard>) -> Result<()> {
     let detail = format!("{role} / {clients} SAVED CLIENTS / {bases} SAVED BASES / NOT CONNECTED");
     let selection = choose_home(&profile, &detail)?;
     if selection == HomeAction::Manage {
-        let result = super::guided_links::run(&vault, &profile, pass.as_bytes());
+        let result = super::guided_links::run_with_vault_settings(
+            &vault,
+            path,
+            &profile,
+            pass.as_bytes(),
+            cb,
+        );
         drop((profile, pass, vault));
         match result {
-            Ok(()) => {
+            Ok(summary) => {
                 let _ = pairing_form::choose(
-                    "LOCAL CHANGE SAVED",
-                    "OTHER DEVICE MAY RETAIN ITS OWN SAVED LINK / NO NEW ACCESS",
+                    summary,
+                    "LOCAL ENCRYPTED VAULT UPDATED / NO NEW REMOTE ACCESS",
                     &["DONE"],
                 );
             }
@@ -472,7 +502,7 @@ fn run_action(path: &Path, cb: &mut Option<arboard::Clipboard>) -> Result<()> {
                 eprintln!("Local management: {error:#}");
                 pairing_form::choose(
                     "CHECK LOCAL VAULT",
-                    "CHANGE COULD NOT BE CONFIRMED / UNLOCK TO CHECK SAVED STATE",
+                    "CHANGE COULD NOT BE CONFIRMED / REVIEW SAVED STATE",
                     &["BACK"],
                 )?;
             }
@@ -485,13 +515,12 @@ fn run_action(path: &Path, cb: &mut Option<arboard::Clipboard>) -> Result<()> {
             selection,
             HomeAction::NativeScreens | HomeAction::ShareNative
         ) {
-            let origin = pairing_form::entry(
-                "TRUSTED HTTPS RENDEZVOUS",
-                "USE THE SAME OWNER-TRUSTED HTTPS ORIGIN AS YOUR CLIENTS",
-                Kind::Rendezvous,
-                cb,
-            )?;
-            Some(pairing_form::rendezvous(&origin)?)
+            let chosen =
+                super::guided_rendezvous::select_or_enter(profile.trusted_rendezvous(), cb)?;
+            if let Some(origin) = &chosen.persist {
+                let _ = vault.set_trusted_rendezvous(pass.as_bytes(), Some(origin));
+            }
+            Some(chosen.route)
         } else {
             None
         };

@@ -8,7 +8,10 @@ use super::{
 };
 use anyhow::{Context, Result, ensure};
 use intralink_vault::{Direction, Invitation, Peer, Profile, Vault};
-use std::time::{Duration, Instant};
+use std::{
+    path::{Path, PathBuf},
+    time::{Duration, Instant, SystemTime, UNIX_EPOCH},
+};
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 enum Entry {
@@ -142,6 +145,7 @@ fn paint(canvas: &mut [u32], record: &Review, remaining: u64) {
     );
 }
 
+#[allow(dead_code)]
 pub(super) fn run(vault: &Vault, profile: &Profile, password: &[u8]) -> Result<()> {
     let records = entries(profile);
     ensure!(!records.is_empty(), "No local links or pending invitation");
@@ -177,6 +181,116 @@ pub(super) fn run(vault: &Vault, profile: &Profile, password: &[u8]) -> Result<(
         Entry::Pending(invite) => vault.cancel_reviewed_invite(password, invite)?,
     }
     Ok(())
+}
+
+fn next_backup_path(vault_path: &Path) -> Result<PathBuf> {
+    let parent = vault_path
+        .parent()
+        .filter(|p| !p.as_os_str().is_empty())
+        .unwrap_or(Path::new("."));
+    let stamp = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .unwrap_or_default()
+        .as_secs();
+    for suffix in 0u32..64 {
+        let name = if suffix == 0 {
+            format!("intralink-backup-{stamp}.vault")
+        } else {
+            format!("intralink-backup-{stamp}-{suffix}.vault")
+        };
+        let candidate = parent.join(name);
+        if !candidate.try_exists()? {
+            return Ok(candidate);
+        }
+    }
+    anyhow::bail!("Could not allocate a fresh non-clobbering backup filename")
+}
+
+pub(super) fn run_with_vault_settings(
+    vault: &Vault,
+    vault_path: &Path,
+    profile: &Profile,
+    password: &[u8],
+    cb: &mut Option<arboard::Clipboard>,
+) -> Result<&'static str> {
+    let has_records = !entries(profile).is_empty();
+    let mut actions = Vec::new();
+    if has_records {
+        actions.push("REVIEW SAVED LINKS OR INVITE");
+    }
+    actions.push("DEFAULT HTTPS RENDEZVOUS");
+    actions.push("EXPORT ENCRYPTED VAULT BACKUP");
+    let selected = pairing_form::choose(
+        "MANAGE LINKS & VAULT",
+        "LOCAL ENCRYPTED PROFILE / NO REMOTE SESSION",
+        &actions,
+    )?;
+    let chosen = actions[selected];
+    match chosen {
+        "REVIEW SAVED LINKS OR INVITE" => {
+            run(vault, profile, password)?;
+            Ok("LOCAL LINK OR INVITE UPDATED")
+        }
+        "DEFAULT HTTPS RENDEZVOUS" => {
+            let saved = super::guided_rendezvous::configure_default(
+                vault,
+                profile.trusted_rendezvous(),
+                password,
+                cb,
+            )?;
+            Ok(if saved.is_some() {
+                "DEFAULT HTTPS RENDEZVOUS SAVED"
+            } else {
+                "SAVED HTTPS RENDEZVOUS CLEARED"
+            })
+        }
+        _ => {
+            let destination = next_backup_path(vault_path)?;
+            let filename = destination
+                .file_name()
+                .and_then(|s| s.to_str())
+                .unwrap_or("intralink-backup.vault")
+                .to_owned();
+            approve_local_page(
+                "IntraLink | Export encrypted vault backup",
+                Instant::now() + Duration::from_secs(300),
+                "EXPORT BACKUP",
+                |canvas, remaining| {
+                    label(canvas, 48, 20, "INTRALINK / VAULT BACKUP", 2, ACCENT);
+                    label(canvas, 48, 52, "EXPORT ENCRYPTED BACKUP", 3, INK);
+                    label(canvas, 48, 108, &profile.public_id().to_string(), 2, INK);
+                    label(canvas, 48, 152, "NEW ARCHIVE IN VAULT DIRECTORY", 1, MUTED);
+                    label(canvas, 48, 178, &filename, 2, INK);
+                    label(
+                        canvas,
+                        48,
+                        250,
+                        "SEALED WITH ARGON2ID + CHACHA20POLY1305 (ILVAULT2)",
+                        2,
+                        INK,
+                    );
+                    label(
+                        canvas,
+                        48,
+                        282,
+                        "KEEP BOTH THIS FILE AND YOUR PASSPHRASE SAFE",
+                        2,
+                        ACCENT,
+                    );
+                    label(
+                        canvas,
+                        48,
+                        382,
+                        &format!("REVIEW {remaining} S LEFT"),
+                        1,
+                        MUTED,
+                    );
+                },
+            )?;
+            vault.export_backup(password, &destination)?;
+            Ok("ENCRYPTED VAULT BACKUP EXPORTED")
+        }
+    }
 }
 
 fn choose_link(links: &[Entry]) -> Result<&Entry> {

@@ -410,7 +410,7 @@ impl Args {
             media_window: None,
             adaptive_media_window: false,
             capture: CaptureBackend::Snapshot,
-            seconds: 300,
+            seconds: 3600,
             fps: 60,
             height: 1080,
             quality: 75,

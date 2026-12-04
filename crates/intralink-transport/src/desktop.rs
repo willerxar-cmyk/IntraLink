@@ -107,9 +107,9 @@ mod bound;
 use bound::BoundSession;
 pub use bound::{
     BoundHostPolicy, bind_bound_view, bind_parallel_bound_view, serve_bound_connection,
-    serve_bound_view, serve_bound_view_observed, serve_bound_view_observed_with_waiter,
-    serve_bound_view_with_waiter, serve_parallel_bound_view, serve_parallel_bound_view_with_limit,
-    serve_parallel_bound_view_with_waiter, view_bound_online,
+    serve_bound_connection_with_waiter, serve_bound_view, serve_bound_view_observed,
+    serve_bound_view_observed_with_waiter, serve_bound_view_with_waiter, serve_parallel_bound_view,
+    serve_parallel_bound_view_with_limit, serve_parallel_bound_view_with_waiter, view_bound_online,
 };
 mod parallel_media;
 pub use parallel_media::PARALLEL_VIEW_ALPN;
@@ -207,12 +207,32 @@ pub async fn serve_view_with_protocol(
     source: mpsc::Sender<CaptureRequest>,
     protocol: ViewProtocol,
 ) -> Result<Stats> {
+    serve_view_with_protocol_and_waiter(
+        endpoint,
+        approved,
+        config,
+        source,
+        protocol,
+        &mut TokioWait,
+    )
+    .await
+}
+
+/// Optional local timer policy for bounded/negotiated/adaptive desktop sessions.
+pub async fn serve_view_with_protocol_and_waiter<W: PacerWait>(
+    endpoint: &Endpoint,
+    approved: EndpointId,
+    config: VideoConfig,
+    source: mpsc::Sender<CaptureRequest>,
+    protocol: ViewProtocol,
+    waiter: &mut W,
+) -> Result<Stats> {
     Box::pin(serve_media(
         endpoint,
         approved,
         SessionProfile::Desktop(config, protocol),
         source,
-        &mut TokioWait,
+        waiter,
         false,
         None,
     ))

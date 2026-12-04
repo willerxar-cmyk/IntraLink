@@ -321,8 +321,22 @@ fn button(canvas: &mut [u32], rect: Rect, label: &str, color: u32) {
     text(canvas, (x, y), label, 2, chars, FOREGROUND);
 }
 
-/// Small built-in bitmap labels for the experimental viewer. ASCII is rendered
-/// locally; unsupported characters show '?' and the full name remains in the title.
+/// Small built-in bitmap labels for the experimental viewer. Common Latin
+/// diacritics fold to their base uppercase letter; unsupported characters show '?'.
+pub(super) fn fold_glyph_char(c: char) -> char {
+    match c {
+        'á' | 'à' | 'â' | 'ã' | 'ä' | 'å' | 'Á' | 'À' | 'Â' | 'Ã' | 'Ä' | 'Å' => 'A',
+        'é' | 'è' | 'ê' | 'ë' | 'É' | 'È' | 'Ê' | 'Ë' => 'E',
+        'í' | 'ì' | 'î' | 'ï' | 'Í' | 'Ì' | 'Î' | 'Ï' => 'I',
+        'ó' | 'ò' | 'ô' | 'õ' | 'ö' | 'Ó' | 'Ò' | 'Ô' | 'Õ' | 'Ö' => 'O',
+        'ú' | 'ù' | 'û' | 'ü' | 'Ú' | 'Ù' | 'Û' | 'Ü' => 'U',
+        'ç' | 'Ç' => 'C',
+        'ñ' | 'Ñ' => 'N',
+        'ý' | 'ÿ' | 'Ý' => 'Y',
+        other => other.to_ascii_uppercase(),
+    }
+}
+
 pub(crate) fn text(
     canvas: &mut [u32],
     origin: (usize, usize),
@@ -333,7 +347,7 @@ pub(crate) fn text(
 ) {
     for (i, character) in value.chars().take(max).enumerate() {
         let x = origin.0 + i * 6 * scale;
-        for (row, mask) in glyph(character.to_ascii_uppercase()).iter().enumerate() {
+        for (row, mask) in glyph(fold_glyph_char(character)).iter().enumerate() {
             for col in 0..5 {
                 if mask & (1 << (4 - col)) != 0 {
                     let _ = overview::fill(
@@ -434,6 +448,12 @@ pub(super) fn glyph(c: char) -> [u8; 7] {
         ':' => [0, 12, 12, 0, 12, 12, 0],
         '[' => [14, 8, 8, 8, 8, 8, 14],
         ']' => [14, 2, 2, 2, 2, 2, 14],
+        '(' => [2, 4, 8, 8, 8, 4, 2],
+        ')' => [8, 4, 2, 2, 2, 4, 8],
+        '+' => [0, 4, 4, 31, 4, 4, 0],
+        '=' => [0, 0, 31, 0, 31, 0, 0],
+        ',' => [0, 0, 0, 0, 4, 4, 8],
+        '\'' => [4, 4, 8, 0, 0, 0, 0],
         '%' => [24, 25, 2, 4, 8, 19, 3],
         _ => [14, 17, 1, 2, 4, 0, 4],
     }
@@ -553,5 +573,27 @@ mod tests {
         assert!(panel.pixels().contains(&NEXT));
         panel.card(0, "host", true, CardState::Waiting, None);
         assert!(!panel.pixels().contains(&NEXT));
+    }
+
+    #[test]
+    fn latin_diacritics_and_punctuation_fold_without_unknown_glyphs() {
+        let unknown = glyph('?');
+        for sample in "São Paulo + Estação (Nó=1, d'Água)".chars() {
+            let folded = fold_glyph_char(sample);
+            if sample != '?' {
+                assert_ne!(
+                    glyph(folded),
+                    unknown,
+                    "unexpected '?' glyph for {sample:?}"
+                );
+            }
+        }
+        assert_eq!(fold_glyph_char('ç'), 'C');
+        assert_eq!(fold_glyph_char('ã'), 'A');
+        assert_eq!(fold_glyph_char('é'), 'E');
+        assert_eq!(fold_glyph_char('í'), 'I');
+        assert_eq!(fold_glyph_char('õ'), 'O');
+        assert_eq!(fold_glyph_char('ú'), 'U');
+        assert_eq!(fold_glyph_char('ñ'), 'N');
     }
 }

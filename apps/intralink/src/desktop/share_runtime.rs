@@ -158,19 +158,24 @@ pub(super) async fn run(vault: SessionVault, approval: ApprovedShare) -> Result<
     let (stop, mut stop_rx) = oneshot::channel();
     let network_route = route.clone();
     let task = tokio::spawn(async move {
+        let mut waiter = if pipeline {
+            super::session_pacer::AdaptiveWaiter::start_enabled(false).await
+        } else {
+            super::session_pacer::AdaptiveWaiter::start(backend).await
+        };
         let result = tokio::select! {
             biased;
             _ = &mut stop_rx => Ok(None),
             outcome = async {
                 match network_route {
                     ShareRoute::Lan(_) if pipeline => serve_view_pipelined(&endpoint, peer, config, source).await,
-                    ShareRoute::Lan(_) => serve_view_with_protocol(&endpoint, peer, config, source, protocol).await,
+                    ShareRoute::Lan(_) => serve_view_with_protocol_and_waiter(&endpoint, peer, config, source, protocol, &mut waiter).await,
                     ShareRoute::Native { binding, .. } => {
                         let (mut incoming, router) = dispatch_with_policy(endpoint.clone(), peer, screen_scopes(), true);
                         let serve = async {
                             let connection = incoming.screen.take().context("Missing read-only lane")?
                                 .await.context("Native screen admission ended")?;
-                            intralink_transport::desktop::serve_bound_connection(connection, peer, config, source, binding).await
+                            intralink_transport::desktop::serve_bound_connection_with_waiter(connection, peer, config, source, binding, &mut waiter).await
                         };
                         // No detached router: any local stop, admission failure
                         // or media failure cancels both futures before close.
@@ -180,6 +185,7 @@ pub(super) async fn run(vault: SessionVault, approval: ApprovedShare) -> Result<
                 }
             } => outcome.map(Some),
         };
+        let _ = waiter.close();
         endpoint.close().await;
         result
     });
@@ -309,7 +315,7 @@ pub(super) async fn run(vault: SessionVault, approval: ApprovedShare) -> Result<
                 display.verify()?;
                 indicator.update();
                 if stop_state.stopped_for(&indicator,guided,&route,precise_pacing) || task.is_finished() || request.reply.is_closed() {break;}
-                encoder = Some(codec::Encoder::new(selected));
+                encoder = Some(codec::Encoder::new(selected).with_motion_policy(!fixed_quality));
                 quality = (!fixed_quality).then(|| AdaptiveQuality::new(selected));
                 resolution = protocol.is_adaptive().then(|| AdaptiveResolution::new(selected));
                 capture = Some(HostCapture::start(&display, backend, selected)?);

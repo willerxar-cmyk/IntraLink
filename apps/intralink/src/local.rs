@@ -185,6 +185,9 @@ pub fn identity(path: &Path) -> Result<()> {
         profile.device_name().unwrap_or("(unnamed)"),
         profile.public_id()
     );
+    if let Some(origin) = profile.trusted_rendezvous() {
+        println!("Trusted rendezvous: {origin}");
+    }
     Ok(())
 }
 

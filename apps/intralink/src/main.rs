@@ -74,6 +74,7 @@ mod topology_portal_mode;
 mod topology_store;
 #[cfg(all(feature = "vaapi-probe", target_os = "linux"))]
 mod vaapi;
+mod vault_command;
 
 use std::{
     net::{IpAddr, Ipv6Addr, SocketAddr},
@@ -258,6 +259,8 @@ enum Command {
         #[arg(long)]
         name: String,
     },
+    #[command(flatten)]
+    VaultOps(vault_command::VaultCommand),
     /// Create a password-encrypted local identity without overwriting an existing profile.
     Init {
         #[arg(long)]
@@ -507,6 +510,7 @@ fn main() -> Result<()> {
         Command::Setup { role, name } => local::setup(&path, role.map(Into::into), name.as_deref()),
         Command::SetRole { role } => local::set_role(&path, role.into()),
         Command::RenameDevice { name } => local::rename_device(&path, &name),
+        Command::VaultOps(command) => command.run(&path),
         Command::Init { role } => local::initialize(&path, role.into()),
         Command::Identity => local::identity(&path),
         Command::ConnectionCard { address, gui } => pair_card::show(&path, address, gui),

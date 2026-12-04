@@ -22,6 +22,7 @@ pub(crate) mod control;
 #[cfg(all(target_os = "linux", feature = "input-x11-preview"))]
 pub(crate) mod control_x11;
 mod decoder;
+mod decoder_surface;
 mod host_calibration;
 mod jpeg;
 mod jpeg_benchmark;
@@ -38,6 +39,7 @@ mod decoder_process;
 mod guided_control;
 mod guided_host;
 mod guided_links;
+mod guided_rendezvous;
 #[cfg(all(target_os = "windows", feature = "nvenc-preview"))]
 pub mod h264_check;
 mod host_capture;
@@ -69,6 +71,7 @@ mod receive_limits;
 mod resize;
 mod screen_review;
 mod session_notice;
+mod session_pacer;
 pub use receive_limits::ReceiveProfileArgs;
 mod source_status;
 #[cfg(any(test, all(target_os = "windows", feature = "wgc-preview")))]
@@ -98,7 +101,7 @@ use intralink_transport::{
     bind_controller,
     desktop::{
         Capture, CaptureRequest, Stats, VideoFrame, ViewMode, bind_view_with_protocol,
-        serve_view_pipelined, serve_view_with_protocol, view_with_observations,
+        serve_view_pipelined, serve_view_with_protocol_and_waiter, view_with_observations,
     },
 };
 use intralink_vault::{Direction, SessionKind, SessionVault};

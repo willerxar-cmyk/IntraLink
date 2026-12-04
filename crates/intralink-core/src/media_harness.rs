@@ -18,6 +18,7 @@ pub mod journal;
 pub mod network;
 pub mod overview;
 pub mod pacing;
+pub mod portable_motion;
 pub mod presentation;
 pub mod profile_limits;
 pub mod quality;

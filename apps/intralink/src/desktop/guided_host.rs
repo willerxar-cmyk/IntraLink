@@ -29,7 +29,7 @@ use std::{
 };
 use zeroize::Zeroizing;
 
-const DURATION: u64 = 300;
+const DURATION: u64 = 3600;
 const HEIGHT: u16 = 1080;
 const FPS: u32 = 60;
 const QUALITY: u8 = 75;
@@ -281,15 +281,15 @@ fn select_backend() -> Result<CaptureBackend> {
             "CHOOSE SCREEN CAPTURE",
             "SELECT A BACKEND / NO AUTOMATIC FALLBACK",
             &[
+                "WINDOWS GPU SCALING / RECOMMENDED",
                 "WINDOWS GRAPHICS CAPTURE",
-                "PORTABLE SNAPSHOT",
-                "WINDOWS GPU SCALING",
+                "PORTABLE SNAPSHOT / COMPATIBILITY",
             ],
         )?;
         Ok(match selected {
-            0 => CaptureBackend::Wgc,
-            1 => CaptureBackend::Snapshot,
-            _ => CaptureBackend::WgcGpu,
+            0 => CaptureBackend::WgcGpu,
+            1 => CaptureBackend::Wgc,
+            _ => CaptureBackend::Snapshot,
         })
     }
     #[cfg(not(all(target_os = "windows", feature = "wgc-preview")))]
@@ -298,8 +298,30 @@ fn select_backend() -> Result<CaptureBackend> {
     }
 }
 
+fn select_duration() -> Result<u64> {
+    let selected = pairing_form::choose(
+        "SESSION DURATION CEILING",
+        "STOP ANYTIME WITH ESC OR THE RED INDICATOR",
+        &[
+            "60 MINUTES / STANDARD SESSION",
+            "15 MINUTES / SHORT SESSION",
+            "5 MINUTES / QUICK CHECK",
+        ],
+    )?;
+    Ok(match selected {
+        0 => DURATION,
+        1 => 900,
+        _ => 300,
+    })
+}
+
+#[cfg(test)]
 fn profile_config() -> Result<VideoConfig> {
-    Ok(VideoConfig::new(HEIGHT, FPS, QUALITY, DURATION)
+    profile_config_for(DURATION)
+}
+
+fn profile_config_for(seconds: u64) -> Result<VideoConfig> {
+    Ok(VideoConfig::new(HEIGHT, FPS, QUALITY, seconds)
         .context("Invalid guided screen profile")?
         .with_mode(CodecMode::Compact))
 }
@@ -414,7 +436,7 @@ pub(super) async fn run(
     } else {
         (Some(choose_local_route(cb)?), select_display()?, None)
     };
-    let config = profile_config()?;
+    let config = profile_config_for(select_duration()?)?;
     let backend = if native.is_some() {
         // The guarded initial native path is explicitly WGC, never snapshot
         // or automatic fallback when Windows capture cannot start.
@@ -637,8 +659,10 @@ mod tests {
                 cfg.quality(),
                 cfg.mode()
             ),
-            (1080, 60, 300, 75, CodecMode::Compact)
+            (1080, 60, 3600, 75, CodecMode::Compact)
         );
+        assert_eq!(profile_config_for(900)?.seconds(), 900);
+        assert_eq!(profile_config_for(300)?.seconds(), 300);
         Ok(())
     }
 }

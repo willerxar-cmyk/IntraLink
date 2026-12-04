@@ -21,7 +21,7 @@ pub mod pacing;
 pub mod pair_card;
 pub mod physical_edge;
 pub mod portable_capture;
-mod portable_motion;
+pub mod portable_motion;
 pub mod presentation;
 pub mod profile_limits;
 pub mod quality;

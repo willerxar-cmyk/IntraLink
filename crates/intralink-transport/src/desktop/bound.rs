@@ -238,12 +238,32 @@ pub async fn serve_bound_connection(
     source: mpsc::Sender<CaptureRequest>,
     binding: DisplayBinding,
 ) -> Result<Stats> {
+    serve_bound_connection_with_waiter(
+        connection,
+        approved,
+        config,
+        source,
+        binding,
+        &mut TokioWait,
+    )
+    .await
+}
+
+/// Routed bound v13 screen lane with an explicit local pacing policy.
+pub async fn serve_bound_connection_with_waiter<W: PacerWait>(
+    connection: crate::online::RoutedConnection,
+    approved: EndpointId,
+    config: VideoConfig,
+    source: mpsc::Sender<CaptureRequest>,
+    binding: DisplayBinding,
+    waiter: &mut W,
+) -> Result<Stats> {
     Box::pin(serve_media_connection(
         connection.into_parts(),
         approved,
         SessionProfile::Desktop(config, ViewProtocol::Bounded),
         source,
-        &mut TokioWait,
+        waiter,
         false,
         Some(BoundSession {
             binding,
