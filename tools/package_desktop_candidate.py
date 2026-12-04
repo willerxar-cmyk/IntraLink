@@ -9,6 +9,8 @@ import tarfile
 import tomllib
 import zipfile
 
+from sign_windows_binary import has_authenticode
+
 TARGETS = {
     "windows": "x86_64-pc-windows-msvc",
     "linux": "x86_64-unknown-linux-gnu",
