@@ -136,9 +136,29 @@ pub(super) fn encode(rgb: &[u8], out: &mut Vec<u8>, budget: usize) -> Option<u8>
     Some(mode)
 }
 
-fn index_at(packed: &[u8], width: usize, pixel: usize) -> usize {
-    let shift = 8 - width * (pixel % (8 / width) + 1);
-    usize::from((packed[pixel / (8 / width)] >> shift) & ((1u8 << width) - 1))
+// The unused low bits are validated separately. Thus every packed index,
+// including zero padding, can be checked in complete bytes. Full palettes
+// cannot contain out-of-range indices at all.
+fn valid_indices(packed: &[u8], count: usize) -> bool {
+    match count {
+        2 | 4 | 16 => true,
+        3 => packed.iter().all(|byte| byte & (byte >> 1) & 0x55 == 0),
+        5..=15 => packed
+            .iter()
+            .all(|&byte| usize::from(byte >> 4) < count && usize::from(byte & 15) < count),
+        _ => false,
+    }
+}
+
+fn unpack<const WIDTH: usize>(packed: &[u8], colors: &[u32; MAX_COLORS], pixels: &mut [u32]) {
+    // Fixed widths let the compiler avoid variable division/modulo per pixel.
+    // chunks_mut also covers the validated partial last byte.
+    for (&byte, group) in packed.iter().zip(pixels.chunks_mut(8 / WIDTH)) {
+        for (index, target) in group.iter_mut().enumerate() {
+            let shift = 8 - WIDTH * (index + 1);
+            *target = colors[usize::from((byte >> shift) & ((1 << WIDTH) - 1))];
+        }
+    }
 }
 
 /// Validate a prefix without allocating; returns its exact consumed length.
@@ -157,7 +177,7 @@ pub(super) fn validate(mode: u8, data: &[u8], pixels: usize) -> Option<usize> {
             let offset = 1 + count * 3;
             let len = offset + (pixels * width).div_ceil(8);
             let packed = data.get(offset..len)?;
-            if (0..pixels).any(|i| index_at(packed, width, i) >= count) {
+            if !valid_indices(packed, count) {
                 return None;
             }
             let unused = (8 - (pixels * width) % 8) % 8;
@@ -202,8 +222,11 @@ pub(super) fn decode(mode: u8, data: &[u8], pixels: &mut [u32]) {
             {
                 *target = rgb32(rgb);
             }
-            for (i, target) in pixels.iter_mut().enumerate() {
-                *target = colors[index_at(packed, width, i)];
+            match width {
+                1 => unpack::<1>(packed, &colors, pixels),
+                2 => unpack::<2>(packed, &colors, pixels),
+                4 => unpack::<4>(packed, &colors, pixels),
+                _ => unreachable!("validated palette width"),
             }
         }
         RUNS => {
@@ -231,6 +254,45 @@ mod tests {
         assert_eq!(validate(PALETTE, &data, 3), None);
         data[10] = 0b0011_1000;
         assert_eq!(validate(PALETTE, &data, 3), None);
+    }
+
+    #[test]
+    fn byte_validation_matches_scalar_reference_for_every_palette_and_tail() {
+        for count in 2..=MAX_COLORS {
+            let width = bits(count);
+            let per_byte = 8 / width;
+            for tail in 1..=per_byte {
+                for byte in 0..=u8::MAX {
+                    let n = count.div_ceil(per_byte) * per_byte + tail;
+                    let unused = (8 - (n * width) % 8) % 8;
+                    let expected_padding = unused == 0 || byte & ((1 << unused) - 1) == 0;
+                    let valid = (0..tail).all(|i| {
+                        usize::from((byte >> (8 - width * (i + 1))) & ((1 << width) - 1)) < count
+                    }) && expected_padding;
+                    let mut data = vec![count as u8];
+                    for i in 0..count {
+                        data.extend_from_slice(&[i as u8, (i * 7) as u8, 19]);
+                    }
+                    data.resize(data.len() + (n * width).div_ceil(8), 0);
+                    *data.last_mut().unwrap() = byte;
+                    assert_eq!(
+                        validate(PALETTE, &data, n),
+                        valid.then_some(data.len()),
+                        "count={count} tail={tail} byte={byte}"
+                    );
+                    if valid {
+                        let mut output = vec![0; n];
+                        decode(PALETTE, &data, &mut output);
+                        assert!(output[..n - tail].iter().all(|&p| p == 19));
+                        for (i, pixel) in output[n - tail..].iter().enumerate() {
+                            let index =
+                                u32::from((byte >> (8 - width * (i + 1))) & ((1 << width) - 1));
+                            assert_eq!(*pixel, (index << 16) | ((index * 7) << 8) | 19);
+                        }
+                    }
+                }
+            }
+        }
     }
 
     #[test]
