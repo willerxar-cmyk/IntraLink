@@ -1,6 +1,6 @@
 # Build and validation reference
 
-Use the Rust toolchain declared by the repository and the checked-in Cargo.lock. Keep build outputs isolated from other projects. Platform prerequisites and supported capabilities are documented in [DESKTOP.md](DESKTOP.md), [HARDWARE.md](HARDWARE.md), [PLATFORMS.md](PLATFORMS.md) and [ANDROID.md](ANDROID.md).
+The CI workflows pin Rust 1.96.0. Use the same toolchain for comparable results and retain the checked-in Cargo.lock. Keep build outputs isolated from other projects: if CARGO_TARGET_DIR is set globally, choose an IntraLink-specific build directory for the local process. A shared Cargo build directory can serialize unrelated builds. Platform prerequisites and supported capabilities are documented in [DESKTOP.md](DESKTOP.md), [HARDWARE.md](HARDWARE.md), [PLATFORMS.md](PLATFORMS.md) and [ANDROID.md](ANDROID.md).
 
 ## Portable core checks
 

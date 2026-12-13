@@ -1,5 +1,7 @@
 # Validation — v0.10.0
 
+> Historical validation snapshot for v0.10.0. The limitations below describe that revision, not the current checkout. For current build instructions and recorded application evidence, see [BUILD-VALIDATION.md](BUILD-VALIDATION.md) and [APP-VALIDATION.md](APP-VALIDATION.md).
+
 Authoring environment: no `cargo`, `rustc`, `rustfmt` or dependency cache discovered. The Rust distribution hostname could not be resolved. No Rust compilation, formatting, Clippy, Rust test execution, native permission test, QR scan, DNS update or live network probe was possible. No Cargo.lock or binary is supplied. The first build may require corrections; static file and package inspection is not a compiler, integration test or security audit.
 
 ## Test source included
