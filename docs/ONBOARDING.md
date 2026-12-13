@@ -46,9 +46,10 @@ methods. The home can remain unlocked between actions; verify the lock state and
 
 ## Guided desktop home (2026-11-29)
 
-The same graphical launcher now opens Your Devices after local setup or
-unlock. It displays saved inbound/outbound counts, not online presence.
-Pair a Device is always available; BASE/HYBRID additionally see only
+After local setup or unlock, the dashboard shows the device ID prefix and
+saved link counts. These counts do not indicate which devices are online.
+A new profile displays its role-specific pairing actions rather than an
+automatic discovery result. BASE/HYBRID additionally see only
 the screen route actions supported by their saved outbound grants.
 For the guided LAN action, select private numeric IPv4 CLIENT routes.
 For internet/direct P2P, type or explicitly paste the owner-trusted HTTPS
