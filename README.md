@@ -6,7 +6,7 @@ IntraLink is an independent Rust remote-access project designed for a single con
 
 [Download desktop release](https://github.com/willerxar-cmyk/IntraLink/releases) · [Quick start](#quick-start) · [Security](docs/SECURITY.md)
 
-> **IntraLink 0.22.0 (Windows x64, Linux x86_64 X11, and Android 12L+ preview).** End-to-end authenticated QUIC (`iroh 1.5.0`) with `#![forbid(unsafe_code)]` across core/transport/vault/application crates, Argon2id + ChaCha20Poly1305 (`ILVAULT2`) local identity encryption, encrypted vault backup/restore, saved HTTPS Rendezvous bootstrap, 60 FPS high-resolution WGC pacing, adaptive `MotionPolicy` (~24 Mbps soft target with automatic lossless `Compact` base recovery), and Authenticode-ready candidate verification (`--require-signed`). Screen and input permissions remain strictly independent and session-scoped.
+> **IntraLink 0.22.0 (Windows x64, Linux x86_64 X11, and Android 12L+ preview).** End-to-end authenticated QUIC (`iroh 1.5.0`) with `#![forbid(unsafe_code)]` across core/transport/vault/application crates, Argon2id + ChaCha20Poly1305 (`ILVAULT2`) local identity encryption, encrypted vault backup/restore, saved HTTPS Rendezvous bootstrap, 60 FPS high-resolution WGC pacing, adaptive `MotionPolicy` (~24 Mbps soft target with automatic lossless `Compact` base recovery), and an optional embedded Authenticode certificate-entry check (`--require-signed`). Screen and input permissions remain strictly independent and session-scoped.
 
 ## What works today
 
@@ -20,7 +20,7 @@ IntraLink is an independent Rust remote-access project designed for a single con
 | Adaptive resolution/quality and explicit bounded profile negotiation | Implemented in supported matching wire profiles |
 | Input-only mouse, keyboard, wheel, up to eight hosts | Experimental Windows preview; focused pad, explicit F-key or spatial zone switching, physical acceptance open |
 | Seamless physical desktop edge switching and simultaneous Hybrid control | In development; not a global hook or unattended control |
-| macOS, Wayland, Android, iOS host/controller adapters | Not distributed in this release |
+| macOS, Wayland and iOS host/controller adapters; Android system-wide input | Not qualified or distributed as supported capabilities in this release |
 
 The Windows portable build uses optional WGC/D3D11 capture and scaling; the software codec does not require CUDA, NVENC or a dedicated NVIDIA card. The scalar CPU codec path remains separately tested. No background service, unattended control, arbitrary shell or automatic firewall changes.
 
@@ -29,15 +29,15 @@ The Windows portable build uses optional WGC/D3D11 capture and scaling; the soft
 - **BASE - Control other devices:** use the central computer with your keyboard and mouse. The current CLI calls this role `controller`.
 - **CLIENT - Receive control:** use the device that shares its screen or receives approved input. The current CLI calls this role `host`.
 
-Preview.4 adds a graphical first-run BASE/CLIENT selector, named encrypted identities, and authenticated role changes (see [ONBOARDING.md](docs/ONBOARDING.md)). The desktop selector hands off name/passphrase entry to the local terminal; this is not yet a complete GUI dashboard. Screen and input permissions remain independent.
+The v0.22.0 desktop launcher opens the guided local first-run BASE/CLIENT selector or the unlock screen for an existing profile (see [ONBOARDING.md](docs/ONBOARDING.md)). First-run role selection does not require an active display to be shared and does not authorize screen capture or input. Screen and input permissions remain independent. Native interactive selection and accessibility still require physical validation.
 
-| Platform | Available distribution |
+| Platform | Release and qualification status |
 |---|---|
-| Windows x64 | Preview 4 portable ZIP; local native diagnostics passed, physical KVM pending |
-| Linux x86_64 | Preview 4 TAR.GZ; native Ubuntu 24.04 CI build/tests passed; optional X11 input host and BASE source under qualification |
-| Android | Preview.15 candidate; signed pairing and local QR image import, dedicated emulator acceptance; physical Preview.15 and signing pending |
+| Windows x64 | v0.22.0 executable and portable ZIP are published; physical KVM qualification remains separate from build and package checks. |
+| Linux x86_64 | v0.22.0 portable and opt-in X11-input TAR.GZ packages are published; native physical qualification remains open. |
+| Android | Source candidate 0.22.0-preview.25 (version code 220025); an Android APK and candidate ZIP are published for v0.22.0. Screen preview requires Android 12L+. Production signing and physical qualification of this exact build remain unconfirmed. |
 
-Android source and candidate build/validation instructions: [ANDROID.md](docs/ANDROID.md). Preview.6 CI passed local identity, manual pairing, foreground authenticated diagnostics and local consented AVC encoder build/package gates. The shared Rust [AVC packetizer](docs/AVC-PACKETIZER.md) passed host and authenticated diagnostic loopback tests. Preview.7 adds direct-buffer Rust NAL observation, with actual local encoder output tested on a dedicated emulator. Preview.8 adds output SPS/CSD and PTS observations; the [bounded AVC producer and local exact-mode policy](docs/AVC-PRODUCER.md) passed diagnostic tests, and preview.9 tested local sync-frame observation and a native software decoder. [Physical Windows/Android LAN acceptance](docs/ANDROID-LAN-ACCEPTANCE.md) validates generated Compact frames and diagnostic probes on the actual network; [Preview.10 experimental read-only screen sharing](docs/ANDROID-SCREEN-PREVIEW.md) is implemented with independent foreground consent; owner-approved physical MediaProjection and graphical Windows preview passed; extended performance, lifecycle and distribution qualification remain pending. [Portable motion preview.12](docs/PORTABLE-MOTION.md) adds payload-aware JPEG policy, exact Compact recovery and reusable desktop JPEG output, with generated physical comparisons and native AVC admission diagnostics. [Preview.13 connection cards and KVM experience](docs/KVM-EXPERIENCE.md) introduce simplified public-field exchange, a foreground Android app-only input canvas with a visible cursor, and rearrangeable Windows spatial input zones with a short edge portal. Current source adds named device cards, a saved Windows spatial arrangement and portal preference, and an Android card-first dashboard. System-wide Android input, native desktop edge crossing and simultaneous screen/input remain open.
+Android source and candidate build/validation instructions: [ANDROID.md](docs/ANDROID.md). Preview.6 CI passed local identity, manual pairing, foreground authenticated diagnostics and local consented AVC encoder build/package gates. The shared Rust [AVC packetizer](docs/AVC-PACKETIZER.md) passed host and authenticated diagnostic loopback tests. Preview.7 adds direct-buffer Rust NAL observation, with actual local encoder output tested on a dedicated emulator. Preview.8 adds output SPS/CSD and PTS observations; the [bounded AVC producer and local exact-mode policy](docs/AVC-PRODUCER.md) passed diagnostic tests, and preview.9 tested local sync-frame observation and a native software decoder. [Physical Windows/Android LAN acceptance](docs/ANDROID-LAN-ACCEPTANCE.md) validates generated Compact frames and diagnostic probes on the actual network; [Preview.10 experimental read-only screen sharing](docs/ANDROID-SCREEN-PREVIEW.md) is implemented with independent foreground consent; owner-approved physical MediaProjection and graphical Windows preview passed; extended performance, lifecycle and distribution qualification remain pending. [Portable motion preview.12](docs/PORTABLE-MOTION.md) adds payload-aware JPEG policy, exact Compact recovery and reusable desktop JPEG output, with generated physical comparisons and native AVC admission diagnostics. [Preview.13 connection cards and KVM experience](docs/KVM-EXPERIENCE.md) introduce simplified public-field exchange, a foreground Android app-only input canvas with a visible cursor, and rearrangeable Windows spatial input zones with a short edge portal. Current source adds named device cards, a saved Windows spatial arrangement and portal preference, and an Android card-first dashboard. System-wide Android input and physical desktop-edge qualification remain open. The experimental Android app-canvas and read-only screen modes are described separately below.
 
 ## Native combined app screen and canvas (current source)
 
@@ -134,8 +134,8 @@ The public Linux preview.4 does not include input KVM. Later opt-in X11 receivin
 
 ## Install
 
-1. Open [Releases](https://github.com/willerxar-cmyk/IntraLink/releases) and select the current Windows or Linux x64 **pre-release**. The Windows instructions below use PowerShell.
-2. Download the portable ZIP, verify its SHA-256 against the release manifest, and extract it to a user-owned directory. No installer or administrator rights required. The executable is not yet code-signed; verify provenance before execution.
+1. Open [Releases](https://github.com/willerxar-cmyk/IntraLink/releases) and select the intended Windows or Linux x64 release. The v0.22.0 packaging is published as a regular GitHub release; its experimental capabilities and physical qualification limits still apply. The Windows instructions below use PowerShell.
+2. On Windows, download the portable ZIP; on Linux, use the TAR.GZ for the intended variant. Verify SHA-256 against the release manifest and extract to a user-owned directory. No installer or administrator rights required. Verify the archive hash, executable provenance and expected publisher signature before execution. An embedded certificate entry alone does not establish a valid publisher signature.
 3. Open PowerShell in that directory and run:
 
 ```powershell
@@ -324,15 +324,12 @@ numeric IPv4 routes only; native P2P requires an explicitly owner-trusted
 HTTPS origin. Each CLIENT must separately approve screen sharing.
 The existing read-only workspace opens its per-device overview first.
 Close the window or press Escape to stop the guided workspace; return
-to the home and unlock again for another action. Input/KVM and desktop
-CLIENT sharing still use their existing separately authorized flows.
+to the home and check its actual lock state before another action. Screen and input remain separately authorized.
 
 On a paired desktop CLIENT, the same launcher now offers Share My Screen /
 Local Wi-Fi or LAN. Choose the intended BASE, an active local private IPv4
 address (use the address/port saved on BASE), the display and the supported
 capture backend. Review the full peer identity, display geometry and
-scope. The one read-only v12 sharing session has a 300-second ceiling
-and an owner-visible Stop indicator; BASE still chooses and starts its
+scope. Review the displayed session-duration limit and owner-visible Stop indicator; BASE still chooses and starts its
 own read-only viewing session. No terminal password entry or command is
-required for the guided LAN flow. Internet CLIENT sharing and combined
-input/KVM still use separate existing commands.
+required for the guided LAN flow. Other modes require their own local review and explicit consent.

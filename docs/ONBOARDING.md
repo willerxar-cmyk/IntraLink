@@ -2,7 +2,7 @@
 
 A BASE controls other devices (internal Controller role). A CLIENT receives explicitly approved access (internal Host role). Existing advanced Hybrid profiles remain supported by CLI. Role selection is not permission to connect or capture.
 
-In the next Windows/Linux desktop candidate, run the executable with no arguments from an interactive terminal and no existing default vault, or run the setup command. The graphical chooser has two cards, keyboard shortcuts 1/2 and Escape cancellation. It only reads input within the focused local window. After selecting, the local terminal requests a device name and a non-echoed passphrase twice, then explicit APPROVE. CLI-only builds provide the same two choices in the terminal. No automatic device grant, discovery, capture, or listener starts. A noninteractive invocation cannot create an identity. Existing profiles are never overwritten by setup.
+The legacy standalone chooser is distinct from the guided wizard. In v0.22.0 desktop-preview builds, the launcher and no-argument invocation open the guided wizard for a new profile or the unlock screen for an existing profile. Plain setup requires an interactive terminal and a new profile. The legacy chooser has two cards, keyboard shortcuts 1/2 and Escape cancellation. It only reads input within the focused local window. After selecting, the local terminal requests a device name and a non-echoed passphrase twice, then explicit APPROVE. CLI-only builds provide the same two choices in the terminal. No automatic device grant, discovery, capture, or listener starts. A noninteractive invocation cannot create an identity. Existing profiles are never overwritten by setup.
 
 Commands (Windows uses intralink.exe):
 
@@ -12,7 +12,7 @@ Commands (Windows uses intralink.exe):
     intralink set-role --role client
     intralink rename-device --name Studio
 
-The role aliases base/client also work with init and set-role. Advanced CLI roles are controller, host and hybrid. The current graphical chooser is a first-run role selector, not a complete GUI dashboard. The name and passphrase stage remains terminal-based on desktop. Pair and start each capability using the existing explicitly approved commands.
+The role aliases base/client also work with init and set-role. Advanced CLI roles are controller, host and hybrid. The legacy standalone chooser uses terminal-based name and passphrase entry after role selection. The guided wizard has its own local forms and persistent home. Role selection alone is not consent for any remote session. Pair and start each capability using the existing explicitly approved commands.
 
 ## Authenticated role migration
 
@@ -31,13 +31,10 @@ pairing-wizard command, also invoked by the extracted candidate's
 Start-IntraLink.cmd or start-intralink.sh launcher. The existing
 terminal setup and CLI remain unchanged. First run selects BASE/CLIENT,
 local name, masked passphrase and confirmation, then an explicit
-creation action. Existing vaults are opened only after local password
-entry. No password paste, global input hook, remote listener, discovery
-or unattended grant. GUI device names use the supported ASCII subset;
+creation action. The guided role menu is distinct from the standalone setup chooser: it does not advertise the same keyboard shortcuts. A role is selected locally; an active shareable monitor is checked later, not during role selection. The absence of an active display does not grant permission to capture another source. Existing vaults are opened only after local password
+entry. Local identity creation or unlock does not start a global input hook, remote listener, discovery or unattended grant. GUI device names use the supported ASCII subset;
 the original CLI remains available for other supported names or input
-methods. One action per unlock; credentials and decrypted profile are
-dropped before QR display. A local form has a five-minute deadline,
-and losing focus clears a password field.
+methods. The home can remain unlocked between actions; verify the lock state and do not assume that returning to it or hiding it locks the profile. Keep the local identity protected.
 
 ## Guided desktop home (2026-11-29)
 
@@ -52,8 +49,7 @@ Select up to eight paired CLIENTs and complete the separate review
 before registration. The existing receiver workspace opens with its
 waiting/live/stopped overview, not an assumed connection. Each CLIENT
 still approves sharing separately. Close/Escape ends the guided
-workspace, then choose Return to Home and unlock again. CLIENT sharing
-and KVM startup are not yet integrated into this home.
+workspace; on return to the home, verify the local identity lock state. Every screen or input capability requires its own approval.
 
 ## Guided desktop CLIENT LAN sharing
 
@@ -72,9 +68,7 @@ session. The full Windows build shows waiting/sharing and a local
 click/Escape/close stop indicator, with existing native visibility
 checking. The read-only portable builds retain window-open/stop checks;
 minimized-window and physical lock/suspend behavior still need
-platform-specific qualification. Return to the locked home afterward.
-Native internet CLIENT share and physical input/KVM are not integrated
-into this guided home yet.
+platform-specific qualification. After stopping, confirm the home and local identity lock state. Other capabilities must be independently reviewed and approved.
 
 ## Grouped home and saved-device administration
 

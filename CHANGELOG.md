@@ -13,7 +13,7 @@
   - Retain a bounded 300-second in-memory passphrase lease across wizard actions (while releasing OS vault file locks before QR display or session start) with an explicit `LOCK VAULT & EXIT` control, validated passphrase clipboard paste (`Ctrl+V` / `PASTE PASSPHRASE`), Latin UTF-8 glyph folding in bitmap labels, 1-click saved HTTPS Rendezvous reuse, GPU-scaled WGC backend priority, and a 60-minute (`3600`s) guided session ceiling selector.
 - **CI/CD Modernization, Authenticode Code Signing & Public Beta Rendezvous**:
   - Upgrade GitHub Actions workflows to Node 24 (`FORCE_JAVASCRIPT_ACTIONS_TO_NODE24`) and `ubuntu-24.04` runners across format, workspace and desktop preview jobs.
-  - Add `tools/sign_windows_binary.py` (`signtool.exe` SHA-256 + RFC3161 timestamping), Authenticode signature recording and `--require-signed` enforcement in `package_desktop_candidate.py` / `verify_desktop_candidate.py`, and `--public-beta` rate-limited `iroh-relay 1.5.0` configuration generation in `tools/native_peer_deploy.py`.
+  - Add `tools/sign_windows_binary.py` (`signtool.exe` SHA-256 + RFC3161 timestamping), embedded Authenticode certificate-entry recording in `package_desktop_candidate.py` and optional certificate-entry enforcement in `verify_desktop_candidate.py` (not publisher trust or cryptographic signature validation), and `--public-beta` rate-limited `iroh-relay 1.5.0` configuration generation in `tools/native_peer_deploy.py`.
 
 ## Unreleased - Explicit adaptive v14 local credit admission
 

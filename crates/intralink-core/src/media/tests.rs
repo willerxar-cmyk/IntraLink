@@ -127,12 +127,13 @@ fn fixture(config: VideoConfig, mut pattern: impl FnMut(usize) -> [u8; 3]) -> (V
 }
 
 fn assert_pixels(after: &[u8], pixels: &[u32]) {
-    assert!(
-        pixels
-            .iter()
-            .zip(after.chunks_exact(3))
-            .all(|(pixel, color)| *pixel == rgb32(color))
-    );
+    assert_eq!(after.len(), pixels.len() * 3);
+    for (pixel, color) in pixels.iter().zip(after.chunks_exact(3)) {
+        assert_eq!(
+            *pixel,
+            u32::from_be_bytes([0, color[0], color[1], color[2]])
+        );
+    }
 }
 
 #[test]

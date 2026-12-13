@@ -1,6 +1,6 @@
 # Threat model and security gates
 
-Only operate on devices you own or administer with authorization. A user must be able to see, revoke and terminate access. Do not conceal an agent, evade OS consent, circumvent security controls or impersonate a different application.
+Only operate on devices you own or administer with authorization. A user must be able to see, revoke and terminate access. Hiding the home window in the tray does not confirm vault lock or session termination. Use the explicit local Stop controls for every active capability and confirm the stopped state before leaving or revoking a saved grant. Revoking a saved grant affects future sessions. Do not conceal an agent, evade OS consent, circumvent security controls or impersonate a different application.
 
 ## Threats and controls
 
