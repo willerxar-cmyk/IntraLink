@@ -2,6 +2,14 @@
 
 A BASE controls other devices (internal Controller role). A CLIENT receives explicitly approved access (internal Host role). Existing advanced Hybrid profiles remain supported by CLI. Role selection is not permission to connect or capture.
 
+## Understand the three local states
+
+- **Role:** describes what the device can request or review. Choosing either role grants no remote access.
+- **Saved permission:** identifies an approved peer and the permitted scope. It is not evidence that a session is active.
+- **Active session:** displays the locally approved capabilities currently in use. The recipient must be able to identify the active access and stop every capability locally. Closing or hiding the home dashboard is not proof of termination.
+
+A device on the same network is not automatically authorized. A local identity password protects encrypted device credentials; it is separate from permission to share screen or input. Do not share passwords or invitation codes in logs or support messages.
+
 The legacy standalone chooser is distinct from the guided wizard. In v0.22.0 desktop-preview builds, the launcher and no-argument invocation open the guided wizard for a new profile or the unlock screen for an existing profile. Plain setup requires an interactive terminal and a new profile. The legacy chooser has two cards, keyboard shortcuts 1/2 and Escape cancellation. It only reads input within the focused local window. After selecting, the local terminal requests a device name and a non-echoed passphrase twice, then explicit APPROVE. CLI-only builds provide the same two choices in the terminal. No automatic device grant, discovery, capture, or listener starts. A noninteractive invocation cannot create an identity. Existing profiles are never overwritten by setup.
 
 Commands (Windows uses intralink.exe):

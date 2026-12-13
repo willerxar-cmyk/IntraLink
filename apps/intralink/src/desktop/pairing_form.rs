@@ -663,6 +663,7 @@ pub(super) fn choose(title: &str, detail: &str, actions: &[&str]) -> Result<usiz
         Some(Instant::now() + std::time::Duration::from_secs(300)),
         "BACK",
         true,
+        1,
     )
 }
 
@@ -672,11 +673,27 @@ pub(super) fn choose_root(
     actions: &[&str],
     exit_label: &str,
 ) -> Result<usize> {
-    choose_until_opts(title, detail, actions, None, exit_label, false)
+    choose_until_opts(title, detail, actions, None, exit_label, false, 1)
+}
+
+pub(super) fn choose_device_role(exit_label: &str) -> Result<usize> {
+    choose_until_opts(
+        "CHOOSE THIS DEVICE ROLE",
+        "ROLE ONLY / NO REMOTE ACCESS APPROVED",
+        &["BASE / REQUEST ACCESS", "CLIENT / REVIEW REQUESTS"],
+        None,
+        exit_label,
+        false,
+        2,
+    )
 }
 
 fn choose_until(title: &str, detail: &str, actions: &[&str], deadline: Instant) -> Result<usize> {
-    choose_until_opts(title, detail, actions, Some(deadline), "BACK", true)
+    choose_until_opts(title, detail, actions, Some(deadline), "BACK", true, 1)
+}
+
+fn choice_color(index: usize, primary_count: usize) -> u32 {
+    if index < primary_count { PRIMARY } else { CARD }
 }
 
 fn choose_until_opts(
@@ -686,6 +703,7 @@ fn choose_until_opts(
     deadline: Option<Instant>,
     back_label: &str,
     allow_escape: bool,
+    primary_count: usize,
 ) -> Result<usize> {
     ensure!(
         (1..=5).contains(&actions.len()),
@@ -712,12 +730,7 @@ fn choose_until_opts(
         MUTED,
     );
     for (i, action) in actions.iter().enumerate() {
-        button(
-            &mut canvas,
-            rect(i),
-            action,
-            if i == 0 { PRIMARY } else { CARD },
-        );
+        button(&mut canvas, rect(i), action, choice_color(i, primary_count));
     }
     button(&mut canvas, BACK, back_label, CARD);
     present(&mut window, &canvas)?;
@@ -883,6 +896,14 @@ mod tests {
             assert!(!Kind::Rendezvous.valid(invalid), "{invalid}");
         }
         assert!(!Kind::Rendezvous.valid(&format!("https://{}.example", "a".repeat(512))));
+    }
+
+    #[test]
+    fn role_choices_have_equal_visual_weight() {
+        assert_eq!(choice_color(0, 2), PRIMARY);
+        assert_eq!(choice_color(1, 2), PRIMARY);
+        assert_eq!(choice_color(0, 1), PRIMARY);
+        assert_eq!(choice_color(1, 1), CARD);
     }
 
     #[test]

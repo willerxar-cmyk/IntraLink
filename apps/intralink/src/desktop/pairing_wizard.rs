@@ -89,12 +89,7 @@ fn setup(
     loop {
         step = match step {
             SetupStep::Role => {
-                let selected = pairing_form::choose_root(
-                    "CHOOSE THIS DEVICE ROLE",
-                    "BASE CONTROLS OTHER DEVICES / CLIENT RECEIVES SESSIONS",
-                    &["BASE / CONTROL OTHER DEVICES", "CLIENT / RECEIVE CONTROL"],
-                    root_close_label(),
-                )?;
+                let selected = pairing_form::choose_device_role(root_close_label())?;
                 let role = if selected == 0 {
                     Role::Controller
                 } else {
@@ -103,7 +98,7 @@ fn setup(
                 SetupStep::Name(role)
             }
             SetupStep::Name(role) => match pairing_form::entry(
-                "NAME THIS DEVICE",
+                &format!("{} / NAME THIS DEVICE", role_name(role)),
                 "CHOOSE A SHORT NAME YOU WILL RECOGNIZE",
                 Kind::DeviceName,
                 cb,

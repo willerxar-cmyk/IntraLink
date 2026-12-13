@@ -135,7 +135,7 @@ The public Linux preview.4 does not include input KVM. Later opt-in X11 receivin
 ## Install
 
 1. Open [Releases](https://github.com/willerxar-cmyk/IntraLink/releases) and select the intended Windows or Linux x64 release. The v0.22.0 packaging is published as a regular GitHub release; its experimental capabilities and physical qualification limits still apply. The Windows instructions below use PowerShell.
-2. On Windows, download the portable ZIP; on Linux, use the TAR.GZ for the intended variant. Verify SHA-256 against the release manifest and extract to a user-owned directory. No installer or administrator rights required. Verify the archive hash, executable provenance and expected publisher signature before execution. An embedded certificate entry alone does not establish a valid publisher signature.
+2. On Windows, download the portable ZIP; on Linux, use the TAR.GZ for the intended variant. Verify SHA-256 against the release manifest and extract to a user-owned directory. No installer or administrator rights required. Verify the archive hash, executable provenance and expected publisher signature before execution. An embedded certificate entry alone does not establish a valid publisher signature. The published Windows `.exe` is a stand-alone application, not evidence of an installer. A separately identified installable package is not qualified by the portable package checks.
 3. Open PowerShell in that directory and run:
 
 ```powershell
