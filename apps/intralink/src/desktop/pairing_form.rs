@@ -439,9 +439,9 @@ fn draw_input_box(
         }
         let byte_len = value.len();
         let meter = if byte_len >= 12 {
-            format!("{byte_len} BYTES — READY (PRESS ENTER OR CLICK CONTINUE)")
+            format!("{byte_len} BYTES / READY (PRESS ENTER OR CLICK CONTINUE)")
         } else {
-            format!("{byte_len} / 12 MINIMUM CHARACTERS")
+            format!("{byte_len} / 12 UTF-8 BYTES MINIMUM")
         };
         label(
             canvas,
@@ -644,7 +644,7 @@ pub(super) fn entry_with_back(
             Some(Hit::Next) if kind.valid(&value) => return Ok(value),
             Some(Hit::Next) => {
                 status = if kind.secret() {
-                    "ENTER AT LEAST 12 CHARACTERS"
+                    "ENTER AT LEAST 12 UTF-8 BYTES"
                 } else {
                     "CHECK THE REQUIRED FIELD"
                 };

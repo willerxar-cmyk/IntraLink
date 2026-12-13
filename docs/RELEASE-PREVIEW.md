@@ -1,6 +1,8 @@
-# Public preview release policy
+# Historical preview qualification records
 
-The project publishes development previews as GitHub pre-releases, not stable production packages. The initial Windows x64 package is derived from the qualified staged-readback checkpoint `de420ad` (code `507afc0`). The only changes between that checkpoint and the public packaging commit are documentation and release tooling. No rebuild is required for an unchanged binary input.
+> The records below are historical checkpoints, not the current release policy or evidence for the current `main` revision. The public v0.22.0 tag points to `e19dc188aeb530d1ba549ba4669f10c95dd7959a`; the GitHub release is not marked as a pre-release. This metadata alone does not establish production certification, publisher-signature status, or physical acceptance. See [current build guidance](https://github.com/willerxar-cmyk/IntraLink/blob/main/docs/BUILD-VALIDATION.md) and the [public release](https://github.com/willerxar-cmyk/IntraLink/releases/tag/v0.22.0) for its published artifacts. A matching version string is not proof of an identical build. Historical publication approvals and qualification results below do not authorize a new release.
+
+The initial development previews were published as GitHub pre-releases, not stable production packages. The initial Windows x64 package was derived from the qualified staged-readback checkpoint `de420ad` (code `507afc0`). The only changes between that checkpoint and the public packaging commit are documentation and release tooling. No rebuild is required for an unchanged binary input.
 
 - Binary SHA-256: `989a1fdb2a8181cc5a7784dcad32ad9e2f2902d01e3c8dd729aafd2cfdb83b8f`.
 - Windows x64 build features: `wgc-preview,jpeg-simd,jpeg-parallel,resource-monitor` without default features. No NVIDIA codec dependencies.

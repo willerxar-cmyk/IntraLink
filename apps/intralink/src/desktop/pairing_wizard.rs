@@ -109,7 +109,7 @@ fn setup(
             },
             SetupStep::Passphrase(role, name) => match pairing_form::entry(
                 "CREATE VAULT PASSWORD",
-                "HIDDEN BY DEFAULT — USE SHOW PASSWORD TO CHECK BEFORE CONTINUING",
+                "HIDDEN BY DEFAULT / SHOW PASSWORD MAY SIMPLIFY SOME CHARACTERS",
                 Kind::Password,
                 cb,
             ) {
@@ -127,7 +127,7 @@ fn setup(
                 match pairing_form::choose(
                     "CREATE LOCAL IDENTITY",
                     &summary,
-                    &["CREATE IDENTITY & OPEN DASHBOARD"],
+                    &["CREATE IDENTITY AND OPEN DASHBOARD"],
                 ) {
                     Ok(_) => {
                         let vault = Vault::lock(path)?;
@@ -154,7 +154,7 @@ fn unlock_vault(
             Some((saved, _)) => saved.clone(),
             None => pairing_form::entry_with_back(
                 "UNLOCK LOCAL IDENTITY",
-                "ENTER YOUR VAULT PASSWORD (12+ CHARS / CLICK SHOW PASSWORD TO VIEW)",
+                "ENTER YOUR VAULT PASSWORD (12 OR MORE UTF-8 BYTES)",
                 Kind::Password,
                 cb,
                 root_close_label(),
@@ -187,7 +187,7 @@ fn unlock_vault(
                 drop(vault);
                 pairing_form::choose_root(
                     "COULD NOT UNLOCK VAULT",
-                    "INCORRECT PASSWORD / USE SHOW PASSWORD TO VERIFY CAPS LOCK",
+                    "CHECK YOUR PASSWORD AND LOCAL VAULT / THEN TRY AGAIN",
                     &["TRY AGAIN"],
                     root_close_label(),
                 )?;
@@ -560,7 +560,7 @@ fn choose_home(profile: &Profile, detail: &str) -> Result<HomeSelection> {
     let close_label = if super::app_shell::has_tray() {
         "HIDE TO TRAY"
     } else {
-        "LOCK & EXIT"
+        "LOCK AND EXIT"
     };
     if let Some(entries) = direct_home_entries(profile) {
         let labels = entries.iter().map(|(_, label)| *label).collect::<Vec<_>>();

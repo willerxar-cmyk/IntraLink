@@ -1,4 +1,6 @@
-# IntraLink v0.22.0 — complete Windows application validation
+# Windows and Android validation history
+
+> Each result applies to the revision or package, feature set and environment identified in its entry. Entries without an identified revision describe a historical run. These figures do not establish coverage for the current checkout or release.
 
 The complete source tree was transferred and verified by SHA-256. The shared outbound-only QUIC endpoint is integrated into the workspace, with independent connection cancellation and explicit local approval. The XCap/sysinfo resolution conflict was fixed by updating sysinfo to 0.40.4 and handling its fallible constructor.
 

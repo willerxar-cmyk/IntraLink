@@ -243,7 +243,7 @@ See [desktop options](docs/DESKTOP.md), [workspace](docs/WORKSPACE.md), [signed 
 
 ## Build from source
 
-Use stable Rust, Cargo, rustfmt, Clippy and the native prerequisites documented in [BUILD-VALIDATION.md](docs/BUILD-VALIDATION.md). The checked-in Cargo.lock is authoritative.
+For comparable CI results, use Rust 1.96.0, Cargo, rustfmt, Clippy and the native prerequisites documented in [BUILD-VALIDATION.md](docs/BUILD-VALIDATION.md). The checked-in Cargo.lock is authoritative.
 
 ```powershell
 cargo fmt --all -- --check
@@ -263,7 +263,7 @@ For a Windows/X11 software desktop build, use `desktop-preview` rather than `wgc
 - `intralink-input-win`: isolated, optional Windows input application boundary.
 - `apps/intralink`: foreground CLI and native preview windows.
 
-See [latest validation](docs/APP-VALIDATION.md), [performance](docs/PERFORMANCE.md), [architecture](docs/ARCHITECTURE.md), [changelog](CHANGELOG.md), [security](docs/SECURITY.md), and [build validation](docs/BUILD-VALIDATION.md). Raw measurements are preserved in `benchmarks/`. The fixed 1080p60 setting is a ceiling, not a promise; capture, delivered frames and presentation are different measurements.
+See [historical validation notes](docs/APP-VALIDATION.md), [performance](docs/PERFORMANCE.md), [architecture](docs/ARCHITECTURE.md), [changelog](CHANGELOG.md), [security](docs/SECURITY.md), and [build validation](docs/BUILD-VALIDATION.md). Raw measurements are preserved in `benchmarks/`. The fixed 1080p60 setting is a ceiling, not a promise; capture, delivered frames and presentation are different measurements.
 
 ## License
 

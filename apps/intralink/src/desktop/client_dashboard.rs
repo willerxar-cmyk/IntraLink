@@ -322,7 +322,7 @@ fn render(canvas: &mut [u32], details: &Details<'_>, phase: Phase) {
                 canvas,
                 SCREEN,
                 if selection.screen {
-                    "SCREEN: ALLOWED"
+                    "SCREEN SELECTED"
                 } else {
                     "ALLOW SCREEN"
                 },
@@ -333,7 +333,7 @@ fn render(canvas: &mut [u32], details: &Details<'_>, phase: Phase) {
                 canvas,
                 INPUT,
                 if selection.input {
-                    "INPUT: ALLOWED"
+                    "INPUT SELECTED"
                 } else {
                     "ALLOW INPUT"
                 },
@@ -349,7 +349,7 @@ fn render(canvas: &mut [u32], details: &Details<'_>, phase: Phase) {
             button(
                 canvas,
                 CONFIRM,
-                "START APPROVED SERVICES",
+                "CONFIRM AND START SELECTED SERVICES",
                 selection.any(),
                 BUTTON,
             );
@@ -361,7 +361,7 @@ fn render(canvas: &mut [u32], details: &Details<'_>, phase: Phase) {
                 if screen.open() {
                     "STOP SCREEN"
                 } else {
-                    "SCREEN CLOSED"
+                    "SEE SCREEN STATUS"
                 },
                 screen.open(),
                 DANGER,
@@ -372,7 +372,7 @@ fn render(canvas: &mut [u32], details: &Details<'_>, phase: Phase) {
                 if input.open() {
                     "STOP INPUT"
                 } else {
-                    "INPUT CLOSED"
+                    "SEE INPUT STATUS"
                 },
                 input.open(),
                 DANGER,
@@ -427,7 +427,7 @@ fn render(canvas: &mut [u32], details: &Details<'_>, phase: Phase) {
         canvas,
         24,
         519,
-        "ESC / CLOSE / MINIMIZE STOPS ALL   -   NEW SESSION REQUIRES LOCAL REVIEW",
+        "ESC / CLOSE / MINIMIZE REQUESTS STOP   -   VERIFY STATUS",
         1,
         MUTED,
     );

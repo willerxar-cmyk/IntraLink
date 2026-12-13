@@ -1,5 +1,15 @@
 # Target matrix and release status
 
+## Published release and source scope
+
+The public v0.22.0 release lists Windows x64 standalone EXE and portable ZIP, Linux x86_64 portable and opt-in X11-input TAR.GZ archives, and Android APK and candidate ZIP. These assets belong to the historical tag, not to subsequent changes on `main`. Package availability is not proof of installation, signing, production certification, physical acceptance, or support for other architectures.
+
+The current Android source targets `arm64-v8a` and `x86_64` with minimum SDK 26. The screen preview requires Android 12L (API 32) or later; input stays within the approved app canvas.
+
+The platform targets and preview checkpoints below include historical results and planned targets. They are not a current supported-platform or physical-qualification matrix. See [README](../README.md) and [current build guidance](https://github.com/willerxar-cmyk/IntraLink/blob/main/docs/BUILD-VALIDATION.md) for current scope.
+
+## Historical and planned targets
+
 Preview.4 desktop candidates: Windows x64 passed local native generated-window diagnostics; Linux x86_64 passed native Ubuntu 24.04 CI strict lint, tests, Release, CLI execution, ldd, inventory and archive verification. Physical multi-device KVM and Linux real X11/Wayland capture remain unqualified. Optional native X11 receiving-host and focused BASE controller adapters are implemented in source and under qualification; the public preview.4 does not include them. Android preview.5 candidate with manual pairing and one-shot diagnostics passed local build/package checks. Release signing, physical Android acceptance, screen and input capabilities remain pending. See [DESKTOP.md](DESKTOP.md), [ONBOARDING.md](ONBOARDING.md) and [RELEASE-PREVIEW.md](RELEASE-PREVIEW.md).
 
 | Platform | Controller | Host approach | Targets |
