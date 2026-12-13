@@ -535,6 +535,26 @@ fn dashboard_heading(profile: &Profile) -> String {
     }
 }
 
+fn dashboard_detail(profile: &Profile) -> String {
+    let clients = profile
+        .peers()
+        .iter()
+        .filter(|peer| peer.direction() == Direction::Outbound)
+        .count();
+    let bases = profile.peers().len() - clients;
+    let id = profile.public_id().to_string();
+    let links = match profile.role() {
+        Role::Controller if clients == 0 => "NO SAVED CLIENTS".into(),
+        Role::Host if bases == 0 => "NO SAVED BASES".into(),
+        Role::Controller if clients == 1 => "1 SAVED CLIENT".into(),
+        Role::Controller => format!("{clients} SAVED CLIENTS"),
+        Role::Host if bases == 1 => "1 SAVED BASE".into(),
+        Role::Host => format!("{bases} SAVED BASES"),
+        Role::Hybrid => format!("SAVED: {clients} CLIENTS / {bases} BASES"),
+    };
+    format!("ID {} / {links} / NOT LIVE STATUS", &id[..12])
+}
+
 fn choose_home(profile: &Profile, detail: &str) -> Result<HomeSelection> {
     let heading = dashboard_heading(profile);
     let close_label = if super::app_shell::has_tray() {
@@ -713,33 +733,7 @@ pub(crate) fn run(path: &Path) -> Result<()> {
             }
         };
 
-        let clients = profile
-            .peers()
-            .iter()
-            .filter(|peer| peer.direction() == Direction::Outbound)
-            .count();
-        let bases = profile.peers().len() - clients;
-        let id = profile.public_id().to_string();
-        let detail = match profile.role() {
-            Role::Controller => {
-                format!(
-                    "ID {} / {clients} PAIRED CLIENTS / READY FOR DIRECT USE",
-                    &id[..12]
-                )
-            }
-            Role::Host => {
-                format!(
-                    "ID {} / {bases} PAIRED BASES / READY FOR DIRECT USE",
-                    &id[..12]
-                )
-            }
-            Role::Hybrid => {
-                format!(
-                    "ID {} / {clients} CLIENTS / {bases} BASES / READY",
-                    &id[..12]
-                )
-            }
-        };
+        let detail = dashboard_detail(&profile);
         let home_choice = match choose_home(&profile, &detail) {
             Ok(choice) => choice,
             Err(error) if error.is::<super::app_shell::QuitApp>() => return Ok(()),
@@ -982,6 +976,25 @@ mod tests {
             ]
         );
         assert_eq!(dashboard_heading(&client), "CLIENT / NOTEBOOK-REMOTO");
+        Ok(())
+    }
+    #[test]
+    fn dashboard_detail_reports_saved_links_not_live_presence() -> Result<()> {
+        let mut base = Profile::new(Role::Controller);
+        let client = Profile::new(Role::Host);
+        assert!(dashboard_detail(&base).ends_with("NO SAVED CLIENTS / NOT LIVE STATUS"));
+        assert!(dashboard_detail(&client).ends_with("NO SAVED BASES / NOT LIVE STATUS"));
+        assert!(
+            dashboard_detail(&Profile::new(Role::Hybrid))
+                .ends_with("SAVED: 0 CLIENTS / 0 BASES / NOT LIVE STATUS")
+        );
+        base.add_peer(Peer::new_with_route(
+            "client",
+            client.public_id(),
+            Direction::Outbound,
+            Some(PairingRoute::native_peer()),
+        )?)?;
+        assert!(dashboard_detail(&base).ends_with("1 SAVED CLIENT / NOT LIVE STATUS"));
         Ok(())
     }
     #[test]
