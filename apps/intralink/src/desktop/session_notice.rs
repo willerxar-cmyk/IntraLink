@@ -66,10 +66,34 @@ mod tests {
     use super::*;
     #[test]
     fn uncertain_notice_is_distinct_from_generic_connection_failure() {
-        let failure = anyhow::anyhow!("No route");
-        assert_eq!(guidance(&failure).0, "DEVICE SESSION NOT AVAILABLE");
+        let failure = anyhow::anyhow!("synthetic private detail");
+        assert_eq!(
+            guidance(&failure),
+            (
+                "DEVICE SESSION NOT AVAILABLE",
+                "CHECK CLIENT SESSION / APPROVAL / ROUTE BEFORE RETRY",
+            )
+        );
         let uncertain = failure.context(InputUnconfirmed);
-        assert_eq!(guidance(&uncertain).0, "INPUT STOP NOT CONFIRMED");
+        assert_eq!(
+            guidance(&uncertain),
+            (
+                "INPUT STOP NOT CONFIRMED",
+                "STOP INPUT ON CLIENT / VERIFY LOCAL CONTROL BEFORE RETRY",
+            )
+        );
+    }
+
+    #[test]
+    fn notice_for_missing_display_uses_fixed_summary() {
+        let failure = anyhow::Error::new(NoActiveLocalDisplay).context("synthetic private detail");
+        assert_eq!(
+            guidance(&failure),
+            (
+                "NO ACTIVE LOCAL DISPLAY",
+                "CONNECT AN ACTIVE DISPLAY BEFORE SHARING",
+            )
+        );
     }
 
     #[cfg(any(

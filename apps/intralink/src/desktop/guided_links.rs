@@ -221,7 +221,7 @@ pub(super) fn run_with_vault_settings(
     actions.push("DEFAULT HTTPS RENDEZVOUS");
     actions.push("EXPORT ENCRYPTED VAULT BACKUP");
     let selected = pairing_form::choose(
-        "MANAGE LINKS & VAULT",
+        "MANAGE LINKS AND VAULT",
         "LOCAL ENCRYPTED PROFILE / NO REMOTE SESSION",
         &actions,
     )?;

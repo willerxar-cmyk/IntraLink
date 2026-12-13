@@ -74,7 +74,7 @@ impl ClientPanel {
                 self.button(
                     SCREEN,
                     if s.screen {
-                        "SCREEN: ALLOWED"
+                        "SCREEN SELECTED"
                     } else {
                         "ALLOW SCREEN"
                     },
@@ -84,7 +84,7 @@ impl ClientPanel {
                 self.button(
                     INPUT,
                     if s.input {
-                        "INPUT: ALLOWED"
+                        "INPUT SELECTED"
                     } else {
                         "ALLOW INPUT"
                     },
@@ -99,8 +99,8 @@ impl ClientPanel {
                 )?;
                 self.button(
                     CONFIRM,
-                    "START APPROVED SERVICES",
-                    "Review both scopes; fresh local click",
+                    "CONFIRM AND START",
+                    "Review each choice before confirming",
                     if s.any() { 3 } else { 2 },
                 )?;
                 self.button(CLOSE, "CANCEL", "No new approval", 4)?;
@@ -111,7 +111,7 @@ impl ClientPanel {
                     if s.screen {
                         "STOP SCREEN"
                     } else {
-                        "SCREEN CLOSED"
+                        "SEE SCREEN STATUS"
                     },
                     self.status[0].label(),
                     if s.screen { 4 } else { 2 },
@@ -121,7 +121,7 @@ impl ClientPanel {
                     if s.input {
                         "STOP INPUT"
                     } else {
-                        "INPUT CLOSED"
+                        "SEE INPUT STATUS"
                     },
                     self.status[1].label(),
                     if s.input { 4 } else { 2 },

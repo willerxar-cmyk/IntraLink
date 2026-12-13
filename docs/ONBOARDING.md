@@ -40,7 +40,7 @@ Start-IntraLink.cmd or start-intralink.sh launcher. The existing
 terminal setup and CLI remain unchanged. First run selects BASE/CLIENT,
 local name, one masked passphrase, then an explicit
 creation action. The guided role menu is distinct from the standalone setup chooser: its role and home menus require a pointer and do not support the standalone chooser shortcuts. A role is selected locally; an active shareable monitor is checked later, not during role selection. The absence of an active display does not grant permission to capture another source. Existing vaults are opened only after local password
-entry. Local identity creation or unlock does not start a global input hook, remote listener, discovery or unattended grant. The GUI accepts Unicode letters and numbers in local device names, but its preview font may simplify some characters. The password form measures UTF-8 bytes;
+entry. Local identity creation or unlock does not start a global input hook, remote listener, discovery or unattended grant. The GUI accepts Unicode letters and numbers in local device names. The bitmap preview may simplify accented letters or display a question mark. The dashboard heading shows up to 24 printable ASCII characters from the name, or a generic role title if none remain. The password form measures UTF-8 bytes;
 the original CLI remains available for other supported names or input
 methods. The home can remain unlocked between actions; verify the lock state and do not assume that returning to it or hiding it locks the profile. Keep the local identity protected.
 

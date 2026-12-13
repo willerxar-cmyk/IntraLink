@@ -62,8 +62,8 @@ automatic reconnection or relay fallback. See [ANDROID.md](docs/ANDROID.md).
 
 ## Native screen-only workspace (current source)
 
-For Android preview.17 source, use the CLIENT's separate Native screen sharing
-action (Android 12L+) with an explicitly reviewed HTTPS rendezvous and system
+For Android preview.17 source, use the CLIENT's separate
+`Share screen over native P2P` action (Android 12L+) with an explicitly reviewed HTTPS rendezvous and system
 MediaProjection approval. On Windows/Linux BASE, use
 `intralink native-workspace --device NAME --online-relay HTTPS_ORIGIN` or
 `--choose`. Direct pinned v13 screen sessions only; no input, automatic
@@ -301,7 +301,7 @@ identities and native routing intent; the device selector exposes the
 pairing only for explicit native P2P control. The session still requires
 a separately selected trusted Iroh HTTPS rendezvous, matching identities
 and independent local capability approvals. Legacy address invitations and
-vaults remain compatible. Android preview.16 source supports v2 enrollment and a separate foreground native diagnostic; Android screen/input remain LAN-only. See
+vaults remain compatible. Android preview.16 introduced v2 enrollment and a separate foreground native diagnostic. Screen and app-canvas sessions were LAN-only in that preview. See
 [offline enrollment](docs/ENROLLMENT.md) and [native peers](docs/NATIVE-PEER.md).
 
 ## Graphical setup and secure pairing

@@ -252,4 +252,6 @@ and session errors coincide, the original diagnostic and uncertain
 cleanup classification are preserved. The guided UI displays INPUT
 STOP NOT CONFIRMED and instructs the user to stop input on the CLIENT
 and verify local control before retrying. No claim of remote release is
-made merely because BASE closed.
+made merely because BASE closed. When shown, the guided dialog displays a fixed summary.
+Terminal output can include detailed session and cleanup errors containing
+private information. Review it and remove sensitive details before sharing.

@@ -42,14 +42,17 @@ explicitly bound-only; legacy standalone commands remain available:
 Use a local interactive terminal to unlock the existing vault. The native
 XCB panel displays the full paired identity, actual approved RandR output,
 root dimensions, clockwise orientation and separate screen/input ports.
-Both choices initially OFF; select SCREEN and/or INPUT, then click START
-APPROVED SERVICES. No listener, screenshot or XTEST sink exists before the
-local review. The review cannot grant while the panel is obscured or the
+Both choices start OFF. Choose ALLOW SCREEN, ALLOW INPUT or both.
+SELECTED marks a choice pending local approval. Click CONFIRM AND START
+to approve the selected services. No listener, screenshot or XTEST sink
+exists during review. The review cannot grant while the panel is obscured or the
 focus/neutral gesture is invalid. After confirmation the panel is stop-only;
 press STOP SCREEN or STOP INPUT independently, or stop all by clicking the
 stop control, pressing a key in the panel, closing, hiding or obscuring it.
 A local stop click in the live phase does not require a neutral remote
 keyboard. No new permission can be added to a live session.
+Read the status under each control: STOPPING means cleanup is pending,
+ENDED indicates completion, and FAILED reports an error.
 
 Both lanes share one freshly generated public approval nonce, exact approved
 RandR output ID and native Display assertion. The screen lane uses v13 bounded

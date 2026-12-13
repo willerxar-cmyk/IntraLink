@@ -38,7 +38,7 @@ impl Action {
 
     fn home_label(self) -> &'static str {
         match self {
-            Self::BaseCard => "SHOW MY BASE QR & CONNECTION CARD",
+            Self::BaseCard => "SHOW MY BASE QR AND CONNECTION CARD",
             Self::Accept => "ACCEPT CLIENT INVITATION CODE",
             Self::NativeInvite => "CREATE DIRECT P2P INVITATION (INTERNET)",
             Self::LanInvite => "CREATE LOCAL NETWORK INVITATION (LAN)",
@@ -412,7 +412,7 @@ impl HomeAction {
             Self::Control => "CONTROL DEVICES / SCREEN AND KEYBOARD",
             Self::AllowControl => "ALLOW CONTROL / INDEPENDENT APPROVAL",
             Self::Pair => "PAIR A DEVICE / SECURE QR AND CODES",
-            Self::Manage => "VAULT SETTINGS, LINKS & BACKUP",
+            Self::Manage => "VAULT SETTINGS, LINKS AND BACKUP",
         }
     }
 }
