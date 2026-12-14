@@ -2,7 +2,7 @@
 //! Reuses one 960x540 native window across onboarding, unlock, home dashboard,
 //! pairing, QR codes, device selection, and local review screens. Closing the
 //! window parks the app in the Windows System Tray (notification area), where
-//! the user can click to reopen or right-click to quit completely.
+//! the user can click to reopen or right-click and choose “Fechar IntraLink” to request exit.
 use anyhow::{Result, anyhow};
 use intralink_core::overview::{HEIGHT, WIDTH};
 use intralink_vault::MAX_CODE_BYTES;
@@ -13,6 +13,12 @@ use std::{
     rc::Rc,
 };
 use zeroize::{Zeroize, Zeroizing};
+
+#[cfg(any(test, all(target_os = "windows", feature = "input-preview")))]
+const TRAY_TOOLTIP: &str = concat!(
+    "IntraLink — Clique para abrir. ",
+    "Para sair, clique com o botão direito e escolha “Fechar IntraLink”.",
+);
 
 struct Chars(Rc<RefCell<Zeroizing<String>>>);
 impl InputCallback for Chars {
@@ -79,10 +85,7 @@ impl Scope {
             state.quit_requested = false;
             #[cfg(all(target_os = "windows", feature = "input-preview"))]
             if state.tray.is_none() {
-                state.tray = intralink_input_win::SystemTray::new(
-                    "IntraLink — Clique para abrir | Botão direito para fechar",
-                )
-                .ok();
+                state.tray = intralink_input_win::SystemTray::new(TRAY_TOOLTIP).ok();
             }
         });
         Self
@@ -326,6 +329,15 @@ impl Drop for WindowLease {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn tray_tooltip_names_the_exit_menu_item() {
+        assert!(TRAY_TOOLTIP.contains("Clique para abrir"));
+        assert!(TRAY_TOOLTIP.contains("botão direito e escolha “Fechar IntraLink”"));
+        // NOTIFYICONDATAW::szTip reserves one of its 128 UTF-16 units for the terminator.
+        assert!(!TRAY_TOOLTIP.contains('\0'));
+        assert!(TRAY_TOOLTIP.encode_utf16().count() < 128);
+    }
 
     #[test]
     fn scope_tracks_nested_depth_and_suspend_is_safe_without_window() {
