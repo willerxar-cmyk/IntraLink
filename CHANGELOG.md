@@ -1,9 +1,14 @@
 # Changelog
 
-## Unreleased - 0.23.0 candidate
+## 0.23.0 - Accessibility, consent clarity, and route hardening
 
-Candidate scope: presentation, onboarding, accessibility, public status text, documentation, and focused regression tests since the recorded v0.22.0 build. Source declarations now use Rust workspace 0.23.0 and Android 0.23.0-preview.1 (version code 230001). These declarations do not identify a compiled package or published release.
+Release scope: presentation, onboarding, accessibility, consent copy, route and HTTPS rendezvous hardening, launcher argument forwarding, CI gates, documentation, and focused regression tests since the recorded v0.22.0 build (`e19dc18`). Source declarations use Rust workspace `0.23.0` and Android `0.23.0` (`versionCode 230002`).
 
+- Fold Latin/PT-BR diacritics in the pairing wizard dashboard heading (`dashboard_heading` in `pairing_wizard.rs`), raise `pairing_form.rs` primary control contrast above WCAG 3:1 (`PRIMARY = 0x097668`, 3.21:1 against the panel and 5.04:1 against button text), show placeholder and cursor feedback for `Kind::Rendezvous`, and gate `1`–`5` menu keyboard shortcuts on key release with neutral focus (`ChoiceKeyGate`).
+- Unify sRGB active button backgrounds (`0x097668` green and `0xb34153` red, >= 3.20:1 against panel backgrounds and >= 5.04:1 against button text) across `control_canvas.rs`, `pairing.rs`, `screen_review.rs`, and `device_picker.rs`, backed by unit contrast regression tests.
+- Harden IP/DNS route and HTTPS Rendezvous origin validation in `intralink-vault`: normalize IPv4-mapped IPv6 addresses before route checks, reject IPv4 broadcast, `0.0.0.0/8`, and IPv6 link-local routes, and reject purely numeric TLDs as malformed IPv4 literals.
+- Advance Android version metadata to `0.23.0` (`versionCode = 230002`), display a dedicated `signed_copied` confirmation when copying a signed invitation or reply (distinct from the public `card_copied` notice), and eliminate duplicate visual/TalkBack `signed_expired` text on QR display expiration in `SignedPairingActivity.kt`, covered by static checks.
+- Run `tools/test_android_local_consent_copy.py` in the `ci.yml` and `android-candidate.yml` workflow gates, and forward optional CLI arguments through `Start-IntraLink.cmd` and `start-intralink.sh`.
 - Android now prompts users to review the other device's full identity before saving. A static regression test checks the `card_review` text.
 - The [README](README.md#release-and-qualification-status) explains why button contrast calculations alone cannot reveal clipped labels or establish readability on a physical display.
 - A desktop preview regression test confirms that quoting a public notice in a synthetic error message leaves the error classified as generic.
@@ -31,7 +36,7 @@ Candidate scope: presentation, onboarding, accessibility, public status text, do
 - The signed code notice on Android opens with a warning that closing the page neither cancels an issued invite nor revokes a saved pairing. Static tests check this warning, the `Expires: %1$s` placeholder and the prompts to verify both device identities.
 - The Android combined preview notice now names both stop actions and explains that `Stop screen sharing` ends only video. A static test checks this notice and both labels.
 
-These changes follow the [recorded v0.22.0 build](docs/RELEASE-PREVIEW.md) at `e19dc18`. Focused Rust tests use synthetic data for the overview, tray tooltip and session notices. Two regression tests check that notices ignore false approval and stop messages in private error details. Static Android checks inspect English text resources without launching the app. Physical interaction and accessibility testing of these notices remain pending.
+These changes follow the [recorded v0.22.0 build](docs/RELEASE-PREVIEW.md) at `e19dc18`. Focused Rust and vault tests use synthetic inputs, calculated sRGB contrast ratios, and loopback/unit checks for overview labels, tray tooltips, keyboard gates, route/origin validation, and session notices. Two regression tests check that notices ignore false approval and stop messages in private error details. Static Android checks (gated in CI) inspect English text resources and pairing source without launching the app. Multi-device physical qualification, physical screen/TalkBack verification, and authorized production signing remain separate gates.
 
 ## 0.22.0 - Open beta
 
