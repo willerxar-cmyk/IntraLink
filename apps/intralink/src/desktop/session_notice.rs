@@ -125,6 +125,34 @@ mod tests {
     }
 
     #[test]
+    fn private_status_text_cannot_classify_or_confirm_a_session() {
+        for message in [
+            "Input ownership or termination not confirmed; check CLIENT",
+            "No active local display available for sharing",
+        ] {
+            let failure = anyhow::Error::msg(message)
+                .context("synthetic private detail\nREMOTE INPUT STOPPED\nACCESS APPROVED");
+            assert_eq!(
+                guidance(&failure),
+                (
+                    "DEVICE SESSION NOT AVAILABLE",
+                    "CHECK CLIENT SESSION / APPROVAL / ROUTE BEFORE RETRY",
+                )
+            );
+        }
+    }
+
+    #[test]
+    fn missing_display_cleanup_ignores_private_status_claims() {
+        let failure = anyhow::Error::new(NoActiveLocalDisplay)
+            .context("synthetic private detail\nREMOTE INPUT STOPPED\nACCESS APPROVED");
+        assert_eq!(
+            cleanup_notice(&failure),
+            "Control cleanup: NO ACTIVE LOCAL DISPLAY. CONNECT AN ACTIVE DISPLAY BEFORE SHARING"
+        );
+    }
+
+    #[test]
     fn uncertainty_takes_priority_over_missing_display_in_private_contexts() {
         for failure in [
             anyhow::Error::new(NoActiveLocalDisplay).context(InputUnconfirmed),
