@@ -261,7 +261,11 @@ For a Windows/X11 software desktop build, use `desktop-preview` rather than `wgc
 - `intralink-vault`: encrypted local profiles and directional grants.
 - `intralink-d3d11`: isolated optional Windows graphics boundary.
 - `intralink-input-win`: isolated, optional Windows input application boundary.
+- `intralink-input-x11`: Linux X11 platform module.
+- `intralink-android`: Android platform module.
 - `apps/intralink`: foreground CLI and native preview windows.
+
+This workspace inventory describes source organization, not platform qualification or published binary availability.
 
 See [historical validation notes](docs/APP-VALIDATION.md), [performance](docs/PERFORMANCE.md), [architecture](docs/ARCHITECTURE.md), [changelog](CHANGELOG.md), [security](docs/SECURITY.md), and [build validation](docs/BUILD-VALIDATION.md). Raw measurements are preserved in `benchmarks/`. The fixed 1080p60 setting is a ceiling, not a promise; capture, delivered frames and presentation are different measurements.
 

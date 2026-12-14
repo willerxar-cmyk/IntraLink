@@ -1,5 +1,7 @@
 # Architecture / ADR-001
 
+> **Historical context.** The opening status and its build and test caveat apply only to v0.9.0. Later sections record subsequent revisions. See the [README](../README.md) for the current overview, [BUILD-VALIDATION.md](BUILD-VALIDATION.md) for build instructions and [APP-VALIDATION.md](APP-VALIDATION.md) for recorded results.
+
 Status: v0.9.0 source extends the read-only desktop session while retaining direct-only diagnosis, vault, signed invitations and opt-in LAN discovery. No Rust build/test is confirmed.
 
 ## Product model

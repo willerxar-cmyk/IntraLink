@@ -1,5 +1,9 @@
 # Desktop preview (v0.17)
 
+> **Historical note.** The opening status describes v0.17. Later sections record separate preview milestones.
+> See the [README](../README.md#what-works-today) for current source capabilities and the [release overview](PLATFORMS.md#published-release-and-source-scope) for published v0.22.0 packages.
+> Physical qualification requires separate evidence for each platform and build.
+
 Status: native preview source, not built, executed or audited end-to-end. Standalone core tests are recorded in [VALIDATION.md](VALIDATION.md). Windows and Linux X11 remain the initial targets. One binary, optional `desktop-preview` feature; default headless commands do not require it. This is read-only screen sharing, not full remote control.
 
 ## Native prerequisites
