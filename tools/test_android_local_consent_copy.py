@@ -158,6 +158,19 @@ class LocalConsentCopyTests(unittest.TestCase):
             "Copy the card from the other device, then paste it here.",
         )
 
+    def test_card_review_identifies_the_other_device_before_saving(self):
+        expected = (
+            "Connection details filled. Review the full identity of the other device "
+            "before saving."
+        )
+        self.check_copy("card_review", expected)
+        self.catalog = ElementTree.fromstring(
+            '<resources><string name="card_review">Connection details filled. '
+            'Review the full identity of this device before saving.</string></resources>'
+        )
+        with self.assertRaisesRegex(AssertionError, "card_review"):
+            self.check_copy("card_review", expected)
+
     def test_signed_qr_accessible_alternative_matches_copy_action(self):
         self.check_copy("signed_copy", "Copy signed code")
         self.check_copy(

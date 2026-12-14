@@ -89,7 +89,7 @@
     <string name="card_description">Send this public connection card to the other device. It contains no password or access permission. Confirm the device identity independently.</string>
     <string name="card_copied">Connection card copied. Send it only to the intended device owner.</string>
     <string name="card_invalid">Invalid card or wrong device role. Copy a fresh card from the other device.</string>
-    <string name="card_review">Connection details filled. Review the full identity before saving.</string>
+    <string name="card_review">Connection details filled. Review the full identity of the other device before saving.</string>
     <string name="pair_client">Pair a CLIENT</string>
     <string name="pair_base">Pair a BASE</string>
     <string name="pair_description">Use a connection card or enter the details yourself. Verify the full identity with the other owner before approving. Pairing alone does not grant remote control.</string>
