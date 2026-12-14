@@ -153,6 +153,32 @@ mod tests {
     }
 
     #[test]
+    fn cleanup_preserves_uncertainty_without_formatting_private_context() {
+        struct PrivateContext;
+        impl std::fmt::Display for PrivateContext {
+            fn fmt(&self, _: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+                panic!("private context must not be formatted");
+            }
+        }
+
+        for failure in [
+            anyhow::Error::new(NoActiveLocalDisplay)
+                .context(PrivateContext)
+                .context(InputUnconfirmed),
+            anyhow::Error::new(InputUnconfirmed)
+                .context(PrivateContext)
+                .context(NoActiveLocalDisplay),
+        ] {
+            let failure = failure.context(PrivateContext);
+            assert_eq!(
+                cleanup_notice(&failure),
+                "Control cleanup: CANNOT CONFIRM REMOTE INPUT HAS STOPPED. \
+                 STOP REMOTE INPUT ON CLIENT / VERIFY LOCAL CONTROL BEFORE RETRY"
+            );
+        }
+    }
+
+    #[test]
     fn uncertainty_takes_priority_over_missing_display_in_private_contexts() {
         for failure in [
             anyhow::Error::new(NoActiveLocalDisplay).context(InputUnconfirmed),
