@@ -124,6 +124,52 @@ mod tests {
         );
     }
 
+    #[test]
+    fn uncertainty_takes_priority_over_missing_display_in_private_contexts() {
+        for failure in [
+            anyhow::Error::new(NoActiveLocalDisplay).context(InputUnconfirmed),
+            anyhow::Error::new(InputUnconfirmed).context(NoActiveLocalDisplay),
+        ] {
+            let failure = failure.context("synthetic private context");
+            assert_eq!(
+                guidance(&failure),
+                (
+                    "CANNOT CONFIRM REMOTE INPUT HAS STOPPED",
+                    "STOP REMOTE INPUT ON CLIENT / VERIFY LOCAL CONTROL BEFORE RETRY",
+                )
+            );
+        }
+    }
+
+    #[cfg(any(
+        all(target_os = "windows", feature = "input-preview"),
+        all(target_os = "linux", feature = "input-x11-preview")
+    ))]
+    #[test]
+    fn single_failure_preserves_classification_and_redacts_private_context() {
+        let run = anyhow::Error::new(NoActiveLocalDisplay).context("synthetic private session");
+        let primary = finish_control(Err(run), Ok(())).unwrap_err();
+        assert_eq!(primary.to_string(), "synthetic private session");
+        assert_eq!(
+            guidance(&primary),
+            (
+                "NO ACTIVE LOCAL DISPLAY",
+                "CONNECT AN ACTIVE DISPLAY BEFORE SHARING",
+            )
+        );
+
+        let cleanup = anyhow::Error::new(InputUnconfirmed).context("synthetic private cleanup");
+        let secondary = finish_control(Ok(()), Err(cleanup)).unwrap_err();
+        assert_eq!(secondary.to_string(), "synthetic private cleanup");
+        assert_eq!(
+            guidance(&secondary),
+            (
+                "CANNOT CONFIRM REMOTE INPUT HAS STOPPED",
+                "STOP REMOTE INPUT ON CLIENT / VERIFY LOCAL CONTROL BEFORE RETRY",
+            )
+        );
+    }
+
     #[cfg(any(
         all(target_os = "windows", feature = "input-preview"),
         all(target_os = "linux", feature = "input-x11-preview")
