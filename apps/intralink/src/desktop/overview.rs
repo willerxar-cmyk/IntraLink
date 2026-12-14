@@ -362,7 +362,7 @@ pub(super) fn fold_glyph_char(c: char) -> char {
         'ú' | 'ù' | 'û' | 'ü' | 'Ú' | 'Ù' | 'Û' | 'Ü' => 'U',
         'ç' | 'Ç' => 'C',
         'ñ' | 'Ñ' => 'N',
-        'ý' | 'ÿ' | 'Ý' => 'Y',
+        'ý' | 'ÿ' | 'Ý' | 'Ÿ' => 'Y',
         other => other.to_ascii_uppercase(),
     }
 }
@@ -794,5 +794,6 @@ mod tests {
         assert_eq!(fold_glyph_char('õ'), 'O');
         assert_eq!(fold_glyph_char('ú'), 'U');
         assert_eq!(fold_glyph_char('ñ'), 'N');
+        assert_eq!(['ý', 'ÿ', 'Ý', 'Ÿ'].map(fold_glyph_char), ['Y'; 4]);
     }
 }
