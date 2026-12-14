@@ -165,6 +165,21 @@ mod tests {
     }
 
     #[test]
+    fn cleanup_does_not_reclassify_quoted_public_notices() {
+        for notice in [
+            cleanup_notice(&anyhow::Error::new(InputUnconfirmed)),
+            cleanup_notice(&anyhow::Error::new(NoActiveLocalDisplay)),
+        ] {
+            let failure = anyhow::anyhow!("synthetic private cause").context(notice);
+            assert_eq!(
+                cleanup_notice(&failure),
+                "Control cleanup: DEVICE SESSION NOT AVAILABLE. \
+                 CHECK CLIENT SESSION / APPROVAL / ROUTE BEFORE RETRY"
+            );
+        }
+    }
+
+    #[test]
     fn missing_display_cleanup_ignores_private_status_claims() {
         let failure = anyhow::Error::new(NoActiveLocalDisplay)
             .context("synthetic private detail\nREMOTE INPUT STOPPED\nACCESS APPROVED");
