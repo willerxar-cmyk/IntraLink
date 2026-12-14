@@ -4,6 +4,8 @@
 
 - Two Android pairing hints and the empty device list no longer refer to items as `above` or `below`.
 - The [guide to reporting a hard-to-read label](docs/WORKSPACE.md#reporting-a-hard-to-read-label) shows how to mark unreadable words without sharing a screenshot or a real device name.
+- The desktop dashboard uses lighter red and green button backgrounds. A new test checks the calculated color contrast against the panel and the button text.
+- A new test checks that the generic public cleanup notice does not format a synthetic private root cause.
 - The standalone desktop role chooser labels the highlighted card `HOVER`. The device picker explains that selecting a CLIENT does not approve a session.
 - The app-canvas viewer puts `READ ONLY` and any `NO FRESH UPDATE` warning before the app name. If BASE cannot confirm that input stopped, a separate notice directs users to stop input on the CLIENT and verify local control.
 - The desktop overview distinguishes `SESSION CLOSING` from `SESSION INACTIVE`. The viewer shortens its last-frame banner to `LAST FRAME / NO UPDATE` when the full message does not fit.
