@@ -20,6 +20,17 @@ impl std::fmt::Display for NoActiveLocalDisplay {
 impl std::error::Error for NoActiveLocalDisplay {}
 
 #[cfg(any(
+    test,
+    all(target_os = "windows", feature = "input-preview"),
+    all(target_os = "linux", feature = "input-x11-preview")
+))]
+fn cleanup_notice(error: &anyhow::Error) -> String {
+    // Cleanup diagnostics may contain private details anywhere in the chain.
+    let (summary, action) = guidance(error);
+    format!("Control cleanup: {summary}. {action}")
+}
+
+#[cfg(any(
     all(target_os = "windows", feature = "input-preview"),
     all(target_os = "linux", feature = "input-x11-preview")
 ))]
@@ -32,7 +43,7 @@ pub(super) fn finish_control(
         (Err(error), Err(cleanup)) => {
             // Preserve the original diagnostic and the classification
             // of uncertain cleanup; never report a successful release.
-            eprintln!("Control cleanup: {cleanup:#}");
+            eprintln!("{}", cleanup_notice(&cleanup));
             if cleanup.is::<InputUnconfirmed>() && !error.is::<InputUnconfirmed>() {
                 Err(error.context(InputUnconfirmed))
             } else {
@@ -85,6 +96,23 @@ mod tests {
     }
 
     #[test]
+    fn cleanup_notice_omits_private_causes_and_context() {
+        let failure =
+            anyhow::anyhow!("synthetic private cause").context("synthetic private context");
+        assert_eq!(
+            cleanup_notice(&failure),
+            "Control cleanup: DEVICE SESSION NOT AVAILABLE. \
+             CHECK CLIENT SESSION / APPROVAL / ROUTE BEFORE RETRY"
+        );
+        let uncertain = failure.context(InputUnconfirmed).context("private wrapper");
+        assert_eq!(
+            cleanup_notice(&uncertain),
+            "Control cleanup: CANNOT CONFIRM REMOTE INPUT HAS STOPPED. \
+             STOP REMOTE INPUT ON CLIENT / VERIFY LOCAL CONTROL BEFORE RETRY"
+        );
+    }
+
+    #[test]
     fn notice_for_missing_display_uses_fixed_summary() {
         let failure = anyhow::Error::new(NoActiveLocalDisplay).context("synthetic private detail");
         assert_eq!(
@@ -104,11 +132,13 @@ mod tests {
     fn cleanup_uncertainty_is_not_hidden_by_prior_error() {
         let result = finish_control(
             Err(anyhow::anyhow!("Original session error")),
-            Err(InputUnconfirmed.into()),
+            Err(anyhow::anyhow!("synthetic private cleanup detail").context(InputUnconfirmed)),
         )
         .unwrap_err();
         assert!(result.is::<InputUnconfirmed>());
-        assert!(format!("{result:#}").contains("Original session error"));
+        let diagnostic = format!("{result:#}");
+        assert!(diagnostic.contains("Original session error"));
+        assert!(!diagnostic.contains("synthetic private cleanup detail"));
         assert!(finish_control(Ok(()), Ok(())).is_ok());
     }
 }

@@ -163,9 +163,9 @@ fn unlock_vault(
         };
         let vault = match Vault::lock(path) {
             Ok(vault) => vault,
-            Err(error) => {
+            Err(_) => {
                 drop(pass);
-                eprintln!("Local vault unavailable: {error:#}");
+                eprintln!("Local vault unavailable; review local vault state");
                 pairing_form::choose_root(
                     "LOCAL VAULT IN USE",
                     "CLOSE OTHER ACTIVE SESSIONS OR VAULT COMMANDS, THEN RETRY",
@@ -180,8 +180,8 @@ fn unlock_vault(
                 *cached_pass = Some((pass.clone(), std::time::Instant::now()));
                 return Ok((vault, profile, pass));
             }
-            Err(error) => {
-                eprintln!("Vault unlock rejected: {error:#}");
+            Err(_) => {
+                eprintln!("Vault unlock rejected; review password and local vault state");
                 *cached_pass = None;
                 drop(pass);
                 drop(vault);
@@ -665,25 +665,8 @@ fn run_pairing_action(
     Ok(())
 }
 
-fn error_banner(error: &anyhow::Error) -> String {
-    let raw = error.to_string();
-    let clean: String = raw
-        .chars()
-        .map(|c| {
-            if c.is_ascii_graphic() || c == ' ' {
-                c.to_ascii_uppercase()
-            } else {
-                ' '
-            }
-        })
-        .take(72)
-        .collect();
-    let trimmed = clean.trim();
-    if trimmed.is_empty() {
-        "CHECK INPUT FORMAT OR EXPIRATION AND TRY AGAIN".into()
-    } else {
-        trimmed.to_owned()
-    }
+fn error_banner(_error: &anyhow::Error) -> &'static str {
+    "CHECK INPUT, EXPIRATION OR SAVED STATE AND TRY AGAIN"
 }
 
 pub(crate) fn run(path: &Path) -> Result<()> {
@@ -770,11 +753,11 @@ pub(crate) fn run(path: &Path) -> Result<()> {
                 }
             }
             Err(error) => {
-                eprintln!("Action not completed: {error:#}");
                 let summary = error_banner(&error);
+                eprintln!("Action not completed: {summary}");
                 match pairing_form::choose(
                     "ACTION NOT COMPLETED",
-                    &summary,
+                    summary,
                     &["RETURN TO DASHBOARD"],
                 ) {
                     Err(close_err) if close_err.is::<super::app_shell::QuitApp>() => return Ok(()),
@@ -832,8 +815,8 @@ fn dispatch_home(
             Err(error) if error.is::<pairing_form::Canceled>() || is_fatal_window_exit(&error) => {
                 return Err(error);
             }
-            Err(error) => {
-                eprintln!("Local management: {error:#}");
+            Err(_) => {
+                eprintln!("Local management change could not be confirmed");
                 if let Err(err) = pairing_form::choose(
                     "CHECK LOCAL VAULT",
                     "CHANGE COULD NOT BE CONFIRMED / REVIEW SAVED STATE",
@@ -919,8 +902,8 @@ fn dispatch_home(
             Err(error)
         }
         Err(error) => {
-            eprintln!("Guided device session: {error:#}");
             let (title, detail) = super::session_notice::guidance(&error);
+            eprintln!("Guided device session: {title} / {detail}");
             if let Err(err) = pairing_form::choose(title, detail, &["RETURN TO DASHBOARD"])
                 && is_fatal_window_exit(&err)
             {
@@ -934,6 +917,18 @@ fn dispatch_home(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn error_banner_uses_fixed_copy_for_private_error_details() {
+        let first = anyhow::anyhow!("synthetic private detail A");
+        let second = anyhow::anyhow!("synthetic private detail B");
+        assert_eq!(error_banner(&first), error_banner(&second));
+        assert_eq!(
+            error_banner(&first),
+            "CHECK INPUT, EXPIRATION OR SAVED STATE AND TRY AGAIN"
+        );
+    }
+
     #[test]
     fn roles_expose_only_their_local_actions() {
         assert_eq!(
