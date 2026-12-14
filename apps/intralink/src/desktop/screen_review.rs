@@ -2,8 +2,8 @@
 //! input forwarding or automatic trust is introduced here.
 use super::{
     pairing::{
-        ACCENT, APPROVE, Action, BG, CANCEL, INK, MUTED, ReviewInput, SURFACE, VERIFIED, button,
-        hit, label, position, present,
+        ACCENT, APPROVE, Action, BG, CANCEL, INK, MUTED, PRIMARY, ReviewInput, SURFACE, VERIFIED,
+        button, hit, label, position, present,
     },
     workspace::Target,
 };
@@ -205,6 +205,47 @@ pub(super) fn approve_screen_page(
     )
 }
 
+fn render_local_page(
+    canvas: &mut [u32],
+    remaining: u64,
+    verified: bool,
+    action_label: &str,
+    mut render_content: impl FnMut(&mut [u32], u64),
+) {
+    canvas.fill(BG);
+    render_content(canvas, remaining);
+    overview::fill(canvas, VERIFIED, SURFACE);
+    overview::fill(
+        canvas,
+        Rect {
+            x: 64,
+            y: 411,
+            w: 24,
+            h: 24,
+        },
+        if verified { ACCENT } else { 0x425266 },
+    );
+    if verified {
+        label(canvas, 70, 416, "X", 2, BG);
+    }
+    label(canvas, 102, 416, "I REVIEWED THE DISPLAYED DETAILS", 2, INK);
+    label(
+        canvas,
+        48,
+        452,
+        "SPACE VERIFY / ENTER CONTINUE / ESC CANCEL",
+        1,
+        MUTED,
+    );
+    button(canvas, CANCEL, "CANCEL", SURFACE);
+    button(
+        canvas,
+        APPROVE,
+        action_label,
+        if verified { PRIMARY } else { 0x35404e },
+    );
+}
+
 /// The same separate verification/confirmation gate for local vault
 /// management. Merely presenting metadata cannot authorize a change.
 pub(super) fn approve_local_page(
@@ -223,44 +264,12 @@ pub(super) fn approve_local_page(
         ensure!(remaining > 0, "Local review expired; no action authorized");
         let state = (remaining, input.verified);
         if painted != Some(state) {
-            canvas.fill(BG);
-            render_content(&mut canvas, remaining);
-            overview::fill(&mut canvas, VERIFIED, SURFACE);
-            overview::fill(
+            render_local_page(
                 &mut canvas,
-                Rect {
-                    x: 64,
-                    y: 411,
-                    w: 24,
-                    h: 24,
-                },
-                if input.verified { ACCENT } else { 0x425266 },
-            );
-            if input.verified {
-                label(&mut canvas, 70, 416, "X", 2, BG);
-            }
-            label(
-                &mut canvas,
-                102,
-                416,
-                "I REVIEWED THE DISPLAYED DETAILS",
-                2,
-                INK,
-            );
-            label(
-                &mut canvas,
-                48,
-                452,
-                "SPACE VERIFY / ENTER CONTINUE / ESC CANCEL",
-                1,
-                MUTED,
-            );
-            button(&mut canvas, CANCEL, "CANCEL", SURFACE);
-            button(
-                &mut canvas,
-                APPROVE,
+                remaining,
+                input.verified,
                 action_label,
-                if input.verified { 0x08685c } else { 0x35404e },
+                &mut render_content,
             );
             painted = Some(state);
         }
@@ -405,6 +414,45 @@ mod tests {
             }
         }
         println!("SCREEN_REVIEW_NATIVE_PASS pages=3 submissions=24 network=false");
+        Ok(())
+    }
+
+    #[test]
+    fn active_approve_button_contrasts_with_background_and_labels() -> Result<()> {
+        fn luminance(rgb: u32) -> f64 {
+            let linear = |shift: u32| {
+                let c = f64::from((rgb >> shift) & 255) / 255.0;
+                if c <= 0.04045 {
+                    c / 12.92
+                } else {
+                    ((c + 0.055) / 1.055).powf(2.4)
+                }
+            };
+            0.2126 * linear(16) + 0.7152 * linear(8) + 0.0722 * linear(0)
+        }
+
+        fn contrast(a: u32, b: u32) -> f64 {
+            let (a, b) = (luminance(a), luminance(b));
+            (a.max(b) + 0.05) / (a.min(b) + 0.05)
+        }
+
+        let review_pages = pages(&[target(1, false)], None)?;
+        let mut canvas = vec![0; WIDTH * HEIGHT];
+        render_local_page(&mut canvas, 299, false, "START VIEWING", |buf, rem| {
+            render(buf, &review_pages[0], 0, review_pages.len(), rem);
+        });
+        assert_eq!(canvas[APPROVE.y * WIDTH + APPROVE.x], 0x35404e);
+
+        render_local_page(&mut canvas, 299, true, "START VIEWING", |buf, rem| {
+            render(buf, &review_pages[0], 0, review_pages.len(), rem);
+        });
+        let fill = canvas[APPROVE.y * WIDTH + APPROVE.x];
+        assert_eq!(fill, PRIMARY);
+        assert_eq!(fill, 0x097668);
+        let edge = contrast(fill, BG);
+        let label = contrast(INK, fill);
+        assert!(edge >= 3.0, "button {fill:#08x} edge {edge:.2}");
+        assert!(label >= 4.5, "button {fill:#08x} label {label:.2}");
         Ok(())
     }
 }

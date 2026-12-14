@@ -23,6 +23,7 @@ const CARD: u32 = 0x223245;
 const ACCENT: u32 = 0x63ddc2;
 const INK: u32 = 0xeff5fa;
 const MUTED: u32 = 0xa8b9ca;
+const PRIMARY: u32 = 0x097668;
 const BACK: Rect = Rect {
     x: 32,
     y: 475,
@@ -198,7 +199,7 @@ fn render_status(canvas: &mut [u32], status: &str) {
 }
 
 fn button(canvas: &mut [u32], rect: Rect, value: &str, enabled: bool) {
-    overview::fill(canvas, rect, if enabled { 0x08685c } else { 0x35404e });
+    overview::fill(canvas, rect, if enabled { PRIMARY } else { 0x35404e });
     let len = value.len().min(rect.w / 12);
     text(
         canvas,
@@ -823,6 +824,61 @@ mod tests {
             click.step(true, false, Some(Action::Start)),
             Some(Action::Start)
         );
+    }
+
+    #[test]
+    fn active_primary_buttons_contrast_with_background_and_labels() {
+        fn luminance(rgb: u32) -> f64 {
+            let linear = |shift: u32| {
+                let c = f64::from((rgb >> shift) & 255) / 255.0;
+                if c <= 0.04045 {
+                    c / 12.92
+                } else {
+                    ((c + 0.055) / 1.055).powf(2.4)
+                }
+            };
+            0.2126 * linear(16) + 0.7152 * linear(8) + 0.0722 * linear(0)
+        }
+
+        fn contrast(a: u32, b: u32) -> f64 {
+            let (a, b) = (luminance(a), luminance(b));
+            (a.max(b) + 0.05) / (a.min(b) + 0.05)
+        }
+
+        let devices = vec![Device {
+            name: "test-client".to_owned(),
+            id: SecretKey::from_bytes(&[1; 32]).public(),
+            native: false,
+        }];
+        let mut selection = Selection::new(1);
+        let mut canvas = vec![0; WIDTH * HEIGHT];
+        render(
+            &mut canvas,
+            &devices,
+            &selection,
+            &Hints::new(),
+            Scan::Complete,
+        );
+        assert_eq!(canvas[BACK.y * WIDTH + BACK.x], PRIMARY);
+        assert_eq!(canvas[PREVIOUS.y * WIDTH + PREVIOUS.x], 0x35404e);
+        assert_eq!(canvas[START.y * WIDTH + START.x], 0x35404e);
+
+        selection.toggle(0);
+        render(
+            &mut canvas,
+            &devices,
+            &selection,
+            &Hints::new(),
+            Scan::Complete,
+        );
+        let fill = canvas[START.y * WIDTH + START.x];
+        assert_eq!(fill, PRIMARY);
+        assert_eq!(fill, 0x097668);
+        assert_eq!(canvas[REFRESH.y * WIDTH + REFRESH.x], PRIMARY);
+        let edge = contrast(fill, BG);
+        let label = contrast(INK, fill);
+        assert!(edge >= 3.0, "button {fill:#08x} edge {edge:.2}");
+        assert!(label >= 4.5, "button {fill:#08x} label {label:.2}");
     }
 }
 

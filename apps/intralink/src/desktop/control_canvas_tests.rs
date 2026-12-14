@@ -224,3 +224,47 @@ fn bound_mode_cannot_manually_override_a_missing_or_mismatched_binding() {
     assert_eq!(chrome.hit(Some((VERIFY.x * 2, VERIFY.y * 2))), None);
     assert_eq!(chrome.hit(Some((ARM.x * 2, ARM.y * 2))), Some(Action::Arm));
 }
+
+#[test]
+fn active_button_fills_contrast_with_toolbar_and_labels() {
+    fn luminance(rgb: u32) -> f64 {
+        let linear = |shift: u32| {
+            let c = f64::from((rgb >> shift) & 255) / 255.0;
+            if c <= 0.04045 {
+                c / 12.92
+            } else {
+                ((c + 0.055) / 1.055).powf(2.4)
+            }
+        };
+        0.2126 * linear(16) + 0.7152 * linear(8) + 0.0722 * linear(0)
+    }
+
+    fn contrast(a: u32, b: u32) -> f64 {
+        let (a, b) = (luminance(a), luminance(b));
+        (a.max(b) + 0.05) / (a.min(b) + 0.05)
+    }
+
+    for fill in [DANGER, BUTTON] {
+        let edge = contrast(fill, BG);
+        let label = contrast(INK, fill);
+        assert!(edge >= 3.0, "button {fill:#08x} edge {edge:.2}");
+        assert!(label >= 4.5, "button {fill:#08x} label {label:.2}");
+    }
+
+    let mut canvas = Canvas::new();
+    let mut chrome = state();
+    canvas.chrome("GENERATED CLIENT", chrome);
+    assert_eq!(canvas.pixels[SCREEN.y * 2 * WIDTH + SCREEN.x * 2], DANGER);
+    assert_eq!(canvas.pixels[SCREEN.y * 2 * WIDTH + SCREEN.x * 2], 0xb34153);
+    assert_eq!(canvas.pixels[VERIFY.y * 2 * WIDTH + VERIFY.x * 2], BUTTON);
+    assert_eq!(canvas.pixels[VERIFY.y * 2 * WIDTH + VERIFY.x * 2], 0x097668);
+    assert_eq!(canvas.pixels[ARM.y * 2 * WIDTH + ARM.x * 2], 0x35404e);
+    assert_eq!(canvas.pixels[CLOSE.y * 2 * WIDTH + CLOSE.x * 2], DANGER);
+
+    chrome.screen = Lane::Idle;
+    chrome.verified = true;
+    chrome.arm_allowed = true;
+    canvas.chrome("GENERATED CLIENT", chrome);
+    assert_eq!(canvas.pixels[SCREEN.y * 2 * WIDTH + SCREEN.x * 2], BUTTON);
+    assert_eq!(canvas.pixels[ARM.y * 2 * WIDTH + ARM.x * 2], BUTTON);
+}

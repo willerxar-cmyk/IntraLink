@@ -26,8 +26,8 @@ const INK: u32 = 0xeff5fa;
 const MUTED: u32 = 0xa8b9ca;
 const ACCENT: u32 = 0x63ddc2;
 const WARN: u32 = 0xffbd70;
-const DANGER: u32 = 0x963747;
-const BUTTON: u32 = 0x08685c;
+const DANGER: u32 = 0xb34153;
+const BUTTON: u32 = 0x097668;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(super) enum Lane {

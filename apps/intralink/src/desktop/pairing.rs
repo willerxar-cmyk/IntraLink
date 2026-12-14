@@ -16,6 +16,7 @@ pub(super) const SURFACE: u32 = 0x223245;
 pub(super) const INK: u32 = 0xeff5fa;
 pub(super) const MUTED: u32 = 0xa8b9ca;
 pub(super) const ACCENT: u32 = 0x63ddc2;
+pub(super) const PRIMARY: u32 = 0x097668;
 pub(super) const APPROVE: Rect = Rect {
     x: 656,
     y: 465,
@@ -275,7 +276,7 @@ fn render_review(canvas: &mut [u32], review: &Review<'_>, remaining: u64, verifi
         canvas,
         APPROVE,
         review.stage.action(),
-        if verified { 0x08685c } else { 0x35404e },
+        if verified { PRIMARY } else { 0x35404e },
     );
 }
 
@@ -510,7 +511,7 @@ impl CodePanel {
                         BG,
                     );
                     label(&mut canvas, 518, 390, feedback, 1, ACCENT);
-                    button(&mut canvas, COPY, "COPY CODE", 0x08685c);
+                    button(&mut canvas, COPY, "COPY CODE", PRIMARY);
                 }
                 last = Some(remaining);
             }
@@ -740,7 +741,7 @@ mod tests {
         assert!(canvas[238 * WIDTH..310 * WIDTH].contains(&INK));
         assert_eq!(canvas[APPROVE.y * WIDTH + APPROVE.x], 0x35404e);
         render_review(&mut canvas, &review, 299, true);
-        assert_eq!(canvas[APPROVE.y * WIDTH + APPROVE.x], 0x08685c);
+        assert_eq!(canvas[APPROVE.y * WIDTH + APPROVE.x], PRIMARY);
         let acceptance = base.accept_invite("client", &offer, 1001)?;
         for code in [&offer, &acceptance] {
             let panel = CodePanel::new(code)?;
@@ -772,5 +773,34 @@ mod tests {
         assert_eq!(base.peers().len(), 1);
         assert!(host.confirm_invite("base2", &acceptance, 1003).is_err());
         Ok(())
+    }
+
+    #[test]
+    fn active_primary_buttons_contrast_with_background_and_labels() {
+        fn luminance(rgb: u32) -> f64 {
+            let linear = |shift: u32| {
+                let c = f64::from((rgb >> shift) & 255) / 255.0;
+                if c <= 0.04045 {
+                    c / 12.92
+                } else {
+                    ((c + 0.055) / 1.055).powf(2.4)
+                }
+            };
+            0.2126 * linear(16) + 0.7152 * linear(8) + 0.0722 * linear(0)
+        }
+
+        fn contrast(a: u32, b: u32) -> f64 {
+            let (a, b) = (luminance(a), luminance(b));
+            (a.max(b) + 0.05) / (a.min(b) + 0.05)
+        }
+
+        let mut canvas = vec![BG; WIDTH * HEIGHT];
+        button(&mut canvas, APPROVE, "ISSUE INVITE", PRIMARY);
+        let fill = canvas[APPROVE.y * WIDTH + APPROVE.x];
+        assert_eq!(fill, 0x097668);
+        let edge = contrast(fill, BG);
+        let label = contrast(INK, fill);
+        assert!(edge >= 3.0, "button {fill:#08x} edge {edge:.2}");
+        assert!(label >= 4.5, "button {fill:#08x} label {label:.2}");
     }
 }
