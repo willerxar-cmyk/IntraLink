@@ -153,6 +153,17 @@ mod tests {
     }
 
     #[test]
+    fn cleanup_recognizes_missing_display_in_private_context_chain() {
+        let failure = anyhow::anyhow!("synthetic private cause")
+            .context(NoActiveLocalDisplay)
+            .context("synthetic private wrapper");
+        assert_eq!(
+            cleanup_notice(&failure),
+            "Control cleanup: NO ACTIVE LOCAL DISPLAY. CONNECT AN ACTIVE DISPLAY BEFORE SHARING"
+        );
+    }
+
+    #[test]
     fn cleanup_preserves_uncertainty_without_formatting_private_context() {
         struct PrivateContext;
         impl std::fmt::Display for PrivateContext {
