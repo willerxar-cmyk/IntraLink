@@ -49,6 +49,8 @@ For a [hard-to-read label](docs/WORKSPACE.md#reporting-a-hard-to-read-label), de
 
 The [v0.22.0 release record](docs/RELEASE-PREVIEW.md) points to `e19dc18`. That historical revision declares Rust workspace version `0.22.0` and Android `0.22.0-preview.25` (version code `220025`). Current `main` declares candidate Rust workspace version `0.23.0` and Android `0.23.0-preview.1` (version code `230001`); these declarations do not establish that new packages have been compiled or published. Check the build revision to see whether an installed package includes the [later notices](CHANGELOG.md). Role selection and accessibility still need testing on physical devices. Static checks of English Android text cannot verify how it wraps on screen or how TalkBack reads it.
 
+A regression test checks the contrast of each desktop dashboard button background (red and green) against both the panel and the button text. These calculations alone cannot determine whether labels are clipped or easy to read on a physical display.
+
 | Platform | [Packages listed for v0.22.0](docs/PLATFORMS.md) | Qualification limits |
 |---|---|---|
 | Windows x64 | Executable and portable ZIP | Build and package checks do not establish physical KVM behavior. |

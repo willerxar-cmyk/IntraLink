@@ -4,6 +4,10 @@
 
 Candidate scope: presentation, onboarding, accessibility, public status text, documentation, and focused regression tests since the recorded v0.22.0 build. Source declarations now use Rust workspace 0.23.0 and Android 0.23.0-preview.1 (version code 230001). These declarations do not identify a compiled package or published release.
 
+- Android now prompts users to review the other device's full identity before saving. A static regression test checks the `card_review` text.
+- The [README](README.md#release-and-qualification-status) explains why button contrast calculations alone cannot reveal clipped labels or establish readability on a physical display.
+- A desktop preview regression test confirms that quoting a public notice in a synthetic error message leaves the error classified as generic.
+- The synthetic diagnostic bar now has a calculated contrast of 6.90:1 against the track (up from 2.68:1) and 11.96:1 against the paper background (up from 4.65:1). A focused Rust test passed. Readability on a physical display remains untested.
 - Two Android pairing hints and the empty device list no longer refer to items as `above` or `below`.
 - The [guide to reporting a hard-to-read label](docs/WORKSPACE.md#reporting-a-hard-to-read-label) shows how to mark unreadable words without sharing a screenshot or a real device name.
 - The desktop dashboard uses lighter red and green button backgrounds. A new test checks the calculated color contrast against the panel and the button text.
