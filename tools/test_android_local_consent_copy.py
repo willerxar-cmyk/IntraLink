@@ -216,6 +216,17 @@ class LocalConsentCopyTests(unittest.TestCase):
             "Public BASE connection card QR. Copy BASE connection card is an accessible alternative.",
         )
 
+    def test_combined_notice_names_separate_video_and_input_stop_actions(self):
+        stop_screen = "Stop screen sharing"
+        stop_canvas = "Stop app canvas input"
+        self.check_copy("native_combined_stop_screen", stop_screen)
+        self.check_copy("native_combined_stop_canvas", stop_canvas)
+        self.check_copy(
+            "native_combined_screen_waiting",
+            "Waiting for the approved BASE or sharing screen. "
+            f"{stop_screen} ends only video. To stop input, use {stop_canvas}.",
+        )
+
     def test_notification_consent_is_separate_from_screen_capture(self):
         # The local diagnostic and sharing screens use different action labels.
         self.check_copy(
