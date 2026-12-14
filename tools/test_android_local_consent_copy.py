@@ -77,6 +77,33 @@ class LocalConsentCopyTests(unittest.TestCase):
             "then confirm its signed reply.",
         )
 
+    def test_signed_review_requires_both_identities_without_starting_a_session(self):
+        self.check_copy(
+            "signed_import_review",
+            "QR text imported. Review and verify both identities before approving.",
+        )
+        self.check_copy(
+            "signed_review_description",
+            "Compare the full identities on both devices using a trusted channel. "
+            "No remote screen or input session will be started.",
+        )
+        self.check_copy(
+            "signed_verify",
+            "I have independently verified both full device identities.",
+        )
+
+    def test_signed_expiry_preserves_text_placeholder(self):
+        self.check_copy("signed_expiry", "Expires: %1$s")
+
+    def test_closing_code_page_distinguishes_cancellation_and_revocation(self):
+        self.check_copy(
+            "signed_ready_description",
+            "Closing the page does not cancel an issued invite or revoke a saved pairing. "
+            "Use a trusted QR reader or copy the exact code to the intended device. "
+            "The code is not a password. "
+            "If a reply is lost, revoke the outbound grant and start again.",
+        )
+
     def test_signed_display_countdown_is_distinct_from_invitation_lifetime(self):
         for key, template in (
             ("signed_remaining", "Code display: %1$d {unit} remaining"),

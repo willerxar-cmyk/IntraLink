@@ -185,7 +185,7 @@
     <string name="signed_complete_description">Return to your device list and unlock it again. Each connection still requires its own approval.</string>
     <string name="signed_done">Done</string>
     <string name="signed_ready">Signed code ready</string>
-    <string name="signed_ready_description">Scan this QR with a trusted reader or copy the exact code to the intended device. The code is not a password. Closing this page does not revoke an issued invite or saved pairing. If a reply is lost, revoke the outbound grant and start again.</string>
+    <string name="signed_ready_description">Closing the page does not cancel an issued invite or revoke a saved pairing. Use a trusted QR reader or copy the exact code to the intended device. The code is not a password. If a reply is lost, revoke the outbound grant and start again.</string>
     <string name="signed_copy">Copy signed code</string>
     <string name="signed_expired">Code display ended. Saved pairings remain. Canceling a pending invite and revoking a pairing are separate actions. Start a new invite if needed.</string>
     <string name="signed_qr_description">QR code containing the complete signed pairing message. Copy signed code is an accessible alternative.</string>
