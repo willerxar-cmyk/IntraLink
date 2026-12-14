@@ -187,6 +187,7 @@
     <string name="signed_ready">Signed code ready</string>
     <string name="signed_ready_description">Closing the page does not cancel an issued invite or revoke a saved pairing. Use a trusted QR reader or copy the exact code to the intended device. The code is not a password. If a reply is lost, revoke the outbound grant and start again.</string>
     <string name="signed_copy">Copy signed code</string>
+    <string name="signed_copied">Signed code copied. Send it only to the intended device owner.</string>
     <string name="signed_expired">Code display ended. Saved pairings remain. Canceling a pending invite and revoking a pairing are separate actions. Start a new invite if needed.</string>
     <string name="signed_qr_description">QR code containing the complete signed pairing message. Copy signed code is an accessible alternative.</string>
     <string name="signed_import_image">Read QR from image</string>

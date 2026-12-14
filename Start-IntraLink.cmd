@@ -1,2 +1,2 @@
 @echo off
-start "" "%~dp0intralink.exe"
+start "" "%~dp0intralink.exe" %*

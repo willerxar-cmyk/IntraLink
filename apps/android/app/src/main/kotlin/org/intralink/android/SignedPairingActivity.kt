@@ -438,8 +438,8 @@ class SignedPairingActivity : Activity() {
                     clip.description.extras=PersistableBundle().apply { putBoolean(ClipDescription.EXTRA_IS_SENSITIVE,true) }
                 }
                 getSystemService(ClipboardManager::class.java).setPrimaryClip(clip)
-                status.setText(R.string.card_copied)
-            } else expire(qr,it)
+                status.setText(R.string.signed_copied)
+            } else expire(qr,it,countdown)
         }
         action(R.string.signed_done) { finish() }
         val task=object: Runnable {
@@ -448,8 +448,7 @@ class SignedPairingActivity : Activity() {
                 val seconds = minOf(expires-System.currentTimeMillis()/1000,
                     (deadline-SystemClock.elapsedRealtime()+999)/1000).coerceAtLeast(0)
                 if (seconds == 0L || SystemClock.elapsedRealtime() >= deadline) {
-                    countdown.setText(R.string.signed_expired)
-                    expire(qr,copy)
+                    expire(qr,copy,countdown)
                 } else {
                     countdown.text = resources.getQuantityString(R.plurals.signed_remaining, seconds.toInt(), seconds.toInt())
                     handler.postDelayed(this,1000)
@@ -460,7 +459,9 @@ class SignedPairingActivity : Activity() {
         task.run()
     }
 
-    private fun expire(qr: View, copy: Button) {
+    private fun expire(qr: View, copy: Button, countdown: TextView) {
+        countdown.text = ""
+        countdown.visibility = View.GONE
         qr.visibility=View.GONE
         copy.isEnabled=false
         status.setText(R.string.signed_expired)

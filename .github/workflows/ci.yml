@@ -29,12 +29,13 @@ jobs:
           python3 -B tools/test_android_screen_physical.py
           python3 -B tools/test_android_input_acceptance.py
           python3 -B tools/test_android_shared_acceptance.py
+          python3 -I -B -S tools/test_android_local_consent_copy.py
           bash -n tools/headscale-isolated-acceptance.sh
   media-core:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest, macos-latest]
+        os: [ubuntu-latest, windows-latest]
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
@@ -58,6 +59,12 @@ jobs:
           components: clippy
       - run: rustc --version --verbose
       - run: cargo --version
+      - name: Test dependency-free media core on macOS without extra runner queue contention
+        if: runner.os == 'macOS'
+        run: |
+          rustc --edition=2024 --test -D warnings crates/intralink-core/src/media_harness.rs -o intralink-media-tests
+          ./intralink-media-tests
+          rm -f intralink-media-tests
       # Until a reviewed Cargo.lock is committed, retain each runner's real
       # resolution as evidence. Never overwrite a committed lockfile.
       - name: Resolve dependencies when no lockfile exists

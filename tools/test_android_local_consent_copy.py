@@ -1,11 +1,16 @@
 """Static English copy checks. Run with python -I -B -S tools/test_android_local_consent_copy.py."""
 
+import re
 import unittest
 from pathlib import Path
 from xml.etree import ElementTree
 
 
-STRINGS = Path(__file__).resolve().parents[1] / "apps/android/app/src/main/res/values/strings.xml"
+ROOT = Path(__file__).resolve().parents[1]
+STRINGS = ROOT / "apps/android/app/src/main/res/values/strings.xml"
+SIGNED_PAIRING = (
+    ROOT / "apps/android/app/src/main/kotlin/org/intralink/android/SignedPairingActivity.kt"
+)
 
 
 def plural_entries(group):
@@ -275,6 +280,64 @@ class LocalConsentCopyTests(unittest.TestCase):
     def test_public_identity_disclosure_actions_are_not_reversed(self):
         self.check_copy("show_identity", "Show my public identity")
         self.check_copy("hide_identity", "Hide my public identity")
+
+    def test_signed_code_copied_notice_is_distinct_from_public_connection_card(self):
+        self.check_copy(
+            "card_copied",
+            "Connection card copied. Send it only to the intended device owner.",
+        )
+        self.check_copy(
+            "signed_copied",
+            "Signed code copied. Send it only to the intended device owner.",
+        )
+        source = SIGNED_PAIRING.read_text(encoding="utf-8")
+        base_card = re.search(
+            r"private fun showBaseCard\(\)\s*\{(.*?)\n    private fun request\(",
+            source,
+            re.DOTALL,
+        )
+        show_result = re.search(
+            r"private fun showResult\(data: JSONObject\)\s*\{(.*?)\n    private fun expire\(",
+            source,
+            re.DOTALL,
+        )
+        self.assertIsNotNone(base_card)
+        self.assertIsNotNone(show_result)
+        self.assertIn("action(R.string.copy_base_card", base_card.group(1))
+        self.assertIn("status.setText(R.string.card_copied)", base_card.group(1))
+        self.assertNotIn("R.string.signed_copied", base_card.group(1))
+        self.assertIn("action(R.string.signed_copy", show_result.group(1))
+        self.assertIn("status.setText(R.string.signed_copied)", show_result.group(1))
+        self.assertNotIn("R.string.card_copied", show_result.group(1))
+        self.assertEqual(source.count("R.string.card_copied"), 1)
+        self.assertEqual(source.count("R.string.signed_copied"), 1)
+
+    def test_signed_display_expiry_clears_countdown_without_duplicating_notice(self):
+        source = SIGNED_PAIRING.read_text(encoding="utf-8")
+        show_result = re.search(
+            r"private fun showResult\(data: JSONObject\)\s*\{(.*?)\n    private fun expire\(",
+            source,
+            re.DOTALL,
+        )
+        expire_method = re.search(
+            r"private fun expire\([^)]*\)\s*\{(.*?)\n    companion object",
+            source,
+            re.DOTALL,
+        )
+        self.assertIsNotNone(show_result)
+        self.assertIsNotNone(expire_method)
+        self.assertEqual(source.count("R.string.signed_expired"), 1)
+        self.assertNotIn("countdown.setText(R.string.signed_expired)", source)
+        self.assertNotIn("R.string.signed_expired", show_result.group(1))
+        self.assertIn('val countdown = label("", 14)', show_result.group(1))
+        self.assertIn("R.plurals.signed_remaining", show_result.group(1))
+        self.assertEqual(
+            len(re.findall(r"\bexpire\(qr,\s*(?:it|copy),\s*countdown\)", show_result.group(1))),
+            2,
+        )
+        self.assertIn('countdown.text = ""', expire_method.group(1))
+        self.assertIn("countdown.visibility = View.GONE", expire_method.group(1))
+        self.assertIn("status.setText(R.string.signed_expired)", expire_method.group(1))
 
 
 if __name__ == "__main__":

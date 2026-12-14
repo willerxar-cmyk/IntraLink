@@ -39,6 +39,7 @@ jobs:
           python3 -B tools/test_android_candidate_validation.py
           python3 -B tools/test_android_physical_candidate.py
           python3 -B tools/test_android_screen_physical.py
+          python3 -I -B -S tools/test_android_local_consent_copy.py
           cargo clippy --locked -p intralink-android --features lan-fixture --all-targets -- -D warnings
           cargo test --locked -p intralink-android --features lan-fixture
       - name: Strict native Clippy and Release, both ABIs
