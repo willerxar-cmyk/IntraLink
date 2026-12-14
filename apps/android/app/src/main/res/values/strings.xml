@@ -2,7 +2,7 @@
 <resources>
     <string name="app_name">IntraLink</string>
     <string name="brand_label">INTRALINK</string>
-    <string name="role_base">BASE - Control other devices</string>
+    <string name="role_base">BASE - Test connections to other devices</string>
     <string name="role_client">CLIENT - Receive control</string>
     <string name="detected">detected</string>
     <string name="not_detected">not detected</string>
@@ -17,7 +17,7 @@
     <string name="native_library_unavailable">Rust native library is unavailable.</string>
     <string name="operation_failed">Local operation failed.</string>
     <string name="setup_title">How will you use this device?</string>
-    <string name="setup_description">Choose a role. No connection or remote permission is created.</string>
+    <string name="setup_description">Choose a role. No connection or remote permission is created. On a CLIENT, screen sharing and input each need fresh approval. Input works only in the IntraLink test canvas.</string>
     <string name="device_name">Device name</string>
     <string name="vault_passphrase">Vault passphrase</string>
     <string name="repeat_passphrase">Repeat passphrase</string>
@@ -48,7 +48,7 @@
     <string name="rename_device">Rename device</string>
     <string name="lock">Lock</string>
     <string name="change_role_title">Change device role</string>
-    <string name="change_role_description">Current role: %1$s. The identity and compatible grants are retained. Incompatible grants are revoked; outstanding invitations are canceled.</string>
+    <string name="change_role_description">Current role: %1$s. The identity and compatible grants are retained. Incompatible grants are revoked. Outstanding invitations are canceled. On a CLIENT, screen sharing and input each need fresh approval. Input works only in the IntraLink test canvas.</string>
     <string name="apply_role_change">Apply role change</string>
     <string name="confirm_role_change">Confirm local role change</string>
     <string name="confirm_role_description">This does not grant new access. Revoked grants require fresh pairing. Continue?</string>
@@ -148,7 +148,7 @@
     <string name="paired_client">Paired CLIENT &#183; Not connected</string>
     <string name="choose_access">Choose what to share</string>
     <string name="scope_separate">Every session needs fresh approval. Screen and app input are separate capabilities; pairing alone does not connect.</string>
-    <string name="base_preview_scope">Test the connection here. Use a desktop BASE for screen viewing or mouse and keyboard control.</string>
+    <string name="base_preview_scope">Test connections here. Screen viewing and input require a desktop BASE. The CLIENT must approve each separately.</string>
     <string name="screen_version_required">Screen sharing requires Android 12L or later.</string>
     <string name="settings_title">Device settings</string>
     <string name="advanced_tools">Advanced tools</string>
@@ -195,7 +195,7 @@
     <string name="signed_import_review">QR text imported. Review and verify both identities before approving.</string>
     <string name="signed_create_native">1. Create internet / direct P2P invite</string>
     <string name="signed_create_native_description">Enter the verified BASE identity. No IP address or port is needed. Each native diagnostic still requires a trusted HTTPS rendezvous and separate approval.</string>
-    <string name="native_identity_route">Native P2P ? identity only</string>
+    <string name="native_identity_route">Native P2P &#183; identity only</string>
     <string name="native_probe_send">Test native P2P connection</string>
     <string name="native_probe_receive">Wait for native P2P diagnostic</string>
     <string name="native_probe_description">A single foreground diagnostic. The selected HTTPS rendezvous sees public identities and encrypted connection metadata. A direct authenticated path is required. No relay fallback, screen sharing or input access. Stop or leave the app to cancel.</string>

@@ -23,7 +23,9 @@ class LocalConsentCopyTests(unittest.TestCase):
     def test_setup_leaves_role_choice_to_user(self):
         self.check_copy(
             "setup_description",
-            "Choose a role. No connection or remote permission is created.",
+            "Choose a role. No connection or remote permission is created. "
+            "On a CLIENT, screen sharing and input each need fresh approval. "
+            "Input works only in the IntraLink test canvas.",
         )
         for role in ("BASE", "CLIENT"):
             with self.subTest(role=role):
@@ -31,6 +33,56 @@ class LocalConsentCopyTests(unittest.TestCase):
                     f"{role.lower()}_recommendation",
                     f"{role} may suit this device. You choose the role.",
                 )
+
+    def test_role_change_preserves_scope_and_explains_revocation(self):
+        self.check_copy(
+            "change_role_description",
+            "Current role: %1$s. The identity and compatible grants are retained. "
+            "Incompatible grants are revoked. Outstanding invitations are canceled. "
+            "On a CLIENT, screen sharing and input each need fresh approval. "
+            "Input works only in the IntraLink test canvas.",
+        )
+        self.check_copy(
+            "confirm_role_description",
+            "This does not grant new access. Revoked grants require fresh pairing. Continue?",
+        )
+
+    def test_android_role_labels_and_desktop_base_requirement(self):
+        self.check_copy("role_base", "BASE - Test connections to other devices")
+        self.check_copy("role_client", "CLIENT - Receive control")
+        self.check_copy(
+            "base_preview_scope",
+            "Test connections here. Screen viewing and input require a desktop BASE. "
+            "The CLIENT must approve each separately.",
+        )
+
+    def test_native_pairing_label_identifies_identity_only(self):
+        self.check_copy("native_identity_route", "Native P2P · identity only")
+
+    def test_signed_pairing_steps_match_each_device_role(self):
+        self.check_copy(
+            "pairing_base_steps",
+            "BASE: show your identity first, then accept the CLIENT invitation.",
+        )
+        self.check_copy(
+            "pairing_client_steps",
+            "CLIENT: create an invitation with the verified BASE card, "
+            "then confirm its signed reply.",
+        )
+
+    def test_empty_card_invites_paste_without_implying_approval(self):
+        self.check_copy(
+            "pair_card_empty",
+            "Copy the card from the other device, then paste it here.",
+        )
+
+    def test_signed_qr_accessible_alternative_matches_copy_action(self):
+        self.check_copy("signed_copy", "Copy signed code")
+        self.check_copy(
+            "signed_qr_description",
+            "QR code containing the complete signed pairing message. "
+            "Copy signed code is an accessible alternative.",
+        )
 
     def test_pairing_is_distinct_from_a_live_session(self):
         self.check_copy(
