@@ -103,7 +103,7 @@
     <string name="pair_invalid">Enter the required peer details and a valid port.</string>
     <string name="pair_review">Check the full identity independently before approving.\nName: %1$s\nPublic identity: %2$s\n%3$s\nThis grants diagnostic pairing only.</string>
     <string name="revoke_peer">Revoke pairing</string>
-    <string name="revoke_description">Remove the local grant for %1$s? This does not change the other device.</string>
+    <string name="revoke_description">Revoke the local pairing with %1$s? The other device stays unchanged.</string>
     <string name="run_probe">Test connection</string>
     <string name="listen_probe">Accept a diagnostic</string>
     <string name="probe_description">One foreground authenticated diagnostic only. No screen or keyboard access. A CLIENT waits up to 120 seconds for its approved BASE. Leaving the app or Stop cancels the session.</string>
@@ -167,7 +167,7 @@
     <string name="signed_confirm">3. Confirm signed reply</string>
     <string name="signed_confirm_description">Paste the signed acceptance returned by the BASE. Review both identities to complete the pending invitation.</string>
     <string name="signed_cancel_pending">Cancel pending invite</string>
-    <string name="signed_cancel_description">Cancel only the outstanding invitation. Existing paired devices are unchanged.</string>
+    <string name="signed_cancel_description">Cancel only this pending invite. Paired devices stay unchanged.</string>
     <string name="signed_code">Complete signed code</string>
     <string name="signed_paste">Paste signed code</string>
     <string name="signed_review">Review signed pairing</string>
@@ -187,7 +187,7 @@
     <string name="signed_ready">Signed code ready</string>
     <string name="signed_ready_description">Scan this QR with a trusted reader or copy the exact code to the intended device. The code is not a password. Closing this page does not revoke an issued invite or saved pairing. If a reply is lost, revoke the outbound grant and start again.</string>
     <string name="signed_copy">Copy signed code</string>
-    <string name="signed_expired">Code display expired. Start a new invitation if needed; existing grants must be revoked separately.</string>
+    <string name="signed_expired">Code display ended. Saved pairings remain. Canceling a pending invite and revoking a pairing are separate actions. Start a new invite if needed.</string>
     <string name="signed_qr_description">QR code containing the complete signed pairing message. Copy signed code is an accessible alternative.</string>
     <string name="signed_import_image">Read QR from image</string>
     <string name="signed_import_running">Reading selected image&#8230;</string>

@@ -8,6 +8,13 @@ from xml.etree import ElementTree
 STRINGS = Path(__file__).resolve().parents[1] / "apps/android/app/src/main/res/values/strings.xml"
 
 
+def plural_entries(group):
+    return [
+        (item.get("quantity"), "".join(item.itertext()))
+        for item in group.findall("item")
+    ]
+
+
 class LocalConsentCopyTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -68,6 +75,54 @@ class LocalConsentCopyTests(unittest.TestCase):
             "pairing_client_steps",
             "CLIENT: create an invitation with the verified BASE card, "
             "then confirm its signed reply.",
+        )
+
+    def test_signed_display_countdown_is_distinct_from_invitation_lifetime(self):
+        for key, template in (
+            ("signed_remaining", "Code display: %1$d {unit} remaining"),
+            ("signed_lifetime", "Invitation lifetime: %1$d {unit} after creation."),
+        ):
+            with self.subTest(key=key):
+                groups = self.catalog.findall(f"./plurals[@name='{key}']")
+                self.assertEqual(len(groups), 1)
+                self.assertCountEqual(
+                    plural_entries(groups[0]),
+                    [
+                        ("one", template.format(unit="second")),
+                        ("other", template.format(unit="seconds")),
+                    ],
+                )
+
+    def test_plural_entries_include_nested_text_and_tail(self):
+        group = ElementTree.fromstring(
+            '<plurals><item quantity="one">Code display: %1$d second remaining.'
+            '<b> Synthetic notice</b> follows.</item></plurals>'
+        )
+        self.assertEqual(
+            plural_entries(group),
+            [("one", "Code display: %1$d second remaining. Synthetic notice follows.")],
+        )
+
+    def test_display_end_distinguishes_cancellation_and_revocation(self):
+        self.check_copy(
+            "signed_expired",
+            "Code display ended. Saved pairings remain. Canceling a pending invite and "
+            "revoking a pairing are separate actions. Start a new invite if needed.",
+        )
+
+    def test_pending_invite_cancellation_preserves_pairings(self):
+        self.check_copy("signed_cancel_pending", "Cancel pending invite")
+        self.check_copy(
+            "signed_cancel_description",
+            "Cancel only this pending invite. Paired devices stay unchanged.",
+        )
+        self.check_copy("signed_cancel_verify", "I want to cancel this pending invitation.")
+
+    def test_pairing_revocation_identifies_peer_and_local_scope(self):
+        self.check_copy("revoke_peer", "Revoke pairing")
+        self.check_copy(
+            "revoke_description",
+            "Revoke the local pairing with %1$s? The other device stays unchanged.",
         )
 
     def test_empty_card_invites_paste_without_implying_approval(self):
