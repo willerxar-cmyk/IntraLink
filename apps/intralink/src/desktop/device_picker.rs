@@ -185,6 +185,18 @@ fn label(canvas: &mut [u32], x: usize, y: usize, value: &str, scale: usize, colo
     );
 }
 
+fn render_status(canvas: &mut [u32], status: &str) {
+    label(canvas, 32, 72, status, 2, MUTED);
+    label(
+        canvas,
+        32,
+        90,
+        "SELECTION DOES NOT APPROVE A SESSION",
+        1,
+        INK,
+    );
+}
+
 fn button(canvas: &mut [u32], rect: Rect, value: &str, enabled: bool) {
     overview::fill(canvas, rect, if enabled { 0x08685c } else { 0x35404e });
     let len = value.len().min(rect.w / 12);
@@ -223,17 +235,13 @@ fn render(
         ACCENT,
     );
     label(canvas, 32, 41, "SELECT YOUR DEVICES", 3, INK);
-    label(
+    render_status(
         canvas,
-        32,
-        72,
         if selection.control {
             "SELECT UP TO 8 CLIENTS / INDEPENDENT APPROVALS"
         } else {
             scan.label()
         },
-        2,
-        MUTED,
     );
     for (slot, device) in devices
         .iter()
@@ -580,6 +588,23 @@ async fn choose_inner(
 mod tests {
     use super::*;
     use iroh::SecretKey;
+
+    #[test]
+    fn approval_notice_fits_between_status_and_first_card() {
+        let notice = "SELECTION DOES NOT APPROVE A SESSION";
+        let mut expected = vec![BG; WIDTH * HEIGHT];
+        text(&mut expected, (32, 90), notice, 1, notice.len(), INK);
+        let mut canvas = vec![BG; WIDTH * HEIGHT];
+        let after_status = (72 + 2 * 7) * WIDTH;
+        assert!(32 + notice.len() * 6 <= WIDTH);
+        assert!(90 + 7 <= card(0).y);
+
+        for status in ["", "SELECT UP TO 8 CLIENTS / INDEPENDENT APPROVALS"] {
+            canvas.fill(BG);
+            render_status(&mut canvas, status);
+            assert!(canvas[after_status..] == expected[after_status..]);
+        }
+    }
 
     #[test]
     fn pagination_and_selection_are_bounded_and_stable() {

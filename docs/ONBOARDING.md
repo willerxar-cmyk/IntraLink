@@ -1,16 +1,55 @@
 # Local device onboarding
 
-A BASE controls other devices (internal Controller role). A CLIENT receives explicitly approved access (internal Host role). Existing advanced Hybrid profiles remain supported by CLI. Role selection is not permission to connect or capture.
-
 ## Understand the three local states
 
-- **Role:** describes what the device can request or review. Choosing either role grants no remote access.
-- **Saved permission:** identifies an approved peer and the permitted scope. It is not evidence that a session is active.
-- **Active session:** displays the locally approved capabilities currently in use. The recipient must be able to identify the active access and stop every capability locally. Closing or hiding the home dashboard is not proof of termination.
+### Local role
 
-A device on the same network is not automatically authorized. A local identity password protects encrypted device credentials; it is separate from permission to share screen or input. Do not share passwords or invitation codes in logs or support messages.
+Choose the role for the device in front of you.
 
-The legacy standalone chooser is distinct from the guided wizard. In v0.22.0 desktop-preview builds, the launcher and no-argument invocation open the guided wizard for a new profile or the unlock screen for an existing profile. Plain setup requires an interactive terminal and a new profile. The legacy chooser has two cards, keyboard shortcuts 1/2 and Escape cancellation. It only reads input within the focused local window. After selecting, the local terminal requests a device name and a non-echoed passphrase twice, then explicit APPROVE. CLI-only builds provide the same two choices in the terminal. No automatic device grant, discovery, capture, or listener starts. A noninteractive invocation cannot create an identity. Existing profiles are never overwritten by setup.
+- **BASE** (Controller) is where you request access to another device.
+- **CLIENT** (Host) is where you review requests and decide what to share.
+
+The CLI still supports existing advanced Hybrid profiles.
+
+Moving the pointer over a card can highlight it but does not choose a
+role. Selecting a card sets the role for local setup only. Neither
+action authorizes a connection or screen capture. Screen sharing and
+input each require separate approval on the CLIENT.
+
+### Saved permission
+
+A saved permission identifies the approved device and what it may do.
+It does not tell you whether a session is active. Sharing a network
+with another device gives it no permission.
+
+The local identity password protects encrypted device credentials.
+Unlocking the profile does not approve screen sharing or input.
+Keep passwords and invitation codes out of logs and support messages.
+
+### Active session
+
+An active session shows which locally approved capabilities are in use.
+The person at the CLIENT must be able to identify and stop each one
+locally. Hiding or closing the home dashboard does not confirm that
+access has ended.
+
+## Local setup options
+
+- **Guided wizard** — In v0.22.0 desktop-preview builds, the launcher
+  and no-argument invocation open the wizard for a new profile or the
+  unlock screen for an existing profile. The wizard has its own local
+  forms and persistent home.
+- **Legacy standalone chooser** — The chooser reads input only while
+  its local window has focus. Use `1` or `2` to choose a role and
+  `Escape` to cancel. After you select a role, the terminal asks for a
+  device name and prompts twice for a passphrase without displaying
+  it. The final `APPROVE` confirms local identity creation.
+- **CLI-only builds** — The same two role choices appear in the terminal.
+
+Plain `setup` requires an interactive terminal and a new profile.
+A noninteractive invocation cannot create an identity. Setup never
+overwrites an existing profile, grants another device access, or
+starts discovery, capture or a listener.
 
 Commands (Windows uses intralink.exe):
 
@@ -20,7 +59,9 @@ Commands (Windows uses intralink.exe):
     intralink set-role --role client
     intralink rename-device --name Studio
 
-The role aliases base/client also work with init and set-role. Advanced CLI roles are controller, host and hybrid. The legacy standalone chooser uses terminal-based name and passphrase entry after role selection. The guided wizard has its own local forms and persistent home. Role selection alone is not consent for any remote session. Pair and start each capability using the existing explicitly approved commands.
+The role aliases `base` and `client` also work with `init` and `set-role`.
+Advanced CLI roles are `controller`, `host` and `hybrid`. Pair and start
+each capability using the existing explicitly approved commands.
 
 ## Authenticated role migration
 
@@ -30,7 +71,7 @@ The optional UTF-8 device_name field is stored inside the existing authenticated
 
 ## Qualification
 
-The vault tests verify wrong password, stale impact, compatible and revoked grants, pending invite invalidation, replay after role roundtrip, identity, name persistence, no-op and ordinary save rejection. CLI smoke tests reject noninteractive setup without creating a vault. The desktop render test checks role card hit geometry and distinct selection colors. Native interactive use and accessibility of the chooser are not yet physically qualified.
+The vault tests verify wrong password, stale impact, compatible and revoked grants, pending invite invalidation, replay after role roundtrip, identity, name persistence, no-op and ordinary save rejection. CLI smoke tests reject noninteractive setup without creating a vault. The desktop rendering tests cover role card hit areas, hover highlighting, labels and the on-screen notice. Native interactive use and accessibility of the chooser are not yet physically qualified.
 
 ## Guided desktop setup and pairing (2026-11-29)
 
@@ -41,8 +82,9 @@ terminal setup and CLI remain unchanged. First run selects BASE/CLIENT,
 local name, one masked passphrase, then an explicit
 creation action.
 
-**Accessibility.** The guided role and home menus require a pointer.
-They do not support the standalone setup chooser's keyboard shortcuts.
+**Accessibility.** The role shortcuts `1` and `2` described above
+apply to the focused standalone chooser. Do not assume they also work
+in the guided wizard.
 
 A role is selected locally; an active shareable monitor is checked later, not during role selection. The absence of an active display does not grant permission to capture another source. Existing vaults are opened only after local password
 entry. Local identity creation or unlock does not start a global input hook, remote listener, discovery or unattended grant. The GUI accepts Unicode letters and numbers in local device names. The bitmap preview may simplify accented letters or display a question mark. The dashboard heading shows up to 24 printable ASCII characters from the name, or a generic role title if none remain. The password form measures UTF-8 bytes;
