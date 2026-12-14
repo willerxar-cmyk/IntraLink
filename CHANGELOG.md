@@ -5,12 +5,16 @@
 - The standalone desktop role chooser labels the highlighted card `HOVER`. The device picker explains that selecting a CLIENT does not approve a session.
 - The app-canvas viewer puts `READ ONLY` and any `NO FRESH UPDATE` warning before the app name. If BASE cannot confirm that input stopped, a separate notice directs users to stop input on the CLIENT and verify local control.
 - The desktop overview distinguishes `SESSION CLOSING` from `SESSION INACTIVE`. Narrow windows show the shorter `LAST FRAME / NO UPDATE` warning.
+- The screen-only overview shows `STOP` for a pending session without a preview and `WAIT` while a session is closing. `NO FRAME AVAILABLE` distinguishes an empty card from a retained image with `LAST FRAME / NO NEW SAMPLE`.
+- A vertical line marks the selected card, and its text has higher contrast. The control workspace reminds users that screen and input require separate approvals.
 - The CLIENT dashboard names unavailable screen and input actions by their current status, emphasizing `STOPPING` and `FAILED` without changing which actions are available.
+- The Windows tray tooltip now identifies `Fechar IntraLink` as the exit command in the right-click menu.
 - The pairing wizard omits private error details from its action banner and selected log messages. The control cleanup log also uses fixed guidance.
 - The Android notice shared by capture diagnostics and screen sharing explains that notifications keep Stop visible and screen capture requires separate approval.
-- Added static checks for English Android text about role choice, pairing, fresh approval, public cards and identity visibility. These checks cover resource strings only.
+- The Android BASE label now describes connection tests. Screen viewing and input require a desktop BASE. The setup and role-change screens explain that the CLIENT approves each separately and that input stays inside the IntraLink test canvas.
+- The Android pairing label now reads `Native P2P · identity only`. Static tests check English strings for roles, fresh approval, pairing steps, empty and public cards, identity visibility and the signed QR code's `Copy signed code` alternative.
 
-These changes follow the [recorded v0.22.0 build](docs/RELEASE-PREVIEW.md). Physical interaction and accessibility tests for these notices remain pending.
+These changes follow the [recorded v0.22.0 build](docs/RELEASE-PREVIEW.md). Focused Rust tests cover the overview, tray tooltip and session notices using synthetic data. Android checks inspect English text resources. Physical interaction and accessibility tests for these notices remain pending.
 
 ## 0.22.0 - Open beta
 

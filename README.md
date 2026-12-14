@@ -26,27 +26,29 @@ The Windows portable build uses optional WGC/D3D11 capture and scaling; the soft
 
 ## Choose your device role
 
-- **BASE** (`controller`) is where you request access to another device.
-- **CLIENT** (`host`) is where you decide what to share and can stop sharing.
+- **BASE** (`controller`) on desktop can request screen viewing or input. In the Android preview, BASE is for connection tests.
+- **CLIENT** (`host`) is where you decide what to share and can stop sharing. On an Android CLIENT, input stays inside the IntraLink test canvas.
 
 In desktop-preview builds, the [guided launcher](docs/ONBOARDING.md) opens a role chooser for a new profile or an unlock screen for an existing one. You can choose a role without sharing a display. In the standalone chooser, hovering only highlights a role. Choosing a role, unlocking a profile or selecting a paired device does not approve a session. Screen sharing and input each need fresh approval on the CLIENT.
 
 ### Pairing and session status in current source
 
 - **Paired** means the device is saved. It can still be offline. Check the active session to see what is being shared.
-- An Android public connection card or its QR code identifies a device without granting access or sharing a password. Keep device IDs, cards and invitation codes out of support logs and screenshots.
+- An Android public connection card or its QR code identifies a device without granting access or sharing a password. Before sharing logs or screenshots with support, remove device IDs, connection cards, QR codes and invitation codes.
+- In the [screen-only overview](docs/WORKSPACE.md#screen-only-overview-labels), **NO FRAME AVAILABLE** means the card has no image to show. **LAST FRAME / NO NEW SAMPLE** means the card still shows a previous image.
 - **READ ONLY** describes the app-canvas viewer. **NO FRESH UPDATE** means the picture may be stale. Neither label tells you whether a separate input session has ended.
+- **SESSION CLOSING** means the screen session is still ending. The CLIENT reports **SCREEN** and **INPUT** separately. **STOPPING** means the corresponding stop request is pending.
 - If BASE cannot confirm that remote input has stopped, stop input on the CLIENT and verify local control before retrying.
 
 ### Release and qualification status
 
-The [release record](docs/RELEASE-PREVIEW.md) identifies `e19dc18` as v0.22.0. Later source changes share the same version number, so check the build revision before assuming an installed package includes these notices. Native role selection and accessibility still need physical testing.
+The [v0.22.0 release record](docs/RELEASE-PREVIEW.md) points to `e19dc18`. That revision and current `main` both declare Rust workspace version `0.22.0` and Android `0.22.0-preview.25` (version code `220025`). Check the build revision to see whether an installed package includes the [later notices](CHANGELOG.md). Role selection and accessibility still need testing on physical devices.
 
-| Platform | Release and qualification status |
-|---|---|
-| Windows x64 | v0.22.0 executable and portable ZIP are published; physical KVM qualification remains separate from build and package checks. |
-| Linux x86_64 | v0.22.0 portable and opt-in X11-input TAR.GZ packages are published; native physical qualification remains open. |
-| Android | Source candidate 0.22.0-preview.25 (version code 220025); an Android APK and candidate ZIP are published for v0.22.0. Screen preview requires Android 12L+. Production signing and physical qualification of this exact build remain unconfirmed. |
+| Platform | [Packages listed for v0.22.0](docs/PLATFORMS.md) | Qualification limits |
+|---|---|---|
+| Windows x64 | Executable and portable ZIP | Build and package checks do not establish physical KVM behavior. |
+| Linux x86_64 | Portable and opt-in X11-input TAR.GZ archives | Native physical testing remains open. |
+| Android | APK and candidate ZIP | Screen preview requires Android 12L+. Production signing and physical testing of the published APK remain unconfirmed. |
 
 Android source and candidate build/validation instructions: [ANDROID.md](docs/ANDROID.md). Preview.6 CI passed local identity, manual pairing, foreground authenticated diagnostics and local consented AVC encoder build/package gates. The shared Rust [AVC packetizer](docs/AVC-PACKETIZER.md) passed host and authenticated diagnostic loopback tests. Preview.7 adds direct-buffer Rust NAL observation, with actual local encoder output tested on a dedicated emulator. Preview.8 adds output SPS/CSD and PTS observations; the [bounded AVC producer and local exact-mode policy](docs/AVC-PRODUCER.md) passed diagnostic tests, and preview.9 tested local sync-frame observation and a native software decoder. [Physical Windows/Android LAN acceptance](docs/ANDROID-LAN-ACCEPTANCE.md) validates generated Compact frames and diagnostic probes on the actual network; [Preview.10 experimental read-only screen sharing](docs/ANDROID-SCREEN-PREVIEW.md) is implemented with independent foreground consent; owner-approved physical MediaProjection and graphical Windows preview passed; extended performance, lifecycle and distribution qualification remain pending. [Portable motion preview.12](docs/PORTABLE-MOTION.md) adds payload-aware JPEG policy, exact Compact recovery and reusable desktop JPEG output, with generated physical comparisons and native AVC admission diagnostics. [Preview.13 connection cards and KVM experience](docs/KVM-EXPERIENCE.md) introduce simplified public-field exchange, a foreground Android app-only input canvas with a visible cursor, and rearrangeable Windows spatial input zones with a short edge portal. Current source adds named device cards, a saved Windows spatial arrangement and portal preference, and an Android card-first dashboard. System-wide Android input and physical desktop-edge qualification remain open. The experimental Android app-canvas and read-only screen modes are described separately below.
 

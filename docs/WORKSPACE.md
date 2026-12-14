@@ -10,7 +10,20 @@ Pair each device using the existing encrypted vault and independently verified i
 cargo run -p intralink --features desktop-preview -- --vault main.vault workspace --device workstation --device notebook --device server --fullscreen
 ```
 
-The saved names are examples; use actual outbound grants. Up to eight unique host identities. The CLI starts the selected set concurrently. F1–F8 select a slot without disconnecting others. F9 stops only the selected connection and decoder; the shared endpoint remains alive; after cleanup, F9 starts a fresh attempt (the Host must approve a new session). F10 selects adaptive or all-live mode; `--all-live` starts in the latter mode. F11 toggles a borderless monitor-sized window (primary local monitor or `--local-monitor` ID with `--fullscreen`). F12 while fullscreen cycles available local monitor IDs, without changing the captured host display. If a window transition fails, keep the existing window and sessions. Tab opens/closes a local overview; click a card to focus it or its ON/OFF control to toggle that slot independently. The panel includes all-live/adaptive, fullscreen and back controls. Escape closes the overview first, then exits the workspace; closing the window stops all. Monitor geometry/DPI, focus and window-manager behavior need native tests; this is not exclusive fullscreen. Touch/mobile support is not implemented. Per-session journal is not wired for the workspace command.
+The saved names are examples; use actual outbound grants. Up to eight unique host identities. The CLI starts the selected set concurrently. F1–F8 select a slot without disconnecting others. F9 stops only the selected connection and decoder; the shared endpoint remains alive; after cleanup, F9 starts a fresh attempt (the Host must approve a new session). F10 selects adaptive or all-live mode; `--all-live` starts in the latter mode. F11 toggles a borderless monitor-sized window (primary local monitor or `--local-monitor` ID with `--fullscreen`). F12 while fullscreen cycles available local monitor IDs, without changing the captured host display. If a window transition fails, keep the existing window and sessions. Tab opens/closes a local overview; click a card to focus it or its [session control](#screen-only-overview-labels) to toggle that slot independently. The panel includes all-live/adaptive, fullscreen and back controls. Escape closes the overview first, then exits the workspace; closing the window stops all. Monitor geometry/DPI, focus and window-manager behavior need native tests; this is not exclusive fullscreen. Touch/mobile support is not implemented. Per-session journal is not wired for the workspace command.
+
+## Screen-only overview labels
+
+In the current source, a vertical line marks the selected card. Selection does not grant access. The labels below describe that card's screen session only.
+
+| Label | Meaning |
+|---|---|
+| `STOP` | The session can still be stopped while it waits for a frame. |
+| `ON` | The screen session is active and can still be stopped. Its image may be missing or out of date. |
+| `WAIT` | `SESSION CLOSING` means a stop is in progress. |
+| `OFF` | `SESSION INACTIVE` applies to the screen session. A separate input session may still be active. |
+
+`WAITING FOR FRAME` and `NO FRAME AVAILABLE` mean the card has no preview. `LAST FRAME / NO NEW SAMPLE` means the previous thumbnail is still visible.
 
 ## Runtime architecture
 
