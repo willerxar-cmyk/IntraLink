@@ -41,6 +41,39 @@ class LocalConsentCopyTests(unittest.TestCase):
             with self.subTest(role=role):
                 self.check_copy(f"paired_{role.lower()}", f"Paired {role} · Not connected")
 
+    def test_each_capability_requires_fresh_session_approval(self):
+        self.check_copy(
+            "scope_separate",
+            "Every session needs fresh approval. "
+            "Screen and app input are separate capabilities; "
+            "pairing alone does not connect.",
+        )
+
+    def test_pairing_requires_identity_review_and_grants_no_remote_control(self):
+        self.check_copy(
+            "pair_description",
+            "Use a connection card or enter the details yourself. "
+            "Verify the full identity with the other owner before approving. "
+            "Pairing alone does not grant remote control.",
+        )
+
+    def test_public_cards_disclaim_password_and_access_permission(self):
+        expected = {
+            "card_description": (
+                "Send this public connection card to the other device. "
+                "It contains no password or access permission. "
+                "Confirm the device identity independently."
+            ),
+            "base_qr_description": (
+                "Send this public QR or connection card to the CLIENT. "
+                "It contains no password or access permission. "
+                "Verify the complete identity independently."
+            ),
+        }
+        for key, copy in expected.items():
+            with self.subTest(key=key):
+                self.check_copy(key, copy)
+
     def test_public_identity_disclosure_actions_are_not_reversed(self):
         self.check_copy("show_identity", "Show my public identity")
         self.check_copy("hide_identity", "Hide my public identity")
