@@ -495,6 +495,8 @@ pub(super) fn glyph(c: char) -> [u8; 7] {
         ',' => [0, 0, 0, 0, 4, 4, 8],
         '\'' => [4, 4, 8, 0, 0, 0, 0],
         '%' => [24, 25, 2, 4, 8, 19, 3],
+        '#' => [10, 10, 31, 10, 31, 10, 10],
+        '@' => [14, 17, 23, 21, 23, 16, 14],
         _ => [14, 17, 1, 2, 4, 0, 4],
     }
 }
@@ -778,16 +780,13 @@ mod tests {
     #[test]
     fn latin_diacritics_and_punctuation_fold_without_unknown_glyphs() {
         let unknown = glyph('?');
-        for sample in "São Paulo + Estação (Nó=1, d'Água)".chars() {
-            let folded = fold_glyph_char(sample);
-            if sample != '?' {
-                assert_ne!(
-                    glyph(folded),
-                    unknown,
-                    "unexpected '?' glyph for {sample:?}"
-                );
-            }
+        for c in "São Paulo + Estação (Nó=1, d'Água) SALA#01 SALA@01".chars() {
+            assert_ne!(glyph(fold_glyph_char(c)), unknown, "missing {c:?}");
         }
+        let [hash, at] = ['#', '@'].map(|c| glyph(fold_glyph_char(c)));
+        assert_ne!(hash, at);
+        assert!(hash.iter().chain(&at).all(|row| (1..=31).contains(row)));
+        assert_eq!(glyph('\u{2603}'), unknown);
         assert_eq!(fold_glyph_char('ç'), 'C');
         assert_eq!(fold_glyph_char('ã'), 'A');
         assert_eq!(fold_glyph_char('é'), 'E');
