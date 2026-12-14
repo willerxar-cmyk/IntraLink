@@ -71,6 +71,21 @@ impl Status {
     pub fn open(self) -> bool {
         matches!(self, Self::Waiting | Self::Active | Self::Controlling)
     }
+    fn button_text(self, lane: &str) -> String {
+        if self.open() {
+            format!("STOP {lane}")
+        } else {
+            format!("{lane} / {}", self.text())
+        }
+    }
+
+    fn text_color(self) -> u32 {
+        match self {
+            Self::Off | Self::Ended => MUTED,
+            _ => WARN,
+        }
+    }
+
     fn text(self) -> &'static str {
         match self {
             Self::Off => "NOT APPROVED",
@@ -358,41 +373,19 @@ fn render(canvas: &mut [u32], details: &Details<'_>, phase: Phase) {
             button(
                 canvas,
                 SCREEN,
-                if screen.open() {
-                    "STOP SCREEN"
-                } else {
-                    "SEE SCREEN STATUS"
-                },
+                &screen.button_text("SCREEN"),
                 screen.open(),
                 DANGER,
             );
             button(
                 canvas,
                 INPUT,
-                if input.open() {
-                    "STOP INPUT"
-                } else {
-                    "SEE INPUT STATUS"
-                },
+                &input.button_text("INPUT"),
                 input.open(),
                 DANGER,
             );
-            label(
-                canvas,
-                36,
-                335,
-                screen.text(),
-                2,
-                if screen.open() { WARN } else { MUTED },
-            );
-            label(
-                canvas,
-                502,
-                335,
-                input.text(),
-                2,
-                if input.open() { WARN } else { MUTED },
-            );
+            label(canvas, 36, 335, screen.text(), 2, screen.text_color());
+            label(canvas, 502, 335, input.text(), 2, input.text_color());
             label(
                 canvas,
                 36,
@@ -477,6 +470,68 @@ mod tests {
             assert_eq!(live.enabled(Action::Input), status.open());
         }
     }
+    #[test]
+    fn live_buttons_show_status_when_disabled_and_only_offer_available_stops() {
+        for (status, screen, input, enabled, color) in [
+            (
+                Status::Off,
+                "SCREEN / NOT APPROVED",
+                "INPUT / NOT APPROVED",
+                false,
+                MUTED,
+            ),
+            (Status::Waiting, "STOP SCREEN", "STOP INPUT", true, WARN),
+            (Status::Active, "STOP SCREEN", "STOP INPUT", true, WARN),
+            (Status::Controlling, "STOP SCREEN", "STOP INPUT", true, WARN),
+            (
+                Status::Stopping,
+                "SCREEN / STOPPING",
+                "INPUT / STOPPING",
+                false,
+                WARN,
+            ),
+            (
+                Status::Ended,
+                "SCREEN / ENDED",
+                "INPUT / ENDED",
+                false,
+                MUTED,
+            ),
+            (
+                Status::Failed,
+                "SCREEN / FAILED",
+                "INPUT / FAILED",
+                false,
+                WARN,
+            ),
+        ] {
+            assert_eq!(status.text_color(), color);
+            for (lane, rect, action, expected) in [
+                ("SCREEN", SCREEN, Action::Screen, screen),
+                ("INPUT", INPUT, Action::Input, input),
+            ] {
+                let label = status.button_text(lane);
+                assert_eq!(label, expected);
+                assert!(label.len() * 12 <= rect.w);
+                let other = if enabled { Status::Off } else { Status::Active };
+                let live = if action == Action::Screen {
+                    Phase::Live {
+                        screen: status,
+                        input: other,
+                    }
+                } else {
+                    Phase::Live {
+                        screen: other,
+                        input: status,
+                    }
+                };
+                assert_eq!(live.hit(Some((rect.x, rect.y))), enabled.then_some(action));
+                assert!(!live.enabled(Action::Confirm));
+                assert!(live.enabled(Action::Close));
+            }
+        }
+    }
+
     #[test]
     #[ignore = "requires local native Windows desktop; generated consent/stop states only"]
     fn native_client_dashboard_presents_review_and_independent_stops() -> Result<()> {

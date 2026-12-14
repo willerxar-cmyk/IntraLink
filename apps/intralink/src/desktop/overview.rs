@@ -244,7 +244,7 @@ impl Overview {
         );
         let (toggle, color, message) = match &state {
             CardState::Inactive => ("OFF", INACTIVE, "DISCONNECTED"),
-            CardState::Closing => ("OFF", INACTIVE, "CLOSING"),
+            CardState::Closing => ("WAIT", BUTTON, "CLOSING"),
             CardState::Waiting | CardState::Retain => ("ON", ACTIVE, "CONNECTING / DECODING"),
             CardState::Live(_) => ("ON", ACTIVE, ""),
         };
@@ -278,21 +278,7 @@ impl Overview {
                 );
             }
         }
-        let label = if toggle == "OFF" {
-            "SESSION INACTIVE".to_owned()
-        } else if no_update {
-            "LAST FRAME / NO NEW SAMPLE".to_owned()
-        } else {
-            rates.map_or_else(
-                || "RX / DEC / VIEW - MEASURING".to_owned(),
-                |rate| {
-                    format!(
-                        "RX {:.0} DEC {:.0} VIEW {:.0} / {:.1} MBPS",
-                        rate.received_fps, rate.decoded_fps, rate.presented_fps, rate.payload_mbps
-                    )
-                },
-            )
-        };
+        let label = state.footer(rates, no_update);
         let max = outer.w.saturating_sub(16) / 6;
         text(
             &mut self.pixels,
@@ -311,6 +297,25 @@ pub(super) enum CardState<'a> {
     Waiting,
     Retain,
     Live(&'a Snapshot),
+}
+
+impl CardState<'_> {
+    fn footer(&self, rates: Option<Rates>, no_update: bool) -> String {
+        match self {
+            Self::Inactive => "SESSION INACTIVE".to_owned(),
+            Self::Closing => "SESSION CLOSING".to_owned(),
+            _ if no_update => "LAST FRAME / NO NEW SAMPLE".to_owned(),
+            _ => rates.map_or_else(
+                || "RX / DEC / VIEW - MEASURING".to_owned(),
+                |rate| {
+                    format!(
+                        "RX {:.0} DEC {:.0} VIEW {:.0} / {:.1} MBPS",
+                        rate.received_fps, rate.decoded_fps, rate.presented_fps, rate.payload_mbps
+                    )
+                },
+            ),
+        }
+    }
 }
 
 fn button(canvas: &mut [u32], rect: Rect, label: &str, color: u32) {
@@ -366,6 +371,17 @@ pub(crate) fn text(
     }
 }
 
+fn last_frame_label(width: usize) -> (usize, &'static str) {
+    const FULL: &str = "LAST FRAME / NO NEW NATIVE SAMPLE";
+    let scale = if width >= 1280 { 3 } else { 2 };
+    let message = if width >= 16 + FULL.len() * 6 * scale {
+        FULL
+    } else {
+        "LAST FRAME / NO UPDATE"
+    };
+    (scale, message)
+}
+
 /// Reuse one viewer-owned scratch canvas only while a notice is displayed.
 /// Do not modify the ordered decoder surface or count a notice as a frame.
 pub(super) fn last_frame_banner(
@@ -382,10 +398,9 @@ pub(super) fn last_frame_banner(
     }
     output.clear();
     output.extend_from_slice(pixels);
-    let scale = if width >= 1280 { 3 } else { 2 };
+    let (scale, message) = last_frame_label(width);
     let band = 7 * scale + 16;
     output[..width * band].fill(0x593a0e);
-    let message = "LAST FRAME / NO NEW NATIVE SAMPLE";
     for (i, c) in message.chars().take((width - 16) / (6 * scale)).enumerate() {
         let x = 8 + i * 6 * scale;
         for (row, mask) in glyph(c).iter().enumerate() {
@@ -463,6 +478,37 @@ pub(super) fn glyph(c: char) -> [u8; 7] {
 mod tests {
     use super::*;
     use intralink_core::presentation::{PresentationSurface, SurfaceError};
+
+    #[test]
+    fn closing_is_not_reported_as_inactive_or_overridden_by_stale_metrics() {
+        for no_update in [false, true] {
+            let rates = Some(Rates::default());
+            assert_eq!(
+                CardState::Closing.footer(rates, no_update),
+                "SESSION CLOSING"
+            );
+            assert_eq!(
+                CardState::Inactive.footer(rates, no_update),
+                "SESSION INACTIVE"
+            );
+        }
+    }
+
+    #[test]
+    fn last_frame_notice_fits_at_minimum_width_and_both_scale_boundaries() {
+        let full = "LAST FRAME / NO NEW NATIVE SAMPLE";
+        let compact = "LAST FRAME / NO UPDATE";
+        let threshold = 16 + full.len() * 12;
+        assert_eq!(last_frame_label(320), (2, compact));
+        assert_eq!(last_frame_label(threshold - 1), (2, compact));
+        assert_eq!(last_frame_label(threshold), (2, full));
+        assert_eq!(last_frame_label(1279), (2, full));
+        assert_eq!(last_frame_label(1280), (3, full));
+        for width in 320..=1280 {
+            let (scale, message) = last_frame_label(width);
+            assert!(16 + message.len() * 6 * scale <= width);
+        }
+    }
 
     #[test]
     fn local_notice_preserves_original_pixels_and_reuses_scratch() {
