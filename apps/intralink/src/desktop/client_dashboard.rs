@@ -12,8 +12,8 @@ const INK: u32 = 0xeff5fa;
 const MUTED: u32 = 0xa8b9ca;
 const ACCENT: u32 = 0x63ddc2;
 const WARN: u32 = 0xffbd70;
-const DANGER: u32 = 0x963747;
-const BUTTON: u32 = 0x08685c;
+const DANGER: u32 = 0xb34153;
+const BUTTON: u32 = 0x097668;
 
 const SCREEN: Rect = Rect {
     x: 24,
@@ -430,6 +430,34 @@ fn render(canvas: &mut [u32], details: &Details<'_>, phase: Phase) {
 mod tests {
     use super::*;
     use anyhow::ensure;
+
+    #[test]
+    fn active_button_fills_contrast_with_dashboard_and_labels() {
+        fn luminance(rgb: u32) -> f64 {
+            let linear = |shift: u32| {
+                let c = f64::from((rgb >> shift) & 255) / 255.0;
+                if c <= 0.04045 {
+                    c / 12.92
+                } else {
+                    ((c + 0.055) / 1.055).powf(2.4)
+                }
+            };
+            0.2126 * linear(16) + 0.7152 * linear(8) + 0.0722 * linear(0)
+        }
+
+        fn contrast(a: u32, b: u32) -> f64 {
+            let (a, b) = (luminance(a), luminance(b));
+            (a.max(b) + 0.05) / (a.min(b) + 0.05)
+        }
+
+        for fill in [DANGER, BUTTON] {
+            let edge = contrast(fill, BG);
+            let label = contrast(INK, fill);
+            assert!(edge >= 3.0, "button {fill:#08x} edge {edge:.2}");
+            assert!(label >= 4.5, "button {fill:#08x} label {label:.2}");
+        }
+    }
+
     #[test]
     fn approval_requires_complete_fresh_click_and_live_phase_cannot_grant() {
         let review = Phase::Review(Selection::default());
