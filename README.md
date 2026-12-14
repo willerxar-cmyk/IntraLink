@@ -35,7 +35,7 @@ In desktop-preview builds, the [guided launcher](docs/ONBOARDING.md) opens a rol
 
 - **Paired** means the device is saved. It can still be offline. Check the active session to see what is being shared.
 - An Android public connection card or its QR code identifies a device without granting access or sharing a password. Before sharing logs or screenshots with support, remove device IDs, connection cards, QR codes and invitation codes.
-- In the [screen-only overview](docs/WORKSPACE.md#screen-only-overview-labels), **NO FRAME AVAILABLE** means the card has no image to show. **LAST FRAME / NO NEW SAMPLE** means the card still shows a previous image.
+- In the [screen-only overview](docs/WORKSPACE.md#screen-only-overview-labels), **NO FRAME AVAILABLE** means the card has no image to show. **LAST FRAME / NO NEW SAMPLE** marks an older thumbnail. A **LAST FRAME** banner over the viewer image carries the same warning.
 - **READ ONLY** describes the app-canvas viewer. **NO FRESH UPDATE** means the picture may be stale. Neither label tells you whether a separate input session has ended.
 - **SESSION CLOSING** means the screen session is still ending. The CLIENT reports **SCREEN** and **INPUT** separately. **STOPPING** means the corresponding stop request is pending.
 - If BASE cannot confirm that remote input has stopped, stop input on the CLIENT and verify local control before retrying.

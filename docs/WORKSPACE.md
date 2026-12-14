@@ -1,6 +1,10 @@
-# Multi-device workspace — v0.17
+# Multi-device workspace
 
-Development preview: the dependency-free Rust protocol, pacing and workspace policy passed 13 tests on Windows in v0.15; six new presentation tests passed in v0.16. In v0.17 six overview/renderer tests and six presentation regressions passed in a standalone Windows harness. The native viewer and QUIC integration are not compiled or tested end-to-end. Only authorized test networks and explicit foreground sessions; no keyboard/mouse forwarding, unattended host, mobile controller, or remote monitor switch yet.
+For the current desktop UI, see [Screen-only overview labels](#screen-only-overview-labels). Use only authorized test networks and explicit foreground sessions.
+
+**Historical checks (v0.15 to v0.17).** On Windows, 13 Rust tests passed for protocol, pacing and workspace policy in v0.15. Six presentation tests passed in v0.16. In v0.17, a standalone Windows harness passed six overview and renderer tests and six presentation regressions.
+
+The v0.17 preview had no end-to-end build or test of the native viewer and QUIC integration. It did not demonstrate keyboard or mouse forwarding, an unattended host, a mobile controller or remote monitor switching. These checks apply only to those previews and do not qualify the current build.
 
 ## User workflow
 
@@ -14,16 +18,22 @@ The saved names are examples; use actual outbound grants. Up to eight unique hos
 
 ## Screen-only overview labels
 
-In the current source, a vertical line marks the selected card. Selection does not grant access. The labels below describe that card's screen session only.
+In the current source, a vertical line marks the selected card. Selection does not grant access.
+
+In `8 VERY-L...12345-O`, `8` is the card number and `...` marks the omitted part of the name. Different names can still look alike.
+
+The labels below describe only the card's screen session.
 
 | Label | Meaning |
 |---|---|
 | `STOP` | The session can still be stopped while it waits for a frame. |
 | `ON` | The screen session is active and can still be stopped. Its image may be missing or out of date. |
-| `WAIT` | `SESSION CLOSING` means a stop is in progress. |
-| `OFF` | `SESSION INACTIVE` applies to the screen session. A separate input session may still be active. |
+| `WAIT` | `CLOSING` and `SESSION CLOSING` mean a stop is in progress. |
+| `OFF` | `DISCONNECTED` and `SESSION INACTIVE` apply to the screen session. A separate input session may still be active. |
 
-`WAITING FOR FRAME` and `NO FRAME AVAILABLE` mean the card has no preview. `LAST FRAME / NO NEW SAMPLE` means the previous thumbnail is still visible.
+**Overview card.** When the preview says `WAITING FOR FRAME`, the footer reads `NO FRAME AVAILABLE`. A footer that says `LAST FRAME / NO NEW SAMPLE` means the previous thumbnail is still visible.
+
+**Viewer image.** The banner reads `LAST FRAME / NO NEW NATIVE SAMPLE` or, when space is limited, `LAST FRAME / NO UPDATE`. Both warn that the image may be out of date.
 
 ## Runtime architecture
 
