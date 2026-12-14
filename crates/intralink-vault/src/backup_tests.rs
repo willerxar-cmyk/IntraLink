@@ -1,7 +1,7 @@
 use anyhow::Result;
 use intralink_core::Role;
 
-use crate::{Direction, PairingRoute, Peer, Profile, Vault, validate_rendezvous_origin};
+use crate::{Direction, PairingRoute, Peer, Profile, Route, Vault, validate_rendezvous_origin};
 
 #[test]
 fn trusted_rendezvous_persists_canonical_origin_and_clears_cleanly() -> Result<()> {
@@ -111,6 +111,110 @@ fn encrypted_backup_roundtrip_preserves_identity_grants_and_refuses_overwrite() 
             .peer("remote-node", Direction::Outbound)?
             .identity()?,
         peer_id
+    );
+    Ok(())
+}
+
+#[test]
+fn vault_persists_valid_routable_origins_and_rejects_unroutable_or_malformed_hosts() -> Result<()> {
+    let dir = tempfile::tempdir()?;
+    let source_path = dir.path().join("hardened.vault");
+    let backup_path = dir.path().join("hardened-backup.vault");
+    let restored_path = dir.path().join("restored-hardened.vault");
+    let pass = b"generated-hardened-vault-passphrase";
+
+    let mut profile = Profile::new_named(Role::Hybrid, "Gateway Local")?;
+    for (alias, host) in [
+        ("loopback-node", "localhost"),
+        ("relay-domain", "relay-01.intralink.example"),
+        ("mapped-lan", "::ffff:192.168.1.10"),
+        ("ula-node", "fd00::1"),
+    ] {
+        profile.add_peer(Peer::new(
+            alias,
+            Profile::new(Role::Host).public_id(),
+            Direction::Outbound,
+            Some(Route::new(host, 45100)?),
+        )?)?;
+    }
+    for invalid_route_host in [
+        "255.255.255.255",
+        "0.1.2.3",
+        "fe80::1",
+        "[fe80::1]",
+        "::ffff:0.0.0.0",
+        "::ffff:255.255.255.255",
+        "192.168.1.999",
+        "192.168.01.10",
+        "10.0.0.256",
+        "10.0.0.1.2",
+        "12345",
+    ] {
+        assert!(
+            Route::new(invalid_route_host, 45100).is_err(),
+            "{invalid_route_host}"
+        );
+    }
+
+    let vault = Vault::lock(&source_path)?;
+    vault.initialize(&profile, pass)?;
+
+    for (raw, canonical) in [
+        (
+            "https://[::ffff:192.168.1.10]:8443",
+            "https://[::ffff:192.168.1.10]:8443/",
+        ),
+        ("https://[fd00::1]:8443", "https://[fd00::1]:8443/"),
+    ] {
+        assert_eq!(
+            vault.set_trusted_rendezvous(pass, Some(raw))?.as_deref(),
+            Some(canonical)
+        );
+        assert_eq!(vault.load(pass)?.trusted_rendezvous(), Some(canonical));
+    }
+
+    let before = std::fs::read(&source_path)?;
+    for invalid_origin in [
+        "https://255.255.255.255:8443",
+        "https://[fe80::1]:8443",
+        "https://[::ffff:0.0.0.0]:8443",
+        "https://192.168.1.999:8443",
+    ] {
+        assert!(
+            vault
+                .set_trusted_rendezvous(pass, Some(invalid_origin))
+                .is_err(),
+            "{invalid_origin}"
+        );
+    }
+    assert_eq!(std::fs::read(&source_path)?, before);
+    assert_eq!(
+        vault.load(pass)?.trusted_rendezvous(),
+        Some("https://[fd00::1]:8443/")
+    );
+
+    vault.export_backup(pass, &backup_path)?;
+    drop(vault);
+
+    Vault::import_backup(&backup_path, &restored_path, pass)?;
+    let restored = Vault::lock(&restored_path)?.load(pass)?;
+    assert_eq!(
+        restored.trusted_rendezvous(),
+        Some("https://[fd00::1]:8443/")
+    );
+    assert_eq!(
+        restored
+            .peer("mapped-lan", Direction::Outbound)?
+            .route()
+            .map(Route::host),
+        Some("::ffff:192.168.1.10")
+    );
+    assert_eq!(
+        restored
+            .peer("relay-domain", Direction::Outbound)?
+            .route()
+            .map(Route::host),
+        Some("relay-01.intralink.example")
     );
     Ok(())
 }

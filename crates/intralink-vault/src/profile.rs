@@ -110,10 +110,21 @@ impl std::fmt::Display for PairingRoute {
     }
 }
 
-fn valid_host(host: &str) -> bool {
-    if let Ok(ip) = host.parse::<IpAddr>() {
-        return !ip.is_unspecified() && !ip.is_multicast();
+fn valid_routable_ip(ip: IpAddr) -> bool {
+    let ip = match ip {
+        IpAddr::V6(v6) => v6.to_ipv4_mapped().map_or(ip, IpAddr::V4),
+        IpAddr::V4(_) => ip,
+    };
+    if ip.is_unspecified() || ip.is_multicast() {
+        return false;
     }
+    match ip {
+        IpAddr::V4(v4) => !v4.is_broadcast() && v4.octets()[0] != 0,
+        IpAddr::V6(v6) => !v6.is_unicast_link_local(),
+    }
+}
+
+fn valid_dns_hostname(host: &str) -> bool {
     !host.is_empty()
         && host.len() <= 253
         && host.split('.').all(|part| {
@@ -123,6 +134,16 @@ fn valid_host(host: &str) -> bool {
                 && !part.ends_with('-')
                 && part.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'-')
         })
+        && host.rsplit('.').next().is_some_and(|last_label| {
+            !last_label.is_empty() && !last_label.bytes().all(|b| b.is_ascii_digit())
+        })
+}
+
+fn valid_host(host: &str) -> bool {
+    if let Ok(ip) = host.parse::<IpAddr>() {
+        return valid_routable_ip(ip);
+    }
+    valid_dns_hostname(host)
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -582,7 +603,7 @@ pub fn validate_rendezvous_origin(value: &str) -> Result<String> {
             .context("Unclosed IPv6 bracket in rendezvous origin")?;
         let addr: IpAddr = ipv6.parse().context("Invalid IPv6 rendezvous host")?;
         ensure!(
-            addr.is_ipv6() && !addr.is_unspecified() && !addr.is_multicast(),
+            addr.is_ipv6() && valid_routable_ip(addr),
             "Invalid IPv6 rendezvous address"
         );
         let port = match tail {
@@ -763,6 +784,195 @@ mod tests {
             .is_err()
         );
         assert!(Peer::new("bad", own_id, Direction::Outbound, None).is_err());
+        Ok(())
+    }
+
+    #[test]
+    fn routable_ip_and_dns_host_policy_hardens_routes() -> Result<()> {
+        for valid_ip in [
+            "127.0.0.1",
+            "192.168.1.10",
+            "10.0.0.1",
+            "172.16.0.1",
+            "100.64.0.1",
+            "198.51.100.7",
+            "::1",
+            "fd00::1",
+            "2001:db8::1",
+            "::ffff:192.168.1.10",
+            "::ffff:127.0.0.1",
+        ] {
+            let ip: IpAddr = valid_ip.parse()?;
+            assert!(valid_routable_ip(ip), "{valid_ip}");
+        }
+        for invalid_ip in [
+            "0.0.0.0",
+            "0.1.2.3",
+            "0.255.255.255",
+            "255.255.255.255",
+            "224.0.0.1",
+            "::",
+            "ff02::1",
+            "fe80::1",
+            "febf::1",
+            "::ffff:0.0.0.0",
+            "::ffff:0.1.2.3",
+            "::ffff:255.255.255.255",
+            "::ffff:224.0.0.1",
+        ] {
+            let ip: IpAddr = invalid_ip.parse()?;
+            assert!(!valid_routable_ip(ip), "{invalid_ip}");
+        }
+
+        for valid_host_input in [
+            "localhost",
+            "LOCALHOST",
+            "relay-01.intralink.example",
+            "01.edge.intralink.local",
+            "node.example.org",
+            "workstation-1",
+            "127.0.0.1",
+            "192.168.1.10",
+            "fd00::1",
+            "2001:db8::1",
+            "::ffff:192.168.1.10",
+        ] {
+            let route = Route::new(valid_host_input, 45100)?;
+            assert_eq!(route.host(), valid_host_input.to_ascii_lowercase());
+            assert_eq!(route.port(), 45100);
+        }
+
+        for invalid_host_input in [
+            "0.0.0.0",
+            "0.1.2.3",
+            "0.255.255.255",
+            "255.255.255.255",
+            "224.0.0.1",
+            "::",
+            "ff02::1",
+            "fe80::1",
+            "febf::1",
+            "[fe80::1]",
+            "[fd00::1]",
+            "::ffff:0.0.0.0",
+            "::ffff:0.1.2.3",
+            "::ffff:255.255.255.255",
+            "::ffff:224.0.0.1",
+            "192.168.1.999",
+            "192.168.01.10",
+            "10.0.0.256",
+            "10.0.0.1.2",
+            "12345",
+            "127.1",
+            "relay.999",
+            ".example.org",
+            "example.org.",
+            "-bad.example",
+            "bad-.example",
+        ] {
+            assert!(
+                Route::new(invalid_host_input, 45100).is_err(),
+                "{invalid_host_input}"
+            );
+        }
+        Ok(())
+    }
+
+    #[test]
+    fn rendezvous_origin_enforces_routable_ips_and_rfc1123_tlds() -> Result<()> {
+        for (raw, expected) in [
+            ("https://localhost", "https://localhost/"),
+            ("https://localhost:8443", "https://localhost:8443/"),
+            (
+                "https://relay-01.intralink.example",
+                "https://relay-01.intralink.example/",
+            ),
+            (
+                "https://Relay-01.IntraLink.Example:443/",
+                "https://relay-01.intralink.example/",
+            ),
+            ("https://192.168.1.10:8443", "https://192.168.1.10:8443/"),
+            ("https://[fd00::1]:8443", "https://[fd00::1]:8443/"),
+            ("https://[2001:db8::1]:443", "https://[2001:db8::1]/"),
+            (
+                "https://[::ffff:192.168.1.10]",
+                "https://[::ffff:192.168.1.10]/",
+            ),
+            (
+                "https://[::ffff:192.168.1.10]:8443",
+                "https://[::ffff:192.168.1.10]:8443/",
+            ),
+            ("https://[::1]:8443", "https://[::1]:8443/"),
+        ] {
+            assert_eq!(validate_rendezvous_origin(raw)?, expected, "{raw}");
+        }
+
+        for invalid in [
+            "https://255.255.255.255",
+            "https://255.255.255.255:8443",
+            "https://0.0.0.0:8443",
+            "https://0.1.2.3",
+            "https://0.1.2.3:8443",
+            "https://224.0.0.1:8443",
+            "https://[::]:8443",
+            "https://[ff02::1]:8443",
+            "https://[fe80::1]",
+            "https://[fe80::1]:8443",
+            "https://[febf::1]:8443",
+            "https://[::ffff:0.0.0.0]:8443",
+            "https://[::ffff:0.1.2.3]:8443",
+            "https://[::ffff:255.255.255.255]:8443",
+            "https://[::ffff:224.0.0.1]:8443",
+            "https://192.168.1.999:8443",
+            "https://192.168.01.10:8443",
+            "https://10.0.0.256:8443",
+            "https://10.0.0.1.2:8443",
+            "https://12345:8443",
+            "https://[192.168.1.10]:8443",
+            "https://fd00::1:8443",
+        ] {
+            assert!(validate_rendezvous_origin(invalid).is_err(), "{invalid}");
+        }
+
+        let mut profile = Profile::new(Role::Controller);
+        let peer_id = Profile::new(Role::Host).public_id();
+        profile.add_peer(Peer::new(
+            "office",
+            peer_id,
+            Direction::Outbound,
+            Some(Route::new("relay-01.intralink.example", 45100)?),
+        )?)?;
+        profile.set_trusted_rendezvous(Some("https://[fd00::1]:8443"))?;
+        profile.validate()?;
+
+        for tampered_origin in [
+            "https://255.255.255.255:8443/",
+            "https://[fe80::1]:8443/",
+            "https://[::ffff:0.0.0.0]:8443/",
+            "https://[::ffff:255.255.255.255]:8443/",
+            "https://192.168.1.999:8443/",
+        ] {
+            let mut value = serde_json::to_value(&profile)?;
+            value["trusted_rendezvous"] = serde_json::Value::String(tampered_origin.to_owned());
+            let loaded: Profile = serde_json::from_value(value)?;
+            assert!(loaded.validate().is_err(), "{tampered_origin}");
+        }
+
+        for tampered_host in [
+            "255.255.255.255",
+            "0.1.2.3",
+            "fe80::1",
+            "::ffff:0.0.0.0",
+            "::ffff:255.255.255.255",
+            "192.168.1.999",
+            "192.168.01.10",
+        ] {
+            let mut value = serde_json::to_value(&profile)?;
+            value["peers"][0]["route"]["host"] =
+                serde_json::Value::String(tampered_host.to_owned());
+            let loaded: Profile = serde_json::from_value(value)?;
+            assert!(loaded.validate().is_err(), "{tampered_host}");
+        }
         Ok(())
     }
 }

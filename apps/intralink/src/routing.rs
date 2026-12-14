@@ -54,8 +54,8 @@ mod tests {
             resolve(&route).await?,
             ["127.0.0.1:45100".parse::<SocketAddr>()?]
         );
-        let invalid = Route::new("::ffff:0.0.0.0", 45100)?;
-        assert!(resolve(&invalid).await.is_err());
+        assert!(Route::new("::ffff:0.0.0.0", 45100).is_err());
+        assert!(select_candidates(["[::ffff:0.0.0.0]:45100".parse()?]).is_empty());
         Ok(())
     }
 
