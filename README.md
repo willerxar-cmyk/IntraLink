@@ -39,6 +39,7 @@ In desktop-preview builds, the [guided launcher](docs/ONBOARDING.md) opens a rol
 - **Code display** counts down how long the code stays visible. **Invitation lifetime** starts when the invite is created. The countdown alone cannot tell you whether the invite is still valid. The signed code notice says that closing the page neither cancels an issued invite nor revokes a saved pairing.
 - In the [screen-only overview](docs/WORKSPACE.md#screen-only-overview-labels), **NO FRAME AVAILABLE** means the card has no image to show. **LAST FRAME / NO NEW SAMPLE** marks an older thumbnail. A **LAST FRAME** banner over the viewer image carries the same warning.
 - **READ ONLY** describes the app-canvas viewer. **NO FRESH UPDATE** means the picture may be stale. Neither label tells you whether a separate input session has ended.
+- The Android combined preview notice asks you to keep private content hidden. It describes input as limited to the app canvas and screen sharing as covering the approved full display. The two stop labels read **Stop screen sharing** and **Stop app canvas input**.
 - **SESSION CLOSING** means the screen session is still ending. The CLIENT reports **SCREEN** and **INPUT** separately. **STOPPING** means the corresponding stop request is pending.
 - If BASE cannot confirm that remote input has stopped, stop input on the CLIENT and verify local control before retrying.
 

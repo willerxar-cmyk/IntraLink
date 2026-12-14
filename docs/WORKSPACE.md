@@ -33,6 +33,8 @@ The labels below describe only the card's screen session.
 
 **Overview card.** When the preview says `WAITING FOR FRAME`, the footer reads `NO FRAME AVAILABLE`. A footer that says `LAST FRAME / NO NEW SAMPLE` means the previous thumbnail is still visible.
 
+**Frame rates.** `RX / DEC / VIEW - MEASURING` means the rates are not yet available. The [local telemetry labels](TELEMETRY.md) represent changed frames per second received (`RX`), decoded (`DEC`) and submitted to the foreground window (`VIEW`). Session and image warnings take priority over these numbers. These rates neither confirm what appeared on the physical display nor constitute a hardware benchmark.
+
 **Viewer image.** The banner reads `LAST FRAME / NO NEW NATIVE SAMPLE` or, when space is limited, `LAST FRAME / NO UPDATE`. Both warn that the image may be out of date.
 
 ## Runtime architecture
