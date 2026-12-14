@@ -74,6 +74,22 @@ class LocalConsentCopyTests(unittest.TestCase):
             with self.subTest(key=key):
                 self.check_copy(key, copy)
 
+    def test_base_qr_accessible_alternative_matches_role_specific_actions(self):
+        self.check_copy("copy_base_card", "Copy BASE connection card")
+        self.check_copy("copy_client_card", "Copy CLIENT connection card")
+        self.check_copy(
+            "base_qr_accessibility",
+            "Public BASE connection card QR. Copy BASE connection card is an accessible alternative.",
+        )
+
+    def test_notification_consent_is_separate_from_screen_capture(self):
+        # The local diagnostic and sharing screens use different action labels.
+        self.check_copy(
+            "capture_notifications_required",
+            "Enable IntraLink notifications to keep the Stop control visible, then try again. "
+            "Screen capture requires separate approval.",
+        )
+
     def test_public_identity_disclosure_actions_are_not_reversed(self):
         self.check_copy("show_identity", "Show my public identity")
         self.check_copy("hide_identity", "Hide my public identity")

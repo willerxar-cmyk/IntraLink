@@ -123,7 +123,7 @@
     <string name="capture_stop">Stop capture</string>
     <string name="capture_channel">Local capture diagnostics</string>
     <string name="capture_notification">Local encoder test only. No network or recording. Tap Stop to end.</string>
-    <string name="capture_notifications_required">Enable IntraLink notifications, then press Start again. Visible stop controls are required.</string>
+    <string name="capture_notifications_required">Enable IntraLink notifications to keep the Stop control visible, then try again. Screen capture requires separate approval.</string>
     <string name="capture_denied">Screen capture was not authorized.</string>
     <string name="capture_starting">Preparing the encoder and authorized projection…</string>
     <string name="capture_running">Local capture active. No image bytes are retained or transmitted.</string>
