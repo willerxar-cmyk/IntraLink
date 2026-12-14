@@ -20,7 +20,7 @@ const CARD: u32 = 0x223245;
 const INK: u32 = 0xeff5fa;
 const MUTED: u32 = 0xa8b9ca;
 const ACCENT: u32 = 0x63ddc2;
-const PRIMARY: u32 = 0x08685c;
+const PRIMARY: u32 = 0x097668;
 const NEXT: Rect = Rect {
     x: 660,
     y: 449,
@@ -452,15 +452,31 @@ fn draw_input_box(
             if byte_len >= 12 { ACCENT } else { MUTED },
         );
     } else if matches!(kind, Kind::Rendezvous) {
-        for (index, row) in value.as_bytes().chunks(128).enumerate() {
-            label(
-                canvas,
-                64,
-                184 + index * 16,
-                std::str::from_utf8(row).context("Invalid origin text")?,
-                1,
-                INK,
-            );
+        if value.is_empty() {
+            exact_text(canvas, (64, 201), "https://relay.example.org", 2, 66, MUTED);
+            if focused {
+                overview::fill(
+                    canvas,
+                    Rect {
+                        x: 64,
+                        y: 198,
+                        w: 3,
+                        h: 20,
+                    },
+                    ACCENT,
+                );
+            }
+        } else {
+            for (index, row) in value.as_bytes().chunks(128).enumerate() {
+                label(
+                    canvas,
+                    64,
+                    184 + index * 16,
+                    std::str::from_utf8(row).context("Invalid origin text")?,
+                    1,
+                    INK,
+                );
+            }
         }
     } else if matches!(kind, Kind::DeviceName | Kind::PeerName) {
         let shown = tail_window(value, 66);
@@ -696,6 +712,103 @@ fn choice_color(index: usize, primary_count: usize) -> u32 {
     if index < primary_count { PRIMARY } else { CARD }
 }
 
+const CHOICE_KEYS: [(Key, Key); 5] = [
+    (Key::Key1, Key::NumPad1),
+    (Key::Key2, Key::NumPad2),
+    (Key::Key3, Key::NumPad3),
+    (Key::Key4, Key::NumPad4),
+    (Key::Key5, Key::NumPad5),
+];
+
+/// Foreground-only numeric selection gate (`1`..=`5` / `NumPad1`..=`NumPad5`).
+/// Mirrors `ReleaseClick`: arms only after observing a focused neutral state
+/// (no `1..=5` key held and left mouse button released), resets on focus loss,
+/// concurrent mouse click, multi-key chord, or out-of-range key, and fires
+/// `Some(index)` only when a single valid key (`index < action_count`) is released.
+#[derive(Default)]
+struct ChoiceKeyGate {
+    ready: bool,
+    pressed: Option<usize>,
+}
+
+impl ChoiceKeyGate {
+    fn step(
+        &mut self,
+        focused: bool,
+        mouse_down: bool,
+        keys_down: [bool; 5],
+        action_count: usize,
+    ) -> Option<usize> {
+        if !focused || mouse_down {
+            *self = Self::default();
+            return None;
+        }
+        let mut active = None;
+        let mut count = 0usize;
+        for (index, &down) in keys_down.iter().enumerate() {
+            if down {
+                active = Some(index);
+                count += 1;
+            }
+        }
+        match (count, active) {
+            (0, _) => {
+                if !self.ready {
+                    self.ready = true;
+                    self.pressed = None;
+                    None
+                } else {
+                    self.pressed.take().filter(|&index| index < action_count)
+                }
+            }
+            (1, Some(index)) => {
+                if !self.ready || index >= action_count {
+                    *self = Self::default();
+                } else if self.pressed.is_none() {
+                    self.pressed = Some(index);
+                } else if self.pressed != Some(index) {
+                    *self = Self::default();
+                }
+                None
+            }
+            _ => {
+                *self = Self::default();
+                None
+            }
+        }
+    }
+}
+
+fn choice_keys_down(window: &Window) -> [bool; 5] {
+    CHOICE_KEYS.map(|(top, pad)| window.is_key_down(top) || window.is_key_down(pad))
+}
+
+fn choice_hint(action_count: usize, allow_escape: bool) -> String {
+    let keys = if action_count <= 1 {
+        "CLICK AN OPTION OR PRESS 1".to_owned()
+    } else {
+        format!("CLICK AN OPTION OR PRESS 1-{action_count}")
+    };
+    if allow_escape {
+        format!("{keys} / ESC BACK")
+    } else {
+        keys
+    }
+}
+
+fn choice_rect(index: usize) -> Rect {
+    Rect {
+        x: 48,
+        y: 153 + index * 55,
+        w: 864,
+        h: 49,
+    }
+}
+
+fn choice_hint_y() -> usize {
+    430
+}
+
 fn choose_until_opts(
     title: &str,
     detail: &str,
@@ -710,14 +823,10 @@ fn choose_until_opts(
         "Invalid local action count"
     );
     let mut window = super::app_shell::acquire("IntraLink | Secure connection")?;
+    window.clear_chars();
     let mut canvas = vec![BG; WIDTH * HEIGHT];
     let mut click = Click::default();
-    let rect = |i| Rect {
-        x: 48,
-        y: 153 + i * 55,
-        w: 864,
-        h: 49,
-    };
+    let mut keys = ChoiceKeyGate::default();
     canvas.fill(BG);
     label(&mut canvas, 48, 22, "INTRALINK / LOCAL DEVICE", 2, ACCENT);
     label(&mut canvas, 48, 65, title, 3, INK);
@@ -730,8 +839,21 @@ fn choose_until_opts(
         MUTED,
     );
     for (i, action) in actions.iter().enumerate() {
-        button(&mut canvas, rect(i), action, choice_color(i, primary_count));
+        button(
+            &mut canvas,
+            choice_rect(i),
+            action,
+            choice_color(i, primary_count),
+        );
     }
+    label(
+        &mut canvas,
+        48,
+        choice_hint_y(),
+        &choice_hint(actions.len(), allow_escape),
+        1,
+        MUTED,
+    );
     button(&mut canvas, BACK, back_label, CARD);
     present(&mut window, &canvas)?;
     while window.is_open()
@@ -742,25 +864,37 @@ fn choose_until_opts(
         if !window.is_open() || window.escape_pressed(allow_escape) {
             break;
         }
+        let focused = window.is_active();
+        let mouse_down = window.get_mouse_down(MouseButton::Left);
+        if let Some(i) = keys.step(
+            focused,
+            mouse_down,
+            choice_keys_down(&window),
+            actions.len(),
+        ) && deadline.is_none_or(|d| Instant::now() < d)
+        {
+            window.clear_chars();
+            return Ok(i);
+        }
         let at = pointer(&window).and_then(|(x, y)| {
             if BACK.contains(x, y) {
                 Some(Hit::Back)
             } else {
                 (0..actions.len())
-                    .find(|&i| rect(i).contains(x, y))
+                    .find(|&i| choice_rect(i).contains(x, y))
                     .map(Hit::Choice)
             }
         });
-        match click.step(
-            window.is_active(),
-            window.get_mouse_down(MouseButton::Left),
-            at,
-        ) {
-            Some(Hit::Choice(i)) if deadline.is_none_or(|d| Instant::now() < d) => return Ok(i),
+        match click.step(focused, mouse_down, at) {
+            Some(Hit::Choice(i)) if deadline.is_none_or(|d| Instant::now() < d) => {
+                window.clear_chars();
+                return Ok(i);
+            }
             Some(Hit::Back) => break,
             _ => {}
         }
     }
+    window.clear_chars();
     Err(window.closed_or_canceled("Local selection canceled or expired"))
 }
 
@@ -904,6 +1038,115 @@ mod tests {
         assert_eq!(choice_color(1, 2), PRIMARY);
         assert_eq!(choice_color(0, 1), PRIMARY);
         assert_eq!(choice_color(1, 1), CARD);
+    }
+
+    #[test]
+    fn primary_button_meets_srgb_contrast_against_background_and_ink() {
+        fn luminance(rgb: u32) -> f64 {
+            let linear = |shift: u32| {
+                let c = f64::from((rgb >> shift) & 255) / 255.0;
+                if c <= 0.04045 {
+                    c / 12.92
+                } else {
+                    ((c + 0.055) / 1.055).powf(2.4)
+                }
+            };
+            0.2126 * linear(16) + 0.7152 * linear(8) + 0.0722 * linear(0)
+        }
+        let primary_vs_bg = (luminance(PRIMARY) + 0.05) / (luminance(BG) + 0.05);
+        let ink_vs_primary = (luminance(INK) + 0.05) / (luminance(PRIMARY) + 0.05);
+        assert!(
+            primary_vs_bg >= 3.0,
+            "PRIMARY vs BG contrast {primary_vs_bg:.2} < 3.0"
+        );
+        assert!(
+            ink_vs_primary >= 4.5,
+            "INK vs PRIMARY contrast {ink_vs_primary:.2} < 4.5"
+        );
+    }
+
+    #[test]
+    fn rendezvous_input_box_renders_placeholder_cursor_and_multiline_value() {
+        let mut unfocused_empty = vec![BG; WIDTH * HEIGHT];
+        draw_input_box(&mut unfocused_empty, Kind::Rendezvous, "", false, false).unwrap();
+        assert!(unfocused_empty.contains(&MUTED));
+        assert!(!unfocused_empty.contains(&INK));
+        assert!(!unfocused_empty.contains(&ACCENT));
+        assert_eq!(unfocused_empty[198 * WIDTH + 64], CARD);
+
+        let mut focused_empty = vec![BG; WIDTH * HEIGHT];
+        draw_input_box(&mut focused_empty, Kind::Rendezvous, "", false, true).unwrap();
+        assert!(focused_empty.contains(&MUTED));
+        assert!(!focused_empty.contains(&INK));
+        assert_eq!(focused_empty[198 * WIDTH + 64], ACCENT);
+        assert_eq!(focused_empty[217 * WIDTH + 66], ACCENT);
+
+        let long_origin = format!("https://{}.relay.example.org:8443", "a".repeat(120));
+        let mut populated = vec![BG; WIDTH * HEIGHT];
+        draw_input_box(&mut populated, Kind::Rendezvous, &long_origin, false, true).unwrap();
+        assert!(!populated.contains(&MUTED));
+        assert_eq!(populated[198 * WIDTH + 64], CARD);
+        let row0_has_ink = (184..191).any(|y| (64..860).any(|x| populated[y * WIDTH + x] == INK));
+        let row1_has_ink = (200..207).any(|y| (64..860).any(|x| populated[y * WIDTH + x] == INK));
+        assert!(row0_has_ink);
+        assert!(row1_has_ink);
+    }
+
+    #[test]
+    fn choice_key_gate_enforces_neutral_focus_single_key_and_bounds() {
+        const NONE: [bool; 5] = [false; 5];
+        let key = |idx: usize| {
+            let mut down = NONE;
+            down[idx] = true;
+            down
+        };
+
+        assert_eq!(CHOICE_KEYS.len(), 5);
+        assert_eq!(choice_hint(1, false), "CLICK AN OPTION OR PRESS 1");
+        assert_eq!(
+            choice_hint(4, true),
+            "CLICK AN OPTION OR PRESS 1-4 / ESC BACK"
+        );
+        let hint_y = choice_hint_y();
+        let fifth = choice_rect(4);
+        assert!(fifth.y + fifth.h < hint_y);
+        assert!(hint_y + 7 < BACK.y);
+
+        // 1. Pre-held key when opening the menu must be ignored on release.
+        let mut gate = ChoiceKeyGate::default();
+        assert_eq!(gate.step(true, false, key(0), 3), None);
+        assert_eq!(gate.step(true, false, NONE, 3), None);
+
+        // 2. Valid press -> release after neutral state fires Some(index).
+        assert_eq!(gate.step(true, false, key(1), 3), None);
+        assert_eq!(gate.step(true, false, NONE, 3), Some(1));
+
+        // 3. Focus loss while key is held cancels selection and requires neutral re-arm.
+        assert_eq!(gate.step(true, false, key(0), 3), None);
+        assert_eq!(gate.step(false, false, key(0), 3), None);
+        assert_eq!(gate.step(true, false, key(0), 3), None);
+        assert_eq!(gate.step(true, false, NONE, 3), None);
+
+        // 4. Two simultaneous keys cancel selection even when released one by one.
+        assert_eq!(gate.step(true, false, key(0), 3), None);
+        assert_eq!(
+            gate.step(true, false, [true, true, false, false, false], 3),
+            None
+        );
+        assert_eq!(gate.step(true, false, key(0), 3), None);
+        assert_eq!(gate.step(true, false, NONE, 3), None);
+
+        // 5. Concurrent mouse click cancels key selection.
+        assert_eq!(gate.step(true, false, key(2), 3), None);
+        assert_eq!(gate.step(true, true, key(2), 3), None);
+        assert_eq!(gate.step(true, false, key(2), 3), None);
+        assert_eq!(gate.step(true, false, NONE, 3), None);
+
+        // 6. Out-of-range key (>= actions.len()) never activates; max valid key (5th) works.
+        assert_eq!(gate.step(true, false, key(3), 3), None);
+        assert_eq!(gate.step(true, false, NONE, 3), None);
+        assert_eq!(gate.step(true, false, key(4), 5), None);
+        assert_eq!(gate.step(true, false, NONE, 5), Some(4));
     }
 
     #[test]

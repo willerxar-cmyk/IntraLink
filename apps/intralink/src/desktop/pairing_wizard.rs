@@ -522,6 +522,7 @@ fn dashboard_heading(profile: &Profile) -> String {
         Some(name) if !name.trim().is_empty() => {
             let clean: String = name
                 .chars()
+                .map(super::overview::fold_glyph_char)
                 .filter(|c| c.is_ascii_graphic() || *c == ' ')
                 .take(24)
                 .collect();
@@ -971,6 +972,26 @@ mod tests {
             ]
         );
         assert_eq!(dashboard_heading(&client), "CLIENT / NOTEBOOK-REMOTO");
+        Ok(())
+    }
+
+    #[test]
+    fn dashboard_heading_folds_latin_diacritics_and_falls_back_for_non_ascii_symbols() -> Result<()>
+    {
+        let sao_paulo = Profile::new_named(Role::Controller, "Estação São Paulo")?;
+        assert_eq!(dashboard_heading(&sao_paulo), "BASE / ESTACAO SAO PAULO");
+
+        let no_dagua = Profile::new_named(Role::Host, "Nó d'Água")?;
+        assert_eq!(dashboard_heading(&no_dagua), "CLIENT / NO D'AGUA");
+
+        let latin = Profile::new_named(Role::Hybrid, "Árvore Çãéíõúñÿ 24-Caracteres-Extras")?;
+        assert_eq!(
+            dashboard_heading(&latin),
+            "HYBRID / ARVORE CAEIOUNY 24-CARAC"
+        );
+
+        let symbols_only = Profile::new_named(Role::Controller, "⚡ ★ 東京")?;
+        assert_eq!(dashboard_heading(&symbols_only), "INTRALINK BASE DASHBOARD");
         Ok(())
     }
     #[test]
