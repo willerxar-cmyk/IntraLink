@@ -26,10 +26,21 @@ The Windows portable build uses optional WGC/D3D11 capture and scaling; the soft
 
 ## Choose your device role
 
-- **BASE - Control other devices:** use the central computer with your keyboard and mouse. The current CLI calls this role `controller`.
-- **CLIENT - Receive control:** use the device that shares its screen or receives approved input. The current CLI calls this role `host`.
+- **BASE** (`controller`) is where you request access to another device.
+- **CLIENT** (`host`) is where you decide what to share and can stop sharing.
 
-The v0.22.0 desktop launcher opens the guided local first-run BASE/CLIENT selector or the unlock screen for an existing profile (see [ONBOARDING.md](docs/ONBOARDING.md)). First-run role selection does not require an active display to be shared and does not authorize screen capture or input. Screen and input permissions remain independent. Native interactive selection and accessibility still require physical validation.
+In desktop-preview builds, the [guided launcher](docs/ONBOARDING.md) opens a role chooser for a new profile or an unlock screen for an existing one. You can choose a role without sharing a display. In the standalone chooser, hovering only highlights a role. Choosing a role, unlocking a profile or selecting a paired device does not approve a session. Screen sharing and input each need fresh approval on the CLIENT.
+
+### Pairing and session status in current source
+
+- **Paired** means the device is saved. It can still be offline. Check the active session to see what is being shared.
+- An Android public connection card or its QR code identifies a device without granting access or sharing a password. Keep device IDs, cards and invitation codes out of support logs and screenshots.
+- **READ ONLY** describes the app-canvas viewer. **NO FRESH UPDATE** means the picture may be stale. Neither label tells you whether a separate input session has ended.
+- If BASE cannot confirm that remote input has stopped, stop input on the CLIENT and verify local control before retrying.
+
+### Release and qualification status
+
+The [release record](docs/RELEASE-PREVIEW.md) identifies `e19dc18` as v0.22.0. Later source changes share the same version number, so check the build revision before assuming an installed package includes these notices. Native role selection and accessibility still need physical testing.
 
 | Platform | Release and qualification status |
 |---|---|

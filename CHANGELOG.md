@@ -1,6 +1,18 @@
 # Changelog
 
-## 0.22.0 - Official Open Beta & Release Candidate Readiness
+## Unreleased - Local consent and session status
+
+- The standalone desktop role chooser labels the highlighted card `HOVER`. The device picker explains that selecting a CLIENT does not approve a session.
+- The app-canvas viewer puts `READ ONLY` and any `NO FRESH UPDATE` warning before the app name. If BASE cannot confirm that input stopped, a separate notice directs users to stop input on the CLIENT and verify local control.
+- The desktop overview distinguishes `SESSION CLOSING` from `SESSION INACTIVE`. Narrow windows show the shorter `LAST FRAME / NO UPDATE` warning.
+- The CLIENT dashboard names unavailable screen and input actions by their current status, emphasizing `STOPPING` and `FAILED` without changing which actions are available.
+- The pairing wizard omits private error details from its action banner and selected log messages. The control cleanup log also uses fixed guidance.
+- The Android notice shared by capture diagnostics and screen sharing explains that notifications keep Stop visible and screen capture requires separate approval.
+- Added static checks for English Android text about role choice, pairing, fresh approval, public cards and identity visibility. These checks cover resource strings only.
+
+These changes follow the [recorded v0.22.0 build](docs/RELEASE-PREVIEW.md). Physical interaction and accessibility tests for these notices remain pending.
+
+## 0.22.0 - Open beta
 
 - **End-to-End Real-Time Media Efficiency (`Compact`, `MotionPolicy`, 60 FPS Pacer & Tile Recycling)**:
   - Optimize 32x32 `Compact` tile profiling with single-pass row/solid detection, flattened 16-entry color frequency tables and packed nibble indexing (`crates/intralink-core/src/media/compact.rs`).
