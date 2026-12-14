@@ -113,6 +113,28 @@ mod tests {
     }
 
     #[test]
+    fn generic_cleanup_does_not_format_private_root_cause() {
+        struct PrivateCause;
+        impl std::fmt::Display for PrivateCause {
+            fn fmt(&self, _: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+                panic!("private cause must not be formatted via Display");
+            }
+        }
+        impl std::fmt::Debug for PrivateCause {
+            fn fmt(&self, _: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+                panic!("private cause must not be formatted via Debug");
+            }
+        }
+
+        let failure = anyhow::Error::msg(PrivateCause);
+        assert_eq!(
+            cleanup_notice(&failure),
+            "Control cleanup: DEVICE SESSION NOT AVAILABLE. \
+             CHECK CLIENT SESSION / APPROVAL / ROUTE BEFORE RETRY"
+        );
+    }
+
+    #[test]
     fn notice_for_missing_display_uses_fixed_summary() {
         let failure = anyhow::Error::new(NoActiveLocalDisplay).context("synthetic private detail");
         assert_eq!(
