@@ -37,6 +37,12 @@ The labels below describe only the card's screen session.
 
 **Viewer image.** The banner reads `LAST FRAME / NO NEW NATIVE SAMPLE` or, when space is limited, `LAST FRAME / NO UPDATE`. Both warn that the image may be out of date.
 
+### Reporting a hard-to-read label
+
+Name the part of the screen and quote only the fixed label text you can read. Omit measurements and private details, and use fictional device names. Add `[unreadable]` as your own note wherever you cannot read a word.
+
+For example, if you can only read the first part of `LAST FRAME / NO NEW SAMPLE`, write “Desktop overview, card footer — LAST FRAME / [unreadable]”.
+
 ## Runtime architecture
 
 - The workspace owns one outbound-only endpoint across all independently authenticated connections. Each active slot resolves its own saved route. Closing a slot does not close the endpoint. No central server or catalog is disclosed to a host.

@@ -43,6 +43,8 @@ In desktop-preview builds, the [guided launcher](docs/ONBOARDING.md) opens a rol
 - **SESSION CLOSING** means the screen session is still ending. The CLIENT reports **SCREEN** and **INPUT** separately. **STOPPING** means the corresponding stop request is pending.
 - If BASE cannot confirm that remote input has stopped, stop input on the CLIENT and verify local control before retrying.
 
+For a [hard-to-read label](docs/WORKSPACE.md#reporting-a-hard-to-read-label), describe what you can read and where it appears. Leave screenshots and real device names out of the report.
+
 ### Release and qualification status
 
 The [v0.22.0 release record](docs/RELEASE-PREVIEW.md) points to `e19dc18`. That revision and current `main` both declare Rust workspace version `0.22.0` and Android `0.22.0-preview.25` (version code `220025`). Check the build revision to see whether an installed package includes the [later notices](CHANGELOG.md). Role selection and accessibility still need testing on physical devices. Static checks of English Android text cannot verify how it wraps on screen or how TalkBack reads it.
