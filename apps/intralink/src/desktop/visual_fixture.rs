@@ -14,6 +14,7 @@ const INK: u32 = 0x253448;
 const PAPER: u32 = 0xf7f9fb;
 const MUTED: u32 = 0xb5c1cd;
 const ACCENT: u32 = 0x52758c;
+const PROGRESS_FILL: u32 = INK;
 const MARKERS: [u32; 4] = [0xb86f70, 0x648e78, 0x6087b4, 0x9fa6ad];
 const LABELS: [&str; 4] = ["RED", "GREEN", "BLUE", "GRAY"];
 
@@ -102,7 +103,7 @@ pub(super) fn draw(pixels: &mut [u32], width: usize, height: usize, phase: usize
     let cursor = 392 + phase % 500;
     c.rect(cursor, 245, 2, 204, ACCENT);
     c.rect(392, 464, 528, 6, MUTED);
-    c.rect(392, 464, 12 + phase % 516, 6, ACCENT);
+    c.rect(392, 464, 12 + phase % 516, 6, PROGRESS_FILL);
     c.label(24, 511, "LOCAL DIAGNOSTIC - NOT A REMOTE DESKTOP", 2, INK);
 }
 
@@ -155,6 +156,30 @@ pub(super) fn verify_decoded(config: VideoConfig, pixels: &[u32]) -> Result<()> 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn progress_fill_contrasts_with_track_and_paper() {
+        fn luminance(rgb: u32) -> f64 {
+            let linear = |shift: u32| {
+                let c = f64::from((rgb >> shift) & 255) / 255.0;
+                if c <= 0.04045 {
+                    c / 12.92
+                } else {
+                    ((c + 0.055) / 1.055).powf(2.4)
+                }
+            };
+            0.2126 * linear(16) + 0.7152 * linear(8) + 0.0722 * linear(0)
+        }
+        let fill = luminance(PROGRESS_FILL);
+        for background in [MUTED, PAPER] {
+            let bg = luminance(background);
+            let contrast = (fill.max(bg) + 0.05) / (fill.min(bg) + 0.05);
+            assert!(
+                contrast >= 3.0,
+                "progress on #{background:06x}: {contrast:.2}"
+            );
+        }
+    }
 
     #[test]
     fn reference_cards_are_stable_and_animation_is_localized() -> Result<()> {
