@@ -8,7 +8,7 @@ use intralink_core::{
 
 const BACKGROUND: u32 = 0x101923;
 const CARD: u32 = 0x243344;
-const SELECTED: u32 = 0x157e72;
+const SELECTED: u32 = 0x177467;
 const BUTTON: u32 = 0x304256;
 const FOREGROUND: u32 = 0xeaf0f5;
 const MUTED: u32 = 0xaabccc;
@@ -130,7 +130,7 @@ impl Overview {
         text(
             &mut self.pixels,
             (12, 33),
-            "SELECT A CLIENT / INPUT SAFE / SEPARATE APPROVALS",
+            "SELECT A CLIENT / SCREEN AND INPUT REQUIRE SEPARATE APPROVALS",
             1,
             120,
             MUTED,
@@ -232,6 +232,15 @@ impl Overview {
         ] {
             let _ = overview::fill(&mut self.pixels, rect, background);
         }
+        if selected {
+            let marker = Rect {
+                x: outer.x + 2,
+                y: card.toggle.y,
+                w: 3,
+                h: card.toggle.h,
+            };
+            let _ = overview::fill(&mut self.pixels, marker, FOREGROUND);
+        }
         let available = card.toggle.x.saturating_sub(outer.x + 12) / 12;
         let label = format!("{} {}", index + 1, name);
         text(
@@ -242,13 +251,6 @@ impl Overview {
             available,
             FOREGROUND,
         );
-        let (toggle, color, message) = match &state {
-            CardState::Inactive => ("OFF", INACTIVE, "DISCONNECTED"),
-            CardState::Closing => ("WAIT", BUTTON, "CLOSING"),
-            CardState::Waiting | CardState::Retain => ("ON", ACTIVE, "CONNECTING / DECODING"),
-            CardState::Live(_) => ("ON", ACTIVE, ""),
-        };
-        button(&mut self.pixels, card.toggle, toggle, color);
         match state {
             CardState::Live(snapshot) => {
                 if snapshot.sequence() != self.sequence(index) {
@@ -265,20 +267,33 @@ impl Overview {
                 }
             }
             CardState::Retain if self.sequence(index) > 0 => {}
-            _ => {
-                self.invalidate(index);
-                let max = preview.w.saturating_sub(16) / 12;
-                text(
-                    &mut self.pixels,
-                    (preview.x + 8, preview.y + 12),
-                    message,
-                    2,
-                    max,
-                    MUTED,
-                );
-            }
+            _ => self.invalidate(index),
         }
-        let label = state.footer(rates, no_update);
+        // Only a thumbnail still on this card can be described as a last frame.
+        let has_frame = self.sequence(index) != 0;
+        let (toggle, color, message) = match &state {
+            CardState::Inactive => ("OFF", INACTIVE, "DISCONNECTED"),
+            CardState::Closing => ("WAIT", BUTTON, "CLOSING"),
+            // A session waiting for its first frame can still be stopped.
+            CardState::Waiting | CardState::Retain if !has_frame => {
+                ("STOP", BUTTON, "WAITING FOR FRAME")
+            }
+            _ if !has_frame => ("ON", BUTTON, "WAITING FOR FRAME"),
+            _ => ("ON", ACTIVE, ""),
+        };
+        button(&mut self.pixels, card.toggle, toggle, color);
+        if !has_frame {
+            let max = preview.w.saturating_sub(16) / 12;
+            text(
+                &mut self.pixels,
+                (preview.x + 8, preview.y + 12),
+                message,
+                2,
+                max,
+                MUTED,
+            );
+        }
+        let label = state.footer(rates, no_update, has_frame);
         let max = outer.w.saturating_sub(16) / 6;
         text(
             &mut self.pixels,
@@ -300,10 +315,11 @@ pub(super) enum CardState<'a> {
 }
 
 impl CardState<'_> {
-    fn footer(&self, rates: Option<Rates>, no_update: bool) -> String {
+    fn footer(&self, rates: Option<Rates>, no_update: bool, has_frame: bool) -> String {
         match self {
             Self::Inactive => "SESSION INACTIVE".to_owned(),
             Self::Closing => "SESSION CLOSING".to_owned(),
+            _ if !has_frame => "NO FRAME AVAILABLE".to_owned(),
             _ if no_update => "LAST FRAME / NO NEW SAMPLE".to_owned(),
             _ => rates.map_or_else(
                 || "RX / DEC / VIEW - MEASURING".to_owned(),
@@ -479,18 +495,138 @@ mod tests {
     use super::*;
     use intralink_core::presentation::{PresentationSurface, SurfaceError};
 
+    fn assert_label(
+        panel: &Overview,
+        (x, y): (usize, usize),
+        value: &str,
+        scale: usize,
+        ink: u32,
+        background: u32,
+    ) {
+        let mut expected = vec![background; WIDTH * HEIGHT];
+        text(&mut expected, (x, y), value, scale, value.len(), ink);
+        for row in y..y + 7 * scale {
+            let start = row * WIDTH + x;
+            let area = start..start + value.len() * 6 * scale;
+            assert!(
+                panel.pixels()[area.clone()] == expected[area],
+                "{value}, row {row}"
+            );
+        }
+    }
+
+    fn assert_toggle(panel: &Overview, toggle: Rect, label: &str) {
+        let origin = (
+            toggle.x + (toggle.w - 12 * label.len()) / 2,
+            toggle.y + (toggle.h - 14) / 2,
+        );
+        assert_label(panel, origin, label, 2, FOREGROUND, BUTTON);
+    }
+
+    #[test]
+    fn selected_card_has_a_marker_that_clears_on_deselection() {
+        let mut panel = Overview::new(8).unwrap();
+        panel.begin(false, false);
+        let card = panel.layout.card(7).unwrap();
+        let start = card.outer.x + 2;
+        assert!(start + 3 <= card.preview.x);
+        for selected in [true, false] {
+            panel.card(7, "sample", selected, CardState::Waiting, None);
+            let ink = if selected { FOREGROUND } else { CARD };
+            for y in card.toggle.y..card.toggle.y + card.toggle.h {
+                let x = y * WIDTH + start;
+                assert_eq!(&panel.pixels()[x..x + 3], &[ink; 3]);
+            }
+        }
+    }
+
+    #[test]
+    fn empty_preview_does_not_claim_a_live_or_previous_frame() {
+        let mut panel = Overview::new(8).unwrap();
+        panel.begin(false, false);
+        let card = panel.layout.card(7).unwrap();
+        let footer = (card.outer.x + 8, card.preview.y + card.preview.h + 7);
+        let mut surface = PresentationSurface::default();
+        surface
+            .update::<SurfaceError>(1, (2, 2), |pixels| {
+                pixels.resize(4, 0xff00ff);
+                Ok(())
+            })
+            .unwrap();
+        let snapshot = surface.snapshot_after(0).unwrap();
+        let rates = Some(Rates::default());
+        panel.card(7, "sample", false, CardState::Live(&snapshot), None);
+        for no_update in [false, true] {
+            panel.card_with_status(7, "sample", false, CardState::Retain, None, no_update);
+            let expected = if no_update {
+                "LAST FRAME / NO NEW SAMPLE"
+            } else {
+                "RX / DEC / VIEW - MEASURING"
+            };
+            assert_label(&panel, footer, expected, 1, FOREGROUND, CARD);
+        }
+        panel.invalidate(7);
+        for no_update in [false, true] {
+            for state in [CardState::Retain, CardState::Waiting] {
+                panel.card_with_status(7, "sample", false, state, rates, no_update);
+                assert_label(&panel, footer, "NO FRAME AVAILABLE", 1, FOREGROUND, CARD);
+                let preview = (card.preview.x + 8, card.preview.y + 12);
+                assert_label(&panel, preview, "WAITING FOR FRAME", 2, MUTED, 0x111c28);
+                assert_toggle(&panel, card.toggle, "STOP");
+            }
+        }
+        panel.card(7, "sample", false, CardState::Closing, None);
+        assert_toggle(&panel, card.toggle, "WAIT");
+    }
+
+    #[cfg(any(
+        all(target_os = "windows", feature = "input-preview"),
+        all(target_os = "linux", feature = "input-x11-preview")
+    ))]
+    #[test]
+    fn workspace_notice_explains_separate_approvals() {
+        let mut panel = Overview::new(1).unwrap();
+        panel.begin_control();
+        let notice = "SELECT A CLIENT / SCREEN AND INPUT REQUIRE SEPARATE APPROVALS";
+        assert!(12 + notice.len() * 6 <= overview::BACK.x);
+        assert_label(&panel, (12, 33), notice, 1, MUTED, BACKGROUND);
+        panel.control_card(0, "sample", true, CardState::Waiting, ("OFF", "OFF"));
+        assert_toggle(&panel, panel.layout.card(0).unwrap().toggle, "OPEN");
+    }
+
+    #[test]
+    fn small_footer_text_has_sufficient_contrast_on_both_card_backgrounds() {
+        fn luminance(rgb: u32) -> f64 {
+            let linear = |shift: u32| {
+                let c = f64::from((rgb >> shift) & 255) / 255.0;
+                if c <= 0.04045 {
+                    c / 12.92
+                } else {
+                    ((c + 0.055) / 1.055).powf(2.4)
+                }
+            };
+            0.2126 * linear(16) + 0.7152 * linear(8) + 0.0722 * linear(0)
+        }
+        for background in [CARD, SELECTED] {
+            let contrast = (luminance(FOREGROUND) + 0.05) / (luminance(background) + 0.05);
+            assert!(contrast >= 4.5, "footer contrast {contrast:.2}");
+        }
+    }
+
     #[test]
     fn closing_is_not_reported_as_inactive_or_overridden_by_stale_metrics() {
         for no_update in [false, true] {
             let rates = Some(Rates::default());
-            assert_eq!(
-                CardState::Closing.footer(rates, no_update),
-                "SESSION CLOSING"
-            );
-            assert_eq!(
-                CardState::Inactive.footer(rates, no_update),
-                "SESSION INACTIVE"
-            );
+            for has_frame in [false, true] {
+                assert_eq!(
+                    CardState::Closing.footer(rates, no_update, has_frame),
+                    "SESSION CLOSING"
+                );
+                assert_eq!(
+                    CardState::Inactive.footer(rates, no_update, has_frame),
+                    "SESSION INACTIVE"
+                );
+            }
         }
     }
 
