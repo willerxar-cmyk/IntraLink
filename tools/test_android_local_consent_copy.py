@@ -166,10 +166,34 @@ class LocalConsentCopyTests(unittest.TestCase):
             "Copy signed code is an accessible alternative.",
         )
 
+    def test_pairing_guidance_does_not_depend_on_screen_position(self):
+        for key, expected in (
+            (
+                "connect_device_description",
+                "Open IntraLink on both devices. Start secure pairing, exchange QR codes "
+                "or copy the exact codes, and verify both identities.",
+            ),
+            (
+                "manual_pairing_hint",
+                "Already have a connection card? Manual pairing remains available.",
+            ),
+        ):
+            with self.subTest(key=key):
+                self.check_copy(key, expected)
+
+    def test_copy_detects_position_hint_after_inline_label(self):
+        self.catalog = ElementTree.fromstring(
+            '<resources><string name="hint">Use <b>Connect a device</b> above.</string></resources>'
+        )
+        self.check_copy("hint", "Use Connect a device above.")
+        with self.assertRaisesRegex(AssertionError, "hint"):
+            self.check_copy("hint", "Use Connect a device.")
+
     def test_pairing_is_distinct_from_a_live_session(self):
+        self.check_copy("connect_device", "Connect a device")
         self.check_copy(
             "no_devices_description",
-            "Use Connect a device above to add your first device. Pairing does not start a session.",
+            "Use Connect a device to add your first device. Pairing does not start a session.",
         )
         for role in ("BASE", "CLIENT"):
             with self.subTest(role=role):

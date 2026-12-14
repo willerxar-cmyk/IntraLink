@@ -135,7 +135,7 @@
     <string name="capture_error">Capture could not start or finish safely.</string>
     <string name="capture_metrics">Encoder: %1$s\nSize: %2$d × %3$d\nConfigured FPS: %4$d\nOutput buffers: %5$d\nEncoded bytes counted: %6$d\nElapsed ms: %7$d</string>
     <string name="connect_device">Connect a device</string>
-    <string name="connect_device_description">Open IntraLink on both devices. Start secure pairing below, exchange QR codes or copy the exact codes, and verify both identities.</string>
+    <string name="connect_device_description">Open IntraLink on both devices. Start secure pairing, exchange QR codes or copy the exact codes, and verify both identities.</string>
     <string name="connection_options">Connection details</string>
     <string name="hide_connection_options">Hide connection details</string>
     <string name="custom_connection_card">Choose a different address or port</string>
@@ -143,7 +143,7 @@
     <string name="hide_identity">Hide my public identity</string>
     <string name="your_devices">Your devices</string>
     <string name="no_devices">No paired devices yet</string>
-    <string name="no_devices_description">Use Connect a device above to add your first device. Pairing does not start a session.</string>
+    <string name="no_devices_description">Use Connect a device to add your first device. Pairing does not start a session.</string>
     <string name="paired_base">Paired BASE &#183; Not connected</string>
     <string name="paired_client">Paired CLIENT &#183; Not connected</string>
     <string name="choose_access">Choose what to share</string>
@@ -206,7 +206,7 @@
     <string name="native_screen_review">Read-only native screen session. Choose the same trusted HTTPS rendezvous as your BASE. The service sees public identities and encrypted connection metadata. Direct path required; no relay fallback, keyboard or mouse access. The approved full default display geometry is checked before capture and changes end this session.</string>
     <string name="native_display_changed">The default display geometry or orientation is unavailable or changed. Review and approve again.</string>
     <string name="native_screen_failed">Native screen session failed or expired. Check the trusted rendezvous, direct connectivity, paired identity and native BASE viewer.</string>
-    <string name="manual_pairing_hint">Already have a connection card? Manual pairing remains available below.</string>
+    <string name="manual_pairing_hint">Already have a connection card? Manual pairing remains available.</string>
     <string name="local_connection_heading">Same Wi-Fi or local network</string>
     <string name="local_connection_hint">Choose what to share with this paired BASE. No internet rendezvous is needed.</string>
     <string name="internet_connection">Connect over the internet (direct P2P)</string>
