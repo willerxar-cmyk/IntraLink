@@ -47,7 +47,7 @@ For a [hard-to-read label](docs/WORKSPACE.md#reporting-a-hard-to-read-label), de
 
 ### Release and qualification status
 
-The [v0.22.0 release record](docs/RELEASE-PREVIEW.md) points to `e19dc18`. That revision and current `main` both declare Rust workspace version `0.22.0` and Android `0.22.0-preview.25` (version code `220025`). Check the build revision to see whether an installed package includes the [later notices](CHANGELOG.md). Role selection and accessibility still need testing on physical devices. Static checks of English Android text cannot verify how it wraps on screen or how TalkBack reads it.
+The [v0.22.0 release record](docs/RELEASE-PREVIEW.md) points to `e19dc18`. That historical revision declares Rust workspace version `0.22.0` and Android `0.22.0-preview.25` (version code `220025`). Current `main` declares candidate Rust workspace version `0.23.0` and Android `0.23.0-preview.1` (version code `230001`); these declarations do not establish that new packages have been compiled or published. Check the build revision to see whether an installed package includes the [later notices](CHANGELOG.md). Role selection and accessibility still need testing on physical devices. Static checks of English Android text cannot verify how it wraps on screen or how TalkBack reads it.
 
 | Platform | [Packages listed for v0.22.0](docs/PLATFORMS.md) | Qualification limits |
 |---|---|---|

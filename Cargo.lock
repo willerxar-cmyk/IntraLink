@@ -1755,7 +1755,7 @@ dependencies = [
 
 [[package]]
 name = "intralink"
-version = "0.22.0"
+version = "0.23.0"
 dependencies = [
  "anyhow",
  "arboard",
@@ -1791,7 +1791,7 @@ dependencies = [
 
 [[package]]
 name = "intralink-android"
-version = "0.22.0"
+version = "0.23.0"
 dependencies = [
  "anyhow",
  "intralink-core",
@@ -1809,14 +1809,14 @@ dependencies = [
 
 [[package]]
 name = "intralink-core"
-version = "0.22.0"
+version = "0.23.0"
 dependencies = [
  "serde",
 ]
 
 [[package]]
 name = "intralink-d3d11"
-version = "0.22.0"
+version = "0.23.0"
 dependencies = [
  "anyhow",
  "libloading 0.9.0",
@@ -1828,7 +1828,7 @@ dependencies = [
 
 [[package]]
 name = "intralink-input-win"
-version = "0.22.0"
+version = "0.23.0"
 dependencies = [
  "anyhow",
  "intralink-core",
@@ -1837,7 +1837,7 @@ dependencies = [
 
 [[package]]
 name = "intralink-input-x11"
-version = "0.22.0"
+version = "0.23.0"
 dependencies = [
  "anyhow",
  "intralink-core",
@@ -1846,7 +1846,7 @@ dependencies = [
 
 [[package]]
 name = "intralink-transport"
-version = "0.22.0"
+version = "0.23.0"
 dependencies = [
  "anyhow",
  "intralink-core",
@@ -1858,7 +1858,7 @@ dependencies = [
 
 [[package]]
 name = "intralink-vault"
-version = "0.22.0"
+version = "0.23.0"
 dependencies = [
  "anyhow",
  "argon2",

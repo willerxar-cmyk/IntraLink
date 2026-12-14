@@ -2,7 +2,7 @@
 
 ## Unreleased - 0.23.0 candidate
 
-Candidate scope: presentation, onboarding, accessibility, public status text, documentation, and focused regression tests since the recorded v0.22.0 build. This heading records the intended version; it does not identify a compiled package or published release.
+Candidate scope: presentation, onboarding, accessibility, public status text, documentation, and focused regression tests since the recorded v0.22.0 build. Source declarations now use Rust workspace 0.23.0 and Android 0.23.0-preview.1 (version code 230001). These declarations do not identify a compiled package or published release.
 
 - Two Android pairing hints and the empty device list no longer refer to items as `above` or `below`.
 - The [guide to reporting a hard-to-read label](docs/WORKSPACE.md#reporting-a-hard-to-read-label) shows how to mark unreadable words without sharing a screenshot or a real device name.
