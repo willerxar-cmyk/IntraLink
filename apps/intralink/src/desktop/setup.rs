@@ -64,14 +64,14 @@ fn render(canvas: &mut [u32], hover: Option<Role>) {
         ),
     ] {
         let selected = hover == Some(role);
-        overview::fill(canvas, rect, if selected { 0x205b66 } else { 0x25374b });
+        overview::fill(canvas, rect, if selected { 0x1a4b56 } else { 0x25374b });
         overview::fill(
             canvas,
             Rect {
                 x: rect.x,
                 y: rect.y,
                 w: rect.w,
-                h: 5,
+                h: if selected { 9 } else { 5 },
             },
             if selected { 0x68d8bf } else { 0x527087 },
         );
@@ -172,8 +172,13 @@ mod tests {
         let mut canvas = vec![0; WIDTH * HEIGHT];
         render(&mut canvas, None);
         let initial = canvas[(BASE.y + 10) * WIDTH + BASE.x + 10];
+        let base_marker = (BASE.y + 7) * WIDTH + BASE.x + 10;
+        let client_marker = (CLIENT.y + 7) * WIDTH + CLIENT.x + 10;
+        assert_eq!(canvas[base_marker], 0x25374b);
         render(&mut canvas, Some(Role::Controller));
         assert_ne!(initial, canvas[(BASE.y + 10) * WIDTH + BASE.x + 10]);
+        assert_eq!(canvas[base_marker], 0x68d8bf);
+        assert_eq!(canvas[client_marker], 0x25374b);
         assert_eq!(canvas[0], BACKGROUND);
     }
 }
