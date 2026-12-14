@@ -45,6 +45,14 @@ fn render(canvas: &mut [u32], hover: Option<Role>) {
         42,
         FOREGROUND,
     );
+    text(
+        canvas,
+        (48, 132),
+        "CHOOSING A ROLE DOES NOT AUTHORIZE ACCESS.",
+        2,
+        68,
+        MUTED,
+    );
     for (rect, role, title, subtitle, detail, key) in [
         (
             BASE,
@@ -63,19 +71,29 @@ fn render(canvas: &mut [u32], hover: Option<Role>) {
             "PRESS 2",
         ),
     ] {
-        let selected = hover == Some(role);
-        overview::fill(canvas, rect, if selected { 0x1a4b56 } else { 0x25374b });
+        let hovered = hover == Some(role);
+        overview::fill(canvas, rect, if hovered { 0x1a4b56 } else { 0x25374b });
         overview::fill(
             canvas,
             Rect {
                 x: rect.x,
                 y: rect.y,
                 w: rect.w,
-                h: if selected { 9 } else { 5 },
+                h: if hovered { 9 } else { 5 },
             },
-            if selected { 0x68d8bf } else { 0x527087 },
+            if hovered { 0x68d8bf } else { 0x527087 },
         );
         text(canvas, (rect.x + 25, rect.y + 30), title, 5, 13, FOREGROUND);
+        if hovered {
+            text(
+                canvas,
+                (rect.x + 275, rect.y + 43),
+                "HOVER",
+                2,
+                10,
+                FOREGROUND,
+            );
+        }
         text(
             canvas,
             (rect.x + 25, rect.y + 101),
@@ -163,8 +181,66 @@ pub(crate) fn choose_setup_role() -> Result<Role> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn assert_text(canvas: &[u32], rect: Rect, value: &str, color: u32, background: u32) {
+        let mut reference = vec![background; WIDTH * HEIGHT];
+        text(
+            &mut reference,
+            (rect.x, rect.y),
+            value,
+            2,
+            value.len(),
+            color,
+        );
+        for y in rect.y..rect.y + rect.h {
+            for x in rect.x..rect.x + rect.w {
+                let i = y * WIDTH + x;
+                assert_eq!(
+                    canvas[i], reference[i],
+                    "expected {value:?} in {rect:?}, mismatch at ({x}, {y})"
+                );
+            }
+        }
+    }
+
     #[test]
-    fn cards_are_disjoint_and_render_with_selection() {
+    fn role_choice_notice_and_hover_labels_are_rendered() {
+        let mut canvas = vec![0; WIDTH * HEIGHT];
+        let notice = Rect {
+            x: 48,
+            y: 132,
+            w: 864,
+            h: 26,
+        };
+        let hover_label = |card: Rect| Rect {
+            x: card.x + 275,
+            y: card.y + 43,
+            w: 120,
+            h: 24,
+        };
+        for (hover, base, client) in [
+            (None, "", ""),
+            (Some(Role::Controller), "HOVER", ""),
+            (Some(Role::Host), "", "HOVER"),
+            (None, "", ""),
+        ] {
+            render(&mut canvas, hover);
+            assert_text(
+                &canvas,
+                notice,
+                "CHOOSING A ROLE DOES NOT AUTHORIZE ACCESS.",
+                MUTED,
+                BACKGROUND,
+            );
+            for (card, label) in [(BASE, base), (CLIENT, client)] {
+                let background = if label.is_empty() { 0x25374b } else { 0x1a4b56 };
+                assert_text(&canvas, hover_label(card), label, FOREGROUND, background);
+            }
+        }
+    }
+
+    #[test]
+    fn cards_are_disjoint_and_render_with_hover() {
         assert_eq!(hit(48, 170), Some(Role::Controller));
         assert_eq!(hit(492, 170), Some(Role::Host));
         assert_eq!(hit(480, 200), None);

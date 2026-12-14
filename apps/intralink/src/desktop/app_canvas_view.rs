@@ -61,6 +61,10 @@ impl PresentationState {
     }
 }
 
+fn window_title(name: &str, status: &str) -> String {
+    format!("IntraLink | READ ONLY | {status} | {name}")
+}
+
 pub(crate) struct AppCanvasView {
     window: Option<Window>,
     worker: Option<Session>,
@@ -166,7 +170,7 @@ impl AppCanvasView {
         }
         let stale = worker.source_status.notice_due();
         if let Some(title) = self.presentation.title_update(stale) {
-            window.set_title(&format!("IntraLink | {} | READ ONLY | {title}", self.name));
+            window.set_title(&window_title(&self.name, title));
         }
         Ok(())
     }
@@ -184,6 +188,17 @@ impl AppCanvasView {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn long_name_keeps_read_only_and_stale_warning_at_the_front() {
+        let name = "long application name ".repeat(20);
+        let title = window_title(&name, "NO FRESH UPDATE");
+
+        assert_eq!(
+            title.strip_suffix(&name),
+            Some("IntraLink | READ ONLY | NO FRESH UPDATE | ")
+        );
+    }
 
     #[test]
     fn resize_requests_a_redraw_even_without_a_new_frame() {

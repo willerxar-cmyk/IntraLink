@@ -45,8 +45,8 @@ pub(super) fn finish_control(
 pub(super) fn guidance(error: &anyhow::Error) -> (&'static str, &'static str) {
     if error.is::<InputUnconfirmed>() {
         (
-            "INPUT STOP NOT CONFIRMED",
-            "STOP INPUT ON CLIENT / VERIFY LOCAL CONTROL BEFORE RETRY",
+            "CANNOT CONFIRM REMOTE INPUT HAS STOPPED",
+            "STOP REMOTE INPUT ON CLIENT / VERIFY LOCAL CONTROL BEFORE RETRY",
         )
     } else if error.is::<NoActiveLocalDisplay>() {
         (
@@ -78,8 +78,8 @@ mod tests {
         assert_eq!(
             guidance(&uncertain),
             (
-                "INPUT STOP NOT CONFIRMED",
-                "STOP INPUT ON CLIENT / VERIFY LOCAL CONTROL BEFORE RETRY",
+                "CANNOT CONFIRM REMOTE INPUT HAS STOPPED",
+                "STOP REMOTE INPUT ON CLIENT / VERIFY LOCAL CONTROL BEFORE RETRY",
             )
         );
     }
