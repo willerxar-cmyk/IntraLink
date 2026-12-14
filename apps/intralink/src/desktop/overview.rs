@@ -242,15 +242,9 @@ impl Overview {
             let _ = overview::fill(&mut self.pixels, marker, FOREGROUND);
         }
         let available = card.toggle.x.saturating_sub(outer.x + 12) / 12;
-        let label = format!("{} {}", index + 1, name);
-        text(
-            &mut self.pixels,
-            (outer.x + 8, outer.y + 10),
-            &label,
-            2,
-            available,
-            FOREGROUND,
-        );
+        let title = card_title(index, name, available);
+        let origin = (outer.x + 8, outer.y + 10);
+        text(&mut self.pixels, origin, &title, 2, available, FOREGROUND);
         match state {
             CardState::Live(snapshot) => {
                 if snapshot.sequence() != self.sequence(index) {
@@ -332,6 +326,21 @@ impl CardState<'_> {
             ),
         }
     }
+}
+
+fn card_title(index: usize, name: &str, max: usize) -> String {
+    let mut title = format!("{} ", index + 1);
+    title.truncate(max);
+    let room = max - title.len();
+    let count = name.chars().count();
+    if count <= room {
+        return title + name;
+    }
+    let keep = room.saturating_sub(3);
+    title.extend(name.chars().take(keep / 2));
+    title.extend("...".chars().take(room));
+    title.extend(name.chars().skip(count - keep.div_ceil(2)));
+    title
 }
 
 fn button(canvas: &mut [u32], rect: Rect, label: &str, color: u32) {
@@ -687,6 +696,15 @@ mod tests {
     }
 
     #[test]
+    fn card_title_preserves_distinct_suffixes_within_budget() {
+        let tiny = [0, 1, 2, 3, 4, 5].map(|w| card_title(7, "ÁRVORE01", w));
+        assert_eq!(tiny, ["", "8", "8 ", "8 .", "8 ..", "8 ..."]);
+        assert_eq!(card_title(7, "ÁRVORE01", 9), "8 ÁR...01");
+        assert_eq!(card_title(7, "ÁRVORE02", 9), "8 ÁR...02");
+        assert_eq!(card_title(7, "ÁRVORE01", 10), "8 ÁRVORE01");
+    }
+
+    #[test]
     fn all_supported_card_counts_render_in_one_reusable_canvas() {
         assert!(Overview::new(0).is_none());
         assert!(Overview::new(9).is_none());
@@ -694,14 +712,14 @@ mod tests {
             let mut panel = Overview::new(count).unwrap();
             panel.begin(true, false);
             let before = panel.pixels().as_ptr();
+            let name = "Very-long-device-name-12345-ó";
             for index in 0..count {
-                panel.card(
-                    index,
-                    "Very-long-device-name-12345-ó",
-                    index == 0,
-                    CardState::Waiting,
-                    None,
-                );
+                panel.card(index, name, index == 0, CardState::Waiting, None);
+            }
+            if let Some(card) = panel.layout.card(7) {
+                let origin = (card.outer.x + 8, card.outer.y + 10);
+                assert_label(&panel, origin, "8 VERY-L...12345-O", 2, FOREGROUND, CARD);
+                assert_toggle(&panel, card.toggle, "STOP");
             }
             assert_eq!(panel.pixels().len(), WIDTH * HEIGHT);
             panel.begin(false, true);
