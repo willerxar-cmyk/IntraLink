@@ -7,13 +7,16 @@
 - The desktop overview distinguishes `SESSION CLOSING` from `SESSION INACTIVE`. The viewer shortens its last-frame banner to `LAST FRAME / NO UPDATE` when the full message does not fit.
 - The screen-only overview shows `STOP` for a pending session without a preview and `WAIT` while a session is closing. `NO FRAME AVAILABLE` distinguishes an empty card from a retained image with `LAST FRAME / NO NEW SAMPLE`.
 - A vertical line marks the selected card, and its text has higher contrast. Long card titles now use `...` to keep the end of the name visible when space allows. The control workspace reminds users that screen and input require separate approvals.
+- The screen-only overview now draws `#` and `@` separately. For example, `SALA#01` and `SALA@01` used to appear as `SALA?01`. A [card title](docs/WORKSPACE.md#screen-only-overview-labels) still cannot prove device identity.
 - The CLIENT dashboard names unavailable screen and input actions by their current status, emphasizing `STOPPING` and `FAILED` without changing which actions are available.
 - The Windows tray tooltip now identifies `Fechar IntraLink` as the exit command in the right-click menu.
 - The pairing wizard omits private error details from its action banner and selected log messages. The control cleanup log also uses fixed guidance.
+- A regression test checks that `CANNOT CONFIRM REMOTE INPUT HAS STOPPED` takes priority over a missing display in either error order. The test fails if the cleanup notice formats private details.
 - The Android notice shared by capture diagnostics and screen sharing explains that notifications keep Stop visible and screen capture requires separate approval.
 - The Android BASE label now describes connection tests. Screen viewing and input require a desktop BASE. The setup and role-change screens explain that the CLIENT approves each separately and that input stays inside the IntraLink test canvas.
 - Android notices explain that saved pairings remain when the code display ends. They distinguish canceling a pending invite from revoking a local pairing. Static tests check the singular and plural time labels for the code display and the invitation lifetime.
-- The Android pairing label now reads `Native P2P · identity only`. Static tests check English strings for roles, fresh approval, pairing steps, empty and public cards, identity visibility and the signed QR code's `Copy signed code` alternative.
+- The Android pairing label now reads `Native P2P · identity only`. Static tests check English strings for roles, fresh approval, pairing steps, empty and public cards, identity visibility and both QR alternatives (`Copy BASE connection card` and `Copy signed code`).
+- The signed code notice on Android opens with a warning that closing the page neither cancels an issued invite nor revokes a saved pairing. Static tests check this warning, the `Expires: %1$s` placeholder and the prompts to verify both device identities.
 
 These changes follow the [recorded v0.22.0 build](docs/RELEASE-PREVIEW.md) at `e19dc18`. Focused Rust tests use synthetic data for the overview, tray tooltip and session notices. Two regression tests check that notices ignore false approval and stop messages in private error details. Static Android checks inspect English text resources without launching the app. Physical interaction and accessibility testing of these notices remain pending.
 

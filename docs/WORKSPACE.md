@@ -20,7 +20,7 @@ The saved names are examples; use actual outbound grants. Up to eight unique hos
 
 In the current source, a vertical line marks the selected card. Selection does not grant access.
 
-In `8 VERY-L...12345-O`, `8` is the card number and `...` marks the omitted part of the name. Different names can still look alike.
+In `8 VERY-L...12345-O`, `8` is the card number and `...` marks the omitted part of the name. Even short names can look alike. For example, the overview displays both `Cafe` and `Café` as `CAFE`. Neither the card number nor the displayed name proves the device's identity.
 
 The labels below describe only the card's screen session.
 

@@ -34,7 +34,9 @@ In desktop-preview builds, the [guided launcher](docs/ONBOARDING.md) opens a rol
 ### Pairing and session status in current source
 
 - **Paired** means the device is saved. It can still be offline. Check the active session to see what is being shared.
-- An Android public connection card or its QR code identifies a device without granting access or sharing a password. Before sharing logs or screenshots with support, remove device IDs, connection cards, QR codes and invitation codes.
+- An Android public connection card or its QR code contains a device ID but no password or access permission. Verify the full device identity independently. Before sharing logs or screenshots with support, remove device IDs, connection cards, QR codes and invitation codes.
+- On Android, the public BASE QR description names **Copy BASE connection card** as an alternative to scanning. The signed pairing QR description names **Copy signed code**.
+- **Code display** counts down how long the code stays visible. **Invitation lifetime** starts when the invite is created. The countdown alone cannot tell you whether the invite is still valid. The signed code notice says that closing the page neither cancels an issued invite nor revokes a saved pairing.
 - In the [screen-only overview](docs/WORKSPACE.md#screen-only-overview-labels), **NO FRAME AVAILABLE** means the card has no image to show. **LAST FRAME / NO NEW SAMPLE** marks an older thumbnail. A **LAST FRAME** banner over the viewer image carries the same warning.
 - **READ ONLY** describes the app-canvas viewer. **NO FRESH UPDATE** means the picture may be stale. Neither label tells you whether a separate input session has ended.
 - **SESSION CLOSING** means the screen session is still ending. The CLIENT reports **SCREEN** and **INPUT** separately. **STOPPING** means the corresponding stop request is pending.
@@ -42,7 +44,7 @@ In desktop-preview builds, the [guided launcher](docs/ONBOARDING.md) opens a rol
 
 ### Release and qualification status
 
-The [v0.22.0 release record](docs/RELEASE-PREVIEW.md) points to `e19dc18`. That revision and current `main` both declare Rust workspace version `0.22.0` and Android `0.22.0-preview.25` (version code `220025`). Check the build revision to see whether an installed package includes the [later notices](CHANGELOG.md). Role selection and accessibility still need testing on physical devices.
+The [v0.22.0 release record](docs/RELEASE-PREVIEW.md) points to `e19dc18`. That revision and current `main` both declare Rust workspace version `0.22.0` and Android `0.22.0-preview.25` (version code `220025`). Check the build revision to see whether an installed package includes the [later notices](CHANGELOG.md). Role selection and accessibility still need testing on physical devices. Static checks of English Android text cannot verify how it wraps on screen or how TalkBack reads it.
 
 | Platform | [Packages listed for v0.22.0](docs/PLATFORMS.md) | Qualification limits |
 |---|---|---|
